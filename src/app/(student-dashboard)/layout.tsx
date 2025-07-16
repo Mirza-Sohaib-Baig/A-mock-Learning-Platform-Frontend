@@ -1,13 +1,16 @@
+import { Sidebar } from "./_components/sidebar";
+
 export default function StudentDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="flex min-h-screen gap-4">
       {/* sidebar */}
+      <Sidebar />
       {/* main content */}
-      <main>{children}</main>
+      <main className="flex-1">{children}</main>
     </div>
   );
 }

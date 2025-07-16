@@ -1,0 +1,114 @@
+"use client";
+
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+import {
+  ChevronLeft,
+  Home,
+  Book,
+  Bookmark,
+  FileText,
+  Settings,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+const menus = [
+  {
+    name: "Home",
+    icon: <Home className="size-4" />,
+    path: "/home",
+  },
+  {
+    name: "Courses",
+    icon: <Book className="size-4" />,
+    path: "/courses",
+  },
+  {
+    name: "Resources",
+    icon: <Bookmark className="size-4" />,
+    path: "/resources",
+  },
+  {
+    name: "Exams",
+    icon: <FileText className="size-4" />,
+    path: "/exams",
+  },
+];
+
+export function Sidebar() {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const pathname = usePathname();
+
+  return (
+    <aside
+      className={cn(
+        "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out rounded-r-2xl",
+        {
+          "w-15": isCollapsed,
+        }
+      )}
+    >
+      <div className="py-4 px-6 flex justify-center items-center">
+        <Image
+          src="/images/logo.png"
+          alt="logo"
+          width={140}
+          height={100}
+          className={cn({ hidden: isCollapsed })}
+        />
+      </div>
+      <div className="relative h-8">
+        <button
+          className={cn(
+            "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
+            { "rotate-180": isCollapsed }
+          )}
+          onClick={() => setIsCollapsed(!isCollapsed)}
+        >
+          <ChevronLeft size={16} />
+        </button>
+      </div>
+      <nav className="flex flex-col gap-2 px-3">
+        {menus.map((menu) => (
+          <Link
+            className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
+              "bg-[#232731] text-white": pathname === menu.path,
+              "justify-center": isCollapsed,
+            })}
+            href={menu.path}
+            key={menu.name}
+          >
+            <div
+              className={cn("flex items-center justify-center", {
+                "size-4": isCollapsed,
+              })}
+            >
+              {menu.icon}
+            </div>
+            <span className={cn({ hidden: isCollapsed })}>{menu.name}</span>
+          </Link>
+        ))}
+        <Separator />
+        <Link
+          className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
+            "bg-[#232731] text-white": pathname === "/settings",
+            "justify-center": isCollapsed,
+          })}
+          href="/settings"
+        >
+          <div
+            className={cn("flex items-center justify-center", {
+              "size-4": isCollapsed,
+            })}
+          >
+            <Settings className="size-4" />
+          </div>
+          <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
+        </Link>
+      </nav>
+    </aside>
+  );
+}
