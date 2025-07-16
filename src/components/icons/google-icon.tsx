@@ -1,18 +1,8 @@
-interface GoogleIconProps {
-  size?: number;
-  className?: string;
-  color?: string;
-}
+import { useIconSize } from "@/hooks/use-icon-size";
+import { IconProps } from "@/types/icon";
 
-export function GoogleIcon({
-  size = 28,
-  className = "",
-  color,
-}: GoogleIconProps) {
-  // Calculate aspect ratio from viewBox (28:29)
-  const aspectRatio = 28 / 29;
-  const width = size;
-  const height = size / aspectRatio;
+export function GoogleIcon({ size = 28, className = "", color }: IconProps) {
+  const [width, height] = useIconSize(28, 29, size);
 
   return (
     <svg
