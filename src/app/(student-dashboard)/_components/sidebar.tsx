@@ -51,13 +51,20 @@ export function Sidebar() {
         }
       )}
     >
-      <div className="py-4 px-6 flex justify-center items-center">
+      <div className="flex justify-center items-center">
         <Image
           src="/images/logo.png"
           alt="logo"
           width={140}
-          height={100}
-          className={cn({ hidden: isCollapsed })}
+          height={29}
+          className={cn("py-4 px-6 w-full", { hidden: isCollapsed })}
+        />
+        <Image
+          src="/images/icon.png"
+          alt="logo"
+          width={50}
+          height={50}
+          className={cn("size-10 mt-4", { hidden: !isCollapsed })}
         />
       </div>
       <div className="relative h-8">
