@@ -6,26 +6,45 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-4 items-stretch container mx-auto py-6 min-h-screen">
-      <div className="flex-1">{children}</div>
-      <div className="flex-1 hidden lg:flex md:flex flex-col items-center relative">
-        <div className="absolute inset-0 bg-linear-gradient rounded-lg p-6 opacity-25 h-full z-0" />
-        <Image
-          src="/images/auth-image.png"
-          alt="AuthImage"
-          className="pt-10"
-          width={450}
-          height={450}
-        />
-        <div className="text-center px-10">
-          <h3 className="lg:text-3xl md:text-2xl text-xl font-semibold">
-            Unlock Your Potential <br /> with Stellar Learn
-          </h3>
-          <p className="mt-4">
-            Stellar-Learn bridges technology with education to simplify how you
-            learn, teach, and administer. Enjoy a clutter-free interface, rich
-            features, and real results — from the first click to final scores.
-          </p>
+    <div className="min-h-screen bg-white">
+      <div className="flex h-screen max-w-[1440px] mx-auto">
+        {/* Left side - Auth Forms */}
+        <div className="flex-1 flex flex-col justify-center px-12 max-w-[741px]">
+          {children}
+        </div>
+
+        {/* Right side - Promotional Content */}
+        <div className="w-[680px] relative bg-white hidden lg:block">
+          {/* Background Gradient Overlay */}
+          <div className="absolute inset-0 rounded-[10px] opacity-15 bg-gradient-to-br from-[rgba(21,91,233,0.70)] via-[rgba(21,91,233,0.70)] to-[rgba(189,35,239,0.70)]" />
+
+          {/* Main Image */}
+          <div className="absolute top-0 left-[88px]">
+            <Image
+              src="https://api.builder.io/api/v1/image/assets/TEMP/7985c7a42e9719787da64fb0ba06ba8b960c038c?width=1016"
+              alt="Learning illustration"
+              width={508}
+              height={508}
+              className="w-[508px] h-[508px] mix-blend-multiply"
+            />
+          </div>
+
+          {/* Main Heading */}
+          <div className="absolute top-[517px] left-[116px] w-[449px]">
+            <h2 className="text-[35px] font-bold text-black leading-[48px] text-center">
+              Unlock Your Potential with Stellar Learn
+            </h2>
+          </div>
+
+          {/* Description */}
+          <div className="absolute top-[636px] left-[90px] w-[501px]">
+            <p className="text-[13px] font-normal text-[#666] leading-[19px] text-center">
+              Stellar-Learn bridges technology with education to simplify how
+              you learn, teach, and administer. Enjoy a clutter-free interface,
+              rich features, and real results — from the first click to final
+              scores.
+            </p>
+          </div>
         </div>
       </div>
     </div>
