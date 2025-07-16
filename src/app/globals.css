@@ -122,3 +122,9 @@
     font-size: 14px;
   }
 }
+
+@layer components {
+  .bg-linear-gradient {
+    background: linear-gradient(186deg, #155be9 19.57%, #bd23ef 180.78%);
+  }
+}
