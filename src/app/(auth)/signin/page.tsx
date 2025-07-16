@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,28 +14,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { GoogleIcon } from "@/components/icons";
-
-const formSchema = z.object({
-  username: z.string().min(1, {
-    message: "Username is required.",
-  }),
-  password: z.string().min(1, {
-    message: "Password is required.",
-  }),
-});
-
-type FormData = z.infer<typeof formSchema>;
+import { signinSchema, type SigninFormData } from "./schema";
 
 export default function SigninPage() {
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<SigninFormData>({
+    resolver: zodResolver(signinSchema),
     defaultValues: {
       username: "",
       password: "",
     },
   });
 
-  const onSubmit = (data: FormData) => {
+  const onSubmit = (data: SigninFormData) => {
     console.log(data);
     // Handle login logic here
   };
