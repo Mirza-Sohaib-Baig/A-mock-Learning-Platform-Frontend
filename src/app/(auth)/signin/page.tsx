@@ -15,6 +15,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { GoogleIcon } from "@/components/icons";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 const formSchema = z.object({
   username: z.string().min(1, {
@@ -27,7 +29,14 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+const user = {
+  name: "testuser",
+  password: "password",
+};
+
 export default function SigninPage() {
+  const router = useRouter();
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -38,11 +47,24 @@ export default function SigninPage() {
 
   const onSubmit = (data: FormData) => {
     console.log(data);
-    // Handle login logic here
+    if (data.username !== user.name || data.password !== user.password) {
+      console.log("Showing error toast");
+      toast.error("Invalid username or password", {
+        duration: 4000,
+        position: "top-center",
+      });
+    } else {
+      toast.success("Login successful, redirecting to home", {
+        duration: 4000,
+        position: "top-center",
+      });
+      router.push("/home");
+    }
   };
 
   const handleGoogleSignin = () => {
     console.log("Google signin");
+    toast.success("Google signin clicked!");
     // Handle Google authentication
   };
 
