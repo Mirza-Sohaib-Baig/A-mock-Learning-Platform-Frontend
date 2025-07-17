@@ -17,14 +17,28 @@ import { GoogleIcon } from "@/components/icons";
 import { signinSchema, type SigninFormData } from "./schema";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { adminMenues, userMenues } from "@/constants/menues";
+import { User } from "@/types/user";
+import { useUser } from "@/hooks/use-user";
 
-const user = {
-  name: "test",
-  password: "test",
-};
+const users: User[] = [
+  {
+    name: "test",
+    password: "test",
+    role: "user",
+  },
+  {
+    name: "admin",
+    password: "admin",
+    role: "admin",
+  },
+];
 
 export default function SigninPage() {
   const router = useRouter();
+  const setMenues = useSidebar((state) => state.setMenues);
+  const setUser = useUser((state) => state.setUser);
   const form = useForm<SigninFormData>({
     resolver: zodResolver(signinSchema),
     defaultValues: {
@@ -35,10 +49,15 @@ export default function SigninPage() {
 
   const onSubmit = (data: SigninFormData) => {
     console.log(data);
-    if (data.username !== user.name || data.password !== user.password) {
+    const user = users.find(
+      (user) => user.name === data.username && user.password === data.password
+    );
+    if (!user) {
       toast.error("Invalid username or password");
     } else {
       toast.success("Login successful");
+      setUser(user);
+      setMenues(user.role === "admin" ? adminMenues : userMenues);
       router.push("/home");
     }
   };

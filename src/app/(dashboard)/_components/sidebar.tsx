@@ -15,33 +15,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-
-const menus = [
-  {
-    name: "Home",
-    icon: <Home className="size-4" />,
-    path: "/home",
-  },
-  {
-    name: "Courses",
-    icon: <Book className="size-4" />,
-    path: "/courses",
-  },
-  {
-    name: "Resources",
-    icon: <Bookmark className="size-4" />,
-    path: "/resources",
-  },
-  {
-    name: "Exams",
-    icon: <FileText className="size-4" />,
-    path: "/exams",
-  },
-];
+import { useSidebar } from "@/hooks/use-sidebar";
+import { MenueItem } from "./menue-item";
 
 export function Sidebar() {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const { menues, isCollapsed, toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -76,31 +54,17 @@ export function Sidebar() {
             "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
             { "rotate-180": isCollapsed }
           )}
-          onClick={() => setIsCollapsed(!isCollapsed)}
+          onClick={toggleSidebar}
         >
           <ChevronLeft size={16} />
         </button>
       </div>
       <nav className="flex flex-col gap-2 px-3 h-[calc(100vh-120px)]">
-        {menus.map((menu) => (
-          <Link
-            className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
-              "bg-[#232731] text-white": pathname === menu.path,
-              "justify-center": isCollapsed,
-            })}
-            href={menu.path}
-            key={menu.name}
-          >
-            <div
-              className={cn("flex items-center justify-center", {
-                "size-4": isCollapsed,
-              })}
-            >
-              {menu.icon}
-            </div>
-            <span className={cn({ hidden: isCollapsed })}>{menu.name}</span>
-          </Link>
-        ))}
+        <ul>
+          {menues.map((menu) => (
+            <MenueItem menu={menu} key={menu.name} />
+          ))}
+        </ul>
         <Separator />
         <Link
           className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
