@@ -18,22 +18,22 @@ export default function Admin() {
   return (
     <>
       <Header>
-        <div className="flex items-center gap-2">
-          <div>
+        <div>
+          <div className="flex items-center gap-2">
             <h1 className="font-semibold text-lg">Welcome back!</h1>
-            <p className="text-gray-500 text-sm">
-              All your admin insights are below.
-            </p>
+            <WavingHandIcon size={23} />
           </div>
-          <WavingHandIcon size={23} />
+          <p className="text-gray-500 text-sm">
+            All your admin insights are below.
+          </p>
         </div>
       </Header>
 
       <div className="w-full min-h-screen bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Main Content */}
-            <div className="xl:col-span-3 space-y-6">
+            <div className="xl:col-span-2 space-y-6">
               {/* Key Metrics */}
               <section>
                 <div className="flex justify-between items-center mb-6">

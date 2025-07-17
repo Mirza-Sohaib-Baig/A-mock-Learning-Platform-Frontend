@@ -78,12 +78,14 @@ function CourseCard({ course }: { course: Course }) {
           <h3 className="font-semibold text-xs text-black truncate mb-1">
             {course.title}
           </h3>
-          <p className="text-xs text-gray-600 mb-2">{course.users}</p>
-          <div className="flex items-center gap-1">
-            <StarIcon size={10} />
-            <span className="text-xs text-gray-700 font-medium">
-              {course.rating}
-            </span>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-gray-600">{course.users}</p>
+            <div className="flex items-center gap-1">
+              <StarIcon size={10} />
+              <span className="text-xs text-gray-700 font-medium">
+                {course.rating}
+              </span>
+            </div>
           </div>
         </div>
       </div>
