@@ -50,7 +50,7 @@ export default function SigninPage() {
   const onSubmit = (data: SigninFormData) => {
     console.log(data);
     const user = users.find(
-      (user) => user.name === data.username && user.password === data.password,
+      (user) => user.name === data.username && user.password === data.password
     );
     if (!user) {
       toast.error("Invalid username or password");
@@ -58,7 +58,7 @@ export default function SigninPage() {
       toast.success("Login successful");
       setUser(user);
       setMenues(user.role === "admin" ? adminMenues : userMenues);
-      router.push("/home");
+      router.push(user.role === "admin" ? "/admin" : "/home");
     }
   };
 
