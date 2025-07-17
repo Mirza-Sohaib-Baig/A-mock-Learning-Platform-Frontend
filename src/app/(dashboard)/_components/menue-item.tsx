@@ -15,18 +15,13 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   const isActive = pathname === menu.path;
   const hasActiveChild =
     hasChildren && menu.children?.some((child) => pathname === child.path);
-  const shouldBeExpanded = isActive || hasActiveChild;
 
   // Parent menu is active if it has an active child or if it's directly active
   const isParentActive = isActive || hasActiveChild;
 
-  // Auto-expand if this menu or its children are active
-  if (shouldBeExpanded && !isExpanded && !isCollapsed) {
-    setIsExpanded(true);
-  }
-
-  const handleToggle = () => {
+  const handleToggle = (e: React.MouseEvent) => {
     if (hasChildren && !isCollapsed) {
+      e.preventDefault();
       setIsExpanded(!isExpanded);
     }
   };
@@ -45,7 +40,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
               "pl-6": level > 0,
             }
           )}
-          href={menu.path || "#"}
+          href={hasChildren ? "#" : menu.path}
           key={menu.name}
           onClick={handleToggle}
         >
@@ -60,22 +55,29 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
             {menu.name}
           </span>
           {hasChildren && !isCollapsed && (
-            <div className="flex items-center">
-              {isExpanded ? (
-                <ChevronUp className="size-4" />
-              ) : (
-                <ChevronDown className="size-4" />
-              )}
+            <div className="flex items-center transition-transform duration-200">
+              <ChevronDown
+                className={cn("size-4 transition-transform duration-200", {
+                  "rotate-180": isExpanded,
+                })}
+              />
             </div>
           )}
         </Link>
       </div>
-      {hasChildren && isExpanded && !isCollapsed && (
-        <ul className="mt-1">
-          {menu.children?.map((child) => (
-            <MenueItem menu={child} key={child.name} level={level + 1} />
-          ))}
-        </ul>
+      {hasChildren && !isCollapsed && (
+        <div
+          className={cn(
+            "overflow-hidden transition-all duration-300 ease-in-out",
+            isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+          )}
+        >
+          <ul className="mt-1 space-y-1">
+            {menu.children?.map((child) => (
+              <MenueItem menu={child} key={child.name} level={level + 1} />
+            ))}
+          </ul>
+        </div>
       )}
     </li>
   );
