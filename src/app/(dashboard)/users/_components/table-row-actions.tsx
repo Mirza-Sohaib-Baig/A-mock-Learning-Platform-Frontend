@@ -7,12 +7,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreVertical } from "lucide-react";
 import { User } from "@/types/user";
+import { Role } from "@/types/role";
 
 interface TableRowActionsProps {
-  user: User;
+  user: User | Role;
 }
 
 export function TableRowActions({ user: _user }: TableRowActionsProps) {
+  const isRole = "role" in _user && "persona" in _user;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -23,10 +26,12 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem>View details</DropdownMenuItem>
-        <DropdownMenuItem>Edit user</DropdownMenuItem>
-        <DropdownMenuItem>Reset password</DropdownMenuItem>
+        <DropdownMenuItem>
+          {isRole ? "Edit role" : "Edit user"}
+        </DropdownMenuItem>
+        {!isRole && <DropdownMenuItem>Reset password</DropdownMenuItem>}
         <DropdownMenuItem className="text-red-600 hover:text-red-600">
-          Delete user
+          {isRole ? "Delete role" : "Delete user"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
