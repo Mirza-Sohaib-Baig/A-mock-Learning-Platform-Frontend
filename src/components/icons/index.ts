@@ -1,1 +1,10 @@
 export { GoogleIcon } from "./google-icon";
+export { TotalUsersIcon } from "./total-users-icon";
+export { TotalRevenueIcon } from "./total-revenue-icon";
+export { SalesIcon } from "./sales-icon";
+export { AverageRevenueIcon } from "./average-revenue-icon";
+export { RevenueMembershipIcon } from "./revenue-membership-icon";
+export { ChurnRateIcon } from "./churn-rate-icon";
+export { StarIcon } from "./star-icon";
+export { WavingHandIcon } from "./waving-hand-icon";
+export { ChatBotIcon } from "./chat-bot-icon";
