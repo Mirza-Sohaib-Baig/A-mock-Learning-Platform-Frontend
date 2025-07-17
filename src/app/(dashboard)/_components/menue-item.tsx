@@ -17,6 +17,9 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
     hasChildren && menu.children?.some((child) => pathname === child.path);
   const shouldBeExpanded = isActive || hasActiveChild;
 
+  // Parent menu is active if it has an active child or if it's directly active
+  const isParentActive = isActive || hasActiveChild;
+
   // Auto-expand if this menu or its children are active
   if (shouldBeExpanded && !isExpanded && !isCollapsed) {
     setIsExpanded(true);
@@ -35,14 +38,14 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-md transition-colors",
             {
-              "bg-[#2D3238] text-white": isActive && level === 0,
+              "bg-[#2D3238] text-white": isParentActive && level === 0,
               "bg-[#EBEBEB] text-gray-600": isActive && level > 0,
-              "text-gray-600 hover:bg-gray-200": !isActive,
+              "text-gray-600 hover:bg-gray-200": !isParentActive && !isActive,
               "justify-center": isCollapsed,
               "pl-6": level > 0,
             }
           )}
-          href={menu.path}
+          href={menu.path || "#"}
           key={menu.name}
           onClick={handleToggle}
         >
@@ -59,7 +62,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           {hasChildren && !isCollapsed && (
             <div className="flex items-center">
               {isExpanded ? (
-                <ChevronUp className="size-4 text-white" />
+                <ChevronUp className="size-4" />
               ) : (
                 <ChevronDown className="size-4" />
               )}
