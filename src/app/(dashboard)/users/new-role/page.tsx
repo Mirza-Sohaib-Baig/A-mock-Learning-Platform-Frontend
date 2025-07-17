@@ -53,7 +53,7 @@ export default function NewRole() {
   const updatePermission = (
     section: keyof Permissions,
     permission: keyof PermissionState,
-    value: boolean,
+    value: boolean
   ) => {
     setPermissions((prev) => ({
       ...prev,
@@ -510,7 +510,7 @@ export default function NewRole() {
                     updatePermission(
                       "assignments",
                       "create",
-                      checked as boolean,
+                      checked as boolean
                     )
                   }
                   className="w-4 h-4"
@@ -582,7 +582,7 @@ export default function NewRole() {
                     updatePermission(
                       "passingCriteria",
                       "create",
-                      checked as boolean,
+                      checked as boolean
                     )
                   }
                   className="w-4 h-4"
@@ -595,7 +595,7 @@ export default function NewRole() {
                     updatePermission(
                       "passingCriteria",
                       "view",
-                      checked as boolean,
+                      checked as boolean
                     )
                   }
                   className="w-4 h-4"
@@ -608,7 +608,7 @@ export default function NewRole() {
                     updatePermission(
                       "passingCriteria",
                       "edit",
-                      checked as boolean,
+                      checked as boolean
                     )
                   }
                   className="w-4 h-4"
