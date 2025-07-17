@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { Search, Filter, Download } from "lucide-react";
 import { UserFilters } from "@/types/user";
+import { AdvanceFilter } from "./advance-filter";
 
 interface UsersFiltersProps {
   filters: UserFilters;
@@ -82,13 +83,7 @@ export function UsersFilters({
           >
             <Download className="h-4 w-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
-          >
-            <Filter className="h-4 w-4" />
-          </Button>
+          <AdvanceFilter />
         </div>
 
         {/* New User Button */}

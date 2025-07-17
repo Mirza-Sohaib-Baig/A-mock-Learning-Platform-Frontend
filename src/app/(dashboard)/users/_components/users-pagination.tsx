@@ -27,7 +27,7 @@ export function UsersPagination({
     (pagination.currentPage - 1) * pagination.entriesPerPage + 1;
   const endEntry = Math.min(
     pagination.currentPage * pagination.entriesPerPage,
-    pagination.totalEntries,
+    pagination.totalEntries
   );
 
   return (
@@ -41,7 +41,7 @@ export function UsersPagination({
             onPaginationChange({ entriesPerPage: parseInt(value) })
           }
         >
-          <SelectTrigger className="w-[53px] h-[26px] bg-[#F5F5F5] border-[#F5F6FB] text-xs">
+          <SelectTrigger className="h-[26px] bg-[#F5F5F5] border-[#F5F6FB] text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -92,7 +92,7 @@ export function UsersPagination({
               onPaginationChange({
                 currentPage: Math.min(
                   pagination.totalPages,
-                  pagination.currentPage + 1,
+                  pagination.currentPage + 1
                 ),
               })
             }
