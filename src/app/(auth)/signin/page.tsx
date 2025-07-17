@@ -19,10 +19,10 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { adminMenues, userMenues } from "@/constants/menues";
-import { User } from "@/types/user";
+import { AuthUser } from "@/types/auth";
 import { useUser } from "@/hooks/use-user";
 
-const users: User[] = [
+const users: AuthUser[] = [
   {
     name: "user",
     password: "user",
@@ -50,7 +50,7 @@ export default function SigninPage() {
   const onSubmit = (data: SigninFormData) => {
     console.log(data);
     const user = users.find(
-      (user) => user.name === data.username && user.password === data.password
+      (user) => user.name === data.username && user.password === data.password,
     );
     if (!user) {
       toast.error("Invalid username or password");

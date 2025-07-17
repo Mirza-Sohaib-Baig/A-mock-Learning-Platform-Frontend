@@ -1,12 +1,12 @@
-import { User } from "@/types/user";
+import { AuthUser } from "@/types/auth";
 import { create } from "zustand";
 
 type UserState = {
-  user: User | null;
-  setUser: (user: User) => void;
+  user: AuthUser | null;
+  setUser: (user: AuthUser) => void;
 };
 
 export const useUser = create<UserState>((set) => ({
   user: null,
-  setUser: (user: User) => set({ user }),
+  setUser: (user: AuthUser) => set({ user }),
 }));

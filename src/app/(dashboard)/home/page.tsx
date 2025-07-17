@@ -7,7 +7,7 @@ export default function Home() {
         <div>
           <h5 className="font-semibold text-lg">Welcome William</h5>
           <p className="text-gray-500 text-sm">
-            Let's Learn somthing new today!
+            Let&apos;s Learn something new today!
           </p>
         </div>
       </Header>
