@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-import { ChevronDown } from "lucide-react";
+import { Dropdown, type DropdownOption } from "./dropdown";
 
 const data = [
   { name: "AI & ML", value: 480, color: "#1A59C5" },
@@ -11,19 +12,28 @@ const data = [
   { name: "Data Science", value: 450, color: "#16B4A2" },
 ];
 
+const timeOptions: DropdownOption[] = [
+  { label: "1 Month", value: "1month" },
+  { label: "3 Months", value: "3months" },
+  { label: "6 Months", value: "6months" },
+  { label: "12 Months", value: "12months" },
+  { label: "All Time", value: "alltime" },
+];
+
 export function CoursePopularityChart() {
+  const [selectedPeriod, setSelectedPeriod] = useState("12months");
+
   return (
     <section className="w-full">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-black font-semibold text-sm">
           Course Popularity & Trends
         </h2>
-        <div className="relative">
-          <button className="flex items-center gap-2 px-3 py-1 text-xs font-semibold text-gray-700 bg-gray-100 rounded-md border border-gray-200 hover:bg-gray-200 transition-colors">
-            12 Months
-            <ChevronDown className="w-3 h-3" />
-          </button>
-        </div>
+        <Dropdown
+          options={timeOptions}
+          defaultValue="12months"
+          onSelect={setSelectedPeriod}
+        />
       </div>
 
       <div className="w-full rounded-[10px] border border-[#E4E4E4] bg-white p-6">
