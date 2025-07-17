@@ -6,6 +6,7 @@ import { Header } from "../../_components/header";
 import { RolesFilters } from "../_components/roles-filters";
 import { RolesTable } from "../_components/roles-table";
 import { RolesPagination } from "../_components/roles-pagination";
+import Link from "next/link";
 
 import { mockRoles } from "../_components/mock-roles";
 import { RoleFilters, PaginationInfo } from "@/types/role";
@@ -53,9 +54,11 @@ export default function RolesPermissions() {
           filters={filters}
           onFiltersChange={handleFiltersChange}
           newRoleButton={
-            <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
-              New Role
-            </Button>
+            <Link href="/users/new-role">
+              <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
+                New Role
+              </Button>
+            </Link>
           }
         />
         <RolesTable roles={currentRoles} />
