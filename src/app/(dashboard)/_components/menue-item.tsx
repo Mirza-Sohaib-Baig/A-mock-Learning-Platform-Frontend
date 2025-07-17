@@ -37,20 +37,22 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
               "bg-[#EBEBEB] text-gray-600": isActive && level > 0,
               "text-gray-600 hover:bg-gray-200": !isParentActive && !isActive,
               "justify-center": isCollapsed,
-              "pl-6": level > 0,
+              "ml-4": level > 0,
             }
           )}
           href={hasChildren ? "#" : menu.path}
           key={menu.name}
           onClick={handleToggle}
         >
-          <div
-            className={cn("flex items-center justify-center", {
-              "size-4": isCollapsed,
-            })}
-          >
-            {menu.icon}
-          </div>
+          {menu.icon && (
+            <div
+              className={cn("flex items-center justify-center", {
+                "size-4": isCollapsed,
+              })}
+            >
+              {menu.icon}
+            </div>
+          )}
           <span className={cn("flex-1", { hidden: isCollapsed })}>
             {menu.name}
           </span>
