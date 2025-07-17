@@ -3,25 +3,27 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import {
-  ChevronLeft,
-  Home,
-  Book,
-  Bookmark,
-  FileText,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { ChevronLeft, Settings, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { MenueItem } from "./menue-item";
+import { adminMenues } from "@/constants/menues";
+import { useEffect } from "react";
+// import { useUser } from "@/hooks/use-user";
 
 export function Sidebar() {
-  const { menues, isCollapsed, toggleSidebar } = useSidebar();
+  const { menues, isCollapsed, toggleSidebar, setMenues } = useSidebar();
+  // const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
+
+  // Set admin menus on component mount
+  useEffect(() => {
+    // console.log(user);
+    setMenues(adminMenues);
+  }, [setMenues]);
 
   return (
     <aside
@@ -60,7 +62,7 @@ export function Sidebar() {
         </button>
       </div>
       <nav className="flex flex-col gap-2 px-3 h-[calc(100vh-120px)]">
-        <ul>
+        <ul className="space-y-1">
           {menues.map((menu) => (
             <MenueItem menu={menu} key={menu.name} />
           ))}

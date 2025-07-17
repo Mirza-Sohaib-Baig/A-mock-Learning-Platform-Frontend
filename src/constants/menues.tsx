@@ -1,4 +1,12 @@
-import { Home, Book, Bookmark, FileText, Users, User } from "lucide-react";
+import {
+  Home,
+  Book,
+  Bookmark,
+  FileText,
+  Users,
+  User,
+  BarChart3,
+} from "lucide-react";
 import { Menu } from "@/types/menues";
 
 export const adminMenues: Menu[] = [
@@ -9,12 +17,12 @@ export const adminMenues: Menu[] = [
   },
   {
     name: "Users",
-    icon: <User className="size-4" />,
-    path: "/users/manage",
+    icon: <Users className="size-4" />,
+    path: "",
     children: [
       {
         name: "Manage Users",
-        path: "/users/manage",
+        path: "/users",
       },
       {
         name: "Roles & Permissions",
@@ -26,6 +34,21 @@ export const adminMenues: Menu[] = [
     name: "Courses",
     icon: <Book className="size-4" />,
     path: "/courses",
+  },
+  {
+    name: "Exams",
+    icon: <FileText className="size-4" />,
+    path: "/exams",
+  },
+  {
+    name: "Resources",
+    icon: <Bookmark className="size-4" />,
+    path: "/resources",
+  },
+  {
+    name: "Report & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/analytics",
   },
 ];
 

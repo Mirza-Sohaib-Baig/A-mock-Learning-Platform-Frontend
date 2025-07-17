@@ -24,8 +24,8 @@ import { useUser } from "@/hooks/use-user";
 
 const users: User[] = [
   {
-    name: "test",
-    password: "test",
+    name: "user",
+    password: "user",
     role: "user",
   },
   {
