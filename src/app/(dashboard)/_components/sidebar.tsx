@@ -28,7 +28,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out rounded-r-2xl text-gray-600",
+        "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out rounded-r-2xl text-gray-600 sticky top-0",
         {
           "w-15": isCollapsed,
         }
