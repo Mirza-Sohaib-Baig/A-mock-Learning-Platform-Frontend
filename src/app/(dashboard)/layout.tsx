@@ -11,10 +11,7 @@ export default function StudentDashboardLayout({
       {/* sidebar */}
       <Sidebar />
       {/* main content */}
-      <main className="flex-1">
-        <Header />
-        {children}
-      </main>
+      <main className="flex-1">{children}</main>
     </div>
   );
 }

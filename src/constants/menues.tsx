@@ -13,7 +13,7 @@ export const adminMenues: Menu[] = [
   {
     name: "Home",
     icon: <Home className="size-4" />,
-    path: "/home",
+    path: "/admin",
   },
   {
     name: "Users",
