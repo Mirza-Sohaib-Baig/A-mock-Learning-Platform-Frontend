@@ -68,7 +68,7 @@ export function CreateCourseDialog({
           <Button variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <Link href="/courses/create-course">
+          <Link href={`/courses/${encodeURIComponent(title)}`}>
             <Button
               onClick={handleProceed}
               className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
