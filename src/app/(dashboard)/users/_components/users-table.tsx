@@ -33,11 +33,7 @@ export function UsersTable({
         <TableHeader>
           <TableRow className="border-b border-[#E4E4E4]">
             <TableHead className="w-12 pl-4">
-              <Checkbox
-                checked={allSelected}
-                onCheckedChange={onSelectAll}
-                className="border-2 border-[#333] data-[state=checked]:bg-[#333] data-[state=checked]:border-[#333]"
-              />
+              <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
               Name
@@ -70,7 +66,6 @@ export function UsersTable({
                 <Checkbox
                   checked={selectedUsers.includes(user.id)}
                   onCheckedChange={() => onSelectUser(user.id)}
-                  className="border-2 border-[#A1A1A1] data-[state=checked]:bg-[#A1A1A1] data-[state=checked]:border-[#A1A1A1]"
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
