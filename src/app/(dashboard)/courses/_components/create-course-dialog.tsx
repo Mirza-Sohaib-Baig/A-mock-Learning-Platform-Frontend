@@ -9,6 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import Link from "next/link";
 
 interface CreateCourseDialogProps {
   open: boolean;
@@ -67,12 +68,14 @@ export function CreateCourseDialog({
           <Button variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <Button
-            onClick={handleProceed}
-            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
-          >
-            Proceed
-          </Button>
+          <Link href="/courses/create-course">
+            <Button
+              onClick={handleProceed}
+              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
+            >
+              Proceed
+            </Button>
+          </Link>
         </div>
       </DialogContent>
     </Dialog>
