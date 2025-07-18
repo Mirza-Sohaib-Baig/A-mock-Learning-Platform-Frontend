@@ -92,7 +92,7 @@ export function UsersTable({
                 {user.lastActive}
               </TableCell>
               <TableCell>
-                <StatusBadge status={user.status} />
+                <StatusBadge status={user.status as "Active" | "Inactive"} />
               </TableCell>
               <TableCell>
                 <TableRowActions user={user} />
