@@ -1,0 +1,193 @@
+.contentDisplay {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+.contentWrapper {
+  padding: 1.5rem;
+}
+
+.editorContainer {
+  max-width: none;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* HTML Element Styles */
+.editorContainer h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  color: #1f2937;
+  line-height: 1.2;
+}
+
+.editorContainer h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.75rem;
+  color: #374151;
+  line-height: 1.3;
+}
+
+.editorContainer h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  color: #4b5563;
+  line-height: 1.4;
+}
+
+.editorContainer h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-top: 0.875rem;
+  margin-bottom: 0.5rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.editorContainer h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.editorContainer p {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.editorContainer ul {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.editorContainer li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.editorContainer li::marker {
+  color: #6b7280;
+}
+
+.editorContainer strong {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.editorContainer em {
+  font-style: italic;
+  color: #4b5563;
+}
+
+/* Additional styling for better visual hierarchy */
+.editorContainer h1:first-child {
+  margin-top: 0;
+}
+
+.editorContainer h2:first-of-type {
+  margin-top: 1.5rem;
+}
+
+.editorContainer ul:first-of-type {
+  margin-top: 0.5rem;
+}
+
+/* Hover effects for interactive elements */
+.editorContainer a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-decoration-color: #dbeafe;
+  transition: all 0.2s ease;
+}
+
+.editorContainer a:hover {
+  color: #1d4ed8;
+  text-decoration-color: #93c5fd;
+}
+
+/* Code block styling if needed */
+.editorContainer code {
+  background-color: #f3f4f6;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  font-size: 0.875em;
+  color: #dc2626;
+}
+
+.editorContainer pre {
+  background-color: #1f2937;
+  color: #f9fafb;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.editorContainer pre code {
+  background-color: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+/* Additional styles for better content presentation */
+.editorContainer blockquote {
+  border-left: 4px solid #e5e7eb;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: #6b7280;
+}
+
+.editorContainer ol {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.editorContainer ol li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.editorContainer ol li::marker {
+  color: #6b7280;
+  font-weight: 600;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .contentWrapper {
+    padding: 1rem;
+  }
+
+  .editorContainer h1 {
+    font-size: 1.75rem;
+  }
+
+  .editorContainer h2 {
+    font-size: 1.375rem;
+  }
+
+  .editorContainer h3 {
+    font-size: 1.125rem;
+  }
+}
