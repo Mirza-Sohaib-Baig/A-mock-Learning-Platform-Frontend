@@ -23,10 +23,6 @@ export interface UserFilters {
   search: string;
   role: string;
   department: string;
-}
-
-export interface PaginationInfo {
-  currentPage: number;
   totalPages: number;
   totalEntries: number;
   entriesPerPage: number;
