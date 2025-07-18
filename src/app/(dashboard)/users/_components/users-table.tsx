@@ -80,7 +80,11 @@ export function UsersTable({
                 {user.email}
               </TableCell>
               <TableCell>
-                <RoleBadge role={user.role} />
+                {user.roles.map((role) => (
+                  <RoleBadge key={role.id} role={role.name} />
+                ))}
+
+                {/* <RoleBadge role={user.role} /> */}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {user.enrolledCourses ?? "-"}

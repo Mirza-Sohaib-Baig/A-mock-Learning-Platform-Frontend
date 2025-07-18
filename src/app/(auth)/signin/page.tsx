@@ -21,19 +21,7 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import { adminMenues, userMenues } from "@/constants/menues";
 import { AuthUser } from "@/types/auth";
 import { useUser } from "@/hooks/use-user";
-
-const users: AuthUser[] = [
-  {
-    name: "user",
-    password: "user",
-    role: "user",
-  },
-  {
-    name: "admin",
-    password: "admin",
-    role: "admin",
-  },
-];
+import { httpClient } from "@/config/http-client";
 
 export default function SigninPage() {
   const router = useRouter();
@@ -42,23 +30,27 @@ export default function SigninPage() {
   const form = useForm<SigninFormData>({
     resolver: zodResolver(signinSchema),
     defaultValues: {
-      username: "",
+      email: "",
       password: "",
     },
   });
 
-  const onSubmit = (data: SigninFormData) => {
-    console.log(data);
-    const user = users.find(
-      (user) => user.name === data.username && user.password === data.password
-    );
+  const onSubmit = async (data: SigninFormData) => {
+    const res = await httpClient.post<{ data: AuthUser }>("/auth/login", data);
+    const user = res.data.data;
+    // Save token to localStorage for future use (e.g. after page reload)
+    localStorage.setItem("access_token", user.access_token);
+
+    // Set default Authorization header for all future axios requests
+    httpClient.defaults.headers.common["Authorization"] = `Bearer ${user.access_token}`;
+    setUser(user)
     if (!user) {
       toast.error("Invalid username or password");
     } else {
       toast.success("Login successful");
       setUser(user);
-      setMenues(user.role === "admin" ? adminMenues : userMenues);
-      router.push(user.role === "admin" ? "/admin" : "/home");
+      setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
+      router.push(user.roles.includes('admin') ? "/admin" : "/home");
     }
   };
 
@@ -95,13 +87,13 @@ export default function SigninPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField
             control={form.control}
-            name="username"
+            name="email"
             render={({ field }) => (
               <FormItem>
                 <FormControl>
                   <div className="relative">
                     <Input
-                      placeholder="Username"
+                      placeholder="Email"
                       {...field}
                       className="h-[37px] border border-[#E4E4E4] rounded-[5.732px] px-5 text-[14px] placeholder:text-[#9F9F9F] bg-white"
                     />
