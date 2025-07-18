@@ -1,0 +1,91 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Course } from "@/types/course";
+import { TableRowActions } from "./table-row-actions";
+
+interface CoursesTableProps {
+  courses: Course[];
+  selectedCourses: string[];
+  onSelectCourse: (courseId: string) => void;
+  onSelectAll: (selected: boolean) => void;
+}
+
+export function CoursesTable({
+  courses,
+  selectedCourses,
+  onSelectCourse,
+  onSelectAll,
+}: CoursesTableProps) {
+  const allSelected =
+    courses.length > 0 && selectedCourses.length === courses.length;
+
+  return (
+    <div className="border border-[#E4E4E4] rounded-[10px] bg-white">
+      <Table>
+        <TableHeader>
+          <TableRow className="border-b border-[#E4E4E4]">
+            <TableHead className="w-12 pl-4">
+              <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[131px]">
+              Name
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[421px]">
+              Description
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[96px]">
+              Instructor
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[88px]">
+              Enrolled Users
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[124px]">
+              Pending Comments
+            </TableHead>
+            <TableHead className="w-12"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {courses.map((course) => (
+            <TableRow
+              key={course.id}
+              className="border-b border-[#E4E4E4] last:border-b-0"
+            >
+              <TableCell className="pl-4">
+                <Checkbox
+                  checked={selectedCourses.includes(course.id)}
+                  onCheckedChange={() => onSelectCourse(course.id)}
+                />
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+                {course.name}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+                {course.description}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {course.instructor}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {course.enrolledUsers}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {course.pendingComments}
+              </TableCell>
+              <TableCell>
+                <TableRowActions course={course} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
