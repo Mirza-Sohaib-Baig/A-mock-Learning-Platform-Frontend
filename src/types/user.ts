@@ -2,7 +2,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: "Admin" | "Instructor" | "Learner";
+  roles: {id: string, name: string}[];
   enrolledCourses: number | null;
   lastActive: string;
   status: "Active" | "Inactive";
@@ -10,7 +10,7 @@ export interface User {
 
 export interface UserFilters {
   search: string;
-  role: string;
+  roles: string;
   domain: string;
 }
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Header } from "../_components/header";
 import { UsersFilters } from "./_components/users-filters";
 import { UsersTable } from "./_components/users-table";
 import { UsersPagination } from "./_components/users-pagination";
 import { CreateNewUser } from "./_components/create-new-user";
-import { mockUsers } from "./_components/mock-data";
-import { UserFilters, PaginationInfo } from "@/types/user";
+import { UserFilters, PaginationInfo, User } from "@/types/user";
+import { httpClient } from "@/config/http-client";
 
 export default function Users() {
   const [filters, setFilters] = useState<UserFilters>({
@@ -21,13 +21,50 @@ export default function Users() {
 
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
-    totalPages: 30,
-    totalEntries: 300,
+    totalPages: 1,
+    totalEntries: 0,
     entriesPerPage: 10,
   });
 
-  // For now, show first 10 users from mock data - this would be replaced with server data
-  const currentUsers = mockUsers.slice(0, pagination.entriesPerPage);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // 👇 Fetch users from API
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const res = await httpClient.get("/users", {
+        params: {
+          page: pagination.currentPage.toString(),
+          limit: pagination.entriesPerPage.toString(),
+          search: filters.search,
+          role: filters.role,
+          domain: filters.domain,
+        },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`, // Assuming token is stored in localStorage
+        },
+      });
+      // const res = await fetch(`/api/users?${query}`);
+      const data = res.data.data; // assuming API returns { items: User[], total: number }
+      console.log("Fetched users:", data.items);
+      setUsers(data.items); // assuming API returns { items: [], total: 100 }
+      setPagination((prev) => ({
+        ...prev,
+        totalEntries: data.total,
+        totalPages: Math.ceil(data.total / prev.entriesPerPage),
+      }));
+    } catch (err) {
+      console.error("Failed to fetch users", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Re-fetch when filters or page change
+  useEffect(() => {
+    fetchUsers();
+  }, [filters, pagination.currentPage, pagination.entriesPerPage]);
 
   const handleSelectUser = (userId: string) => {
     setSelectedUsers((prev) =>
@@ -38,19 +75,16 @@ export default function Users() {
   };
 
   const handleSelectAll = (selected: boolean) => {
-    setSelectedUsers(selected ? currentUsers.map((user) => user.id) : []);
+    setSelectedUsers(selected ? users.map((user) => user.id) : []);
   };
 
   const handleFiltersChange = (newFilters: UserFilters) => {
     setFilters(newFilters);
-    // TODO: Make API call to fetch filtered users
-    // Reset to first page when filters change
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
   const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
     setPagination((prev) => ({ ...prev, ...newPagination }));
-    // TODO: Make API call to fetch users for the new page/page size
   };
 
   return (
@@ -72,12 +106,14 @@ export default function Users() {
             </CreateNewUser>
           }
         />
+
         <UsersTable
-          users={currentUsers}
+          users={users}
           selectedUsers={selectedUsers}
           onSelectUser={handleSelectUser}
           onSelectAll={handleSelectAll}
         />
+
         <UsersPagination
           pagination={pagination}
           onPaginationChange={handlePaginationChange}

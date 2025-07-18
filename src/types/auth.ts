@@ -1,5 +1,9 @@
 export interface AuthUser {
-  name: string;
-  password: string;
-  role: "user" | "admin";
+  userId: string
+  username: string
+  email: string
+  image: string
+  roles: string[]
+  permissions: string[]
+  access_token: string
 }
