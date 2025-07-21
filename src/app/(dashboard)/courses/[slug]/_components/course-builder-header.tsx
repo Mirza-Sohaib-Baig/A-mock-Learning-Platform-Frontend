@@ -1,17 +1,21 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface CourseBuilderHeaderProps {
-  courseTitle: string;
   onSaveAndExit: () => void;
   onProceed: () => void;
   onBack: () => void;
 }
 
 export function CourseBuilderHeader({
-  courseTitle,
   onSaveAndExit,
   onProceed,
   onBack,
@@ -19,7 +23,17 @@ export function CourseBuilderHeader({
   return (
     <div className="flex items-center justify-between w-full px-6 py-4">
       <div className="flex items-center gap-4">
-        <h1 className="text-base font-semibold text-black">{courseTitle}</h1>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="h-8 w-8">
+              <MoreHorizontal className="h-4 w-4 text-[#989898]" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-20">
+            <DropdownMenuItem className="text-sm">Saved item</DropdownMenuItem>
+            <DropdownMenuItem className="text-sm">Collaborate</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="flex items-center gap-3">
