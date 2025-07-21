@@ -16,7 +16,7 @@
 
 /* HTML Element Styles */
 .editorContainer h1 {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 700;
   margin-top: 1.5rem;
   margin-bottom: 1rem;
@@ -25,7 +25,7 @@
 }
 
 .editorContainer h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
   margin-top: 1.25rem;
   margin-bottom: 0.75rem;
@@ -34,7 +34,7 @@
 }
 
 .editorContainer h3 {
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 600;
   margin-top: 1rem;
   margin-bottom: 0.5rem;
@@ -43,7 +43,7 @@
 }
 
 .editorContainer h4 {
-  font-size: 1.125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   margin-top: 0.875rem;
   margin-bottom: 0.5rem;
@@ -52,7 +52,7 @@
 }
 
 .editorContainer h5 {
-  font-size: 1rem;
+  font-size: 0.75rem;
   font-weight: 600;
   margin-top: 0.75rem;
   margin-bottom: 0.5rem;
@@ -61,7 +61,7 @@
 }
 
 .editorContainer p {
-  margin-top: 0.75rem;
+  margin-top: 0.65rem;
   margin-bottom: 0.75rem;
   line-height: 1.6;
   color: #374151;

@@ -7,6 +7,7 @@ import { ContentDisplay } from "./_components/content-display";
 import { ChatInterface } from "./_components/chat-interface";
 import { Message, StructuredContent } from "./_models";
 import { defaultContent } from "./content";
+import { Header } from "../../_components/header";
 
 export default function CourseBuilder({
   params,
@@ -133,9 +134,13 @@ export default function CourseBuilder({
   return (
     <div className="flex flex-col h-full bg-white">
       {/* Header */}
-      <div className="flex-shrink-0 border-b border-gray-200">
+      <Header>
+        <div>
+          <h5 className="font-semibold text-base text-black">{courseTitle}</h5>
+        </div>
+      </Header>
+      <div className="flex-shrink-0 border-gray-200">
         <CourseBuilderHeader
-          courseTitle={courseTitle}
           onSaveAndExit={handleSaveAndExit}
           onProceed={handleProceed}
           onBack={handleBack}
