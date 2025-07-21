@@ -143,7 +143,7 @@ export default function CourseBuilder({
         <CourseBuilderHeader
           onSaveAndExit={handleSaveAndExit}
           onProceed={handleProceed}
-          onBack={handleBack}
+          courseTitle={courseTitle}
         />
       </div>
 
