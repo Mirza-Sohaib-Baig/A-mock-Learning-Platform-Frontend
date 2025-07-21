@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { Link2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -68,7 +65,6 @@ export function CollaborateModal({
                 placeholder="Enter Email Address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-[338px] h-[37px] rounded-[5.732px] border border-[#E4E4E4] bg-white px-[20px] py-[8px] text-[14px] font-normal placeholder:text-[#9F9F9F] focus:border-[#E4E4E4] focus-visible:ring-0 focus-visible:ring-offset-0"
               />
             </div>
           </div>
@@ -116,17 +112,10 @@ export function CollaborateModal({
 
             {/* Action Buttons */}
             <div className="flex items-center gap-[8px]">
-              <Button
-                variant="outline"
-                onClick={handleCancel}
-              >
+              <Button variant="outline" onClick={handleCancel}>
                 Cancel
               </Button>
-              <Button
-                onClick={handleDone}
-              >
-                Done
-              </Button>
+              <Button onClick={handleDone}>Done</Button>
             </div>
           </div>
         </div>
