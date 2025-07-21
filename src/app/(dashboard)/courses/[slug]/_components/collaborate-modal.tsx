@@ -116,17 +116,10 @@ export function CollaborateModal({
 
             {/* Action Buttons */}
             <div className="flex items-center gap-[8px]">
-              <Button
-                variant="outline"
-                onClick={handleCancel}
-              >
+              <Button variant="outline" onClick={handleCancel}>
                 Cancel
               </Button>
-              <Button
-                onClick={handleDone}
-              >
-                Done
-              </Button>
+              <Button onClick={handleDone}>Done</Button>
             </div>
           </div>
         </div>
