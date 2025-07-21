@@ -48,7 +48,7 @@ export function CourseBuilderHeader({
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={onProceed}>
+          <Button variant="secondary" size="sm" onClick={onProceed}>
             Proceed
           </Button>
           <Button size="sm" onClick={onSaveAndExit}>

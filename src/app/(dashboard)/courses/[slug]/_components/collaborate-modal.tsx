@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { Link2 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,17 +47,17 @@ export function CollaborateModal({
         className="w-[505px] p-0 bg-white border border-[#E4E4E4] rounded-[10px] max-w-none"
         showCloseButton={false}
       >
-        <div className="p-[20px] pb-[16px] flex flex-col">
+        <div className="p-[24px] pb-[20px] flex flex-col">
           {/* Header */}
-          <div className="mb-[24px]">
+          <div className="mb-[28px]">
             <h1 className="text-[16px] font-semibold leading-[21px] text-black">
               Collaborate "{courseTitle}"
             </h1>
           </div>
 
           {/* Email Input Section */}
-          <div className="mb-[20px]">
-            <div className="mb-[6px]">
+          <div className="mb-[24px]">
+            <div className="mb-[8px]">
               <label className="text-[14px] font-medium text-[#333333]">
                 Email
               </label>
@@ -71,8 +74,8 @@ export function CollaborateModal({
           </div>
 
           {/* Collaborators Section */}
-          <div className="mb-[16px]">
-            <h3 className="text-[14px] font-medium text-[#333333] mb-[8px]">
+          <div className="mb-[20px]">
+            <h3 className="text-[14px] font-medium text-[#333333] mb-[12px]">
               Collaborators in action
             </h3>
 
@@ -113,10 +116,17 @@ export function CollaborateModal({
 
             {/* Action Buttons */}
             <div className="flex items-center gap-[8px]">
-              <Button variant="outline" onClick={handleCancel}>
+              <Button
+                variant="outline"
+                onClick={handleCancel}
+              >
                 Cancel
               </Button>
-              <Button onClick={handleDone}>Done</Button>
+              <Button
+                onClick={handleDone}
+              >
+                Done
+              </Button>
             </div>
           </div>
         </div>
