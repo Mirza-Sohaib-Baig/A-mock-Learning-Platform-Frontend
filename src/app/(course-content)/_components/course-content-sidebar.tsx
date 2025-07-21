@@ -54,29 +54,44 @@ export function CourseContentSidebar() {
         </Button>
       </div>
       <nav className="flex flex-col gap-2 h-[calc(100vh-120px)] mt-5">
-        <Accordion type="multiple">
+        <Accordion type="multiple" defaultValue={["Introduction to Python"]}>
           {courseContent.map((module) => (
             <AccordionItem key={module.label} value={module.label}>
               <AccordionTrigger>{module.label}</AccordionTrigger>
               <AccordionContent>
-                {module.children.map((child) => (
-                  <div
-                    key={child.label}
-                    className={cn(
-                      "flex items-start gap-2 min-h-12 mb-2 cursor-pointer px-2 py-2",
-                      {
-                        "bg-white rounded-md border-b-3 border-b-indigo-500":
-                          child.active,
-                      }
-                    )}
-                  >
-                    <div className="size-5">{child.icon}</div>
-                    <div className="text-sm leading-4">
-                      <span className="text-gray-900">{child.label}:</span>{" "}
-                      {child.content}
-                    </div>
-                  </div>
-                ))}
+                <Accordion collapsible type="single">
+                  {module.subModules.map((module) => (
+                    <AccordionItem
+                      className="ml-2"
+                      key={module.label}
+                      value={module.label}
+                    >
+                      <AccordionTrigger>{module.label}</AccordionTrigger>
+                      <AccordionContent>
+                        {module.children.map((child) => (
+                          <div
+                            key={child.label}
+                            className={cn(
+                              "flex items-start gap-2 min-h-12 mb-2 cursor-pointer px-2 py-2",
+                              {
+                                "bg-white rounded-md border-b-3 border-b-indigo-500":
+                                  child.active,
+                              }
+                            )}
+                          >
+                            <div className="size-5">{child.icon}</div>
+                            <div className="text-sm leading-4">
+                              <span className="text-gray-900">
+                                {child.label}:
+                              </span>{" "}
+                              {child.content}
+                            </div>
+                          </div>
+                        ))}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
               </AccordionContent>
             </AccordionItem>
           ))}
