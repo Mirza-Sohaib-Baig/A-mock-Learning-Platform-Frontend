@@ -36,21 +36,24 @@ export default function SigninPage() {
   });
 
   const onSubmit = async (data: SigninFormData) => {
-    const res = await httpClient.post<{ data: AuthUser }>("/auth/login", data);
-    const user = res.data.data;
     // Save token to localStorage for future use (e.g. after page reload)
-    localStorage.setItem("access_token", user.access_token);
-
-    // Set default Authorization header for all future axios requests
-    httpClient.defaults.headers.common["Authorization"] = `Bearer ${user.access_token}`;
-    setUser(user)
-    if (!user) {
-      toast.error("Invalid username or password");
-    } else {
-      toast.success("Login successful");
-      setUser(user);
-      setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
-      router.push(user.roles.includes('admin') ? "/admin" : "/home");
+    try {
+      const res = await httpClient.post<{ data: AuthUser }>("/auth/login", data);
+      const user = res.data.data;
+      localStorage.setItem("access_token", user.access_token);
+      // Set default Authorization header for all future axios requests
+      httpClient.defaults.headers.common["Authorization"] = `Bearer ${user.access_token}`;
+      setUser(user)
+      if (!user) {
+        toast.error("Invalid username or password");
+      } else {
+        toast.success("Login successful");
+        setUser(user);
+        setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
+        router.push(user.roles.includes('admin') ? "/admin" : "/home");
+      }
+    } catch (error) {
+      toast.error("Something went wrong");
     }
   };
 
