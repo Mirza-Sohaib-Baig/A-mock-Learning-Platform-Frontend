@@ -20,7 +20,7 @@ export function CourseContentSidebar() {
   return (
     <aside
       className={cn(
-        "w-[270px] h-screen bg-gray-100 px-4 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 flex-shrink-0",
+        "w-[270px] h-screen bg-gray-100 px-4 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0",
         {
           "w-15": isCollapsed,
         }
