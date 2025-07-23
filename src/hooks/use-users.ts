@@ -90,6 +90,27 @@ export function useUsers(options: UseUsersOptions = {}) {
     },
   });
 
+  const exportUsersCsvMutation = useMutation({
+    mutationFn: (data: { userIds?: string[]; all?: string }) => UsersApiService.exportUsersCsv(data),
+    onSuccess: (blob) => {
+      // Create download link and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `users_export_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success("CSV export completed successfully");
+    },
+    onError: (error) => {
+      console.error("Failed to export CSV:", error);
+      toast.error("Failed to export CSV. Please try again.");
+    },
+  });
+
   return {
     users: usersData?.items || [],
     total: usersData?.total || 0,
@@ -101,11 +122,13 @@ export function useUsers(options: UseUsersOptions = {}) {
     updateUserStatus: updateUserStatusMutation.mutate,
     deleteUser: deleteUserMutation.mutate,
     resetPassword: resetPasswordMutation.mutate,
+    exportUsersCsv: exportUsersCsvMutation.mutate,
     isCreating: createUserMutation.isPending,
     isUpdating: updateUserMutation.isPending,
     isUpdatingStatus: updateUserStatusMutation.isPending,
     isDeleting: deleteUserMutation.isPending,
     isResettingPassword: resetPasswordMutation.isPending,
+    isExportingCsv: exportUsersCsvMutation.isPending,
     refetch,
   };
 }
