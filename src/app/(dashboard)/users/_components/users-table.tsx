@@ -69,17 +69,21 @@ export function UsersTable({
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.name}
+                {user.name || user.fullName}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {user.email}
               </TableCell>
               <TableCell>
-                {user.roles.map((role) => (
-                  <RoleBadge key={role.id} role={role.name} />
-                ))}
-
-                {/* <RoleBadge role={user.role} /> */}
+                {user.roleName ? (
+                  <RoleBadge role={user.roleName} />
+                ) : user.roles && user.roles.length > 0 ? (
+                  user.roles.map((role, index) => (
+                    <RoleBadge key={`${user.id}-role-${index}`} role={role.name} />
+                  ))
+                ) : (
+                  <span className="text-gray-400 text-xs">No role assigned</span>
+                )}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {user.enrolledCourses ?? "-"}

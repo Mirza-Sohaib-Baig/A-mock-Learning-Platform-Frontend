@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -30,6 +30,9 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 import { createUserSchema, CreateUserFormData } from "./schemas/create-user";
+import { useUsers } from "@/hooks/use-users";
+import { useRoles } from "@/hooks/use-roles";
+import { Loader2 } from "lucide-react";
 
 interface CreateNewUserProps {
   children: React.ReactNode;
@@ -37,6 +40,8 @@ interface CreateNewUserProps {
 
 export function CreateNewUser({ children }: CreateNewUserProps) {
   const [open, setOpen] = useState(false);
+  const { createUser, isCreating } = useUsers();
+  const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
 
   const form = useForm<CreateUserFormData>({
     resolver: zodResolver(createUserSchema),
@@ -44,22 +49,56 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       fullName: "",
       email: "",
       phoneNumber: "",
-      domain: "",
+      department: "",
       joinDate: undefined,
-      role: "Learner" as const,
+      roleId: "",
+      assignedTier: "",
     },
   });
 
-  const onSubmit = (data: CreateUserFormData) => {
-    console.log("Creating user:", data);
-    // TODO: Make API call to create user
-    toast.success("User created successfully");
-    setOpen(false);
-    form.reset();
+  // Watch for roleId changes to show/hide assigned tier field
+  const selectedRoleId = form.watch("roleId");
+
+  // Fetch roles when dialog opens
+  useEffect(() => {
+    if (open) {
+      refetchRoles();
+    }
+  }, [open, refetchRoles]);
+
+  // Handle dialog close - prevent closing if creating
+  const handleOpenChange = (newOpen: boolean) => {
+    if (isCreating) {
+      // Don't allow closing while creating
+      return;
+    }
+    setOpen(newOpen);
+    if (!newOpen) {
+      // Reset form when closing
+      form.reset();
+    }
+  };
+
+  const onSubmit = async (data: CreateUserFormData) => {
+    // Convert date to ISO string format
+    const payload = {
+      ...data,
+      joinDate: data.joinDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+    };
+
+    try {
+      await createUser(payload);
+      // Only close and reset on success
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      // Error is handled by the mutation, don't close popup
+      console.error("Failed to create user:", error);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
@@ -83,6 +122,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         placeholder="Enter full name"
                         {...field}
                         className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isCreating}
                       />
                     </FormControl>
                     <FormMessage />
@@ -104,6 +144,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         placeholder="Enter email address"
                         {...field}
                         className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isCreating}
                       />
                     </FormControl>
                     <FormMessage />
@@ -124,6 +165,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         placeholder="Enter phone number"
                         {...field}
                         className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isCreating}
                       />
                     </FormControl>
                     <FormMessage />
@@ -133,28 +175,20 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
 
               <FormField
                 control={form.control}
-                name="domain"
+                name="department"
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Domain
+                      Department
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
-                          <SelectValue placeholder="Select domain" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="nebulaacademy.com">
-                          nebulaacademy.com
-                        </SelectItem>
-                        <SelectItem value="example.com">example.com</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter department"
+                        {...field}
+                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isCreating}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -174,6 +208,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         onDateChange={field.onChange}
                         placeholder="Select join date"
                         className="w-full text-[#333]"
+                        disabled={isCreating}
                       />
                     </FormControl>
                     <FormMessage />
@@ -183,7 +218,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
 
               <FormField
                 control={form.control}
-                name="role"
+                name="roleId"
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
@@ -192,38 +227,88 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
+                      disabled={rolesLoading || isCreating}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
-                          <SelectValue placeholder="Select role" />
+                          <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select role"} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Admin">Admin</SelectItem>
-                        <SelectItem value="Instructor">Instructor</SelectItem>
-                        <SelectItem value="Learner">Learner</SelectItem>
+                        {roles && roles.length > 0 ? (
+                          roles.map((role) => (
+                            <SelectItem key={role.id} value={role.id}>
+                              {role.name || "Unnamed Role"}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="" disabled>
+                            {rolesLoading ? "Loading..." : "No roles available"}
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              {/* Assigned Tier field - only show when a role is selected */}
+              {selectedRoleId && (
+                <FormField
+                  control={form.control}
+                  name="assignedTier"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333]">
+                        Assign Tier
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        disabled={isCreating}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                            <SelectValue placeholder="Select tier" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="free">Free</SelectItem>
+                          <SelectItem value="core">Core</SelectItem>
+                          <SelectItem value="advance">Advance</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             <div className="flex justify-end gap-3 pt-4">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setOpen(false)}
+                onClick={() => handleOpenChange(false)}
                 className="text-[#666] border-[#E4E4E4]"
+                disabled={isCreating}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
+                disabled={isCreating}
               >
-                Create User
+                {isCreating ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create User"
+                )}
               </Button>
             </div>
           </form>
