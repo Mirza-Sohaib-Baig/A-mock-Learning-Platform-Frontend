@@ -59,13 +59,13 @@ export function UsersTable({
         <TableBody>
           {users.map((user) => (
             <TableRow
-              key={user.id}
+              key={"userId" in user ? user.userId as string : user.id as string}
               className="border-b border-[#E4E4E4] last:border-b-0"
             >
               <TableCell className="pl-4">
                 <Checkbox
-                  checked={selectedUsers.includes(user.id)}
-                  onCheckedChange={() => onSelectUser(user.id)}
+                  checked={selectedUsers.includes("userId" in user ? user.userId as string : user.id as string)}
+                  onCheckedChange={(checked) => onSelectUser("userId" in user ? user.userId as string : user.id as string)}
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">

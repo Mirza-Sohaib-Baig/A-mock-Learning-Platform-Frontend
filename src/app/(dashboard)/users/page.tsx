@@ -26,7 +26,7 @@ export default function Users() {
     entriesPerPage: 10,
   });
 
-  const { users, loading, total, totalPages, deleteUser, isDeleting } = useUsers({
+  const { users, loading, total, totalPages, deleteUser, exportUsersCsv, isDeleting, isExportingCsv } = useUsers({
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
     search: filters.search || undefined,
@@ -44,15 +44,32 @@ export default function Users() {
   }, [total, totalPages]);
 
   const handleSelectUser = (userId: string) => {
-    setSelectedUsers((prev) =>
-      prev.includes(userId)
+    console.log("handleSelectUser called with userId:", userId);
+    console.log("Current selectedUsers:", selectedUsers);
+    console.log("User already selected:", selectedUsers.includes(userId));
+    
+    setSelectedUsers((prev) => {
+      const newSelection = prev.includes(userId)
         ? prev.filter((id) => id !== userId)
-        : [...prev, userId],
-    );
+        : [...prev, userId];
+      
+      console.log("New selectedUsers:", newSelection);
+      return newSelection;
+    });
   };
 
   const handleSelectAll = (selected: boolean) => {
     setSelectedUsers(selected ? users.map((user) => user.id) : []);
+  };
+
+  const handleExportCsv = () => {
+    if (selectedUsers.length > 0) {
+      // Export selected users
+      exportUsersCsv({ userIds: selectedUsers });
+    } else {
+      // Export all users
+      exportUsersCsv({ all: "all" });
+    }
   };
 
   const handleFiltersChange = (newFilters: UserFilters) => {
@@ -75,6 +92,9 @@ export default function Users() {
         <UsersFilters
           filters={filters}
           onFiltersChange={handleFiltersChange}
+          onExportCsv={handleExportCsv}
+          isExportingCsv={isExportingCsv}
+          selectedUsersCount={selectedUsers.length}
           newUserButton={
             <CreateNewUser>
               <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
