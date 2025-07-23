@@ -1,17 +1,28 @@
 export interface User {
   id: string;
-  name: string;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string; // For backward compatibility
   email: string;
-  role: "Admin" | "Instructor" | "Learner";
+  phoneNumber?: string;
+  department?: string;
+  joinDate?: string;
+  roleId?: string;
+  roleName?: string; // The actual role name from the API
+  roles?: {id: string, name: string}[]; // For backward compatibility
+  assignedTier?: string;
   enrolledCourses: number | null;
   lastActive: string;
-  status: "Active" | "Inactive";
+  status: "Active" | "Inactive" | 1 | 0; // Support both string and number formats
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface UserFilters {
   search: string;
   role: string;
-  domain: string;
+  department: string;
 }
 
 export interface PaginationInfo {

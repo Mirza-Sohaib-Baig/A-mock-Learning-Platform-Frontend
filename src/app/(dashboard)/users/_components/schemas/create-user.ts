@@ -7,13 +7,24 @@ export const createUserSchema = z.object({
     .min(1, "Email is required")
     .email({ message: "Please enter a valid email address" }),
   phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
-  domain: z.string().min(1, "Please select a domain"),
+  department: z.string().min(1, "Department is required"),
   joinDate: z.date(),
-  role: z
-    .enum(["Admin", "Instructor", "Learner"])
-    .refine((val) => val !== undefined, {
-      message: "Please select a role",
-    }),
+  roleId: z.string().min(1, "Please select a role"),
+  assignedTier: z.string().min(1, "Please select a tier"),
+});
+
+export const updateUserSchema = z.object({
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  email: z
+    .string()
+    .min(1, "Email is required")
+    .email({ message: "Please enter a valid email address" }),
+  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+  department: z.string().min(1, "Department is required"),
+  joinDate: z.date(),
+  roleId: z.string().min(1, "Please select a role"),
+  status: z.enum(["active", "inactive"]),
 });
 
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
+export type UpdateUserFormData = z.infer<typeof updateUserSchema>;

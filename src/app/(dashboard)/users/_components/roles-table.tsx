@@ -6,12 +6,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Role } from "@/types/role";
+import { RoleWithPermissions } from "@/types/permission";
 import { StatusBadge } from "./status-badge";
 import { TableRowActions } from "./table-row-actions";
 
 interface RolesTableProps {
-  roles: Role[];
+  roles: RoleWithPermissions[];
 }
 
 export function RolesTable({ roles }: RolesTableProps) {
@@ -21,28 +21,16 @@ export function RolesTable({ roles }: RolesTableProps) {
         <TableHeader>
           <TableRow className="border-b border-[#E4E4E4] h-[35px]">
             <TableHead className="text-[#989898] text-xs font-medium pl-[22px] w-[40px]">
-              Role
-            </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[74px]">
-              Name
-            </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[211px]">
-              Email
+              Role Name
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium w-[120px]">
-              Company Assigned
+              Permissions Count
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[52px]">
-              Persona
-            </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[70px]">
+            <TableHead className="text-[#989898] text-xs font-medium w-[100px]">
               Created On
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[65px]">
-              Last Active
-            </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium w-[57px]">
-              Status
+            <TableHead className="text-[#989898] text-xs font-medium w-[100px]">
+              Updated On
             </TableHead>
             <TableHead className="w-[20px]"></TableHead>
           </TableRow>
@@ -54,29 +42,27 @@ export function RolesTable({ roles }: RolesTableProps) {
               className="border-b border-[#E4E4E4] last:border-b-0 h-[33px]"
             >
               <TableCell className="text-[#333] text-xs font-medium pl-[22px]">
-                {role.role}
-              </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
                 {role.name}
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
-                {role.email}
-              </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
-                {role.companyAssigned}
-              </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
-                {role.persona}
-              </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
-                {role.createdOn}
-              </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
-                {role.lastActive}
-              </TableCell>
-              <TableCell>
-                <StatusBadge status={role.status} />
-              </TableCell>
+                                    <TableCell className="text-[#333] text-xs font-medium">
+                        {(() => {
+                          let count = 0;
+                          Object.values(role.permissions).forEach(module => {
+                            Object.values(module).forEach(func => {
+                              Object.values(func).forEach(isEnabled => {
+                                if (isEnabled) count++;
+                              });
+                            });
+                          });
+                          return count;
+                        })()}
+                      </TableCell>
+                                    <TableCell className="text-[#333] text-xs font-medium">
+                        {role.createdAt ? new Date(role.createdAt).toLocaleDateString() : '-'}
+                      </TableCell>
+                      <TableCell className="text-[#333] text-xs font-medium">
+                        {role.updatedAt ? new Date(role.updatedAt).toLocaleDateString() : '-'}
+                      </TableCell>
               <TableCell className="pr-[18px]">
                 <TableRowActions user={role} />
               </TableCell>

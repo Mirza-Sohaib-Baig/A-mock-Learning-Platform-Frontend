@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Header } from "../../_components/header";
 import { RolesFilters } from "../_components/roles-filters";
@@ -8,8 +8,8 @@ import { RolesTable } from "../_components/roles-table";
 import { RolesPagination } from "../_components/roles-pagination";
 import Link from "next/link";
 
-import { mockRoles } from "../_components/mock-roles";
 import { RoleFilters, PaginationInfo } from "@/types/role";
+import { useRoles } from "@/hooks/use-roles";
 
 export default function RolesPermissions() {
   const [filters, setFilters] = useState<RoleFilters>({
@@ -20,24 +20,39 @@ export default function RolesPermissions() {
 
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
-    totalPages: 30,
-    totalEntries: 300,
+    totalPages: 1,
+    totalEntries: 0,
     entriesPerPage: 10,
   });
 
-  // For now, show first 10 roles from mock data - this would be replaced with server data
-  const currentRoles = mockRoles.slice(0, pagination.entriesPerPage);
+  const { roles, loading, total, totalPages, deleteRole, isDeleting } = useRoles({
+    page: pagination.currentPage,
+    limit: pagination.entriesPerPage,
+    search: filters.search || undefined,
+    status: filters.status === "all" ? undefined : filters.status,
+  });
+
+  // Update pagination when data changes
+  useEffect(() => {
+    setPagination((prev) => ({
+      ...prev,
+      totalEntries: total,
+      totalPages: totalPages,
+    }));
+  }, [total, totalPages]);
+
+  // Apply client-side pagination since API doesn't return pagination info
+  const startIndex = (pagination.currentPage - 1) * pagination.entriesPerPage;
+  const endIndex = startIndex + pagination.entriesPerPage;
+  const paginatedRoles = roles.slice(startIndex, endIndex);
 
   const handleFiltersChange = (newFilters: RoleFilters) => {
     setFilters(newFilters);
-    // TODO: Make API call to fetch filtered roles
-    // Reset to first page when filters change
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
   const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
     setPagination((prev) => ({ ...prev, ...newPagination }));
-    // TODO: Make API call to fetch roles for the new page/page size
   };
 
   return (
@@ -61,11 +76,23 @@ export default function RolesPermissions() {
             </Link>
           }
         />
-        <RolesTable roles={currentRoles} />
-        <RolesPagination
-          pagination={pagination}
-          onPaginationChange={handlePaginationChange}
-        />
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">Loading roles...</div>
+          </div>
+        ) : roles.length === 0 ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">No roles found</div>
+          </div>
+        ) : (
+          <>
+            <RolesTable roles={paginatedRoles} />
+            <RolesPagination
+              pagination={pagination}
+              onPaginationChange={handlePaginationChange}
+            />
+          </>
+        )}
       </div>
     </>
   );

@@ -1,33 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Header } from "../_components/header";
 import { UsersFilters } from "./_components/users-filters";
 import { UsersTable } from "./_components/users-table";
 import { UsersPagination } from "./_components/users-pagination";
 import { CreateNewUser } from "./_components/create-new-user";
-import { mockUsers } from "./_components/mock-data";
-import { UserFilters, PaginationInfo } from "@/types/user";
+import { UserFilters, PaginationInfo, User } from "@/types/user";
+import { useUsers } from "@/hooks/use-users";
 
 export default function Users() {
   const [filters, setFilters] = useState<UserFilters>({
     search: "",
     role: "all",
-    domain: "all",
+    department: "all",
   });
 
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
 
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
-    totalPages: 30,
-    totalEntries: 300,
+    totalPages: 1,
+    totalEntries: 0,
     entriesPerPage: 10,
   });
 
-  // For now, show first 10 users from mock data - this would be replaced with server data
-  const currentUsers = mockUsers.slice(0, pagination.entriesPerPage);
+  const { users, loading, total, totalPages, deleteUser, isDeleting } = useUsers({
+    page: pagination.currentPage,
+    limit: pagination.entriesPerPage,
+    search: filters.search || undefined,
+    role: filters.role === "all" ? undefined : filters.role,
+    department: filters.department === "all" ? undefined : filters.department,
+  });
+
+  // Update pagination when data changes
+  useEffect(() => {
+    setPagination((prev) => ({
+      ...prev,
+      totalEntries: total,
+      totalPages: totalPages,
+    }));
+  }, [total, totalPages]);
 
   const handleSelectUser = (userId: string) => {
     setSelectedUsers((prev) =>
@@ -38,19 +52,16 @@ export default function Users() {
   };
 
   const handleSelectAll = (selected: boolean) => {
-    setSelectedUsers(selected ? currentUsers.map((user) => user.id) : []);
+    setSelectedUsers(selected ? users.map((user) => user.id) : []);
   };
 
   const handleFiltersChange = (newFilters: UserFilters) => {
     setFilters(newFilters);
-    // TODO: Make API call to fetch filtered users
-    // Reset to first page when filters change
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
   const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
     setPagination((prev) => ({ ...prev, ...newPagination }));
-    // TODO: Make API call to fetch users for the new page/page size
   };
 
   return (
@@ -72,16 +83,30 @@ export default function Users() {
             </CreateNewUser>
           }
         />
-        <UsersTable
-          users={currentUsers}
-          selectedUsers={selectedUsers}
-          onSelectUser={handleSelectUser}
-          onSelectAll={handleSelectAll}
-        />
-        <UsersPagination
-          pagination={pagination}
-          onPaginationChange={handlePaginationChange}
-        />
+
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">Loading users...</div>
+          </div>
+        ) : users.length === 0 ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">No users found</div>
+          </div>
+        ) : (
+          <>
+            <UsersTable
+              users={users}
+              selectedUsers={selectedUsers}
+              onSelectUser={handleSelectUser}
+              onSelectAll={handleSelectAll}
+            />
+
+            <UsersPagination
+              pagination={pagination}
+              onPaginationChange={handlePaginationChange}
+            />
+          </>
+        )}
       </div>
     </>
   );

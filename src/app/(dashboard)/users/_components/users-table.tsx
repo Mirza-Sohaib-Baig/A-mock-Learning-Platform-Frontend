@@ -33,11 +33,7 @@ export function UsersTable({
         <TableHeader>
           <TableRow className="border-b border-[#E4E4E4]">
             <TableHead className="w-12 pl-4">
-              <Checkbox
-                checked={allSelected}
-                onCheckedChange={onSelectAll}
-                className="border-2 border-[#333] data-[state=checked]:bg-[#333] data-[state=checked]:border-[#333]"
-              />
+              <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
               Name
@@ -70,17 +66,24 @@ export function UsersTable({
                 <Checkbox
                   checked={selectedUsers.includes(user.id)}
                   onCheckedChange={() => onSelectUser(user.id)}
-                  className="border-2 border-[#A1A1A1] data-[state=checked]:bg-[#A1A1A1] data-[state=checked]:border-[#A1A1A1]"
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.name}
+                {user.name || user.fullName}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {user.email}
               </TableCell>
               <TableCell>
-                <RoleBadge role={user.role} />
+                {user.roleName ? (
+                  <RoleBadge role={user.roleName} />
+                ) : user.roles && user.roles.length > 0 ? (
+                  user.roles.map((role, index) => (
+                    <RoleBadge key={`${user.id}-role-${index}`} role={role.name} />
+                  ))
+                ) : (
+                  <span className="text-gray-400 text-xs">No role assigned</span>
+                )}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {user.enrolledCourses ?? "-"}

@@ -1,0 +1,202 @@
+import { httpClient } from "@/config/http-client";
+import { User } from "@/types/user";
+import { RolesApiService } from "./roles-api";
+
+export interface CreateUserRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  department: string;
+  joinDate: string;
+  roleId: string;
+  assignedTier: string;
+}
+
+export interface UpdateUserRequest {
+  fullName?: string;
+  email?: string;
+  phoneNumber?: string;
+  department?: string;
+  joinDate?: string;
+  roleId?: string;
+  status?: string;
+}
+
+export interface UpdateUserStatusRequest {
+  status: "active" | "inactive" | 1 | 0;
+}
+
+export interface CreateUserResponse {
+  id: string;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  email: string;
+  phoneNumber: string;
+  department: string;
+  joinDate: string;
+  roleId: string;
+  roleName?: string; // Include role name in response
+  assignedTier: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetUsersResponse {
+  items: User[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// API Response wrapper
+export interface ApiResponse<T> {
+  code: number;
+  status: string;
+  message: string;
+  data: T;
+}
+
+export class UsersApiService {
+  // Create a new user
+  static async createUser(data: CreateUserRequest): Promise<CreateUserResponse> {
+    const response = await httpClient.post<ApiResponse<CreateUserResponse>>("/users/admin", data);
+    return response.data.data;
+  }
+
+  // Update a user
+  static async updateUser(id: string, data: UpdateUserRequest): Promise<CreateUserResponse> {
+    const response = await httpClient.put<ApiResponse<CreateUserResponse>>(`/users/${id}`, data);
+    return response.data.data;
+  }
+
+  // Update user status (active/inactive)
+  static async updateUserStatus(id: string, data: UpdateUserStatusRequest): Promise<void> {
+    await httpClient.patch<ApiResponse<void>>(`/users/${id}/status`, data);
+  }
+
+  // Helper function to get role name by roleId
+  private static async getRoleNameById(roleId: string): Promise<string | undefined> {
+    try {
+      const role = await RolesApiService.getRoleById(roleId);
+      return role.name;
+    } catch (error) {
+      console.error("Failed to fetch role name for roleId:", roleId, error);
+      return undefined;
+    }
+  }
+
+  // Get all users with pagination and filters
+  static async getUsers(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    role?: string;
+    department?: string;
+  } = {}): Promise<GetUsersResponse> {
+    const response = await httpClient.get<ApiResponse<GetUsersResponse>>("/users", {
+      params,
+    });
+    
+    // Map the response to ensure proper role information
+    const usersData = response.data.data;
+    if (usersData.items) {
+      // Process users to ensure role names are available
+      const processedUsers = await Promise.all(
+        usersData.items.map(async (user) => {
+          let roleName = user.roleName;
+          
+          // If roleName is not available but roleId is, fetch the role name
+          if (!roleName && user.roleId) {
+            roleName = await this.getRoleNameById(user.roleId);
+          }
+          
+          // Fallback to roles array if available
+          if (!roleName && user.roles && user.roles.length > 0) {
+            roleName = user.roles[0].name;
+          }
+          
+          // Combine firstName and lastName into fullName if not already present
+          const fullName = user.fullName || 
+                          user.name || 
+                          `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+          
+          // Convert status to proper format (1/0 -> Active/Inactive)
+          let status: "Active" | "Inactive" = "Active";
+          if (user.status !== undefined) {
+            if (typeof user.status === "number") {
+              status = user.status === 1 ? "Active" : "Inactive";
+            } else if (typeof user.status === "string") {
+              status = user.status as "Active" | "Inactive";
+            }
+          }
+          
+          return {
+            ...user,
+            name: fullName, // Ensure name field is available
+            fullName: fullName, // Ensure fullName field is available
+            status: status,
+            roleName: roleName
+          };
+        })
+      );
+      
+      usersData.items = processedUsers;
+    }
+    
+    return usersData;
+  }
+
+  // Get a specific user by ID
+  static async getUserById(id: string): Promise<User> {
+    const response = await httpClient.get<ApiResponse<User>>(`/users/${id}`);
+    const user = response.data.data;
+    
+    // Ensure proper role information
+    let roleName = user.roleName;
+    
+    // If roleName is not available but roleId is, fetch the role name
+    if (!roleName && user.roleId) {
+      roleName = await this.getRoleNameById(user.roleId);
+    }
+    
+    // Fallback to roles array if available
+    if (!roleName && user.roles && user.roles.length > 0) {
+      roleName = user.roles[0].name;
+    }
+    
+    // Combine firstName and lastName into fullName if not already present
+    const fullName = user.fullName || 
+                    user.name || 
+                    `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+    
+    // Convert status to proper format (1/0 -> Active/Inactive)
+    let status: "Active" | "Inactive" = "Active";
+    if (user.status !== undefined) {
+      if (typeof user.status === "number") {
+        status = user.status === 1 ? "Active" : "Inactive";
+      } else if (typeof user.status === "string") {
+        status = user.status as "Active" | "Inactive";
+      }
+    }
+    
+    return {
+      ...user,
+      name: fullName,
+      fullName: fullName,
+      status: status,
+      roleName: roleName
+    };
+  }
+
+  // Delete a user
+  static async deleteUser(id: string): Promise<void> {
+    await httpClient.delete(`/users/${id}`);
+  }
+
+  // Reset user password
+  static async resetPassword(id: string): Promise<void> {
+    await httpClient.post<ApiResponse<void>>(`/users/${id}/reset-password`);
+  }
+} 
