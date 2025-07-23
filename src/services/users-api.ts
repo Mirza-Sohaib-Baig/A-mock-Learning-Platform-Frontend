@@ -199,4 +199,12 @@ export class UsersApiService {
   static async resetPassword(id: string): Promise<void> {
     await httpClient.post<ApiResponse<void>>(`/users/${id}/reset-password`);
   }
+
+  // Export users to CSV
+  static async exportUsersCsv(data: { userIds?: string[]; all?: string }): Promise<Blob> {
+    const response = await httpClient.post(`/users/export-csv`, data, {
+      responseType: 'blob',
+    });
+    return response.data;
+  }
 } 
