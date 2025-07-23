@@ -8,13 +8,13 @@ import { UsersTable } from "./_components/users-table";
 import { UsersPagination } from "./_components/users-pagination";
 import { CreateNewUser } from "./_components/create-new-user";
 import { UserFilters, PaginationInfo, User } from "@/types/user";
-import { httpClient } from "@/config/http-client";
+import { useUsers } from "@/hooks/use-users";
 
 export default function Users() {
   const [filters, setFilters] = useState<UserFilters>({
     search: "",
     role: "all",
-    domain: "all",
+    department: "all",
   });
 
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
@@ -26,45 +26,22 @@ export default function Users() {
     entriesPerPage: 10,
   });
 
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { users, loading, total, totalPages, deleteUser, isDeleting } = useUsers({
+    page: pagination.currentPage,
+    limit: pagination.entriesPerPage,
+    search: filters.search || undefined,
+    role: filters.role === "all" ? undefined : filters.role,
+    department: filters.department === "all" ? undefined : filters.department,
+  });
 
-  // 👇 Fetch users from API
-  const fetchUsers = async () => {
-    setLoading(true);
-    try {
-      const res = await httpClient.get("/users", {
-        params: {
-          page: pagination.currentPage.toString(),
-          limit: pagination.entriesPerPage.toString(),
-          search: filters.search,
-          role: filters.role,
-          domain: filters.domain,
-        },
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`, // Assuming token is stored in localStorage
-        },
-      });
-      // const res = await fetch(`/api/users?${query}`);
-      const data = res.data.data; // assuming API returns { items: User[], total: number }
-      console.log("Fetched users:", data.items);
-      setUsers(data.items); // assuming API returns { items: [], total: 100 }
-      setPagination((prev) => ({
-        ...prev,
-        totalEntries: data.total,
-        totalPages: Math.ceil(data.total / prev.entriesPerPage),
-      }));
-    } catch (err) {
-      console.error("Failed to fetch users", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Re-fetch when filters or page change
+  // Update pagination when data changes
   useEffect(() => {
-    fetchUsers();
-  }, [filters, pagination.currentPage, pagination.entriesPerPage]);
+    setPagination((prev) => ({
+      ...prev,
+      totalEntries: total,
+      totalPages: totalPages,
+    }));
+  }, [total, totalPages]);
 
   const handleSelectUser = (userId: string) => {
     setSelectedUsers((prev) =>
@@ -107,17 +84,29 @@ export default function Users() {
           }
         />
 
-        <UsersTable
-          users={users}
-          selectedUsers={selectedUsers}
-          onSelectUser={handleSelectUser}
-          onSelectAll={handleSelectAll}
-        />
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">Loading users...</div>
+          </div>
+        ) : users.length === 0 ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">No users found</div>
+          </div>
+        ) : (
+          <>
+            <UsersTable
+              users={users}
+              selectedUsers={selectedUsers}
+              onSelectUser={handleSelectUser}
+              onSelectAll={handleSelectAll}
+            />
 
-        <UsersPagination
-          pagination={pagination}
-          onPaginationChange={handlePaginationChange}
-        />
+            <UsersPagination
+              pagination={pagination}
+              onPaginationChange={handlePaginationChange}
+            />
+          </>
+        )}
       </div>
     </>
   );

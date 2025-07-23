@@ -1,0 +1,449 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { toast } from "sonner";
+import { updateUserSchema, UpdateUserFormData } from "./schemas/create-user";
+import { useUsers } from "@/hooks/use-users";
+import { useRoles } from "@/hooks/use-roles";
+import { Loader2 } from "lucide-react";
+import { User } from "@/types/user";
+
+interface EditUserProps {
+  children?: React.ReactNode;
+  user: User;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+// Client-side only wrapper to prevent hydration issues
+function ClientOnly({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
+
+  return <>{children}</>;
+}
+
+export function EditUser({ children, user, open: externalOpen, onOpenChange: externalOnOpenChange }: EditUserProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const { updateUser, isUpdating } = useUsers();
+  const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+
+  // Use external state if provided, otherwise use internal state
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = externalOnOpenChange || setInternalOpen;
+
+  const form = useForm<UpdateUserFormData>({
+    resolver: zodResolver(updateUserSchema),
+    defaultValues: {
+      fullName: "",
+      email: "",
+      phoneNumber: "",
+      department: "",
+      joinDate: undefined,
+      roleId: "",
+      status: "active",
+    },
+  });
+
+  // Reset form when user data changes
+  useEffect(() => {
+    if (user && open) {
+      console.log("EditUser - Resetting form with user data:", user);
+      
+      // Combine firstName and lastName into fullName
+      const fullName = user?.fullName || 
+                      user?.name || 
+                      `${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "";
+      
+      // Determine roleId from various possible sources
+      let roleId = user?.roleId || "";
+      
+      // If roleId is not available, try to find it from roles array
+      if (!roleId && user?.roles && user.roles.length > 0) {
+        roleId = user.roles[0].id;
+        console.log("EditUser - Found roleId from roles array:", roleId);
+      }
+      
+      // If still no roleId but we have roleName, we'll need to find the role by name
+      if (!roleId && user?.roleName) {
+        console.log("EditUser - Have roleName but no roleId, will need to find role by name:", user.roleName);
+      }
+      
+      // Convert status to proper format (1/0 -> active/inactive)
+      let status: "active" | "inactive" = "active";
+      if (user?.status !== undefined) {
+        if (typeof user.status === "number") {
+          status = user.status === 1 ? "active" : "inactive";
+        } else if (typeof user.status === "string") {
+          status = user.status.toLowerCase() as "active" | "inactive";
+        }
+      }
+      
+      // Handle date conversion safely to avoid hydration issues
+      let joinDate: Date | undefined = undefined;
+      if (user?.joinDate) {
+        try {
+          joinDate = new Date(user.joinDate);
+          // Check if date is valid
+          if (isNaN(joinDate.getTime())) {
+            joinDate = undefined;
+          }
+        } catch (error) {
+          console.warn("Invalid date format:", user.joinDate);
+          joinDate = undefined;
+        }
+      }
+      
+      const formData = {
+        fullName: fullName,
+        email: user?.email || "",
+        phoneNumber: user?.phoneNumber || "",
+        department: user?.department || "",
+        joinDate: joinDate,
+        roleId: roleId,
+        status: status,
+      };
+      
+      console.log("EditUser - Form data to set:", formData);
+      console.log("EditUser - Role debugging - roleId:", roleId, "roleName:", user?.roleName, "roles array:", user?.roles);
+      form.reset(formData);
+    }
+  }, [user, open, form]);
+
+  // Watch for roleId changes to show/hide assigned tier field
+  const selectedRoleId = form.watch("roleId");
+
+  // Fetch roles when dialog opens
+  useEffect(() => {
+    if (open) {
+      refetchRoles();
+    }
+  }, [open, refetchRoles]);
+
+  // Find roleId by roleName when roles are loaded
+  useEffect(() => {
+    if (open && roles && roles.length > 0 && user?.roleName && !user?.roleId && !user?.roles) {
+      // Find role by name
+      const matchingRole = roles.find(role => role.name === user.roleName);
+      if (matchingRole) {
+        console.log("EditUser - Found matching role by name:", matchingRole);
+        form.setValue("roleId", matchingRole.id);
+      }
+    }
+  }, [open, roles, user?.roleName, user?.roleId, user?.roles, form]);
+
+  // Debug logging
+  useEffect(() => {
+    if (open) {
+      console.log("EditUser - user:", user);
+      console.log("EditUser - user.fullName:", user?.fullName);
+      console.log("EditUser - user.firstName:", user?.firstName);
+      console.log("EditUser - user.lastName:", user?.lastName);
+      console.log("EditUser - user.name:", user?.name);
+      console.log("EditUser - user.roleId:", user?.roleId);
+      console.log("EditUser - user.roleName:", user?.roleName);
+      console.log("EditUser - user.roles:", user?.roles);
+      console.log("EditUser - available roles:", roles);
+      console.log("EditUser - rolesLoading:", rolesLoading);
+      console.log("EditUser - current form roleId:", form.getValues("roleId"));
+      console.log("EditUser - form values:", form.getValues());
+    }
+  }, [open, user, roles, rolesLoading, form]);
+
+  // Handle dialog close - prevent closing if updating
+  const handleOpenChange = (newOpen: boolean) => {
+    if (isUpdating) {
+      // Don't allow closing while updating
+      return;
+    }
+    setOpen(newOpen);
+    if (!newOpen) {
+      // Reset form when closing
+      form.reset();
+    }
+  };
+
+  const onSubmit = async (data: UpdateUserFormData) => {
+    try {
+      console.log("EditUser - Submitting form data:", data);
+      
+      // Update user
+      const payload = {
+        ...data,
+        joinDate: data.joinDate ? formatDateToYYYYMMDD(data.joinDate) : undefined,
+      };
+      
+      const userId = "userId" in user ? user.userId as string : user.id as string;
+      console.log("EditUser - Using user ID:", userId);
+      
+      await updateUser({ id: userId, data: payload });
+      
+      // Only close and reset on success
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      // Error is handled by the mutation, don't close popup
+      console.error("Failed to update user:", error);
+    }
+  };
+
+  // Helper function to format date as YYYY-MM-DD without timezone issues
+  const formatDateToYYYYMMDD = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold text-black">
+            Edit User
+          </DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="fullName"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Full Name
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter full name"
+                        {...field}
+                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isUpdating}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Email Address
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="Enter email address"
+                        {...field}
+                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isUpdating}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="phoneNumber"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Phone Number
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter phone number"
+                        {...field}
+                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isUpdating}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Department
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter department"
+                        {...field}
+                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        disabled={isUpdating}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="joinDate"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Join Date
+                    </FormLabel>
+                    <FormControl>
+                      <ClientOnly>
+                        <DatePicker
+                          date={field.value}
+                          onDateChange={field.onChange}
+                          placeholder="Select join date"
+                          className="w-full text-[#333]"
+                          disabled={isUpdating}
+                        />
+                      </ClientOnly>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="roleId"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Role
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      disabled={isUpdating || rolesLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                          <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select role"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {roles && roles.length > 0 ? (
+                          roles.map((role) => (
+                            <SelectItem key={role.id} value={role.id}>
+                              {role.name || "Unnamed Role"}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="" disabled>
+                            {rolesLoading ? "Loading..." : "No roles available"}
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel className="text-sm font-medium text-[#333]">
+                      Status
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      disabled={isUpdating}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                className="text-[#666] border-[#E4E4E4]"
+                disabled={isUpdating}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  "Update User"
+                )}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+} 
