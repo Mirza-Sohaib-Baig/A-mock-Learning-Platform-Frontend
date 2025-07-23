@@ -1,0 +1,132 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { UsersApiService, CreateUserRequest, UpdateUserRequest, UpdateUserStatusRequest } from "@/services/users-api";
+import { User } from "@/types/user";
+
+interface UseUsersOptions {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: string;
+  department?: string;
+}
+
+export function useUsers(options: UseUsersOptions = {}) {
+  const queryClient = useQueryClient();
+
+  const {
+    data: usersData,
+    isLoading: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["users", options],
+    queryFn: () => UsersApiService.getUsers(options),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: (data: CreateUserRequest) => UsersApiService.createUser(data),
+    onSuccess: () => {
+      toast.success("User created successfully");
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (error) => {
+      console.error("Failed to create user:", error);
+      toast.error("Failed to create user. Please try again.");
+    },
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateUserRequest }) =>
+      UsersApiService.updateUser(id, data),
+    onSuccess: () => {
+      toast.success("User updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update user:", error);
+      toast.error("Failed to update user. Please try again.");
+    },
+  });
+
+  const updateUserStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "active" | "inactive" }) => {
+      // Convert status to API format (active/inactive -> 1/0)
+      const apiStatus = status === "active" ? 1 : 0;
+      return UsersApiService.updateUserStatus(id, { status: apiStatus });
+    },
+    onSuccess: (_, { status }) => {
+      const statusText = status === "active" ? "activated" : "deactivated";
+      toast.success(`User ${statusText} successfully`);
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update user status:", error);
+      toast.error("Failed to update user status. Please try again.");
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => UsersApiService.deleteUser(id),
+    onSuccess: () => {
+      toast.success("User deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+    onError: (error) => {
+      console.error("Failed to delete user:", error);
+      toast.error("Failed to delete user. Please try again.");
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: (id: string) => UsersApiService.resetPassword(id),
+    onSuccess: () => {
+      toast.success("Password reset successfully");
+    },
+    onError: (error) => {
+      console.error("Failed to reset password:", error);
+      toast.error("Failed to reset password. Please try again.");
+    },
+  });
+
+  return {
+    users: usersData?.items || [],
+    total: usersData?.total || 0,
+    totalPages: usersData?.totalPages || 1,
+    loading,
+    error,
+    createUser: createUserMutation.mutateAsync, // Return promise instead of void
+    updateUser: updateUserMutation.mutateAsync, // Return promise for edit mode
+    updateUserStatus: updateUserStatusMutation.mutate,
+    deleteUser: deleteUserMutation.mutate,
+    resetPassword: resetPasswordMutation.mutate,
+    isCreating: createUserMutation.isPending,
+    isUpdating: updateUserMutation.isPending,
+    isUpdatingStatus: updateUserStatusMutation.isPending,
+    isDeleting: deleteUserMutation.isPending,
+    isResettingPassword: resetPasswordMutation.isPending,
+    refetch,
+  };
+}
+
+export function useUserById(id: string) {
+  const queryClient = useQueryClient();
+
+  const {
+    data: user,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["user", id],
+    queryFn: () => UsersApiService.getUserById(id),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  return {
+    user,
+    loading,
+    error,
+  };
+} 
