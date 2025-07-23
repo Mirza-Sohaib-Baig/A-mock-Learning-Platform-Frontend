@@ -17,6 +17,9 @@ interface UsersFiltersProps {
   filters: UserFilters;
   onFiltersChange: (filters: UserFilters) => void;
   newUserButton: React.ReactNode;
+  onExportCsv?: () => void;
+  isExportingCsv?: boolean;
+  selectedUsersCount?: number;
 }
 
 // Client-side only wrapper to prevent hydration issues
@@ -38,6 +41,9 @@ export function UsersFilters({
   filters,
   onFiltersChange,
   newUserButton,
+  onExportCsv,
+  isExportingCsv = false,
+  selectedUsersCount = 0,
 }: UsersFiltersProps) {
   const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
 
@@ -129,9 +135,20 @@ export function UsersFilters({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100 relative"
+            onClick={onExportCsv}
+            disabled={isExportingCsv}
+            title={
+              selectedUsersCount > 0 
+                ? `Export ${selectedUsersCount} selected user${selectedUsersCount > 1 ? 's' : ''} to CSV`
+                : "Export all users to CSV"
+            }
           >
-            <Download className="h-4 w-4" />
+            {isExportingCsv ? (
+              <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
           </Button>
           <AdvanceFilter />
         </div>
