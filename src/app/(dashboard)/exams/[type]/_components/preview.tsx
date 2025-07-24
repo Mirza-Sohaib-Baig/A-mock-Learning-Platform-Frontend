@@ -3,7 +3,7 @@ import { ProblemPreview } from "./problem-preview";
 
 export default function Preview() {
   return (
-    <div className="flex flex-col gap-6 w-full">
+    <div className="flex flex-col gap-4 md:gap-6 w-full">
       {/* Summary Section */}
       <ExamSummary
         duration="30 minutes"

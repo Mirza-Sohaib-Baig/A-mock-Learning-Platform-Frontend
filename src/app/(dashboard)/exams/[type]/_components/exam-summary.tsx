@@ -56,13 +56,13 @@ export function ExamSummary({
   return (
     <div className="w-full mt-4">
       <h3 className="text-sm font-semibold text-black mb-6 font-poppins">Summary</h3>
-      <div className="border border-gray-200 rounded-lg bg-white p-10">
-        <div className="flex items-center justify-between">
+      <div className="border border-gray-200 rounded-lg bg-white p-4 md:p-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0">
           {summaryItems.map((item, index) => (
-            <div key={index} className="flex items-center">
+            <div key={index} className="flex items-center w-full md:w-auto">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${item.bgColor}`}>
-                  <item.icon className={`w-6 h-6 ${item.iconColor}`} />
+                <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center ${item.bgColor}`}>
+                  <item.icon className={`w-5 h-5 md:w-6 md:h-6 ${item.iconColor}`} />
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-black font-poppins">{item.value}</div>
@@ -70,7 +70,7 @@ export function ExamSummary({
                 </div>
               </div>
               {index < summaryItems.length - 1 && (
-                <div className="w-px h-12 bg-gray-300 mx-10" />
+                <div className="hidden md:block w-px h-12 bg-gray-300 mx-6 lg:mx-10" />
               )}
             </div>
           ))}
