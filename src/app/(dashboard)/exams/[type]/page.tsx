@@ -1,13 +1,13 @@
+"use client";
+
 import { ExamType } from "@/types/exam-type";
 import { Header, HeaderTitle } from "../../_components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "./_components/detail-form";
-import { EditorToolbar, RichEditor } from "@/components/ui/rich-editor";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Bold, ChevronUp, Heading, Italic, Strikethrough, Underline } from "lucide-react";
-import { ColorPicker } from "@/components/ui/color-picker";
+import { Editor } from "./_components/editor";
+import Preview from "./_components/preview";
 
 export default async function ExamsPage({
   params,
@@ -18,7 +18,7 @@ export default async function ExamsPage({
   return (
     <>
       <Header>
-        <HeaderTitle>Exam {type.replace("-", " ")}</HeaderTitle>
+        <HeaderTitle>Exam</HeaderTitle>
       </Header>
       <div className="px-6 py-4 max-w-5xl">
         <Tabs defaultValue={examTabs[type][0].value}>
@@ -33,65 +33,23 @@ export default async function ExamsPage({
               </TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent value="exam-details">
+          <TabsContent value="exam-details" className="h-full">
             <DetailForm />
           </TabsContent>
           <TabsContent value="assessment" className="h-full">
-            <div className="h-full space-y-2">
-              <RichEditor
-                className="min-h-[calc(100vh-300px)]"
-                defaultValue="<h1>Assessment</h1>"
-              />
-              <div className="flex justify-center">
-                <EditorToolbar>
-                  <ColorPicker
-                    color="#1f2937"
-                  >
-                    <Button variant='ghost' className="border rounded-lg h-9">
-                      <span className="w-3 h-3 bg-slate-800 rounded" />
-                      <ChevronUp />
-                    </Button>
-                  </ColorPicker>
-                  <ToggleGroup type="multiple" className="border">
-                    <ToggleGroupItem value="heading">
-                      <Heading />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="bold">
-                      <Bold />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="italic">
-                      <Italic />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="linethough">
-                      <Strikethrough />
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="underline">
-                      <Underline />
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                </EditorToolbar>
-              </div>
-            </div>
+            <Editor defaultValue="<h1>Assessment</h1>" />
           </TabsContent>
-          <TabsContent value="questions">
+          <TabsContent value="questions" className="h-full">
             <div>Questions</div>
           </TabsContent>
-          <TabsContent value="rubrics">
-            <div>Rubrics</div>
+          <TabsContent value="rubrics" className="h-full">
+            <Editor defaultValue="<h1>Rubrics</h1>" />
           </TabsContent>
-          <TabsContent value="preview-publish">
-            <div>Preview & Publish</div>
+          <TabsContent value="preview-publish" className="h-full">
+            <Preview />
           </TabsContent>
         </Tabs>
       </div>
-      <footer className="flex justify-between px-6">
-        <Button variant="outline" className="w-30">
-          Back
-        </Button>
-        <Button variant="default" className="w-30">
-          Next
-        </Button>
-      </footer>
     </>
   );
 }

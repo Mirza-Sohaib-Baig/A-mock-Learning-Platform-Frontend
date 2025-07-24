@@ -1,0 +1,81 @@
+import { Clock, FileText, Target, RotateCcw, CheckCircle } from "lucide-react";
+
+interface ExamSummaryProps {
+  duration?: string;
+  problems?: string;
+  maxMarks?: string;
+  passingScore?: string;
+  attempts?: string;
+}
+
+export function ExamSummary({
+  duration = "30 minutes",
+  problems = "01",
+  maxMarks = "20",
+  passingScore = "70%",
+  attempts = "Unlimited"
+}: ExamSummaryProps) {
+  const summaryItems = [
+    {
+      icon: Clock,
+      value: duration,
+      label: "Duration",
+      bgColor: "bg-gradient-to-br from-blue-500 to-purple-600",
+      iconColor: "text-white",
+    },
+    {
+      icon: FileText,
+      value: problems,
+      label: "Problems",
+      bgColor: "bg-green-100",
+      iconColor: "text-green-600",
+    },
+    {
+      icon: CheckCircle,
+      value: maxMarks,
+      label: "Max. Marks",
+      bgColor: "bg-orange-100",
+      iconColor: "text-orange-600",
+    },
+    {
+      icon: Target,
+      value: passingScore,
+      label: "Passing Score",
+      bgColor: "bg-purple-100",
+      iconColor: "text-purple-600",
+    },
+    {
+      icon: RotateCcw,
+      value: attempts,
+      label: "No. of Attempts",
+      bgColor: "bg-cyan-100",
+      iconColor: "text-cyan-600",
+    },
+  ];
+
+  return (
+    <div className="w-full">
+      <h3 className="text-sm font-semibold text-black mb-6 font-poppins">Summary</h3>
+      <div className="border border-gray-200 rounded-lg bg-white p-10">
+        <div className="flex items-center justify-between">
+          {summaryItems.map((item, index) => (
+            <div key={index} className="flex items-center">
+              <div className="flex items-center gap-4">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${item.bgColor}`}>
+                  <item.icon className={`w-6 h-6 ${item.iconColor}`} />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-black font-poppins">{item.value}</div>
+                  <div className="text-xs text-gray-600 font-poppins">{item.label}</div>
+                </div>
+              </div>
+              {index < summaryItems.length - 1 && (
+                <div className="w-px h-12 bg-gray-300 mx-10" />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -30,6 +30,7 @@ const examDetailSchema = z.object({
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
   passingScore: z.string().min(1, "Passing score is required"),
+  examScore: z.string().min(1, "Exam score is required"),
   examInstructions: z.string().min(1, "Exam instructions are required"),
   duration: z.string().min(1, "Duration is required"),
   date: z.date().min(1, "Date is required"),
@@ -171,6 +172,28 @@ export function DetailForm() {
               />
             </div>
 
+            <div>
+              <FormField
+                control={form.control}
+                name="examScore"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Exam Score</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="50"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
             <div>
               <FormField
                 control={form.control}
