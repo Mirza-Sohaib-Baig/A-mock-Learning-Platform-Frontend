@@ -17,11 +17,27 @@ interface ColorPickerProps {
 }
 
 const defaultColors = [
-  "#000000", "#1A59C5", "#9333EA", "#FC9F09", "#1CD00C", "#16B4A2",
-  "#FF0000", "#FF6B35", "#F7931E", "#FFD23F", "#6EEB83", "#1B9AAA",
-  "#7209B7", "#4361EE", "#3A0CA3", "#480CA8", "#3F37C9",
-  "#4CC9F0", "#4895EF", "#560BAD", "#F72585", "#B5179E", "#7209B7",
-  "#3A0CA3", "#4361EE", "#4CC9F0", "#4895EF", "#F72585"
+  "#000000",
+  "#1A59C5",
+  "#9333EA",
+  "#FC9F09",
+  "#1CD00C",
+  "#16B4A2",
+  "#FF0000",
+  "#FF6B35",
+  "#F7931E",
+  "#FFD23F",
+  "#6EEB83",
+  "#1B9AAA",
+  "#7209B7",
+  "#3A0CA3",
+  "#480CA8",
+  "#3F37C9",
+  "#4CC9F0",
+  "#4895EF",
+  "#560BAD",
+  "#F72585",
+  "#B5179E",
 ];
 
 export function ColorPicker({
@@ -87,4 +103,4 @@ export function ColorPicker({
       </PopoverContent>
     </Popover>
   );
-} 
+}
