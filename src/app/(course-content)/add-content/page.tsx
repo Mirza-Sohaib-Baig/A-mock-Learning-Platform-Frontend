@@ -35,12 +35,6 @@ export default function CourseContentPage() {
             <TabsTrigger className="text-xs h-8 w-30 rounded" value="lesson">
               Lesson Editor
             </TabsTrigger>
-            <TabsTrigger
-              className="text-xs h-8 w-30 rounded"
-              value="assignments"
-            >
-              Assignments
-            </TabsTrigger>
             <TabsTrigger className="text-xs h-8 w-30 rounded" value="exam">
               Exam
             </TabsTrigger>
@@ -80,15 +74,6 @@ export default function CourseContentPage() {
                   >
                     <Upload />
                     <span>File Upload</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full text-left justify-start h-14 shadow-none rounded-lg"
-                    size="lg"
-                  >
-                    <MessageSquareMore />
-                    <span>Interactive</span>
                   </Button>
                 </div>
                 <div className="space-y-3">
