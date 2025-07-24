@@ -50,7 +50,6 @@ export function ExamsHeader({
           variant="outline"
           size="sm"
           onClick={onQuickSchedule}
-          className="h-8 px-4 text-xs text-gray-600 border-gray-200 bg-white hover:bg-gray-50 hidden sm:flex"
         >
           Quick Schedule
         </Button>
@@ -60,28 +59,20 @@ export function ExamsHeader({
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"
-              className="h-8 px-4 bg-blue-600 hover:bg-blue-700 text-white"
             >
               <span className="text-xs mr-2">Create</span>
               <ChevronDown className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={onCreateExam} className="text-xs">
-              <FileText className="h-4 w-4 mr-2" />
-              New Exam
+            <DropdownMenuItem onClick={onCreateExam}>
+              Practicum
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onCreateFromTemplate} className="text-xs">
-              <Plus className="h-4 w-4 mr-2" />
-              From Template
+            <DropdownMenuItem onClick={onCreateFromTemplate}>
+              Proctored
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onQuickSchedule} className="text-xs">
-              <Calendar className="h-4 w-4 mr-2" />
-              Quick Schedule
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onBulkImport} className="text-xs">
-              <Users className="h-4 w-4 mr-2" />
-              Bulk Import
+            <DropdownMenuItem onClick={onBulkImport}>
+              Practice Assignment
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
