@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Header } from "../_components/header";
+import { Header, HeaderTitle } from "../_components/header";
 import { ExamsHeader } from "./_components/exams-header";
 import { ExamCard } from "./_components/exam-card";
 import { Exam } from "@/types/exam";
@@ -69,7 +69,7 @@ export default function ExamsPage() {
   return (
     <div className="flex flex-col h-full">
       <Header>
-        <h1 className="text-lg font-semibold text-gray-900">Exam</h1>
+        <HeaderTitle>Exam</HeaderTitle>
       </Header>
 
       <div className="flex-1 p-4 sm:p-6 overflow-auto">

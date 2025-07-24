@@ -13,7 +13,7 @@ export default function StudentDashboardLayout({
       {/* main content */}
       <main className="flex-1 min-w-0 overflow-auto">{children}</main>
       {/* floating chat bot */}
-      <FloatingChatBot />
+      {/* <FloatingChatBot /> */}
     </div>
   );
 }
