@@ -18,6 +18,7 @@ import { Search, Filter, Download, ChevronDown } from "lucide-react";
 import { CourseFilters } from "@/types/course";
 import { AdvanceFilter } from "./advance-filter";
 import { CreateCourseDialog } from "./create-course-dialog";
+import { AddCourseModal } from "./add-course-modal";
 
 interface CoursesFiltersProps {
   filters: CourseFilters;
@@ -29,6 +30,7 @@ export function CoursesFilters({
   onFiltersChange,
 }: CoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [addCourseModalOpen, setAddCourseModalOpen] = useState(false);
   return (
     <div className="flex items-center gap-4 mb-6">
       {/* Search */}
@@ -68,7 +70,7 @@ export function CoursesFilters({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>Add course</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setAddCourseModalOpen(true)}>Add course</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
               Create course
             </DropdownMenuItem>
@@ -79,6 +81,11 @@ export function CoursesFilters({
       <CreateCourseDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
+      />
+
+      <AddCourseModal
+        open={addCourseModalOpen}
+        onOpenChange={setAddCourseModalOpen}
       />
     </div>
   );
