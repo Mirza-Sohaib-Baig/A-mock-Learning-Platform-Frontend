@@ -48,7 +48,7 @@ export function CollaborateModal({
           {/* Header */}
           <div className="mb-[28px]">
             <h1 className="text-[16px] font-semibold leading-[21px] text-black">
-              Collaborate "{courseTitle}"
+              Collaborate &ldquo;{courseTitle}&rdquo;
             </h1>
           </div>
 

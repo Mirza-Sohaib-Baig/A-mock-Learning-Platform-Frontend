@@ -10,12 +10,12 @@ interface EditorProps {
 
 export function Editor({ defaultValue }: EditorProps) {
   return (
-    <div className="flex flex-col h-full">
+    <div className="relative flex flex-col h-full">
       <RichEditor
         className="min-h-[calc(100vh-250px)]"
         defaultValue={defaultValue}
       />
-      <EditorToolbar className="self-center">
+      <EditorToolbar className="self-center sticky bottom-5">
         <ColorPicker color="#1f2937">
           <Button variant="ghost" className="border rounded-lg h-9">
             <span className="w-3 h-3 bg-slate-800 rounded" />

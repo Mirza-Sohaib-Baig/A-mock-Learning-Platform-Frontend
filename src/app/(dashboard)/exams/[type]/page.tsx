@@ -7,6 +7,7 @@ import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "./_components/detail-form";
 import { Editor } from "./_components/editor";
 import Preview from "./_components/preview";
+import { QuestionLibrary } from "./_components/question-library";
 import { use } from "react";
 import { ActionButtons } from "./_components/action-buttons";
 
@@ -77,7 +78,7 @@ export default function ExamsPage({
             <Editor defaultValue={assessmentContent} />
           </TabsContent>
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <div>Questions</div>
+            <QuestionLibrary />
           </TabsContent>
           <TabsContent value="rubrics" className="h-full max-w-5xl">
             <Editor defaultValue="<h1>Rubrics</h1>" />
