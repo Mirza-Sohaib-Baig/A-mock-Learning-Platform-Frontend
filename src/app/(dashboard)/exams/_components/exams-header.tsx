@@ -8,24 +8,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Search, ChevronDown, Plus, Calendar, FileText, Users } from "lucide-react";
+import { Search, ChevronDown} from "lucide-react";
+import { ExamType } from "@/types/exam-type";
 
 interface ExamsHeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onCreateExam?: () => void;
+  onCreateExam: (type: ExamType) => void;
   onQuickSchedule?: () => void;
-  onCreateFromTemplate?: () => void;
-  onBulkImport?: () => void;
 }
 
 export function ExamsHeader({
   searchQuery,
   onSearchChange,
   onCreateExam,
-  onQuickSchedule,
-  onCreateFromTemplate,
-  onBulkImport,
+  onQuickSchedule
 }: ExamsHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
@@ -65,13 +62,13 @@ export function ExamsHeader({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={onCreateExam}>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICUM)}>
               Practicum
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onCreateFromTemplate}>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PROCTORED)}>
               Proctored
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onBulkImport}>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
               Practice Assignment
             </DropdownMenuItem>
           </DropdownMenuContent>

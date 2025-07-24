@@ -6,10 +6,13 @@ import { ExamsHeader } from "./_components/exams-header";
 import { ExamCard } from "./_components/exam-card";
 import { Exam } from "@/types/exam";
 import { mockExams } from "@/constants/exam-mock-data";
+import { ExamType } from "@/types/exam-type";
+import { useRouter } from "next/navigation";
 
 export default function ExamsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [exams, setExams] = useState<Exam[]>(mockExams);
+  const router = useRouter();
 
   // Filter exams based on search query
   const filteredExams = exams.filter((exam) =>
@@ -44,9 +47,8 @@ export default function ExamsPage() {
     setExams(prev => prev.filter(e => e.id !== exam.id));
   };
 
-  const handleCreateExam = () => {
-    console.log("Create new exam");
-    // Implement create functionality
+  const handleCreateExam = (type: ExamType) => {
+    router.push(`/exams/${type}`);
   };
 
   const handleQuickSchedule = () => {
@@ -76,8 +78,6 @@ export default function ExamsPage() {
           onSearchChange={setSearchQuery}
           onCreateExam={handleCreateExam}
           onQuickSchedule={handleQuickSchedule}
-          onCreateFromTemplate={handleCreateFromTemplate}
-          onBulkImport={handleBulkImport}
         />
 
         {/* Exams Grid */}
