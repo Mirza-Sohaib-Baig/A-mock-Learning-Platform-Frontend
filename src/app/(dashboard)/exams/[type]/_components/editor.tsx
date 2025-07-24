@@ -12,7 +12,7 @@ export function Editor({ defaultValue }: EditorProps) {
   return (
     <div className="flex flex-col h-full">
       <RichEditor
-        className="min-h-[calc(100vh-300px)]"
+        className="min-h-[calc(100vh-250px)]"
         defaultValue={defaultValue}
       />
       <EditorToolbar className="self-center">

@@ -1,20 +1,9 @@
 import { ExamSummary } from "./exam-summary";
 import { ProblemPreview } from "./problem-preview";
-import { ActionButtons } from "./action-buttons";
 
 export default function Preview() {
-  const handleBack = () => {
-    // Handle back navigation
-    console.log("Back clicked");
-  };
-
-  const handleSubmit = () => {
-    // Handle submit
-    console.log("Submit clicked");
-  };
-
   return (
-    <div className="flex flex-col gap-6 w-full max-w-5xl">
+    <div className="flex flex-col gap-6 w-full">
       {/* Summary Section */}
       <ExamSummary
         duration="30 minutes"
@@ -26,14 +15,6 @@ export default function Preview() {
 
       {/* Problem Preview Section */}
       <ProblemPreview />
-
-      {/* Action Buttons */}
-      <ActionButtons
-        onBack={handleBack}
-        onSubmit={handleSubmit}
-        backLabel="Back"
-        submitLabel="Submit"
-      />
     </div>
   );
 }

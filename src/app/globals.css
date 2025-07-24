@@ -142,3 +142,26 @@
     font-family: 'Inter', -apple-system, 'Roboto', 'Helvetica', sans-serif;
   }
 }
+
+.editor h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.editor h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.editor h3 {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.editor p {
+  font-size: 14px;
+  font-weight: 400;
+  color: #333333;
+}
+
+

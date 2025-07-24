@@ -54,7 +54,7 @@ export function ExamSummary({
   ];
 
   return (
-    <div className="w-full">
+    <div className="w-full mt-4">
       <h3 className="text-sm font-semibold text-black mb-6 font-poppins">Summary</h3>
       <div className="border border-gray-200 rounded-lg bg-white p-10">
         <div className="flex items-center justify-between">

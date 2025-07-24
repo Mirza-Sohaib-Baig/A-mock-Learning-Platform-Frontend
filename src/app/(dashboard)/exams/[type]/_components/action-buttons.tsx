@@ -17,7 +17,7 @@ export function ActionButtons({
   isSubmitDisabled = false
 }: ActionButtonsProps) {
   return (
-    <div className="flex justify-between items-center w-full max-w-4xl">
+    <div className="flex justify-between items-center w-full">
       <Button
         variant="outline"
         onClick={onBack}

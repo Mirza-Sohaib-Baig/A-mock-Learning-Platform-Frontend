@@ -7,16 +7,20 @@ import StarterKit from "@tiptap/starter-kit";
 interface RichEditorProps {
   defaultValue?: string;
   className?: string;
+  readonly?: boolean;
 }
 
-export function RichEditor({ defaultValue, className }: RichEditorProps) {
+export function RichEditor({ defaultValue, className, readonly = false }: RichEditorProps) {
   const editor = useEditor({
     immediatelyRender: true,
+    editable: !readonly,
     extensions: [StarterKit],
     content: defaultValue || "<p>Hello World</p>",
     editorProps: {
       attributes: {
         class: cn(
+          "editor",
+          readonly && "readonly",
           "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none border-input min-h-50",
           className
         ),
@@ -24,7 +28,7 @@ export function RichEditor({ defaultValue, className }: RichEditorProps) {
     },
   });
 
-  return <EditorContent editor={editor} />;
+  return <EditorContent editor={editor} readOnly={readonly} />;
 }
 
 export function EditorToolbar({
