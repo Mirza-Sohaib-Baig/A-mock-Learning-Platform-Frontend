@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ChevronDown } from "lucide-react";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
@@ -74,6 +75,9 @@ export function AddCourseModal({ open, onOpenChange }: AddCourseModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[505px] p-0 gap-0 bg-white">
+        <VisuallyHidden>
+          <DialogTitle>Add New Course</DialogTitle>
+        </VisuallyHidden>
         <div className="relative w-full h-[580px] border border-[#E4E4E4] rounded-[10px] bg-white">
           {/* Header */}
           <div className="absolute left-[30px] top-[27px]">

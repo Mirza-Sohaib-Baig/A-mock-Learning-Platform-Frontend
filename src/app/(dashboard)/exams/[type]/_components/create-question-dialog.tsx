@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -124,6 +126,9 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
         className="w-full max-w-[510px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
       >
+        <VisuallyHidden>
+          <DialogTitle>Create New Question</DialogTitle>
+        </VisuallyHidden>
         <div className="w-full h-full font-poppins flex flex-col">
           {/* Header */}
           <div className="px-4 sm:px-[30px] pt-6 sm:pt-[27px] pb-4 sm:pb-[20px] flex-shrink-0">
