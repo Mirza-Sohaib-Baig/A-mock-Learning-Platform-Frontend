@@ -87,7 +87,7 @@ export function CourseContentSidebar() {
             <AccordionItem key={module.label} value={module.label}>
               <AccordionTrigger>{module.label}</AccordionTrigger>
               <AccordionContent>
-                <Accordion collapsible type="single" defaultValue={"Lesson 1"}>
+                <Accordion collapsible type="single" defaultValue={"lesson 1"}>
                   {module.subModules.map((module) => (
                     <AccordionItem
                       className="ml-2"
