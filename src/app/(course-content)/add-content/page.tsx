@@ -1,3 +1,5 @@
+"use client";
+
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,8 +13,11 @@ import {
 } from "@/components/ui/select";
 import { LessonEditor } from "../_components/lesson-editor";
 import { ExamContent } from "../_components/exam-content";
+import { useRouter } from "next/navigation";
 
 export default function CourseContentPage() {
+  const router = useRouter();
+
   return (
     <div className="h-full">
       <Header>
@@ -58,7 +63,7 @@ export default function CourseContentPage() {
         </div>
       </div>
       <div className="flex justify-between px-6 py-2 sticky bottom-0 bg-white">
-        <Button variant="outline" className="w-30">
+        <Button variant="outline" className="w-30" onClick={() => router.back()}>
           Back
         </Button>
         <Button className="w-30">Next</Button>

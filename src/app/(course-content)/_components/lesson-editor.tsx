@@ -34,7 +34,7 @@ export function LessonEditor() {
       <Button
         type="button"
         variant="outline"
-        className="w-full text-left justify-start h-14 shadow-none rounded-lg"
+        className="w-full col-span-2 text-center justify-center h-14 shadow-none rounded-lg"
         size="lg"
       >
         <Upload />

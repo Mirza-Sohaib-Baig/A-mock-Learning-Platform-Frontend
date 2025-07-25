@@ -13,6 +13,13 @@ import {
 } from "@/components/ui/accordion";
 import { courseContent } from "@/constants/course-content";
 import { useRouter } from "next/navigation";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import Link from "next/link";
 
 export function CourseContentSidebar() {
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
@@ -49,17 +56,30 @@ export function CourseContentSidebar() {
           className={cn("size-10 mt-4", { hidden: !isCollapsed })}
         />
       </div>
-      <Button
-        variant="ghost"
-        className="flex justify-start mt-4 mb-2 text-xs px-4"
-      >
-        <MoveLeft /> Back to Courses
-      </Button>
+      <Link href="/courses">
+        <Button
+          variant="ghost"
+          className="flex justify-start mt-4 mb-2 text-xs px-4"
+        >
+          <MoveLeft /> Back to Courses
+        </Button>
+      </Link>
       <div className="text-sm font-medium text-gray-500 flex items-center justify-between px-4">
         <span>Course Content</span>
-        <Button variant="outline" size="sm">
-          <Plus /> Add
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Plus /> Add
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Module</DropdownMenuItem>
+            <DropdownMenuItem>Lesson</DropdownMenuItem>
+            <DropdownMenuItem>Assignment</DropdownMenuItem>
+            <DropdownMenuItem>Quiz</DropdownMenuItem>
+            <DropdownMenuItem>Practicum</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <nav className="flex flex-col gap-2 px-4 h-[calc(100vh-220px)] mt-5 overflow-y-auto overflow-x-hidden">
         <Accordion type="multiple" defaultValue={["Module 1"]}>
