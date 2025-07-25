@@ -65,7 +65,7 @@ export function CourseContentSidebar() {
         </Button>
       </Link>
       <div className="text-sm font-medium text-gray-500 flex items-center justify-between px-4">
-        <span>Course Content</span>
+        <span>Lesson Editor</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
