@@ -12,9 +12,17 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const hasChildren = menu.children && menu.children.length > 0;
-  const isActive = pathname === menu.path;
+  
+  // Helper function to check if a path is active
+  const isPathActive = (menuPath: string, currentPath: string) => {
+    if (menuPath === currentPath) return true;
+    if (menuPath === '' || menuPath === '/') return false;
+    return currentPath.startsWith(menuPath + '/');
+  };
+  
+  const isActive = isPathActive(menu.path, pathname);
   const hasActiveChild =
-    hasChildren && menu.children?.some((child) => pathname === child.path);
+    hasChildren && menu.children?.some((child) => isPathActive(child.path, pathname));
 
   // Parent menu is active if it has an active child or if it's directly active
   const isParentActive = isActive || hasActiveChild;

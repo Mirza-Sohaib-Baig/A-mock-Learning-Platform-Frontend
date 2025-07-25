@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Link2 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,11 +45,14 @@ export function CollaborateModal({
         className="w-[505px] p-0 bg-white border border-[#E4E4E4] rounded-[10px] max-w-none"
         showCloseButton={false}
       >
+        <VisuallyHidden>
+          <DialogTitle>Collaborate on Course</DialogTitle>
+        </VisuallyHidden>
         <div className="p-[24px] pb-[20px] flex flex-col">
           {/* Header */}
           <div className="mb-[28px]">
             <h1 className="text-[16px] font-semibold leading-[21px] text-black">
-              Collaborate "{courseTitle}"
+              Collaborate &ldquo;{courseTitle}&rdquo;
             </h1>
           </div>
 

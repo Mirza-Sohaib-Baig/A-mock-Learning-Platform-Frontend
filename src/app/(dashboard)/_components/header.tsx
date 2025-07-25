@@ -15,3 +15,8 @@ export function Header({ children }: { children: React.ReactNode }) {
     </header>
   );
 }
+
+
+export function HeaderTitle({ children }: { children: React.ReactNode }) {
+  return <h1 className="text-lg font-semibold text-gray-900">{children}</h1>;
+}
