@@ -8,13 +8,14 @@ interface UseRolesOptions {
   limit?: number;
   search?: string;
   status?: string;
+  name?: string; // For filtering by exact role name
 }
 
 export function useRoles(options: UseRolesOptions = {}) {
   const queryClient = useQueryClient();
 
   const {
-    data: rolesData,
+    data: rolesResponse,
     isLoading: loading,
     error,
     refetch,
@@ -23,6 +24,9 @@ export function useRoles(options: UseRolesOptions = {}) {
     queryFn: () => RolesApiService.getRoles(options),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+
+  // Extract roles array and total from the response
+  const rolesData = Array.isArray(rolesResponse) ? rolesResponse : [];
 
   const createRoleMutation = useMutation({
     mutationFn: (data: CreateRoleRequest) => RolesApiService.createRole(data),
@@ -62,6 +66,19 @@ export function useRoles(options: UseRolesOptions = {}) {
     },
   });
 
+  const updateRoleStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: boolean }) =>
+      RolesApiService.updateRoleStatus(id, status),
+    onSuccess: () => {
+      toast.success("Role status updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["roles"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update role status:", error);
+      toast.error("Failed to update role status. Please try again.");
+    },
+  });
+
   const deleteRoleMutation = useMutation({
     mutationFn: (id: string) => RolesApiService.deleteRole(id),
     onSuccess: () => {
@@ -74,6 +91,27 @@ export function useRoles(options: UseRolesOptions = {}) {
     },
   });
 
+  const exportRolesCsvMutation = useMutation({
+    mutationFn: (data: { exportAll?: string } | { roleIds: string[] }) => RolesApiService.exportRolesCsv(data),
+    onSuccess: (blob) => {
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `roles-export-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success("Roles exported successfully");
+    },
+    onError: (error) => {
+      console.error("Failed to export roles:", error);
+      toast.error("Failed to export roles. Please try again.");
+    },
+  });
+
   return {
     roles: rolesData || [],
     loading,
@@ -83,11 +121,15 @@ export function useRoles(options: UseRolesOptions = {}) {
     createRole: createRoleMutation.mutate,
     updateRole: updateRoleMutation.mutate,
     patchRole: patchRoleMutation.mutate,
+    updateRoleStatus: updateRoleStatusMutation.mutate,
     deleteRole: deleteRoleMutation.mutate,
+    exportRolesCsv: exportRolesCsvMutation.mutate,
     isCreating: createRoleMutation.isPending,
     isUpdating: updateRoleMutation.isPending,
     isPatching: patchRoleMutation.isPending,
+    isUpdatingStatus: updateRoleStatusMutation.isPending,
     isDeleting: deleteRoleMutation.isPending,
+    isExportingCsv: exportRolesCsvMutation.isPending,
     refetch,
   };
 }

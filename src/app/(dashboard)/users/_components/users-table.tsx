@@ -75,12 +75,12 @@ export function UsersTable({
                 {user.email}
               </TableCell>
               <TableCell>
-                {user.roleName ? (
-                  <RoleBadge role={user.roleName} />
-                ) : user.roles && user.roles.length > 0 ? (
+                {(user.roles && user.roles.length > 0) ? (
                   user.roles.map((role, index) => (
                     <RoleBadge key={`${user.id}-role-${index}`} role={role.name} />
                   ))
+                ) : user.roleName ? (
+                  <RoleBadge role={user.roleName} />
                 ) : (
                   <span className="text-gray-400 text-xs">No role assigned</span>
                 )}
@@ -92,7 +92,7 @@ export function UsersTable({
                 {user.lastActive}
               </TableCell>
               <TableCell>
-                <StatusBadge status={user.status as "Active" | "Inactive"} />
+                <StatusBadge status={typeof user.status === "number" ? (user.status === 1 ? "Active" : "Inactive") : user.status} />
               </TableCell>
               <TableCell>
                 <TableRowActions user={user} />

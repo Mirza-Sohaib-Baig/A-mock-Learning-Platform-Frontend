@@ -7,20 +7,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Filter, Download } from "lucide-react";
+import { Search, Download } from "lucide-react";
 import { RoleFilters } from "@/types/role";
+import { useRoles } from "@/hooks/use-roles";
+import { useEffect, useState } from "react";
 
 interface RolesFiltersProps {
   filters: RoleFilters;
   onFiltersChange: (filters: RoleFilters) => void;
+  onExportCsv: () => void;
+  isExportingCsv: boolean;
+  selectedRolesCount: number;
   newRoleButton: React.ReactNode;
+}
+
+// Client-side only wrapper to prevent hydration issues
+function ClientOnly({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
+
+  return <>{children}</>;
 }
 
 export function RolesFilters({
   filters,
   onFiltersChange,
+  onExportCsv,
+  isExportingCsv,
+  selectedRolesCount,
   newRoleButton,
 }: RolesFiltersProps) {
+  const { roles: availableRoles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+
+  // Fetch roles when component mounts
+  useEffect(() => {
+    refetchRoles();
+  }, [refetchRoles]);
   return (
     <div className="flex items-center gap-4 mb-6">
       {/* Search */}
@@ -29,7 +58,7 @@ export function RolesFilters({
           <Search className="h-3 w-3 text-white" />
         </div>
         <Input
-          placeholder="Search users..."
+          placeholder="Search roles..."
           value={filters.search}
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
@@ -40,23 +69,38 @@ export function RolesFilters({
 
       <div className="flex items-center gap-4 ml-auto">
         {/* Role Filter */}
-        <Select
-          value={filters.role}
-          onValueChange={(value) =>
-            onFiltersChange({ ...filters, role: value })
-          }
-        >
-          <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] border-[#EEEEEE] text-[#666666]">
-            <SelectValue placeholder="Role" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Roles</SelectItem>
-            <SelectItem value="Admin">Admin</SelectItem>
-            <SelectItem value="Instructor">Instructor</SelectItem>
-            <SelectItem value="Manager">Manager</SelectItem>
-            <SelectItem value="Learner">Learner</SelectItem>
-          </SelectContent>
-        </Select>
+        <ClientOnly>
+          <Select
+            value={filters.role}
+            onValueChange={(value) =>
+              onFiltersChange({ ...filters, role: value })
+            }
+          >
+            <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] border-[#EEEEEE] text-[#666666]">
+              <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Role"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              {rolesLoading ? (
+                <SelectItem value="loading" disabled>
+                  Loading roles...
+                </SelectItem>
+              ) : availableRoles && availableRoles.length > 0 ? (
+                availableRoles
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((role) => (
+                    <SelectItem key={role.id} value={role.name}>
+                      {role.name}
+                    </SelectItem>
+                  ))
+              ) : (
+                <SelectItem value="no-roles" disabled>
+                  No roles available
+                </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+        </ClientOnly>
 
         {/* Status Filter */}
         <Select
@@ -70,26 +114,26 @@ export function RolesFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="Active">Active</SelectItem>
-            <SelectItem value="Inactive">Inactive</SelectItem>
+            <SelectItem value="true">Active</SelectItem>
+            <SelectItem value="false">Inactive</SelectItem>
           </SelectContent>
         </Select>
 
-        {/* Filter & Export Buttons */}
+        {/* Export Button */}
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+            onClick={onExportCsv}
+            disabled={isExportingCsv}
+            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100 disabled:opacity-50"
+            title={selectedRolesCount > 0 ? `Export ${selectedRolesCount} selected role(s)` : "Export all roles"}
           >
-            <Download className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
-          >
-            <Filter className="h-4 w-4" />
+            {isExportingCsv ? (
+              <div className="w-4 h-4 border-2 border-[#666666] border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
           </Button>
         </div>
 

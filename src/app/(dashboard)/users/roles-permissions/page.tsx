@@ -18,6 +18,8 @@ export default function RolesPermissions() {
     status: "all",
   });
 
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
     totalPages: 1,
@@ -25,11 +27,12 @@ export default function RolesPermissions() {
     entriesPerPage: 10,
   });
 
-  const { roles, loading, total, totalPages, deleteRole, isDeleting } = useRoles({
+  const { roles, loading, total, totalPages, deleteRole, exportRolesCsv, isDeleting, isExportingCsv } = useRoles({
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
     search: filters.search || undefined,
     status: filters.status === "all" ? undefined : filters.status,
+    name: filters.role === "all" ? undefined : filters.role,
   });
 
   // Update pagination when data changes
@@ -55,6 +58,29 @@ export default function RolesPermissions() {
     setPagination((prev) => ({ ...prev, ...newPagination }));
   };
 
+  const handleSelectRole = (roleId: string) => {
+    setSelectedRoles((prev) => {
+      const newSelection = prev.includes(roleId)
+        ? prev.filter((id) => id !== roleId)
+        : [...prev, roleId];
+      return newSelection;
+    });
+  };
+
+  const handleSelectAll = (selected: boolean) => {
+    setSelectedRoles(selected ? roles.map((role) => role.id) : []);
+  };
+
+  const handleExportCsv = () => {
+    if (selectedRoles.length > 0) {
+      // Export selected roles
+      exportRolesCsv({ roleIds: selectedRoles });
+    } else {
+      // Export all roles
+      exportRolesCsv({ exportAll: "all" });
+    }
+  };
+
   return (
     <>
       <Header>
@@ -68,6 +94,9 @@ export default function RolesPermissions() {
         <RolesFilters
           filters={filters}
           onFiltersChange={handleFiltersChange}
+          onExportCsv={handleExportCsv}
+          isExportingCsv={isExportingCsv}
+          selectedRolesCount={selectedRoles.length}
           newRoleButton={
             <Link href="/users/new-role">
               <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
@@ -86,7 +115,12 @@ export default function RolesPermissions() {
           </div>
         ) : (
           <>
-            <RolesTable roles={paginatedRoles} />
+            <RolesTable 
+              roles={paginatedRoles} 
+              selectedRoles={selectedRoles}
+              onSelectRole={handleSelectRole}
+              onSelectAll={handleSelectAll}
+            />
             <RolesPagination
               pagination={pagination}
               onPaginationChange={handlePaginationChange}
