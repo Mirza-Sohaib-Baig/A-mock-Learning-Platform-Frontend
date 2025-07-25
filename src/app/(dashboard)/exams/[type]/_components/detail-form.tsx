@@ -222,7 +222,7 @@ export function DetailForm() {
                 name="date"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-xs">
                       Date
                     </FormLabel>
                     <FormControl>
@@ -230,7 +230,7 @@ export function DetailForm() {
                         date={field.value}
                         onDateChange={field.onChange}
                         placeholder="Select date"
-                        className="w-full text-[#333]"
+                        className="w-full bg-transparent rounded-lg h-9"
                       />
                     </FormControl>
                     <FormMessage />
@@ -258,6 +258,8 @@ export function DetailForm() {
                 )}
               />
             </div>
+            
+            <div></div>
 
             <div>
               <FormField
