@@ -15,12 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
 import { MoreVertical, Edit, Trash2, UserCheck, UserX, Eye, AlertTriangle, Key } from "lucide-react";
 import { User } from "@/types/user";
@@ -31,20 +26,25 @@ import { useUsers } from "@/hooks/use-users";
 import { EditUser } from "./edit-user";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { UserDetailsDialog } from "./user-details-dialog";
 
 interface TableRowActionsProps {
   user: User | Role | RoleWithPermissions;
 }
 
 export function TableRowActions({ user: _user }: TableRowActionsProps) {
+  const router = useRouter();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
+  const [userDetailsDialogOpen, setUserDetailsDialogOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const isRole = "role" in _user && "persona" in _user;
   const isRoleWithPermissions = "permissions" in _user;
   const isUser = !isRole && !isRoleWithPermissions;
   
-  const { deleteRole, isDeleting: isDeletingRole } = useRoles();
+  const { deleteRole, updateRoleStatus, isDeleting: isDeletingRole, isUpdatingStatus: isUpdatingRoleStatus } = useRoles();
   const { deleteUser, updateUserStatus, resetPassword, isDeleting: isDeletingUser, isUpdatingStatus, isResettingPassword } = useUsers();
 
   const handleDeleteRole = () => {
@@ -101,13 +101,30 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
     }
   };
 
+  const handleToggleRoleStatus = () => {
+    if (isRoleWithPermissions && "id" in _user && "status" in _user) {
+      const roleId = _user.id;
+      const currentStatus = _user.status;
+      const newStatus = !currentStatus; // Toggle boolean status
+      
+      updateRoleStatus({ id: roleId, status: newStatus });
+    }
+  };
+
   const handleEditUser = () => {
     console.log("Edit user clicked for:", _user);
     setEditDialogOpen(true);
   };
 
   const handleViewDetails = () => {
-    console.log("View details clicked for:", _user);
+    if (isUser && ("userId" in _user || "id" in _user)) {
+      const userId = "userId" in _user ? _user.userId as string : _user.id as string;
+      setSelectedUserId(userId);
+      setUserDetailsDialogOpen(true);
+    } else if (isRoleWithPermissions && "id" in _user) {
+      // Navigate to role details page in the same window
+      router.push(`/users/roles-permissions/${_user.id}`);
+    }
   };
 
   return (
@@ -160,6 +177,27 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
                 <>
                   <UserCheck className="mr-2 h-4 w-4" />
                   Activate
+                </>
+              )}
+            </DropdownMenuItem>
+          )}
+
+          {isRoleWithPermissions && "status" in _user && (
+            <DropdownMenuItem 
+              onClick={handleToggleRoleStatus}
+              disabled={isUpdatingRoleStatus}
+            >
+              {isUpdatingRoleStatus ? (
+                <span>Updating...</span>
+              ) : _user.status === true ? (
+                <>
+                  <UserX className="mr-2 h-4 w-4" />
+                  Inactive
+                </>
+              ) : (
+                <>
+                  <UserCheck className="mr-2 h-4 w-4" />
+                  Active
                 </>
               )}
             </DropdownMenuItem>
@@ -344,6 +382,13 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
           onOpenChange={setEditDialogOpen}
         />
       )}
+
+      {/* User Details Dialog */}
+      <UserDetailsDialog
+        userId={selectedUserId}
+        open={userDetailsDialogOpen}
+        onOpenChange={setUserDetailsDialogOpen}
+      />
     </>
   );
 }

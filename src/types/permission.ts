@@ -31,6 +31,7 @@ export interface CreateRoleRequest {
 export interface UpdateRoleRequest {
   name?: string;
   permissionIds?: string[];
+  status?: boolean;
   permissions?: {
     [module: string]: {
       [functionName: string]: {
@@ -57,6 +58,8 @@ export interface CreateRoleResponse {
 export interface RoleWithPermissions {
   id: string;
   name: string;
+  description?: string;
+  status?: boolean;
   permissions: {
     [module: string]: {
       [functionName: string]: {
@@ -76,12 +79,15 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-// For roles listing - data is an array
+// For roles listing - data contains items array
 export interface GetRolesApiResponse {
   code: number;
   status: string;
   message: string;
-  data: RoleWithPermissions[];
+  data: {
+    items: RoleWithPermissions[];
+    total: number;
+  };
 }
 
 // For single role - data is a single object
