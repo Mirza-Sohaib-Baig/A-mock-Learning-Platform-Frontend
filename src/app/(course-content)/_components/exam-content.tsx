@@ -51,7 +51,7 @@ export function ExamContent() {
         />
       </div>
       {/* Exam Cards */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid lg:grid-cols-2 grid-cols-1 gap-4">
         {exams.map((exam) => (
           <div key={exam.id} className="border border-input rounded-md">
             <h3 className="px-4 py-2 font-semibold border-b border-input bg-linear-to-t from-purple-200 to-blue-300 rounded-t-md">
