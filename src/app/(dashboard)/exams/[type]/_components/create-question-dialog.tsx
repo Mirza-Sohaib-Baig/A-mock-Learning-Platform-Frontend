@@ -18,6 +18,31 @@ import {
 } from "@/components/ui/select";
 import { Plus, Link2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+
+const createQuestionSchema = z.object({
+  questionType: z.string().min(1, "Question type is required"),
+  difficulty: z.string().min(1, "Difficulty is required"),
+  category: z.string().min(1, "Category is required"),
+  question: z.string().min(10, "Question must be at least 10 characters long"),
+  choiceA: z.string().min(1, "Choice A is required"),
+  choiceB: z.string().min(1, "Choice B is required"),
+  choiceC: z.string().min(1, "Choice C is required"),
+  choiceD: z.string().min(1, "Choice D is required"),
+  correctAnswers: z.array(z.string()).min(1, "At least one correct answer is required"),
+});
+
+type CreateQuestionForm = z.infer<typeof createQuestionSchema>;
 
 interface CreateQuestionDialogProps {
   children: React.ReactNode;
@@ -25,23 +50,36 @@ interface CreateQuestionDialogProps {
 
 export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
   const [open, setOpen] = useState(false);
-  const [questionType, setQuestionType] = useState<string>("");
-  const [difficulty, setDifficulty] = useState<string>("");
-  const [category, setCategory] = useState<string>("");
-  const [question, setQuestion] = useState("");
-  const [choiceA, setChoiceA] = useState("");
-  const [choiceB, setChoiceB] = useState("");
-  const [choiceC, setChoiceC] = useState("");
-  const [choiceD, setChoiceD] = useState("");
-  const [correctAnswers, setCorrectAnswers] = useState<string[]>([]);
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [categories, setCategories] = useState([
+    { label: "Science", value: "science" },
+    { label: "Math", value: "math" },
+    { label: "History", value: "history" },
+    { label: "Programming", value: "programming" },
+  ]);
+
+  const form = useForm<CreateQuestionForm>({
+    resolver: zodResolver(createQuestionSchema),
+    defaultValues: {
+      questionType: "",
+      difficulty: "",
+      category: "",
+      question: "",
+      choiceA: "",
+      choiceB: "",
+      choiceC: "",
+      choiceD: "",
+      correctAnswers: [],
+    },
+  });
 
   const handleCorrectAnswerChange = (choice: string, checked: boolean) => {
+    const currentAnswers = form.getValues("correctAnswers");
     if (checked) {
-      setCorrectAnswers(prev => [...prev, choice]);
+      form.setValue("correctAnswers", [...currentAnswers, choice]);
     } else {
-      setCorrectAnswers(prev => prev.filter(answer => answer !== choice));
+      form.setValue("correctAnswers", currentAnswers.filter(answer => answer !== choice));
     }
   };
 
@@ -51,42 +89,28 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
 
   const handleAddCategory = () => {
     if (newCategoryName.trim()) {
-      // Here you would typically add the category to your data source
-      console.log("Adding new category:", newCategoryName);
-      setCategory(newCategoryName);
+      const newCategory = {
+        label: newCategoryName,
+        value: newCategoryName.toLowerCase().replace(/\s+/g, '-')
+      };
+      setCategories(prev => [...prev, newCategory]);
+      form.setValue("category", newCategory.value);
+      console.log("Adding new category:", newCategory);
     }
     setNewCategoryName("");
     setShowNewCategory(false);
   };
 
-  const handleSubmit = () => {
+  const onSubmit = (data: CreateQuestionForm) => {
     // Handle form submission logic here
-    console.log({
-      questionType,
-      difficulty,
-      category,
-      question,
-      choiceA,
-      choiceB,
-      choiceC,
-      choiceD,
-      correctAnswers,
-    });
+    console.log("Form submitted:", data);
     setOpen(false);
+    form.reset();
   };
 
   const handleCancel = () => {
     setOpen(false);
-    // Reset form fields
-    setQuestionType("");
-    setDifficulty("");
-    setCategory("");
-    setQuestion("");
-    setChoiceA("");
-    setChoiceB("");
-    setChoiceC("");
-    setChoiceD("");
-    setCorrectAnswers([]);
+    form.reset();
     setShowNewCategory(false);
     setNewCategoryName("");
   };
@@ -110,104 +134,141 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
 
           {/* Scrollable Form Content */}
           <div className="flex-1 overflow-y-auto px-[30px] pb-5">
-            <div className="space-y-6">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             {/* Question Type and Difficulty Row */}
             <div className="grid grid-cols-2 gap-[20px]">
               {/* Question Type */}
-              <div className="space-y-[8px]">
-                <label className="block text-[#333] text-[14px] font-medium">
-                  Question Type
-                </label>
-                <Select value={questionType} onValueChange={setQuestionType}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Question Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
-                    <SelectItem value="true-false">True/False</SelectItem>
-                    <SelectItem value="short-answer">Short Answer</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <FormField
+                control={form.control}
+                name="questionType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[#333] text-[14px] font-medium">
+                      Question Type
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select Question Type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
+                        <SelectItem value="true-false">True/False</SelectItem>
+                        <SelectItem value="short-answer">Short Answer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               {/* Difficulty */}
-              <div className="space-y-[8px]">
-                <label className="block text-[#333] text-[14px] font-medium">
-                  Difficulty
-                </label>
-                <Select value={difficulty} onValueChange={setDifficulty}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Difficulty" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="easy">Easy</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="hard">Hard</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <FormField
+                control={form.control}
+                name="difficulty"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[#333] text-[14px] font-medium">
+                      Difficulty
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select Difficulty" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="easy">Easy</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="hard">Hard</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             {/* Category */}
-            <div className="space-y-[8px]">
-              <label className="block text-[#333] text-[14px] font-medium">
-                Category
-              </label>
-              <div className="flex items-center gap-2">
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="science">Science</SelectItem>
-                    <SelectItem value="math">Math</SelectItem>
-                    <SelectItem value="history">History</SelectItem>
-                    <SelectItem value="programming">Programming</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={handleShowNewCategory}
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-              {showNewCategory && (
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="Enter new category name"
-                    className="w-full"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleAddCategory}
-                    variant="secondary"
-                  >
-                    Add
-                  </Button>
-                </div>
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[#333] text-[14px] font-medium">
+                    Category
+                  </FormLabel>
+                  <div className="flex items-center gap-2">
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select Category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category.value} value={category.value}>
+                            {category.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={handleShowNewCategory}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {showNewCategory && (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="Enter new category name"
+                        className="w-full"
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleAddCategory}
+                        variant="secondary"
+                      >
+                        Add
+                      </Button>
+                    </div>
+                  )}
+                  <FormMessage />
+                </FormItem>
               )}
-            </div>
+            />
 
             {/* Question Input */}
-            <div className="space-y-[8px]">
-              <label className="block text-[#333] text-[14px] font-medium">
-                Question
-              </label>
-              <div className="relative">
-                <Textarea
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Enter Link"
-                  className="w-full"
-                />
-                <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-              </div>
-            </div>
+            <FormField
+              control={form.control}
+              name="question"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[#333] text-[14px] font-medium">
+                    Question
+                  </FormLabel>
+                  <div className="relative">
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter your question here"
+                        className="w-full"
+                        {...field}
+                      />
+                    </FormControl>
+                    <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {/* Answer Options */}
             <div className="space-y-[8px]">
@@ -216,79 +277,130 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
               </label>
               <div className="space-y-[7px]">
                 {/* Choice A */}
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    checked={correctAnswers.includes("A")}
-                    onCheckedChange={(checked) => handleCorrectAnswerChange("A", !!checked)}
-                    className="mt-1"
-                  />
-                  <div className="relative flex-1">
-                    <Input
-                      value={choiceA}
-                      onChange={(e) => setChoiceA(e.target.value)}
-                      placeholder="Choice A"
-                      className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                    />
-                    <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                  </div>
-                </div>
+                <FormField
+                  control={form.control}
+                  name="choiceA"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={form.watch("correctAnswers")?.includes("A")}
+                          onCheckedChange={(checked) => handleCorrectAnswerChange("A", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="relative flex-1">
+                          <FormControl>
+                            <Input
+                              placeholder="Choice A"
+                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                        </div>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {/* Choice B */}
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    checked={correctAnswers.includes("B")}
-                    onCheckedChange={(checked) => handleCorrectAnswerChange("B", !!checked)}
-                    className="mt-1"
-                  />
-                  <div className="relative flex-1">
-                    <Input
-                      value={choiceB}
-                      onChange={(e) => setChoiceB(e.target.value)}
-                      placeholder="Choice B"
-                      className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                    />
-                    <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                  </div>
-                </div>
+                <FormField
+                  control={form.control}
+                  name="choiceB"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={form.watch("correctAnswers")?.includes("B")}
+                          onCheckedChange={(checked) => handleCorrectAnswerChange("B", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="relative flex-1">
+                          <FormControl>
+                            <Input
+                              placeholder="Choice B"
+                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                        </div>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {/* Choice C */}
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    checked={correctAnswers.includes("C")}
-                    onCheckedChange={(checked) => handleCorrectAnswerChange("C", !!checked)}
-                    className="mt-1"
-                  />
-                  <div className="relative flex-1">
-                    <Input
-                      value={choiceC}
-                      onChange={(e) => setChoiceC(e.target.value)}
-                      placeholder="Choice C"
-                      className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                    />
-                    <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                  </div>
-                </div>
+                <FormField
+                  control={form.control}
+                  name="choiceC"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={form.watch("correctAnswers")?.includes("C")}
+                          onCheckedChange={(checked) => handleCorrectAnswerChange("C", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="relative flex-1">
+                          <FormControl>
+                            <Input
+                              placeholder="Choice C"
+                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                        </div>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {/* Choice D */}
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    checked={correctAnswers.includes("D")}
-                    onCheckedChange={(checked) => handleCorrectAnswerChange("D", !!checked)}
-                    className="mt-1"
-                  />
-                  <div className="relative flex-1">
-                    <Input
-                      value={choiceD}
-                      onChange={(e) => setChoiceD(e.target.value)}
-                      placeholder="Choice D"
-                      className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                    />
-                    <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                  </div>
-                </div>
+                <FormField
+                  control={form.control}
+                  name="choiceD"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={form.watch("correctAnswers")?.includes("D")}
+                          onCheckedChange={(checked) => handleCorrectAnswerChange("D", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="relative flex-1">
+                          <FormControl>
+                            <Input
+                              placeholder="Choice D"
+                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                        </div>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
+              {/* Hidden field for correctAnswers validation */}
+              <FormField
+                control={form.control}
+                name="correctAnswers"
+                render={() => (
+                  <FormItem>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-            </div>
+              </form>
+            </Form>
           </div>
 
           {/* Footer Buttons */}
@@ -296,11 +408,13 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
             <Button
               onClick={handleCancel}
               variant="outline"
+              type="button"
             >
               Cancel
             </Button>
             <Button
-              onClick={handleSubmit}
+              onClick={form.handleSubmit(onSubmit)}
+              type="submit"
             >
               Submit
             </Button>
