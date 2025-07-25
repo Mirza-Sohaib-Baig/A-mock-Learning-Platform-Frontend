@@ -75,7 +75,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
   });
 
   const handleCorrectAnswerChange = (choice: string, checked: boolean) => {
-    const currentAnswers = form.getValues("correctAnswers");
+    const currentAnswers = form.getValues("correctAnswers") || [];
     if (checked) {
       form.setValue("correctAnswers", [...currentAnswers, choice]);
     } else {
@@ -121,29 +121,29 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
         {children}
       </DialogTrigger>
       <DialogContent
-        className="w-[510px] max-w-[510px] h-[586px] p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
+        className="w-full max-w-[510px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
       >
         <div className="w-full h-full font-poppins flex flex-col">
           {/* Header */}
-          <div className="px-[30px] pt-[27px] pb-[20px] flex-shrink-0">
+          <div className="px-4 sm:px-[30px] pt-6 sm:pt-[27px] pb-4 sm:pb-[20px] flex-shrink-0">
             <h2 className="text-black text-[16px] font-bold leading-[21px]">
               Create New Question
             </h2>
           </div>
 
           {/* Scrollable Form Content */}
-          <div className="flex-1 overflow-y-auto px-[30px] pb-5">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-[30px] pb-5">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             {/* Question Type and Difficulty Row */}
-            <div className="grid grid-cols-2 gap-[20px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-[20px]">
               {/* Question Type */}
               <FormField
                 control={form.control}
                 name="questionType"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="space-y-2">
                     <FormLabel className="text-[#333] text-[14px] font-medium">
                       Question Type
                     </FormLabel>
@@ -169,7 +169,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                 control={form.control}
                 name="difficulty"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="space-y-2">
                     <FormLabel className="text-[#333] text-[14px] font-medium">
                       Difficulty
                     </FormLabel>
@@ -196,7 +196,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
               control={form.control}
               name="category"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-2">
                   <FormLabel className="text-[#333] text-[14px] font-medium">
                     Category
                   </FormLabel>
@@ -251,7 +251,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
               control={form.control}
               name="question"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-2">
                   <FormLabel className="text-[#333] text-[14px] font-medium">
                     Question
                   </FormLabel>
@@ -271,11 +271,11 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
             />
 
             {/* Answer Options */}
-            <div className="space-y-[8px]">
+            <div className="space-y-2">
               <label className="block text-[#333] text-[14px] font-medium">
                 Answer Options
               </label>
-              <div className="space-y-[7px]">
+              <div className="space-y-3">
                 {/* Choice A */}
                 <FormField
                   control={form.control}
@@ -284,7 +284,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                     <FormItem>
                       <div className="flex items-center gap-3">
                         <Checkbox
-                          checked={form.watch("correctAnswers")?.includes("A")}
+                          checked={form.watch("correctAnswers")?.includes("A") || false}
                           onCheckedChange={(checked) => handleCorrectAnswerChange("A", !!checked)}
                           className="mt-1"
                         />
@@ -292,7 +292,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                           <FormControl>
                             <Input
                               placeholder="Choice A"
-                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
                               {...field}
                             />
                           </FormControl>
@@ -312,7 +312,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                     <FormItem>
                       <div className="flex items-center gap-3">
                         <Checkbox
-                          checked={form.watch("correctAnswers")?.includes("B")}
+                          checked={form.watch("correctAnswers")?.includes("B") || false}
                           onCheckedChange={(checked) => handleCorrectAnswerChange("B", !!checked)}
                           className="mt-1"
                         />
@@ -320,7 +320,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                           <FormControl>
                             <Input
                               placeholder="Choice B"
-                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
                               {...field}
                             />
                           </FormControl>
@@ -340,7 +340,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                     <FormItem>
                       <div className="flex items-center gap-3">
                         <Checkbox
-                          checked={form.watch("correctAnswers")?.includes("C")}
+                          checked={form.watch("correctAnswers")?.includes("C") || false}
                           onCheckedChange={(checked) => handleCorrectAnswerChange("C", !!checked)}
                           className="mt-1"
                         />
@@ -348,7 +348,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                           <FormControl>
                             <Input
                               placeholder="Choice C"
-                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
                               {...field}
                             />
                           </FormControl>
@@ -368,7 +368,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                     <FormItem>
                       <div className="flex items-center gap-3">
                         <Checkbox
-                          checked={form.watch("correctAnswers")?.includes("D")}
+                          checked={form.watch("correctAnswers")?.includes("D") || false}
                           onCheckedChange={(checked) => handleCorrectAnswerChange("D", !!checked)}
                           className="mt-1"
                         />
@@ -376,7 +376,7 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                           <FormControl>
                             <Input
                               placeholder="Choice D"
-                              className="w-full h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                              className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
                               {...field}
                             />
                           </FormControl>
@@ -404,17 +404,19 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
           </div>
 
           {/* Footer Buttons */}
-          <div className="flex-shrink-0 flex justify-end gap-2 px-[30px] py-[20px] border-t border-gray-100">
+          <div className="flex-shrink-0 flex flex-col sm:flex-row justify-end gap-3 sm:gap-2 px-4 sm:px-[30px] py-4 sm:py-[20px] border-t border-gray-100">
             <Button
               onClick={handleCancel}
               variant="outline"
               type="button"
+              className="w-full sm:w-auto order-2 sm:order-1"
             >
               Cancel
             </Button>
             <Button
               onClick={form.handleSubmit(onSubmit)}
               type="submit"
+              className="w-full sm:w-auto order-1 sm:order-2"
             >
               Submit
             </Button>
