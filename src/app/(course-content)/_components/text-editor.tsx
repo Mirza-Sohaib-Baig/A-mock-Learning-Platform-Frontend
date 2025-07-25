@@ -11,7 +11,7 @@ interface TextEditorProps {
 
 export function TextEditor({ className, defaultValue }: TextEditorProps) {
   const editor = useEditor({
-    immediatelyRender: true,
+    immediatelyRender: false,
     extensions: [StarterKit],
     content: defaultValue || "<p>Hello World</p>",
     editorProps: {
