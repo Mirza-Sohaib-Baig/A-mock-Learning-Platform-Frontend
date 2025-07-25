@@ -34,6 +34,8 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
   const [choiceC, setChoiceC] = useState("");
   const [choiceD, setChoiceD] = useState("");
   const [correctAnswers, setCorrectAnswers] = useState<string[]>([]);
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
 
   const handleCorrectAnswerChange = (choice: string, checked: boolean) => {
     if (checked) {
@@ -41,6 +43,20 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
     } else {
       setCorrectAnswers(prev => prev.filter(answer => answer !== choice));
     }
+  };
+
+  const handleShowNewCategory = () => {
+    setShowNewCategory(true);
+  };
+
+  const handleAddCategory = () => {
+    if (newCategoryName.trim()) {
+      // Here you would typically add the category to your data source
+      console.log("Adding new category:", newCategoryName);
+      setCategory(newCategoryName);
+    }
+    setNewCategoryName("");
+    setShowNewCategory(false);
   };
 
   const handleSubmit = () => {
@@ -71,6 +87,8 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
     setChoiceC("");
     setChoiceD("");
     setCorrectAnswers([]);
+    setShowNewCategory(false);
+    setNewCategoryName("");
   };
 
   return (
@@ -150,12 +168,29 @@ export function CreateQuestionDialog({ children }: CreateQuestionDialogProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="h-[37px] px-3 border border-[#E4E4E4] rounded-[5.732px] hover:bg-gray-50"
+                  size="icon"
+                  onClick={handleShowNewCategory}
                 >
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
+              {showNewCategory && (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="Enter new category name"
+                    className="w-full"
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleAddCategory}
+                    variant="secondary"
+                  >
+                    Add
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Question Input */}
