@@ -31,6 +31,7 @@ export function CoursesFilters({
 }: CoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [addCourseModalOpen, setAddCourseModalOpen] = useState(false);
+
   return (
     <div className="flex items-center gap-4 mb-6">
       {/* Search */}
@@ -71,6 +72,7 @@ export function CoursesFilters({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setAddCourseModalOpen(true)}>Add course</DropdownMenuItem>
+            <DropdownMenuItem>Add course</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
               Create course
             </DropdownMenuItem>
@@ -82,7 +84,6 @@ export function CoursesFilters({
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
       />
-
       <AddCourseModal
         open={addCourseModalOpen}
         onOpenChange={setAddCourseModalOpen}
