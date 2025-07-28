@@ -35,7 +35,12 @@ import {
   formatTypeOptions,
   relatedCourseOptions,
 } from "./schema";
-import { RichEditor } from "@/components/ui/rich-editor";
+import {
+  EditorToolbar,
+  RichEditor,
+  RichEditorProvider,
+} from "@/components/ui/rich-editor";
+import { ContentEditor } from "./_components/content-editor";
 
 export default function CreateResource() {
   const [markdownContent, setMarkdownContent] = useState("");
@@ -233,7 +238,9 @@ export default function CreateResource() {
                         Resource Content (Markdown Editor) *
                       </FormLabel>
                       <FormControl>
-                        <RichEditor className="border border-input rounded-lg px-2 py-1 h-full" />
+                        <RichEditorProvider immediatelyRender>
+                          <ContentEditor />
+                        </RichEditorProvider>
                       </FormControl>
                       <FormMessage />
                     </FormItem>

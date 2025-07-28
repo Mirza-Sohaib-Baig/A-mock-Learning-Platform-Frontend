@@ -5,6 +5,7 @@ import { Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { createContext, useContext } from "react";
 import TextAlign from '@tiptap/extension-text-align';
+import { boolean } from "zod";
 
 interface RichEditorProps {
   defaultValue?: string;
@@ -54,11 +55,13 @@ const EditorContext = createContext<Editor | null>(null);
 
 export function RichEditorProvider({
   children,
+  immediatelyRender = false,
 }: {
   children: React.ReactNode;
+  immediatelyRender?: boolean;
 }) {
   const editor = useEditor({
-    immediatelyRender: true,
+    immediatelyRender,
     extensions: [StarterKit, TextAlign],
   });
 
