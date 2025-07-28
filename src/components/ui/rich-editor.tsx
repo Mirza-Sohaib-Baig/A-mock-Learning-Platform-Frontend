@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import TextAlign from '@tiptap/extension-text-align';
 import { boolean } from "zod";
 
@@ -11,17 +11,22 @@ interface RichEditorProps {
   defaultValue?: string;
   className?: string;
   readonly?: boolean;
+  onChange?: (html: string) => void;
+  value?: string;
 }
 
 export function RichEditor({
   defaultValue,
   className,
   readonly = false,
+  onChange,
+  value,
 }: RichEditorProps) {
   const editor = useRichEditor();
+
   editor.setOptions({
     editable: !readonly,
-    content: defaultValue || "<p>Type</p>",
+    content: value || defaultValue,
     editorProps: {
       attributes: {
         class: cn(
@@ -30,6 +35,9 @@ export function RichEditor({
           className
         ),
       },
+    },
+    onUpdate: ({ editor }) => {
+      onChange?.(editor.getHTML());
     },
   });
   return <EditorContent editor={editor} readOnly={readonly} />;
@@ -56,9 +64,11 @@ const EditorContext = createContext<Editor | null>(null);
 export function RichEditorProvider({
   children,
   immediatelyRender = false,
+  
 }: {
   children: React.ReactNode;
   immediatelyRender?: boolean;
+  
 }) {
   const editor = useEditor({
     immediatelyRender,

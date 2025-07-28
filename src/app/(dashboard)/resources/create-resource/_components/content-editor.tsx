@@ -33,6 +33,8 @@ import { useEditorState } from "@tiptap/react";
 
 interface EditorProps {
   defaultValue?: string;
+  onChange?: (html: string) => void;
+  value?: string;
 }
 
 const alignments = [
@@ -54,7 +56,7 @@ const alignments = [
   },
 ] as const;
 
-export function ContentEditor({ defaultValue }: EditorProps) {
+export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
   const [alignment, setAlignment] = useState<string>("left");
   const [color, setColor] = useState<string>("#1f2937");
   const editor = useRichEditor();
@@ -79,6 +81,8 @@ export function ContentEditor({ defaultValue }: EditorProps) {
       <RichEditor
         className="min-h-[calc(100vh-250px)]"
         defaultValue={defaultValue}
+        onChange={onChange}
+        value={value}
       />
       <EditorToolbar className="self-center sticky bottom-5 mb-2">
         <ColorPicker color={color} onColorChange={setColor}>

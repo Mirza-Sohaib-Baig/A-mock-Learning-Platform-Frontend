@@ -203,8 +203,13 @@ export default function CreateResource() {
                         Resource Content (Markdown Editor) *
                       </FormLabel>
                       <FormControl>
-                        <RichEditorProvider immediatelyRender>
-                          <ContentEditor />
+                        <RichEditorProvider
+                          immediatelyRender
+                        >
+                          <ContentEditor
+                            onChange={field.onChange}
+                            value={field.value}
+                          />
                         </RichEditorProvider>
                       </FormControl>
                       <FormMessage />
