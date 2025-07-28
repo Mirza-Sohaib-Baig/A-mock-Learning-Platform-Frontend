@@ -1,4 +1,4 @@
-import { RichEditor } from "@/components/ui/rich-editor";
+import { RichEditor, RichEditorProvider } from "@/components/ui/rich-editor";
 
 interface ProblemPreviewProps {
   content?: string;
@@ -40,15 +40,17 @@ export function ProblemPreview({
     or<br>
     Game is a draw.</p>
   `,
-  showRubrics = true
+  showRubrics = true,
 }: ProblemPreviewProps) {
   return (
     <div className="w-full max-w-4xl px-2 md:px-0">
-      <RichEditor
-        defaultValue={content}
-        readonly={true}
-        className="prose-sm md:prose-base"
-      />
+      <RichEditorProvider immediatelyRender>
+        <RichEditor
+          value={content}
+          readonly={true}
+          className="prose-sm md:prose-base p-4"
+        />
+      </RichEditorProvider>
 
       {showRubrics && (
         <div className="mt-4">

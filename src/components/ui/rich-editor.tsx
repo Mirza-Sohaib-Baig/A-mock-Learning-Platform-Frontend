@@ -24,6 +24,12 @@ export function RichEditor({
   value,
 }: RichEditorProps) {
   const editor = useRichEditor();
+  useEffect(() => {
+    if (editor) {
+      editor.commands.setContent(value || defaultValue || "");
+    }
+  }, [editor, value, defaultValue]);
+
   editor.setOptions({
     editable: !readonly,
     content: value || defaultValue,
