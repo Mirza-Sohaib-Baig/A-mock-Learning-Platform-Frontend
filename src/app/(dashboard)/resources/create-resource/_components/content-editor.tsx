@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { useEditorState } from "@tiptap/react";
+import { cn } from "@/lib/utils";
 
 interface EditorProps {
   defaultValue?: string;
@@ -88,7 +89,6 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
             value="heading"
-            
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 1 }).run()
             }
@@ -131,28 +131,6 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
             <AlignRight />
           </ToggleGroupItem>
         </ToggleGroup>
-        {/* <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="border rounded-lg h-9">
-              {alignments.find((a) => a.value === alignment)?.icon}
-              <ChevronUp />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {alignments.map((a) => (
-              <DropdownMenuItem
-                key={a.value}
-                onClick={() => {
-                  setAlignment(a.value);
-                  editor.chain().focus().setTextAlign(a.value).run()
-                }}
-              >
-                {a.icon}
-                {a.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu> */}
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
             value="heading"
