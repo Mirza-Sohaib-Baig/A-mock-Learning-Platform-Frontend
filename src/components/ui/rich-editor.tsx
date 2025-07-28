@@ -1,8 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { createContext, useContext } from "react";
+import TextAlign from '@tiptap/extension-text-align';
 
 interface RichEditorProps {
   defaultValue?: string;
@@ -10,24 +12,25 @@ interface RichEditorProps {
   readonly?: boolean;
 }
 
-export function RichEditor({ defaultValue, className, readonly = false }: RichEditorProps) {
-  const editor = useEditor({
-    immediatelyRender: true,
+export function RichEditor({
+  defaultValue,
+  className,
+  readonly = false,
+}: RichEditorProps) {
+  const editor = useRichEditor();
+  editor.setOptions({
     editable: !readonly,
-    extensions: [StarterKit],
-    content: defaultValue || "<p>Hello World</p>",
+    content: defaultValue || "<p>Type</p>",
     editorProps: {
       attributes: {
         class: cn(
           "editor",
-          readonly && "readonly",
           "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none border-input min-h-50",
           className
         ),
       },
     },
   });
-
   return <EditorContent editor={editor} readOnly={readonly} />;
 }
 
@@ -45,4 +48,29 @@ export function EditorToolbar({
       {children}
     </div>
   );
+}
+
+const EditorContext = createContext<Editor | null>(null);
+
+export function RichEditorProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const editor = useEditor({
+    immediatelyRender: true,
+    extensions: [StarterKit, TextAlign],
+  });
+
+  return (
+    <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
+  );
+}
+
+export function useRichEditor() {
+  const editor = useContext(EditorContext);
+  if (!editor) {
+    throw new Error("Editor not found");
+  }
+  return editor;
 }
