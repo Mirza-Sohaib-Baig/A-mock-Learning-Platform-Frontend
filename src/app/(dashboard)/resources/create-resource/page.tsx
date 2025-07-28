@@ -186,12 +186,6 @@ export default function CreateResource() {
                 <div className="space-y-3 col-span-2">
                   <Label>Image Attachments</Label>
                   <ImageAttachments />
-                  {/* <div className="min-h-50 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors cursor-pointer">
-                    <div className="text-center">
-                      <Upload className="text-[#666] mx-auto mb-2" />
-                      <p className="text-[#666]">No Image</p>
-                    </div>
-                  </div> */}
                 </div>
               </div>
               {/* Markdown Editor */}
