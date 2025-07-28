@@ -67,12 +67,11 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
       return {
         isBold: ctx.editor.isActive("bold"),
         isItalic: ctx.editor.isActive("italic"),
-        isStrikethrough: ctx.editor.isActive("strikethrough"),
+        isStrikethrough: ctx.editor.isActive("strike"),
         isUnderline: ctx.editor.isActive("underline"),
         isHeading: ctx.editor.isActive("heading"),
-        isList: ctx.editor.isActive("list"),
-        isListOrdered: ctx.editor.isActive("listOrdered"),
-        isListUnordered: ctx.editor.isActive("listUnordered"),
+        isBulletList: ctx.editor.isActive("bulletList"),
+        isOrderedList: ctx.editor.isActive("orderedList"),
       };
     },
   });
@@ -89,6 +88,7 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
             value="heading"
+            data-state={editorState.isHeading ? "on" : "off"}
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 1 }).run()
             }
@@ -97,49 +97,67 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
           </ToggleGroupItem>
           <ToggleGroupItem
             value="bold"
+            data-state={editorState.isBold ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleBold().run()}
           >
             <Bold />
           </ToggleGroupItem>
           <ToggleGroupItem
             value="italic"
+            data-state={editorState.isItalic ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleItalic().run()}
           >
             <Italic />
           </ToggleGroupItem>
           <ToggleGroupItem
             value="linethough"
+            data-state={editorState.isStrikethrough ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleStrike().run()}
           >
             <Strikethrough />
           </ToggleGroupItem>
           <ToggleGroupItem
             value="underline"
+            data-state={editorState.isUnderline ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
           >
             <Underline />
           </ToggleGroupItem>
         </ToggleGroup>
         <ToggleGroup type="multiple" className="border">
-          <ToggleGroupItem value="left" onClick={() => editor.chain().focus().setTextAlign("left").run()}>
+          <ToggleGroupItem 
+            value="left" 
+            data-state={editor.isActive({ textAlign: 'left' }) ? "on" : "off"}
+            onClick={() => editor.chain().focus().setTextAlign("left").run()}
+          >
             <AlignLeft />
           </ToggleGroupItem>
-          <ToggleGroupItem value="center" onClick={() => editor.chain().focus().setTextAlign("center").run()}>
+          <ToggleGroupItem 
+            value="center" 
+            data-state={editor.isActive({ textAlign: 'center' }) ? "on" : "off"}
+            onClick={() => editor.chain().focus().setTextAlign("center").run()}
+          >
             <AlignCenter />
           </ToggleGroupItem>
-          <ToggleGroupItem value="right" onClick={() => editor.chain().focus().setTextAlign("right").run()}>
+          <ToggleGroupItem 
+            value="right" 
+            data-state={editor.isActive({ textAlign: 'right' }) ? "on" : "off"}
+            onClick={() => editor.chain().focus().setTextAlign("right").run()}
+          >
             <AlignRight />
           </ToggleGroupItem>
         </ToggleGroup>
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
-            value="heading"
+            value="bulletList"
+            data-state={editorState.isBulletList ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           >
             <List />
           </ToggleGroupItem>
           <ToggleGroupItem
-            value="bold"
+            value="orderedList"
+            data-state={editorState.isOrderedList ? "on" : "off"}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           >
             <ListOrdered />
