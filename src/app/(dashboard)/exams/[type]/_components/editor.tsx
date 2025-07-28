@@ -136,7 +136,10 @@ export function Editor({ defaultValue }: EditorProps) {
             {alignments.map((a) => (
               <DropdownMenuItem
                 key={a.value}
-                onClick={() => editor.chain().focus().setTextAlign(a.value).run()}
+                onClick={() => {
+                  setAlignment(a.value);
+                  editor.chain().focus().setTextAlign(a.value).run()
+                }}
               >
                 {a.icon}
                 {a.label}
