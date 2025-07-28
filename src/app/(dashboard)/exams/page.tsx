@@ -1,54 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Header, HeaderTitle } from "../_components/header";
 import { ExamsHeader } from "./_components/exams-header";
 import { ExamCard } from "./_components/exam-card";
-import { Exam } from "@/types/exam";
-import { mockExams } from "@/constants/exam-mock-data";
+import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { useRouter } from "next/navigation";
+import { useExams, useDeleteExam, useDuplicateExam } from "@/hooks/use-exams";
+import { ExamsQueryParams } from "@/services/exams-api";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertCircle } from "lucide-react";
 
 export default function ExamsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [exams, setExams] = useState<Exam[]>(mockExams);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState<ExamsQueryParams>({
+    page: 1,
+    limit: 10,
+  });
   const router = useRouter();
 
-  // Filter exams based on search query
-  const filteredExams = exams.filter((exam) =>
-    exam.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    exam.course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    exam.course.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    exam.instructor.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // API hooks
+  const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
+  const deleteExamMutation = useDeleteExam();
+  const duplicateExamMutation = useDuplicateExam();
+
+  // Update filters when search or page changes
+  useEffect(() => {
+    const newFilters: ExamsQueryParams = {
+      page: currentPage,
+      limit: 10,
+    };
+
+    if (searchQuery.trim()) {
+      newFilters.search = searchQuery.trim();
+    }
+
+    setFilters(newFilters);
+  }, [searchQuery, currentPage]);
+
+  // Debounced search
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setCurrentPage(1); // Reset to first page when searching
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
 
   const handleEdit = (exam: Exam) => {
     console.log("Edit exam:", exam);
-    // Implement edit functionality
+    // Navigate to edit page using the helper function to get the correct API exam type
+    const examType = getApiExamType(exam.type);
+    router.push(`/exams/${examType}/${exam.id}`);
   };
 
-  const handleDuplicate = (exam: Exam) => {
-    console.log("Duplicate exam:", exam);
-    // Implement duplicate functionality
-    const duplicatedExam: Exam = {
-      ...exam,
-      id: `${exam.id}-copy`,
-      title: `${exam.title} (Copy)`,
-      status: "Draft",
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    setExams(prev => [...prev, duplicatedExam]);
+  const handleDuplicate = async (exam: Exam) => {
+    try {
+      await duplicateExamMutation.mutateAsync(exam.id);
+    } catch (error) {
+      console.error("Failed to duplicate exam:", error);
+    }
   };
 
-  const handleDelete = (exam: Exam) => {
-    console.log("Delete exam:", exam);
-    // Implement delete functionality
-    setExams(prev => prev.filter(e => e.id !== exam.id));
+  const handleDelete = async (exam: Exam) => {
+    if (confirm("Are you sure you want to delete this exam?")) {
+      try {
+        await deleteExamMutation.mutateAsync(exam.id);
+      } catch (error) {
+        console.error("Failed to delete exam:", error);
+      }
+    }
   };
 
   const handleCreateExam = (type: ExamType) => {
-    router.push(`/exams/${type}`);
+    if (type === ExamType.PROCTORED) {
+      router.push(`/exams/proctored`);
+    } else {
+      router.push(`/exams/${type}`);
+    }
   };
 
   const handleQuickSchedule = () => {
@@ -56,15 +88,33 @@ export default function ExamsPage() {
     // Implement quick schedule functionality
   };
 
-  const handleCreateFromTemplate = () => {
-    console.log("Create from template");
-    // Implement template functionality
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
   };
 
-  const handleBulkImport = () => {
-    console.log("Bulk import");
-    // Implement bulk import functionality
-  };
+  // Convert API data to frontend format
+  const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
+  const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
+
+  if (error) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header>
+          <HeaderTitle>Exam</HeaderTitle>
+        </Header>
+        <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
+          <div className="text-center max-w-md">
+            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load exams</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {error?.message || "An error occurred while loading exams"}
+            </p>
+            <Button onClick={() => refetch()}>Try Again</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -73,6 +123,7 @@ export default function ExamsPage() {
       </Header>
 
       <div className="flex-1 p-4 sm:p-6 overflow-auto">
+        {/* Original Header with Search and Action Buttons */}
         <ExamsHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -80,32 +131,97 @@ export default function ExamsPage() {
           onQuickSchedule={handleQuickSchedule}
         />
 
-        {/* Exams Grid */}
-        <div className="space-y-4">
-          {filteredExams.length > 0 ? (
-            filteredExams.map((exam) => (
-              <ExamCard
-                key={exam.id}
-                exam={exam}
-                onEdit={handleEdit}
-                onDuplicate={handleDuplicate}
-                onDelete={handleDelete}
-              />
-            ))
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="text-gray-400 mb-2">
-                <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+        {/* Loading State */}
+        {isLoading && (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="bg-white rounded-lg shadow p-6">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-8 w-16" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
               </div>
-              <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
-              <p className="text-xs text-gray-500 text-center max-w-sm">
-                {searchQuery ? "No exams match your search criteria." : "Get started by creating your first exam."}
-              </p>
-            </div>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {/* Exams Grid */}
+        {!isLoading && (
+          <div className="space-y-4">
+            {exams.length > 0 ? (
+              <>
+                {/* Results count */}
+                <div className="text-sm text-gray-500">
+                  Showing {exams.length} of {examsResponse?.data?.total || 0} exams
+                </div>
+
+                {exams.map((exam) => (
+                  <ExamCard
+                    key={exam.id}
+                    exam={exam}
+                    onEdit={handleEdit}
+                    onDuplicate={handleDuplicate}
+                    onDelete={handleDelete}
+                  />
+                ))}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex justify-center items-center gap-2 mt-6">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </Button>
+                    
+                    <span className="text-sm text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="text-gray-400 mb-2">
+                  <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
+                <p className="text-xs text-gray-500 text-center max-w-sm">
+                  {searchQuery 
+                    ? "No exams match your search criteria." 
+                    : "Get started by creating your first exam."}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

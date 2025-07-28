@@ -1,0 +1,151 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ProctoredExamApiService, CreateProctoredExamRequest, UpdateProctoredExamDetailsRequest, CreateQuestionRequest, UpdateQuestionRequest } from "@/services/proctored-exam-api";
+import { toast } from "sonner";
+
+export function useProctoredExam(examId?: string) {
+  const queryClient = useQueryClient();
+
+  // Get proctored exam details
+  const {
+    data: exam,
+    isLoading: isLoadingExam,
+    error: examError,
+  } = useQuery({
+    queryKey: ["proctored-exam", examId],
+    queryFn: () => ProctoredExamApiService.getProctoredExam(examId!),
+    enabled: !!examId,
+  });
+
+  // Get questions for exam
+  const {
+    data: questions,
+    isLoading: isLoadingQuestions,
+    error: questionsError,
+  } = useQuery({
+    queryKey: ["proctored-exam-questions", examId],
+    queryFn: () => ProctoredExamApiService.getQuestions(examId!),
+    enabled: !!examId,
+  });
+
+  // Get proctored exam preview
+  const {
+    data: preview,
+    isLoading: isLoadingPreview,
+    error: previewError,
+  } = useQuery({
+    queryKey: ["proctored-exam-preview", examId],
+    queryFn: () => ProctoredExamApiService.getProctoredExamPreview(examId!),
+    enabled: !!examId,
+  });
+
+  // Create proctored exam
+  const createExam = useMutation({
+    mutationFn: (data: CreateProctoredExamRequest) => ProctoredExamApiService.createProctoredExam(data),
+    onSuccess: () => {
+      toast.success("Proctored exam created successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to create proctored exam");
+    },
+  });
+
+  // Update proctored exam details
+  const updateExamDetails = useMutation({
+    mutationFn: ({ examId, data }: { examId: string; data: UpdateProctoredExamDetailsRequest }) =>
+      ProctoredExamApiService.updateProctoredExamDetails(examId, data),
+    onSuccess: () => {
+      toast.success("Exam details updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to update exam details");
+    },
+  });
+
+  // Create question
+  const createQuestion = useMutation({
+    mutationFn: ({ examId, data }: { examId: string; data: CreateQuestionRequest }) =>
+      ProctoredExamApiService.createQuestion(examId, data),
+    onSuccess: () => {
+      toast.success("Question created successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to create question");
+    },
+  });
+
+  // Update question
+  const updateQuestion = useMutation({
+    mutationFn: ({ questionId, data }: { questionId: string; data: UpdateQuestionRequest }) =>
+      ProctoredExamApiService.updateQuestion(questionId, data),
+    onSuccess: () => {
+      toast.success("Question updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to update question");
+    },
+  });
+
+  // Delete question
+  const deleteQuestion = useMutation({
+    mutationFn: (questionId: string) => ProctoredExamApiService.deleteQuestion(questionId),
+    onSuccess: () => {
+      toast.success("Question deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to delete question");
+    },
+  });
+
+  // Publish proctored exam
+  const publishExam = useMutation({
+    mutationFn: ({ examId, data }: { examId: string; data: { status: string; isActive: boolean } }) =>
+      ProctoredExamApiService.publishProctoredExam(examId, data),
+    onSuccess: () => {
+      toast.success("Proctored exam published successfully");
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam"] });
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to publish proctored exam");
+    },
+  });
+
+  return {
+    // Data
+    exam: exam?.data,
+    questions: questions?.data || [],
+    preview: preview?.data,
+    
+    // Loading states
+    isLoadingExam,
+    isLoadingQuestions,
+    isLoadingPreview,
+    
+    // Error states
+    examError,
+    questionsError,
+    previewError,
+    
+    // Mutations
+    createExam,
+    isCreating: createExam.isPending,
+    updateExamDetails,
+    isUpdatingDetails: updateExamDetails.isPending,
+    createQuestion,
+    isCreatingQuestion: createQuestion.isPending,
+    updateQuestion,
+    isUpdatingQuestion: updateQuestion.isPending,
+    deleteQuestion,
+    isDeletingQuestion: deleteQuestion.isPending,
+    publishExam,
+    isPublishing: publishExam.isPending,
+  };
+} 

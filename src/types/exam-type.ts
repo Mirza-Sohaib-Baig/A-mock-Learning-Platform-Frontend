@@ -1,5 +1,5 @@
 export enum ExamType {
   PRACTICUM = "practicum",
   PROCTORED = "proctored",
-  PRACTICE_ASSIGNMENT = "practice-assignment",
+  PRACTICE_ASSIGNMENT = "practice_assignment",
 }
