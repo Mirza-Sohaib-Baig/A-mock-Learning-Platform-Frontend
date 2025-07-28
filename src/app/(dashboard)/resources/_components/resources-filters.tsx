@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Filter, Download } from "lucide-react";
 import { ResourceFilters } from "@/types/resource";
+import Link from "next/link";
 
 interface ResourcesFiltersProps {
   filters: ResourceFilters;
@@ -49,9 +50,11 @@ export function ResourcesFilters({
         </div>
 
         {/* Add Resource Button */}
-        <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
-          Add Resource
-        </Button>
+        <Link href="/resources/create-resource">
+          <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
+            Add Resource
+          </Button>
+        </Link>
       </div>
     </div>
   );
