@@ -85,15 +85,6 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
         value={value}
       />
       <EditorToolbar className="self-center sticky bottom-5 mb-2">
-        <ColorPicker color={color} onColorChange={setColor}>
-          <Button variant="ghost" className="border rounded-lg h-9">
-            <span
-              className="w-3 h-3 rounded"
-              style={{ backgroundColor: color }}
-            />
-            <ChevronUp />
-          </Button>
-        </ColorPicker>
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
             value="heading"
@@ -129,14 +120,25 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
             <Underline />
           </ToggleGroupItem>
         </ToggleGroup>
-        <DropdownMenu>
+        <ToggleGroup type="multiple" className="border">
+          <ToggleGroupItem value="left" onClick={() => editor.chain().focus().setTextAlign("left").run()}>
+            <AlignLeft />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="center" onClick={() => editor.chain().focus().setTextAlign("center").run()}>
+            <AlignCenter />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="right" onClick={() => editor.chain().focus().setTextAlign("right").run()}>
+            <AlignRight />
+          </ToggleGroupItem>
+        </ToggleGroup>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="border rounded-lg h-9">
               {alignments.find((a) => a.value === alignment)?.icon}
               <ChevronUp />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent >
+          <DropdownMenuContent>
             {alignments.map((a) => (
               <DropdownMenuItem
                 key={a.value}
@@ -150,7 +152,7 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
         <ToggleGroup type="multiple" className="border">
           <ToggleGroupItem
             value="heading"
