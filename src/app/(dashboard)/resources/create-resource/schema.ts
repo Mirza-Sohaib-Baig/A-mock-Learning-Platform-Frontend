@@ -13,25 +13,17 @@ export type CreateResourceFormData = z.infer<typeof createResourceSchema>;
 
 // Options for dropdown fields
 export const tagCategoryOptions = [
-  { value: "programming", label: "Programming" },
-  { value: "data-science", label: "Data Science" },
-  { value: "web-development", label: "Web Development" },
-  { value: "mobile-development", label: "Mobile Development" },
-  { value: "cybersecurity", label: "Cybersecurity" },
-  { value: "artificial-intelligence", label: "Artificial Intelligence" },
-  { value: "digital-marketing", label: "Digital Marketing" },
+  { value: "technology", label: "Technology" },
+  { value: "science", label: "Science" },
   { value: "business", label: "Business" },
+  { value: "marketing", label: "Marketing" },
   { value: "design", label: "Design" },
 ];
 
 export const formatTypeOptions = [
   { value: "article", label: "Article" },
-  { value: "video", label: "Video" },
-  { value: "pdf", label: "PDF" },
-  { value: "presentation", label: "Presentation" },
-  { value: "tutorial", label: "Tutorial" },
-  { value: "documentation", label: "Documentation" },
-  { value: "case-study", label: "Case Study" },
+  { value: "brochure", label: "Brochure" },
+  { value: "document", label: "Document" },
 ];
 
 export const relatedCourseOptions = [
