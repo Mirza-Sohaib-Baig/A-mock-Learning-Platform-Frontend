@@ -1,8 +1,12 @@
-'use client';
+"use client";
 
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
-import { EditorToolbar, RichEditor } from "@/components/ui/rich-editor";
+import {
+  EditorToolbar,
+  RichEditor,
+  useRichEditor,
+} from "@/components/ui/rich-editor";
 import {
   AlignCenter,
   AlignLeft,
@@ -25,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
+import { useEditorState } from "@tiptap/react";
 
 interface EditorProps {
   defaultValue?: string;
@@ -47,11 +52,27 @@ const alignments = [
     value: "right",
     icon: <AlignRight />,
   },
-];
+] as const;
 
 export function Editor({ defaultValue }: EditorProps) {
   const [alignment, setAlignment] = useState<string>("left");
   const [color, setColor] = useState<string>("#1f2937");
+  const editor = useRichEditor();
+  const editorState = useEditorState({
+    editor,
+    selector: (ctx) => {
+      return {
+        isBold: ctx.editor.isActive("bold"),
+        isItalic: ctx.editor.isActive("italic"),
+        isStrikethrough: ctx.editor.isActive("strikethrough"),
+        isUnderline: ctx.editor.isActive("underline"),
+        isHeading: ctx.editor.isActive("heading"),
+        isList: ctx.editor.isActive("list"),
+        isListOrdered: ctx.editor.isActive("listOrdered"),
+        isListUnordered: ctx.editor.isActive("listUnordered"),
+      };
+    },
+  });
 
   return (
     <div className="relative flex flex-col h-full">
@@ -62,24 +83,45 @@ export function Editor({ defaultValue }: EditorProps) {
       <EditorToolbar className="self-center sticky bottom-5">
         <ColorPicker color={color} onColorChange={setColor}>
           <Button variant="ghost" className="border rounded-lg h-9">
-            <span className="w-3 h-3 rounded" style={{ backgroundColor: color }} />
+            <span
+              className="w-3 h-3 rounded"
+              style={{ backgroundColor: color }}
+            />
             <ChevronUp />
           </Button>
         </ColorPicker>
         <ToggleGroup type="multiple" className="border">
-          <ToggleGroupItem value="heading">
+          <ToggleGroupItem
+            value="heading"
+            
+            onClick={() =>
+              editor.chain().focus().toggleHeading({ level: 1 }).run()
+            }
+          >
             <Heading />
           </ToggleGroupItem>
-          <ToggleGroupItem value="bold">
+          <ToggleGroupItem
+            value="bold"
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
             <Bold />
           </ToggleGroupItem>
-          <ToggleGroupItem value="italic">
+          <ToggleGroupItem
+            value="italic"
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+          >
             <Italic />
           </ToggleGroupItem>
-          <ToggleGroupItem value="linethough">
+          <ToggleGroupItem
+            value="linethough"
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+          >
             <Strikethrough />
           </ToggleGroupItem>
-          <ToggleGroupItem value="underline">
+          <ToggleGroupItem
+            value="underline"
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          >
             <Underline />
           </ToggleGroupItem>
         </ToggleGroup>
@@ -94,7 +136,10 @@ export function Editor({ defaultValue }: EditorProps) {
             {alignments.map((a) => (
               <DropdownMenuItem
                 key={a.value}
-                onClick={() => setAlignment(a.value)}
+                onClick={() => {
+                  setAlignment(a.value);
+                  editor.chain().focus().setTextAlign(a.value).run()
+                }}
               >
                 {a.icon}
                 {a.label}
@@ -103,10 +148,16 @@ export function Editor({ defaultValue }: EditorProps) {
           </DropdownMenuContent>
         </DropdownMenu>
         <ToggleGroup type="multiple" className="border">
-          <ToggleGroupItem value="heading">
+          <ToggleGroupItem
+            value="heading"
+            onClick={() => editor.chain().focus().toggleBulletList().run()}
+          >
             <List />
           </ToggleGroupItem>
-          <ToggleGroupItem value="bold">
+          <ToggleGroupItem
+            value="bold"
+            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          >
             <ListOrdered />
           </ToggleGroupItem>
         </ToggleGroup>

@@ -10,6 +10,7 @@ import Preview from "./_components/preview";
 import { QuestionLibrary } from "./_components/question-library";
 import { use } from "react";
 import { ActionButtons } from "./_components/action-buttons";
+import { RichEditorProvider } from "@/components/ui/rich-editor";
 
 const assessmentContent = `
     <h1>Problem Title: Build a Functional Tic Tac Toe Game Engine</h1>
@@ -75,13 +76,17 @@ export default function ExamsPage({
             <DetailForm />
           </TabsContent>
           <TabsContent value="assessment" className="h-full max-w-5xl">
+            <RichEditorProvider>
             <Editor defaultValue={assessmentContent} />
+            </RichEditorProvider>
           </TabsContent>
           <TabsContent value="questions" className="h-full max-w-5xl">
             <QuestionLibrary />
           </TabsContent>
           <TabsContent value="rubrics" className="h-full max-w-5xl">
-            <Editor defaultValue="<h1>Rubrics</h1>" />
+            <RichEditorProvider>
+              <Editor defaultValue="<h1>Rubrics</h1>" />
+            </RichEditorProvider>
           </TabsContent>
           <TabsContent value="preview-publish" className="h-full max-w-6xl">
             <Preview />
