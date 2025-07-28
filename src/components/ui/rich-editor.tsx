@@ -72,7 +72,10 @@ export function RichEditorProvider({
 }) {
   const editor = useEditor({
     immediatelyRender,
-    extensions: [StarterKit, TextAlign],
+    extensions: [StarterKit, TextAlign.configure({
+      types: ["heading", "paragraph"],
+      defaultAlignment: "initial",
+    })],
   });
 
   return (

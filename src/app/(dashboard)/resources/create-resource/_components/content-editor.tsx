@@ -136,7 +136,7 @@ export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
               <ChevronUp />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent >
             {alignments.map((a) => (
               <DropdownMenuItem
                 key={a.value}
