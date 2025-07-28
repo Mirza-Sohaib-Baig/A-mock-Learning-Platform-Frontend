@@ -33,6 +33,7 @@ import {
 } from "./schema";
 import { RichEditorProvider } from "@/components/ui/rich-editor";
 import { ContentEditor } from "./_components/content-editor";
+import ImageAttachments from "./_components/image-attachments";
 
 export default function CreateResource() {
   const form = useForm<CreateResourceFormData>({
@@ -184,12 +185,13 @@ export default function CreateResource() {
                 {/* Image Attachments */}
                 <div className="space-y-3 col-span-2">
                   <Label>Image Attachments</Label>
-                  <div className="min-h-50 bg-[#D9D9D9] rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors cursor-pointer">
+                  <ImageAttachments />
+                  {/* <div className="min-h-50 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors cursor-pointer">
                     <div className="text-center">
                       <Upload className="text-[#666] mx-auto mb-2" />
                       <p className="text-[#666]">No Image</p>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </div>
               {/* Markdown Editor */}
