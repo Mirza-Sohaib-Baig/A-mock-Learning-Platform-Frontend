@@ -24,7 +24,6 @@ export function RichEditor({
   value,
 }: RichEditorProps) {
   const editor = useRichEditor();
-
   editor.setOptions({
     editable: !readonly,
     content: value || defaultValue,

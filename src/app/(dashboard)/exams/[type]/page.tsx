@@ -76,15 +76,15 @@ export default function ExamsPage({
             <DetailForm />
           </TabsContent>
           <TabsContent value="assessment" className="h-full max-w-5xl">
-            <RichEditorProvider>
-            <Editor defaultValue={assessmentContent} />
+            <RichEditorProvider immediatelyRender>
+              <Editor defaultValue={assessmentContent} />
             </RichEditorProvider>
           </TabsContent>
           <TabsContent value="questions" className="h-full max-w-5xl">
             <QuestionLibrary />
           </TabsContent>
           <TabsContent value="rubrics" className="h-full max-w-5xl">
-            <RichEditorProvider>
+            <RichEditorProvider immediatelyRender>
               <Editor defaultValue="<h1>Rubrics</h1>" />
             </RichEditorProvider>
           </TabsContent>
