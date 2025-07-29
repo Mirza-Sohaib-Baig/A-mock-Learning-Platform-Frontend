@@ -27,8 +27,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 // Validation schema
 const examDetailSchema = z.object({
   examTitle: z.string().min(1, "Exam title is required"),
-  examType: z.enum(["proctored", "practice_assignment"]),
-  examCategory: z.enum(["final", "midterm", "quiz", "assignment", "practical", "project", "homework"]),
+  examType: z.enum(["final", "midterm", "quiz", "assignment", "practical", "project", "homework"]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
   passingScore: z.string().min(1, "Passing score is required"),
@@ -43,11 +42,6 @@ type ExamDetailFormData = z.infer<typeof examDetailSchema>;
 
 // Mock data for dropdowns
 const examTypes = [
-  { value: "proctored", label: "Proctored Exam" },
-  { value: "practice_assignment", label: "Practice Assignment" },
-];
-
-const examCategories = [
   { value: "final", label: "Final" },
   { value: "midterm", label: "Midterm" },
   { value: "quiz", label: "Quiz" },
@@ -88,8 +82,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
     resolver: zodResolver(examDetailSchema),
     defaultValues: {
       examTitle: savedExamData?.title || "",
-      examType: (savedExamData?.examType || "proctored") as "proctored" | "practice_assignment",
-      examCategory: (savedExamData?.examCategory || "final") as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+      examType: (savedExamData?.examCategory || "final") as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
       noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
       course: savedExamData?.courseId || "",
       passingScore: savedExamData?.passingScore?.toString() || "",
@@ -145,36 +138,6 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
             <div>
               <FormField
                 control={form.control}
-                name="examType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Exam Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Exam Type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {examTypes.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control}
                 name="course"
                 render={({ field }) => (
                   <FormItem>
@@ -213,7 +176,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                       <Input 
                         type="number"
                         min="1"
-                        placeholder="Duration in minutes" 
+                        placeholder="Enter Duration" 
                         {...field} 
                       />
                     </FormControl>
@@ -226,23 +189,23 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
             <div>
               <FormField
                 control={form.control}
-                name="examCategory"
+                name="examType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Exam Category</FormLabel>
+                    <FormLabel className="text-xs">Exam Type</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Exam Category" />
+                          <SelectValue placeholder="Select Exam Type" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {examCategories.map((category) => (
-                          <SelectItem key={category.value} value={category.value}>
-                            {category.label}
+                        {examTypes.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -274,7 +237,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 )}
               />
             </div>
-            
+
             <div>
               <FormField
                 control={form.control}
@@ -302,16 +265,13 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 control={form.control}
                 name="date"
                 render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-xs">
-                      Date
-                    </FormLabel>
+                  <FormItem>
+                    <FormLabel className="text-xs">Date</FormLabel>
                     <FormControl>
                       <DatePicker
                         date={field.value}
                         onDateChange={field.onChange}
-                        placeholder="Select date"
-                        className="w-full bg-transparent rounded-lg h-9"
+                        placeholder="Enter Exam"
                       />
                     </FormControl>
                     <FormMessage />
@@ -330,6 +290,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                     <FormControl>
                       <Input
                         type="number"
+                        min="1"
                         placeholder="Enter No of Attempt"
                         {...field}
                       />
@@ -339,8 +300,6 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 )}
               />
             </div>
-            
-            <div></div>
 
             <div>
               <FormField
@@ -352,7 +311,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                     <FormControl>
                       <Textarea
                         placeholder="Enter Exam Instructions"
-                        className="min-h-[100px]"
+                        className="resize-none min-h-[100px]"
                         {...field}
                       />
                     </FormControl>
@@ -372,7 +331,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                     <FormControl>
                       <Textarea
                         placeholder="Enter Description"
-                        className="min-h-[100px]"
+                        className="resize-none min-h-[100px]"
                         {...field}
                       />
                     </FormControl>
