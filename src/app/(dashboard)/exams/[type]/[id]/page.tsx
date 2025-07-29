@@ -377,10 +377,11 @@ export default function EditExamPage({
         },
       }, {
         onSuccess: () => {
-          // Navigate back to exams list or show success message
           console.log("Exam published successfully");
-          // Redirect to exams listing page
-          window.location.href = "/exams";
+          router.push("/exams");
+        },
+        onError: (error) => {
+          console.error("Failed to publish exam:", error);
         },
       });
     }

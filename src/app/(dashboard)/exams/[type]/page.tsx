@@ -426,10 +426,13 @@ export default function ExamsPage({
         },
       }, {
         onSuccess: () => {
-          // Navigate back to exams list or show success message
+          // Navigate back to exams list using Next.js router instead of window.location
           console.log("Exam published successfully");
-          // Redirect to exams listing page
-          window.location.href = "/exams";
+          router.push("/exams");
+        },
+        onError: (error) => {
+          console.error("Failed to publish exam:", error);
+          // Don't navigate on error, let the user see the error message
         },
       });
     }

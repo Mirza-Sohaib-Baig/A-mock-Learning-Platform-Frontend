@@ -136,13 +136,21 @@ export function useProctoredExam(examId?: string) {
   const publishExam = useMutation({
     mutationFn: ({ examId, data }: { examId: string; data: { status: string; isActive: boolean } }) =>
       ProctoredExamApiService.publishProctoredExam(examId, data),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success("Proctored exam published successfully");
-      queryClient.invalidateQueries({ queryKey: ["proctored-exam"] });
-      queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["proctored-exam", examId] });
+      // Invalidate related queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["proctored-exams"] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Failed to publish proctored exam");
+      console.error("Publish proctored exam error:", error);
+      
+      // Handle authentication errors specifically
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to publish proctored exam");
+      }
     },
   });
 

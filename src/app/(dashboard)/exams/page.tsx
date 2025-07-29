@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { Header, HeaderTitle } from "../_components/header";
 import { ExamsHeader } from "./_components/exams-header";
 import { ExamCard } from "./_components/exam-card";
+import { DeleteExamDialog } from "./_components/delete-exam-dialog";
+import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
 import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { useRouter } from "next/navigation";
@@ -20,6 +22,10 @@ export default function ExamsPage() {
     page: 1,
     limit: 10,
   });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
+  const [examToDuplicate, setExamToDuplicate] = useState<Exam | null>(null);
   const router = useRouter();
 
   // API hooks
@@ -64,20 +70,38 @@ export default function ExamsPage() {
     }
   };
 
-  const handleDuplicate = async (exam: Exam) => {
-    try {
-      await duplicateExamMutation.mutateAsync(exam.id);
-    } catch (error) {
-      console.error("Failed to duplicate exam:", error);
+  const handleDuplicate = (exam: Exam) => {
+    setExamToDuplicate(exam);
+    setDuplicateDialogOpen(true);
+  };
+
+  const handleDuplicateConfirm = async () => {
+    if (examToDuplicate) {
+      try {
+        await duplicateExamMutation.mutateAsync(examToDuplicate.id);
+        setDuplicateDialogOpen(false);
+        setExamToDuplicate(null);
+      } catch (error) {
+        console.error("Failed to duplicate exam:", error);
+        // Don't close dialog on error, let user see the error message
+      }
     }
   };
 
-  const handleDelete = async (exam: Exam) => {
-    if (confirm("Are you sure you want to delete this exam?")) {
+  const handleDelete = (exam: Exam) => {
+    setExamToDelete(exam);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (examToDelete) {
       try {
-        await deleteExamMutation.mutateAsync(exam.id);
+        await deleteExamMutation.mutateAsync(examToDelete.id);
+        setDeleteDialogOpen(false);
+        setExamToDelete(null);
       } catch (error) {
         console.error("Failed to delete exam:", error);
+        // Don't close dialog on error, let user see the error message
       }
     }
   };
@@ -126,112 +150,134 @@ export default function ExamsPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <Header>
-        <HeaderTitle>Exam</HeaderTitle>
-      </Header>
+    <>
+      <div className="flex flex-col h-full">
+        <Header>
+          <HeaderTitle>Exam</HeaderTitle>
+        </Header>
 
-      <div className="flex-1 p-4 sm:p-6 overflow-auto">
-        {/* Original Header with Search and Action Buttons */}
-        <ExamsHeader
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onCreateExam={handleCreateExam}
-          onQuickSchedule={handleQuickSchedule}
-        />
+        <div className="flex-1 p-4 sm:p-6 overflow-auto">
+          {/* Original Header with Search and Action Buttons */}
+          <ExamsHeader
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onCreateExam={handleCreateExam}
+            onQuickSchedule={handleQuickSchedule}
+          />
 
-        {/* Loading State */}
-        {isLoading && (
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="bg-white rounded-lg shadow p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="space-y-2 flex-1">
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
+          {/* Loading State */}
+          {isLoading && (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Skeleton className="h-8 w-16" />
-                    <Skeleton className="h-8 w-16" />
-                    <Skeleton className="h-8 w-16" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
 
-        {/* Exams Grid */}
-        {!isLoading && (
-          <div className="space-y-4">
-            {exams.length > 0 ? (
-              <>
-                {/* Results count */}
-                <div className="text-sm text-gray-500">
-                  Showing {exams.length} of {examsResponse?.data?.total || 0} exams
-                </div>
-
-                {exams.map((exam) => (
-                  <ExamCard
-                    key={exam.id}
-                    exam={exam}
-                    onEdit={handleEdit}
-                    onDuplicate={handleDuplicate}
-                    onDelete={handleDelete}
-                  />
-                ))}
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="flex justify-center items-center gap-2 mt-6">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      disabled={currentPage === 1}
-                    >
-                      Previous
-                    </Button>
-                    
-                    <span className="text-sm text-gray-600">
-                      Page {currentPage} of {totalPages}
-                    </span>
-                    
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      disabled={currentPage === totalPages}
-                    >
-                      Next
-                    </Button>
+          {/* Exams Grid */}
+          {!isLoading && (
+            <div className="space-y-4">
+              {exams.length > 0 ? (
+                <>
+                  {/* Results count */}
+                  <div className="text-sm text-gray-500">
+                    Showing {exams.length} of {examsResponse?.data?.total || 0} exams
                   </div>
-                )}
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12">
-                <div className="text-gray-400 mb-2">
-                  <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
+
+                  {exams.map((exam) => (
+                    <ExamCard
+                      key={exam.id}
+                      exam={exam}
+                      onEdit={handleEdit}
+                      onDuplicate={handleDuplicate}
+                      onDelete={handleDelete}
+                      isDeleting={deleteExamMutation.isPending}
+                      isDuplicating={duplicateExamMutation.isPending}
+                    />
+                  ))}
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex justify-center items-center gap-2 mt-6">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                      >
+                        Previous
+                      </Button>
+                      
+                      <span className="text-sm text-gray-600">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="text-gray-400 mb-2">
+                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
+                  <p className="text-xs text-gray-500 text-center max-w-sm">
+                    {searchQuery 
+                      ? "No exams match your search criteria." 
+                      : "Get started by creating your first exam."}
+                  </p>
                 </div>
-                <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
-                <p className="text-xs text-gray-500 text-center max-w-sm">
-                  {searchQuery 
-                    ? "No exams match your search criteria." 
-                    : "Get started by creating your first exam."}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteExamDialog
+        exam={examToDelete}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        isLoading={deleteExamMutation.isPending}
+      />
+
+      {/* Duplicate Confirmation Dialog */}
+      <DuplicateExamDialog
+        exam={examToDuplicate}
+        open={duplicateDialogOpen}
+        onOpenChange={setDuplicateDialogOpen}
+        onConfirm={handleDuplicateConfirm}
+        isLoading={duplicateExamMutation.isPending}
+      />
+    </>
   );
 }

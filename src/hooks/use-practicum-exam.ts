@@ -115,10 +115,19 @@ export function usePracticumExam(examId?: string) {
     onSuccess: (data) => {
       toast.success("Exam published successfully");
       queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
+      // Invalidate related queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["practicum-exams"] });
     },
-    onError: (error) => {
-      toast.error("Failed to publish exam");
+    onError: (error: any) => {
       console.error("Publish exam error:", error);
+      
+      // Handle authentication errors specifically
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+        // Don't show the generic error message for auth errors
+      } else {
+        toast.error("Failed to publish exam. Please try again.");
+      }
     },
   });
 

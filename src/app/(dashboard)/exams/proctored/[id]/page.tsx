@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
 import Preview from "../../[type]/_components/preview";
+import { toast } from "sonner";
 
 export default function EditProctoredExamPage({
   params,
@@ -181,7 +182,11 @@ export default function EditProctoredExamPage({
       }, {
         onSuccess: () => {
           console.log("Proctored exam published successfully");
-          window.location.href = "/exams";
+          router.push("/exams");
+        },
+        onError: (error) => {
+          console.error("Failed to publish proctored exam:", error);
+          toast.error("Failed to publish exam");
         },
       });
     }

@@ -184,7 +184,10 @@ export default function PracticeAssignmentPage() {
       }, {
         onSuccess: () => {
           console.log("Practice assignment published successfully");
-          window.location.href = "/exams";
+          router.push("/exams");
+        },
+        onError: (error) => {
+          console.error("Failed to publish practice assignment:", error);
         },
       });
     }
