@@ -163,7 +163,7 @@ export default function ExamsPage({
 
   const handleCreatePracticumExam = (formData: {
     examTitle: string;
-    examCategory: string;
+    examType: string;
     noOfAttempt: string;
     course: string;
     passingScore: string;
@@ -181,7 +181,7 @@ export default function ExamsPage({
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
         examType: type as "practicum" | "proctored" | "practice_assignment",
-        examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
         examScore: parseInt(formData.examScore) || 20,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -219,7 +219,7 @@ export default function ExamsPage({
           courseId: formData.course || "",
           duration: parseInt(formData.duration) || 30,
           examType: type as "practicum" | "proctored" | "practice_assignment",
-          examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
           examScore: parseInt(formData.examScore) || 20,
           passingScore: parseInt(formData.passingScore) || 70,
           examDate: formData.date?.toISOString() || new Date().toISOString(),

@@ -83,7 +83,6 @@ export default function PracticeAssignmentPage() {
   const handleCreatePracticeAssignment = (formData: {
     examTitle: string;
     examType: string;
-    examCategory: string;
     noOfAttempt: string;
     course: string;
     passingScore: string;
@@ -100,8 +99,8 @@ export default function PracticeAssignmentPage() {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
-        examType: "practice_assignment" as const,
-        examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examType: type as "proctored" | "practice_assignment",
+        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
 
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -139,8 +138,8 @@ export default function PracticeAssignmentPage() {
           title: formData.examTitle || "",
           courseId: formData.course || "",
           duration: parseInt(formData.duration) || 30,
-          examType: "practice_assignment" as const,
-          examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+          examType: type as "proctored" | "practice_assignment",
+          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
 
           passingScore: parseInt(formData.passingScore) || 70,
           examDate: formData.date?.toISOString() || new Date().toISOString(),
