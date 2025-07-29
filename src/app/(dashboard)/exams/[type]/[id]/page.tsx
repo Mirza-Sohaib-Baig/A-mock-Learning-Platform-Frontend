@@ -8,7 +8,7 @@ import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "../_components/detail-form";
 import { Editor } from "../_components/editor";
 import Preview from "../_components/preview";
-import { QuestionLibrary } from "../_components/question-library";
+
 import { use } from "react";
 import { ActionButtons } from "../_components/action-buttons";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
@@ -441,9 +441,7 @@ export default function EditExamPage({
               <Editor defaultValue={assessmentContent} />
             )}
           </TabsContent>
-          <TabsContent value="questions" className="h-full max-w-5xl">
-            <QuestionLibrary />
-          </TabsContent>
+
           <TabsContent value="rubrics" className="h-full max-w-5xl">
             {isPracticum ? (
               <Editor 

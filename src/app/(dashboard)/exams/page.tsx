@@ -54,7 +54,14 @@ export default function ExamsPage() {
     console.log("Edit exam:", exam);
     // Navigate to edit page using the helper function to get the correct API exam type
     const examType = getApiExamType(exam.type);
-    router.push(`/exams/${examType}/${exam.id}`);
+    
+    if (examType === 'proctored') {
+      router.push(`/exams/proctored/${exam.id}`);
+    } else if (examType === 'practice_assignment') {
+      router.push(`/exams/practice-assignment/${exam.id}`);
+    } else {
+      router.push(`/exams/${examType}/${exam.id}`);
+    }
   };
 
   const handleDuplicate = async (exam: Exam) => {
@@ -78,6 +85,8 @@ export default function ExamsPage() {
   const handleCreateExam = (type: ExamType) => {
     if (type === ExamType.PROCTORED) {
       router.push(`/exams/proctored`);
+    } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
+      router.push(`/exams/practice-assignment`);
     } else {
       router.push(`/exams/${type}`);
     }

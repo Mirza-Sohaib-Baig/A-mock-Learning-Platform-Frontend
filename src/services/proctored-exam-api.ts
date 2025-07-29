@@ -49,11 +49,14 @@ export interface ProctoredExam {
 export interface Question {
   questionId: string;
   questionText: string;
-  questionType: "MCQ" | "True/False" | "Short Answer" | "Fill in the Blank" | "Numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
   difficultyLevel: "easy" | "medium" | "hard";
   category: string;
-  options?: QuestionOption[];
-  points: number;
+  order: number;
+  options?: { [key: string]: string };
+  correctAnswer: { answer: string; explanation?: string };
+  explanation?: string;
+  isRequired: boolean;
 }
 
 export interface QuestionOption {
@@ -64,20 +67,26 @@ export interface QuestionOption {
 
 export interface CreateQuestionRequest {
   questionText: string;
-  questionType: "MCQ" | "True/False" | "Short Answer" | "Fill in the Blank" | "Numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
   difficultyLevel: "easy" | "medium" | "hard";
   category: string;
-  options?: { text: string; isCorrect: boolean }[];
-  points: number;
+  order: number;
+  options?: { [key: string]: string };
+  correctAnswer: { answer: string; explanation?: string };
+  explanation?: string;
+  isRequired: boolean;
 }
 
 export interface UpdateQuestionRequest {
   questionText: string;
-  questionType: "MCQ" | "True/False" | "Short Answer" | "Fill in the Blank" | "Numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
   difficultyLevel: "easy" | "medium" | "hard";
   category: string;
-  options?: { text: string; isCorrect: boolean }[];
-  points: number;
+  order: number;
+  options?: { [key: string]: string };
+  correctAnswer: { answer: string; explanation?: string };
+  explanation?: string;
+  isRequired: boolean;
 }
 
 export interface ProctoredExamPreview {
@@ -138,6 +147,12 @@ export class ProctoredExamApiService {
   static async deleteQuestion(questionId: string): Promise<{ data: { message: string } }> {
     const response = await httpClient.delete(`/exams/questions/${questionId}`);
     return response.data;
+  }
+
+  // Get question categories
+  static async getQuestionCategories(): Promise<{ data: Array<{ key: string; value: string; label: string }> }> {
+    const response = await httpClient.get(`/exams/categories-test`);
+    return { data: response.data.categories };
   }
 
   // Get proctored exam preview

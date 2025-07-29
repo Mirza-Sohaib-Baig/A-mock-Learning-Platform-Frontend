@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "../../[type]/_components/detail-form";
 import { QuestionLibrary } from "../../[type]/_components/question-library";
+import { QuestionsHeader } from "../../[type]/_components/questions-header";
 
 import { use } from "react";
 import { ActionButtons } from "../../[type]/_components/action-buttons";
@@ -14,6 +15,7 @@ import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
+import Preview from "../../[type]/_components/preview";
 
 export default function EditProctoredExamPage({
   params,
@@ -45,12 +47,15 @@ export default function EditProctoredExamPage({
     exam,
     questions,
     preview,
+    categories,
     isLoadingExam,
     isLoadingQuestions,
     isLoadingPreview,
+    isLoadingCategories,
     examError,
     questionsError,
     previewError,
+    categoriesError,
   } = useProctoredExam(examId);
 
   const isLastTab = activeTab === "preview-publish";
@@ -226,62 +231,39 @@ export default function EditProctoredExamPage({
           </TabsContent>
           
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <QuestionLibrary />
+            <div className="space-y-4">
+              <QuestionsHeader 
+                onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
+                isLoading={isCreatingQuestion}
+                examId={examId}
+                categories={categories}
+                isLoadingCategories={isLoadingCategories}
+              />
+              <QuestionLibrary 
+                questions={questions || []}
+                isLoading={isLoadingQuestions}
+                onCreateQuestion={createQuestion.mutate}
+                onUpdateQuestion={updateQuestion.mutate}
+                onDeleteQuestion={deleteQuestion.mutate}
+                examId={examId}
+              />
+            </div>
           </TabsContent>
           
-          <TabsContent value="preview-publish" className="h-full max-w-6xl">
-            <div>
-              {preview && preview.examId ? (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white p-4 rounded-lg border">
-                      <h3 className="text-sm font-medium text-gray-500">Duration</h3>
-                      <p className="text-2xl font-bold text-gray-900">{preview.summary.duration} min</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg border">
-                      <h3 className="text-sm font-medium text-gray-500">Questions</h3>
-                      <p className="text-2xl font-bold text-gray-900">{preview.summary.questions}</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg border">
-                      <h3 className="text-sm font-medium text-gray-500">Max Marks</h3>
-                      <p className="text-2xl font-bold text-gray-900">{preview.summary.maxMarks}</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg border">
-                      <h3 className="text-sm font-medium text-gray-500">Passing Score</h3>
-                      <p className="text-2xl font-bold text-gray-900">{preview.summary.passingScore}%</p>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white p-6 rounded-lg border">
-                    <h2 className="text-lg font-semibold mb-4">Validation Status</h2>
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 rounded-full ${preview.validation.hasQuestions ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        <span className="text-sm">Has Questions: {preview.validation.hasQuestions ? 'Yes' : 'No'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 rounded-full ${preview.validation.allQuestionsHaveDifficulty ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        <span className="text-sm">All Questions Have Difficulty: {preview.validation.allQuestionsHaveDifficulty ? 'Yes' : 'No'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 rounded-full ${preview.validation.isComplete ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        <span className="text-sm">Exam Complete: {preview.validation.isComplete ? 'Yes' : 'No'}</span>
-                      </div>
-                    </div>
-                  </div>
+          <TabsContent value="preview-publish" className="space-y-6">
+            <div className="max-w-6xl">
+              {isLoadingPreview ? (
+                <div className="space-y-4">
+                  <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ) : (
-                <div className="flex items-center justify-center h-64">
-                  <div className="text-center">
-                    <div className="text-gray-400 mb-2">
-                      <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                    </div>
-                    <h3 className="text-sm font-medium text-gray-900 mb-1">Loading exam data...</h3>
-                    <p className="text-xs text-gray-500">Please wait while we load the exam information.</p>
-                  </div>
-                </div>
+                <Preview 
+                  exam={exam}
+                  questions={questions}
+                  preview={preview}
+                />
               )}
             </div>
           </TabsContent>

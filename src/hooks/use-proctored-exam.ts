@@ -27,6 +27,17 @@ export function useProctoredExam(examId?: string) {
     enabled: !!examId,
   });
 
+
+  // Get question categories
+  const {
+    data: categories,
+    isLoading: isLoadingCategories,
+    error: categoriesError,
+  } = useQuery({
+    queryKey: ["question-categories"],
+    queryFn: () => ProctoredExamApiService.getQuestionCategories(),
+  });
+
   // Get proctored exam preview
   const {
     data: preview,
@@ -118,21 +129,29 @@ export function useProctoredExam(examId?: string) {
     },
   });
 
+  // Log categories error if any
+  if (categoriesError) {
+    console.error("Categories API error:", categoriesError);
+  }
+
   return {
     // Data
     exam: exam?.data,
-    questions: questions?.data || [],
+    questions: Array.isArray(questions?.data) ? questions.data : [],
     preview: preview?.data,
+    categories: Array.isArray(categories?.data) ? categories.data : [],
     
     // Loading states
     isLoadingExam,
     isLoadingQuestions,
     isLoadingPreview,
+    isLoadingCategories,
     
     // Error states
     examError,
     questionsError,
     previewError,
+    categoriesError,
     
     // Mutations
     createExam,

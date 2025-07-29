@@ -81,8 +81,6 @@ export default function ExamsPage({
 
   const queryClient = useQueryClient();
   
-
-  
   const {
     createExam,
     isCreating,
@@ -207,7 +205,7 @@ export default function ExamsPage({
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
         },
-        onError: (error) => {
+        onError: (error: any) => {
           console.error("Failed to create exam:", error);
         }
       });
