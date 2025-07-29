@@ -13,7 +13,7 @@ import { ActionButtons } from "../../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
 import { useQueryClient } from "@tanstack/react-query";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
 import Preview from "../../[type]/_components/preview";
 

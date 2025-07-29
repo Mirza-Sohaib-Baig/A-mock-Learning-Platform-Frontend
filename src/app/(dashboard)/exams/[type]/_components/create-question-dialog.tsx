@@ -238,26 +238,32 @@ export function CreateQuestionDialog({
                       <FormLabel className="text-[#333] text-[14px] font-medium">
                         Category
                       </FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoadingCategories}>
+                      <Select 
+                        onValueChange={field.onChange} 
+                        defaultValue={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select Category"} />
+                            <SelectValue placeholder="Select Category" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {!isClient ? (
-                            <SelectItem value="loading" disabled>Loading...</SelectItem>
-                          ) : isLoadingCategories ? (
-                            <SelectItem value="loading" disabled>Loading categories...</SelectItem>
-                          ) : Array.isArray(categories) && categories.length > 0 ? (
-                            categories.map((category) => (
-                              <SelectItem key={category.value} value={category.value}>
-                                {category.label}
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem value="no-categories" disabled>No categories available. Please try refreshing the page.</SelectItem>
-                          )}
+                          <SelectItem value="general">General</SelectItem>
+                          <SelectItem value="science">Science</SelectItem>
+                          <SelectItem value="mathematics">Mathematics</SelectItem>
+                          <SelectItem value="programming">Programming</SelectItem>
+                          <SelectItem value="literature">Literature</SelectItem>
+                          <SelectItem value="history">History</SelectItem>
+                          <SelectItem value="geography">Geography</SelectItem>
+                          <SelectItem value="physics">Physics</SelectItem>
+                          <SelectItem value="chemistry">Chemistry</SelectItem>
+                          <SelectItem value="biology">Biology</SelectItem>
+                          <SelectItem value="computer_science">Computer Science</SelectItem>
+                          <SelectItem value="business">Business</SelectItem>
+                          <SelectItem value="economics">Economics</SelectItem>
+                          <SelectItem value="psychology">Psychology</SelectItem>
+                          <SelectItem value="sociology">Sociology</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

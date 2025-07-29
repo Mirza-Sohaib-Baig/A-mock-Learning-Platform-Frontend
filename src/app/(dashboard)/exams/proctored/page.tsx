@@ -78,6 +78,7 @@ export default function ProctoredExamPage() {
   // Handle exam creation and updates
   const handleCreateProctoredExam = (formData: {
     examTitle: string;
+    examType: string;
     examCategory: string;
     noOfAttempt: string;
     course: string;
@@ -95,7 +96,7 @@ export default function ProctoredExamPage() {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
-        examType: "proctored" as const,
+        examType: formData.examType as "proctored" | "practice_assignment",
         examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
 
         passingScore: parseInt(formData.passingScore) || 70,
@@ -134,7 +135,7 @@ export default function ProctoredExamPage() {
           title: formData.examTitle || "",
           courseId: formData.course || "",
           duration: parseInt(formData.duration) || 30,
-          examType: "proctored" as const,
+          examType: formData.examType as "proctored" | "practice_assignment",
           examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
 
           passingScore: parseInt(formData.passingScore) || 70,

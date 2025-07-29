@@ -11,11 +11,13 @@ import { DetailForm } from "../[type]/_components/detail-form";
 import { QuestionLibrary } from "../[type]/_components/question-library";
 import { QuestionsHeader } from "../[type]/_components/questions-header";
 import { ActionButtons } from "../[type]/_components/action-buttons";
-import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
+import { useProctoredExam } from "@/hooks/use-proctored-exam";
+import { useQueryClient } from "@tanstack/react-query";
 import Preview from "../[type]/_components/preview";
 
 export default function PracticeAssignmentPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const type = ExamType.PRACTICE_ASSIGNMENT;
   
   // State management
@@ -24,7 +26,7 @@ export default function PracticeAssignmentPage() {
   const [isExamCreated, setIsExamCreated] = React.useState(false);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
-  // Practice assignment hooks
+  // Proctored exam hooks (reused for practice assignment)
   const {
     exam,
     questions,
@@ -46,7 +48,9 @@ export default function PracticeAssignmentPage() {
     isUpdatingQuestion,
     deleteQuestion,
     isDeletingQuestion,
-  } = usePracticeAssignment(examId);
+  } = useProctoredExam(examId);
+
+
 
   // Tab navigation logic
   const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
@@ -78,6 +82,7 @@ export default function PracticeAssignmentPage() {
   // Handle exam creation and updates
   const handleCreatePracticeAssignment = (formData: {
     examTitle: string;
+    examType: string;
     examCategory: string;
     noOfAttempt: string;
     course: string;
@@ -97,78 +102,92 @@ export default function PracticeAssignmentPage() {
         duration: parseInt(formData.duration) || 30,
         examType: "practice_assignment" as const,
         examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+
         passingScore: parseInt(formData.passingScore) || 70,
-        examDate: formData.date.toISOString(),
-        maxAttempts: parseInt(formData.noOfAttempt) || 1,
+        examDate: formData.date?.toISOString() || new Date().toISOString(),
+        maxAttempts: parseInt(formData.noOfAttempt) || -1,
         instructions: formData.examInstructions || "",
         description: formData.description || "",
       };
 
+      console.log("Creating practice assignment with data:", initialData);
+      
       createExam.mutate(initialData, {
-        onSuccess: (data) => {
+        onSuccess: (data: any) => {
           console.log("Practice assignment created successfully:", data);
-          const newExamId = data.data.examId;
+          const newExamId = data.data?.examId || data.examId;
+          console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
-          handleNext();
+          
+          // Move to next tab after successful creation
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
         },
-        onError: (error) => {
+        onError: (error: any) => {
           console.error("Failed to create practice assignment:", error);
-        },
+          toast.error("Failed to create practice assignment");
+        }
       });
     } else {
-      // Update existing exam
-      const updateData = {
-        title: formData.examTitle || "",
-        courseId: formData.course || "",
-        duration: parseInt(formData.duration) || 30,
-        examType: "practice_assignment" as const,
-        examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-        passingScore: parseInt(formData.passingScore) || 70,
-        examDate: formData.date.toISOString(),
-        maxAttempts: parseInt(formData.noOfAttempt) || 1,
-        instructions: formData.examInstructions || "",
-        description: formData.description || "",
-      };
+      console.log("Updating existing practice assignment details");
+      updateExamDetails.mutate({
+        examId: examId!,
+        data: {
+          title: formData.examTitle || "",
+          courseId: formData.course || "",
+          duration: parseInt(formData.duration) || 30,
+          examType: "practice_assignment" as const,
+          examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
 
-      updateExamDetails.mutate(
-        { examId: examId!, data: updateData },
-        {
-          onSuccess: () => {
-            console.log("Practice assignment details updated successfully");
-            handleNext();
-          },
-          onError: (error) => {
-            console.error("Failed to update practice assignment details:", error);
-          },
+          passingScore: parseInt(formData.passingScore) || 70,
+          examDate: formData.date?.toISOString() || new Date().toISOString(),
+          maxAttempts: parseInt(formData.noOfAttempt) || -1,
+          instructions: formData.examInstructions || "",
+          description: formData.description || "",
+        },
+      }, {
+        onSuccess: () => {
+          console.log("Practice assignment details updated successfully");
+          // Move to next tab after successful update
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            const nextTab = examTabs[type][currentIndex + 1].value;
+            console.log("Moving to next tab:", nextTab);
+            setActiveTab(nextTab);
+          }
+        },
+        onError: (error: any) => {
+          console.error("Failed to update practice assignment details:", error);
+          toast.error("Failed to update practice assignment details");
+          // Fallback: move to next tab even if update fails
+          console.log("Moving to next tab as fallback due to error");
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
         }
-      );
+      });
     }
   };
 
-  // Handle exam publishing
   const handlePublishPracticeAssignment = () => {
-    if (!examId) {
-      toast.error("No exam ID found");
-      return;
+    if (examId) {
+      publishExam.mutate({
+        examId,
+        data: {
+          status: "published",
+          isActive: true,
+        },
+      }, {
+        onSuccess: () => {
+          console.log("Practice assignment published successfully");
+          window.location.href = "/exams";
+        },
+      });
     }
-
-    publishExam.mutate({
-      examId,
-      data: {
-        status: "published",
-        isActive: true
-      }
-    }, {
-      onSuccess: () => {
-        toast.success("Practice assignment published successfully!");
-        router.push("/exams");
-      },
-      onError: (error: any) => {
-        console.error("Failed to publish practice assignment:", error);
-        toast.error("Failed to publish exam");
-      }
-    });
   };
 
   return (
@@ -206,10 +225,19 @@ export default function PracticeAssignmentPage() {
           <TabsContent value="questions" className="h-full max-w-5xl">
             <div className="space-y-4">
               <QuestionsHeader 
-                onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
+                onCreateQuestion={(data) => {
+                  console.log("Creating question with:", { examId, data });
+                  createQuestion.mutate({ examId: examId!, data }, {
+                    onSuccess: () => {
+                      console.log("Question created successfully, invalidating queries");
+                      // Force refresh questions
+                      queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions", examId] });
+                    }
+                  });
+                }}
                 isLoading={isCreatingQuestion}
                 examId={examId}
-                categories={Array.isArray(categories) ? categories : []}
+                categories={categories}
                 isLoadingCategories={isLoadingCategories}
               />
               <QuestionLibrary 
@@ -220,6 +248,20 @@ export default function PracticeAssignmentPage() {
                 onDeleteQuestion={deleteQuestion.mutate}
                 examId={examId}
               />
+              
+              {/* Debug info */}
+              <div className="text-xs text-gray-500 mt-4 p-2 bg-gray-100 rounded">
+                Debug: examId={examId}, questionsCount={questions?.length || 0}, isLoading={isLoadingQuestions.toString()}
+                <button 
+                  onClick={() => {
+                    console.log("Manual refresh clicked");
+                    queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions", examId] });
+                  }}
+                  className="ml-2 px-2 py-1 bg-blue-500 text-white rounded text-xs"
+                >
+                  Refresh Questions
+                </button>
+              </div>
             </div>
           </TabsContent>
           
@@ -234,7 +276,7 @@ export default function PracticeAssignmentPage() {
               ) : (
                 <Preview 
                   exam={exam}
-                  questions={Array.isArray(questions) ? questions : []}
+                  questions={questions}
                   preview={preview}
                 />
               )}

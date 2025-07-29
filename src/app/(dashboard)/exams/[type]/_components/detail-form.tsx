@@ -27,6 +27,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 // Validation schema
 const examDetailSchema = z.object({
   examTitle: z.string().min(1, "Exam title is required"),
+  examType: z.enum(["proctored", "practice_assignment"]),
   examCategory: z.enum(["final", "midterm", "quiz", "assignment", "practical", "project", "homework"]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
@@ -41,6 +42,11 @@ const examDetailSchema = z.object({
 type ExamDetailFormData = z.infer<typeof examDetailSchema>;
 
 // Mock data for dropdowns
+const examTypes = [
+  { value: "proctored", label: "Proctored Exam" },
+  { value: "practice_assignment", label: "Practice Assignment" },
+];
+
 const examCategories = [
   { value: "final", label: "Final" },
   { value: "midterm", label: "Midterm" },
@@ -73,6 +79,7 @@ interface DetailFormProps {
     maxAttempts?: number;
     instructions?: string;
     examCategory?: string;
+    examType?: string;
   };
 }
 
@@ -81,6 +88,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
     resolver: zodResolver(examDetailSchema),
     defaultValues: {
       examTitle: savedExamData?.title || "",
+      examType: (savedExamData?.examType || "proctored") as "proctored" | "practice_assignment",
       examCategory: (savedExamData?.examCategory || "final") as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
       noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
       course: savedExamData?.courseId || "",
@@ -128,6 +136,36 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                     <FormControl>
                       <Input placeholder="e.g. CS101 Final Exam" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div>
+              <FormField
+                control={form.control}
+                name="examType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Exam Type</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select Exam Type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {examTypes.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

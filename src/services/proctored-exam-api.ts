@@ -1,10 +1,10 @@
 import { httpClient } from "@/config/http-client";
 
-// Types for Proctored Exam
+// Types for Proctored Exam and Practice Assignment
 export interface CreateProctoredExamRequest {
   title: string;
   description: string;
-  examType: "proctored";
+  examType: "proctored" | "practice_assignment";
   examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
   courseId: string;
   duration: number;
@@ -17,7 +17,7 @@ export interface CreateProctoredExamRequest {
 export interface UpdateProctoredExamDetailsRequest {
   title: string;
   description: string;
-  examType: "proctored";
+  examType: "proctored" | "practice_assignment";
   examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
   courseId: string;
   duration: number;
@@ -31,7 +31,7 @@ export interface ProctoredExam {
   examId: string;
   title: string;
   description: string;
-  examType: "proctored";
+  examType: "proctored" | "practice_assignment";
   examCategory: string;
   courseId: string;
   duration: number;
@@ -152,7 +152,7 @@ export class ProctoredExamApiService {
   // Get question categories
   static async getQuestionCategories(): Promise<{ data: Array<{ key: string; value: string; label: string }> }> {
     const response = await httpClient.get(`/exams/categories-test`);
-    return { data: response.data.categories };
+    return { data: response.data.data.categories };
   }
 
   // Get proctored exam preview
