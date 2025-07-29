@@ -300,6 +300,8 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 )}
               />
             </div>
+            
+            <div></div>
 
             <div>
               <FormField
