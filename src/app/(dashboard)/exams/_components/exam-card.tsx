@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { Clock, Calendar, Users, Edit } from "lucide-react";
 import { Exam } from "@/types/exam";
 import { format } from "date-fns";
+import { ExamStatusBadge } from "./exam-status-badge";
 
 interface ExamCardProps {
   exam: Exam;
@@ -38,9 +39,12 @@ export function ExamCard({
         <div className="flex flex-col lg:flex-row min-h-[127px]">
           {/* Column 1: Title, Course, Instructor */}
           <div className="flex-1 p-6 space-y-4 border-r border-gray-200">
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">
-              {exam.title}
-            </h3>
+            <div className="flex justify-between items-start">
+              <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                {exam.title}
+              </h3>
+              <ExamStatusBadge status={exam.status} />
+            </div>
             <p className="text-xs text-gray-500 mb-2">
               {exam.course.name} ({exam.course.code})
             </p>

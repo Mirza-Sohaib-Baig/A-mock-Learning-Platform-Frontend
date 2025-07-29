@@ -30,11 +30,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setUser(res.data.data);
         setSession(prev => ({ ...prev, user: res.data.data, isLoading: false }));
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch user:", error);
-      toast.error("Authentication failed. Please sign in again.");
-      localStorage.removeItem("access_token");
-      router.push('/signin');
+      console.error("Error response:", error?.response);
+      console.error("Error status:", error?.response?.status);
+      
+      // Only logout on specific authentication errors, not all errors
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+        localStorage.removeItem("access_token");
+        router.push('/signin');
+      } else {
+        // For other errors (500, network issues, etc.), don't logout
+        console.warn("Non-authentication error during user fetch, not logging out:", error?.response?.status);
+        setSession(prev => ({ ...prev, isLoading: false }));
+      }
     }
   }, [setUser, router]);
 

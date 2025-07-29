@@ -8,14 +8,20 @@ interface RichEditorProps {
   defaultValue?: string;
   className?: string;
   readonly?: boolean;
+  onChange?: (content: string) => void;
 }
 
-export function RichEditor({ defaultValue, className, readonly = false }: RichEditorProps) {
+export function RichEditor({ defaultValue, className, readonly = false, onChange }: RichEditorProps) {
   const editor = useEditor({
     immediatelyRender: true,
     editable: !readonly,
     extensions: [StarterKit],
     content: defaultValue || "<p>Hello World</p>",
+    onUpdate: ({ editor }) => {
+      if (onChange) {
+        onChange(editor.getHTML());
+      }
+    },
     editorProps: {
       attributes: {
         class: cn(
