@@ -36,6 +36,11 @@ export const adminMenues: Menu[] = [
     path: "/courses",
   },
   {
+    name: "User Courses",
+    icon: <Book className="size-4" />,
+    path: "/usercourses",
+  },
+  {
     name: "Exams",
     icon: <FileText className="size-4" />,
     path: "/exams",
@@ -62,6 +67,11 @@ export const userMenues = [
     name: "Courses",
     icon: <Book className="size-4" />,
     path: "/courses",
+  },
+  {
+    name: "User Courses",
+    icon: <Book className="size-4" />,
+    path: "/usercourses",
   },
   {
     name: "Resources",
