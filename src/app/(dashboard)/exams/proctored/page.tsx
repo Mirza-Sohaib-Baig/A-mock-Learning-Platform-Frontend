@@ -9,6 +9,7 @@ import { examTabs } from "@/constants/exam-tabs";
 import { Header, HeaderTitle } from "../../_components/header";
 import { DetailForm } from "../[type]/_components/detail-form";
 import { QuestionLibrary } from "../[type]/_components/question-library";
+import { QuestionLibraryBrowser } from "../[type]/_components/question-library-browser";
 import { QuestionsHeader } from "../[type]/_components/questions-header";
 import { ActionButtons } from "../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
@@ -22,6 +23,7 @@ export default function ProctoredExamPage() {
   const [activeTab, setActiveTab] = React.useState("exam-details");
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
+  const [questionLibraryTab, setQuestionLibraryTab] = React.useState("library");
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -233,15 +235,25 @@ export default function ProctoredExamPage() {
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                activeTab={questionLibraryTab}
+                onTabChange={setQuestionLibraryTab}
               />
-              <QuestionLibrary 
-                questions={questions || []}
-                isLoading={isLoadingQuestions}
-                onCreateQuestion={createQuestion.mutate}
-                onUpdateQuestion={updateQuestion.mutate}
-                onDeleteQuestion={deleteQuestion.mutate}
-                examId={examId}
-              />
+              
+              {questionLibraryTab === "library" ? (
+                <QuestionLibraryBrowser 
+                  examId={examId}
+                  isAddingQuestions={false}
+                />
+              ) : (
+                <QuestionLibrary 
+                  questions={questions || []}
+                  isLoading={isLoadingQuestions}
+                  onCreateQuestion={createQuestion.mutate}
+                  onUpdateQuestion={updateQuestion.mutate}
+                  onDeleteQuestion={deleteQuestion.mutate}
+                  examId={examId}
+                />
+              )}
             </div>
           </TabsContent>
           
