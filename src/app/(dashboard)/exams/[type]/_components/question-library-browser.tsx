@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, Plus, Filter } from "lucide-react";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { QuestionLibraryItem } from "@/services/question-library-api";
+import { useQueryState } from "nuqs";
 
 interface QuestionLibraryBrowserProps {
   examId?: string;
@@ -30,20 +31,22 @@ export function QuestionLibraryBrowser({
   onQuestionsAdded
 }: QuestionLibraryBrowserProps) {
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set());
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("");
-  const [selectedType, setSelectedType] = useState<string>("");
-  const [currentPage, setCurrentPage] = useState(1);
+  
+  // URL state management with nuqs
+  const [searchQuery, setSearchQuery] = useQueryState("search", { defaultValue: "" });
+  const [selectedCategory, setSelectedCategory] = useQueryState("category", { defaultValue: "" });
+  const [selectedDifficulty, setSelectedDifficulty] = useQueryState("difficulty", { defaultValue: "" });
+  const [selectedType, setSelectedType] = useQueryState("type", { defaultValue: "" });
+  const [currentPage, setCurrentPage] = useQueryState("page", { defaultValue: "1" });
 
   // Query parameters for the API
   const queryParams = {
-    page: currentPage,
+    page: parseInt(currentPage) || 1,
     limit: 10,
     search: searchQuery.trim() || undefined,
-    category: selectedCategory || undefined,
-    difficultyLevel: selectedDifficulty || undefined,
-    questionType: selectedType || undefined,
+    category: selectedCategory === "all" ? undefined : selectedCategory || undefined,
+    difficultyLevel: selectedDifficulty === "all" ? undefined : selectedDifficulty || undefined,
+    questionType: selectedType === "all" ? undefined : selectedType || undefined,
     isActive: true,
   };
 
@@ -147,7 +150,7 @@ export function QuestionLibraryBrowser({
   };
 
   const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
+    setCurrentPage(newPage.toString());
   };
 
   return (
@@ -311,15 +314,15 @@ export function QuestionLibraryBrowser({
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <div className="text-sm text-gray-600">
-            Showing {((currentPage - 1) * 10) + 1} to {Math.min(currentPage * 10, totalQuestions)} of {totalQuestions} questions
+            Showing {((parseInt(currentPage) - 1) * 10) + 1} to {Math.min(parseInt(currentPage) * 10, totalQuestions)} of {totalQuestions} questions
           </div>
           
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
+              onClick={() => handlePageChange(parseInt(currentPage) - 1)}
+              disabled={parseInt(currentPage) === 1}
             >
               Previous
             </Button>
@@ -331,8 +334,8 @@ export function QuestionLibraryBrowser({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
+              onClick={() => handlePageChange(parseInt(currentPage) + 1)}
+              disabled={parseInt(currentPage) === totalPages}
             >
               Next
             </Button>

@@ -17,13 +17,14 @@ import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { Button } from "@/components/ui/button";
 import Preview from "../[type]/_components/preview";
+import { useQueryState } from "nuqs";
 
 export default function ProctoredExamPage() {
   const router = useRouter();
   const type = ExamType.PROCTORED;
   
   // State management
-  const [activeTab, setActiveTab] = React.useState("exam-details");
+  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: "exam-details" });
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
   const formRef = React.useRef<{ submit: () => void } | null>(null);

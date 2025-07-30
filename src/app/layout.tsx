@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/providers/query-provider";
 import "./globals.css";
 import { SessionProvider } from "@/providers/session-provider";
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
 
 const geistSans = Poppins({
   variable: "--font-sans",
@@ -39,8 +40,10 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            {children}
-            <Toaster />
+            <NuqsAdapter>
+              {children}
+              <Toaster />
+            </NuqsAdapter>
           </ThemeProvider>
         </QueryProvider>
       </body>

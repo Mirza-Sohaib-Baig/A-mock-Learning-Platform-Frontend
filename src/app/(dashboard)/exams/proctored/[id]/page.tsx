@@ -15,6 +15,7 @@ import { ActionButtons } from "../../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
+import { useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
@@ -27,7 +28,7 @@ export default function EditProctoredExamPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: examId } = use(params);
-  const [activeTab, setActiveTab] = useState(examTabs[ExamType.PROCTORED][0].value);
+  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: examTabs[ExamType.PROCTORED][0].value });
   const [isExamCreated, setIsExamCreated] = useState(true); // Always true in edit mode
   const [isEditMode, setIsEditMode] = useState(true); // Always true in edit mode
   const formRef = useRef<{ submit: () => void } | null>(null);
