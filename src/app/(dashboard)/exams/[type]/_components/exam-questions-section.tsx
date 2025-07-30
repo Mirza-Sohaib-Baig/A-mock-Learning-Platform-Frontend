@@ -16,29 +16,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AlertTriangle } from "lucide-react";
-
-interface ExamQuestion {
-  questionId: string;
-  questionText: string;
-  questionType: string;
-  difficultyLevel: string;
-  category?: string;
-  order?: number;
-  points?: number;
-  options?: { [key: string]: string };
-  correctAnswer?: { answer: string; explanation?: string };
-  explanation?: string;
-  isRequired?: boolean;
-}
+import { Question } from "@/services/proctored-exam-api";
 
 interface ExamQuestionsSectionProps {
-  questions: ExamQuestion[];
+  questions: Question[];
   isLoading?: boolean;
   onDeleteQuestion?: (questionId: string) => void;
   title?: string;
 }
 
-function QuestionCard({ question, onDelete, index }: { question: ExamQuestion; onDelete?: (questionId: string) => void; index: number }) {
+function QuestionCard({ question, onDelete, index }: { question: Question; onDelete?: (questionId: string) => void; index: number }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const getDifficultyColor = (difficulty: string) => {
@@ -104,14 +91,14 @@ function QuestionCard({ question, onDelete, index }: { question: ExamQuestion; o
             variant="secondary"
             className="h-[18px] rounded-[20px] border border-[#E4E4E4] bg-[#ECECEC] px-2 py-0.5 text-[12px] font-normal text-[#333]"
           >
-            {getQuestionTypeDisplay(question.questionType)}
+            {getQuestionTypeDisplay(question.questionLibrary.questionType)}
           </Badge>
           
           {/* Difficulty Tag */}
           <Badge
-            className={`h-[18px] rounded-[20px] px-2 py-0.5 text-[12px] font-normal ${getDifficultyColor(question.difficultyLevel)}`}
+            className={`h-[18px] rounded-[20px] px-2 py-0.5 text-[12px] font-normal ${getDifficultyColor(question.questionLibrary.difficultyLevel)}`}
           >
-            {question.difficultyLevel}
+            {question.questionLibrary.difficultyLevel}
           </Badge>
 
           {/* Points Tag */}
@@ -124,7 +111,7 @@ function QuestionCard({ question, onDelete, index }: { question: ExamQuestion; o
         
         {/* Question Text */}
         <p className="text-[18px] font-normal text-black leading-relaxed">
-          {question.questionText}
+          {question.questionLibrary.questionText}
         </p>
       </div>
       
@@ -183,6 +170,7 @@ export function ExamQuestionsSection({
 }: ExamQuestionsSectionProps) {
   // Debug: Log the questions data to see what's being passed
   console.log("ExamQuestionsSection - Questions:", questions);
+  console.log("ExamQuestionsSection - First question structure:", questions[0]);
   if (isLoading) {
     return (
       <div className="space-y-4">
