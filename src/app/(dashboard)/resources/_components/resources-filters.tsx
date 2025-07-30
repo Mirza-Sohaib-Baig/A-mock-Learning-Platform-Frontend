@@ -2,16 +2,21 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Filter, Download } from "lucide-react";
 import { ResourceFilters } from "@/types/resource";
+import { Category } from "@/services/resources-api";
 import Link from "next/link";
 
 interface ResourcesFiltersProps {
   filters: ResourceFilters;
   onFiltersChange: (filters: ResourceFilters) => void;
+  categories?: Category[];
+  isLoadingCategories?: boolean;
 }
 
 export function ResourcesFilters({
   filters,
   onFiltersChange,
+  categories = [],
+  isLoadingCategories = false,
 }: ResourcesFiltersProps) {
   return (
     <div className="flex items-center gap-4 mb-6">

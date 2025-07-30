@@ -171,7 +171,44 @@
 
 .editor ol {
   list-style-type: decimal;
-  padding-left: 20px;
+  margin-left: 1.5rem;
+}
+
+/* Rich Text Editor Custom Styles */
+.rich-editor {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+
+.rich-editor img {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 400px !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 1rem auto !important;
+}
+
+.rich-editor * {
+  max-width: 100% !important;
+  overflow-wrap: break-word !important;
+  word-wrap: break-word !important;
+}
+
+.rich-editor .ProseMirror {
+  overflow-wrap: break-word !important;
+  word-wrap: break-word !important;
+  word-break: break-word !important;
+}
+
+.rich-editor .ProseMirror img {
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 400px !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 1rem auto !important;
 }
 
 

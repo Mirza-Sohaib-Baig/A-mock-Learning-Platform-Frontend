@@ -3,6 +3,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,19 +25,67 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Header } from "../../_components/header";
+import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
+import Image from "next/image";
 
 import {
   createResourceSchema,
   CreateResourceFormData,
-  tagCategoryOptions,
-  formatTypeOptions,
-  relatedCourseOptions,
 } from "./schema";
 import { RichEditorProvider } from "@/components/ui/rich-editor";
 import { ContentEditor } from "./_components/content-editor";
 import ImageAttachments from "./_components/image-attachments";
+import { useCreateResource, useResourceCategories, useResourceFormats } from "@/hooks/use-resources";
+import { CreateResourceRequest } from "@/services/resources-api";
+import { useFileUpload } from "@/hooks/use-file-upload";
 
 export default function CreateResource() {
+  const router = useRouter();
+  
+  const createResource = useCreateResource();
+  const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();
+  const { data: formats, isLoading: isLoadingFormats, error: formatsError } = useResourceFormats();
+  
+  // File upload hook for images
+  const {
+    files: imageFiles,
+    errors: imageErrors,
+    handleDragEnter,
+    handleDragLeave,
+    handleDragOver,
+    handleDrop,
+    openFileDialog,
+    removeFile,
+    getInputProps,
+  } = useFileUpload({
+    accept: "image/svg+xml,image/png,image/jpeg,image/jpg,image/gif",
+    maxSize: 5 * 1024 * 1024, // 5MB
+    multiple: true,
+    maxFiles: 6,
+  });
+
+  // Ensure we have arrays, fallback to empty arrays if not
+  const categoriesArray = Array.isArray(categories) ? categories : [];
+  const formatsArray = Array.isArray(formats) ? formats : [];
+
+  // Fallback options if API fails
+  const fallbackCategories = [
+    { categoryId: "tech", name: "Technology" },
+    { categoryId: "science", name: "Science" },
+    { categoryId: "business", name: "Business" },
+  ];
+  
+  const fallbackFormats = [
+    { value: "article", label: "Article" },
+    { value: "video", label: "Video" },
+    { value: "pdf", label: "PDF" },
+    { value: "document", label: "Document" },
+  ];
+
+  // Use fallback if API data is not available
+  const displayCategories = categoriesArray.length > 0 ? categoriesArray : fallbackCategories;
+  const displayFormats = formatsArray.length > 0 ? formatsArray : fallbackFormats;
+
   const form = useForm<CreateResourceFormData>({
     resolver: zodResolver(createResourceSchema),
     defaultValues: {
@@ -49,8 +99,21 @@ export default function CreateResource() {
   });
 
   const onSubmit = (data: CreateResourceFormData) => {
-    console.log("Form submitted:", data);
-    // TODO: Handle form submission - API call to create resource
+    const requestData: CreateResourceRequest = {
+      title: data.title,
+      categoryId: data.tagCategory,
+      format: data.formatType,
+      courseId: data.relatedCourse || undefined,
+      content: data.content,
+      images: imageFiles.length > 0 ? imageFiles : undefined,
+    };
+
+    createResource.mutate(requestData, {
+      onSuccess: () => {
+        toast.success("Resource created successfully!");
+        router.push("/resources");
+      },
+    });
   };
 
   return (
@@ -97,6 +160,7 @@ export default function CreateResource() {
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
+                            disabled={isLoadingCategories}
                           >
                             <FormControl>
                               <SelectTrigger className="w-full">
@@ -104,12 +168,12 @@ export default function CreateResource() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {tagCategoryOptions.map((option) => (
+                              {displayCategories.map((category) => (
                                 <SelectItem
-                                  key={option.value}
-                                  value={option.value}
+                                  key={category.categoryId}
+                                  value={category.categoryId}
                                 >
-                                  {option.label}
+                                  {category.name}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -128,19 +192,20 @@ export default function CreateResource() {
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
+                            disabled={isLoadingFormats}
                           >
                             <FormControl>
                               <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select category" />
+                                <SelectValue placeholder="Select format" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {formatTypeOptions.map((option) => (
+                              {displayFormats.map((format) => (
                                 <SelectItem
-                                  key={option.value}
-                                  value={option.value}
+                                  key={format.value}
+                                  value={format.value}
                                 >
-                                  {option.label}
+                                  {format.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -156,26 +221,12 @@ export default function CreateResource() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Related Course (Optional)</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select Course" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {relatedCourseOptions.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={option.value}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter course ID or leave empty..."
+                              {...field}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -185,7 +236,98 @@ export default function CreateResource() {
                 {/* Image Attachments */}
                 <div className="space-y-3 col-span-2">
                   <Label>Image Attachments</Label>
-                  <ImageAttachments />
+                  <div className="flex flex-col gap-2">
+                    {/* Drop area */}
+                    <div
+                      onDragEnter={handleDragEnter}
+                      onDragLeave={handleDragLeave}
+                      onDragOver={handleDragOver}
+                      onDrop={handleDrop}
+                      data-dragging={imageFiles.length > 0 || undefined}
+                      className="border-input data-[dragging=true]:bg-accent/50 bg-accent has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 relative flex min-h-52 flex-col items-center overflow-hidden rounded-lg border border-dashed p-4 transition-colors justify-center has-[input:focus]:ring-[3px]"
+                    >
+                      <input
+                        {...getInputProps()}
+                        className="sr-only"
+                        aria-label="Upload image file"
+                      />
+                      {imageFiles.length > 0 ? (
+                        <div className="flex w-full flex-col gap-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="truncate text-sm font-medium">
+                              Uploaded Files ({imageFiles.length})
+                            </h3>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={openFileDialog}
+                              disabled={imageFiles.length >= 6}
+                              type="button"
+                            >
+                              <UploadIcon
+                                className="-ms-0.5 size-3.5 opacity-60"
+                                aria-hidden="true"
+                              />
+                              Add more
+                            </Button>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
+                            {imageFiles.map((file) => (
+                              <div
+                                key={file.id}
+                                className="bg-accent relative aspect-square rounded-md"
+                              >
+                                <Image
+                                  src={file.preview}
+                                  alt={file.name}
+                                  className="size-full rounded-[inherit] object-cover"
+                                  width={100}
+                                  height={100}
+                                />
+                                <Button
+                                  onClick={() => removeFile(file.id)}
+                                  size="icon"
+                                  className="border-background focus-visible:border-background absolute -top-2 -right-2 size-6 rounded-full border-2 shadow-none"
+                                  aria-label="Remove image"
+                                  type="button"
+                                >
+                                  <XIcon className="size-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
+                          <div
+                            className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
+                            aria-hidden="true"
+                          >
+                            <ImageIcon className="size-4 opacity-60" />
+                          </div>
+                          <p className="mb-1.5 text-sm font-medium">Drop your images here</p>
+                          <p className="text-muted-foreground text-xs">
+                            SVG, PNG, JPG or GIF (max. 5MB)
+                          </p>
+                          <Button variant="outline" className="mt-4" onClick={openFileDialog} type="button">
+                            <UploadIcon className="-ms-1 opacity-60" aria-hidden="true" />
+                            Select images
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    {imageErrors.length > 0 && (
+                      <div
+                        className="text-destructive flex items-center gap-1 text-xs"
+                        role="alert"
+                      >
+                        <AlertCircleIcon className="size-3 shrink-0" />
+                        <span>{imageErrors[0]}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
               {/* Markdown Editor */}
@@ -196,17 +338,13 @@ export default function CreateResource() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Resource Content (Markdown Editor) *
+                        Resource Content (Rich Text Editor) *
                       </FormLabel>
                       <FormControl>
-                        <RichEditorProvider
-                          immediatelyRender
-                        >
-                          <ContentEditor
-                            onChange={field.onChange}
-                            value={field.value}
-                          />
-                        </RichEditorProvider>
+                        <ContentEditor
+                          onChange={field.onChange}
+                          value={field.value}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -214,9 +352,21 @@ export default function CreateResource() {
                 />
               </div>
               {/* Submit Button */}
-              <div className="flex justify-end">
-                <Button type="submit" className="w-30">
-                  Submit
+              <div className="flex justify-end gap-3">
+                <Button 
+                  type="button" 
+                  variant="outline"
+                  onClick={() => router.push("/resources")}
+                  disabled={createResource.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="w-30"
+                  disabled={createResource.isPending || isLoadingCategories || isLoadingFormats}
+                >
+                  {createResource.isPending ? "Creating..." : "Submit"}
                 </Button>
               </div>
             </form>

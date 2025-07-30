@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
         hostname: "cdn.builder.io",
         pathname: "/api/v1/**",
       },
+      {
+        protocol: "http",
+        hostname: "localhost",
+        port: "3000",
+        pathname: "/**",
+      },
     ],
   },
 };
