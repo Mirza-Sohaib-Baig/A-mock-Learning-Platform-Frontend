@@ -108,7 +108,7 @@ export function CreateQuestionDialog({
 
   const onSubmit = (data: CreateQuestionForm) => {
     if (!examId) {
-      toast.error("Exam ID is required");
+      toast.error("Please complete the exam details first before creating questions");
       return;
     }
 

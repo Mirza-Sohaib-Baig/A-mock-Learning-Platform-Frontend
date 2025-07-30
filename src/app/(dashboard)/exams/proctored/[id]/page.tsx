@@ -12,6 +12,7 @@ import { QuestionsHeader } from "../../[type]/_components/questions-header";
 import { use } from "react";
 import { ActionButtons } from "../../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
+import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -59,6 +60,9 @@ export default function EditProctoredExamPage({
     previewError,
     categoriesError,
   } = useProctoredExam(examId);
+
+  // Question library hook for refetching
+  const { refetchQuestions } = useQuestionLibrary();
 
   const isLastTab = activeTab === "preview-publish";
   const currentTabIndex = examTabs[ExamType.PROCTORED].findIndex(tab => tab.value === activeTab);
@@ -244,6 +248,10 @@ export default function EditProctoredExamPage({
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                onSuccess={() => {
+                  // Refetch question library when a new question is created
+                  refetchQuestions();
+                }}
               />
               
               <QuestionLibraryBrowser 

@@ -39,7 +39,10 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     mutationFn: (data: CreateQuestionLibraryRequest) => QuestionLibraryApiService.createQuestion(data),
     onSuccess: () => {
       toast.success("Question created successfully in library");
-      queryClient.invalidateQueries({ queryKey: ["question-library"] });
+      // Invalidate all question library queries (with and without params)
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to create question in library");
@@ -52,7 +55,10 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
       QuestionLibraryApiService.updateQuestion(questionId, data),
     onSuccess: () => {
       toast.success("Question updated successfully in library");
-      queryClient.invalidateQueries({ queryKey: ["question-library"] });
+      // Invalidate all question library queries (with and without params)
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to update question in library");
@@ -64,7 +70,10 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     mutationFn: (questionId: string) => QuestionLibraryApiService.deleteQuestion(questionId),
     onSuccess: () => {
       toast.success("Question deleted successfully from library");
-      queryClient.invalidateQueries({ queryKey: ["question-library"] });
+      // Invalidate all question library queries (with and without params)
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to delete question from library");
@@ -76,7 +85,10 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     mutationFn: (questionId: string) => QuestionLibraryApiService.duplicateQuestion(questionId),
     onSuccess: () => {
       toast.success("Question duplicated successfully in library");
-      queryClient.invalidateQueries({ queryKey: ["question-library"] });
+      // Invalidate all question library queries (with and without params)
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to duplicate question in library");

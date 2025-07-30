@@ -9,6 +9,7 @@ interface QuestionsHeaderProps {
   examId?: string;
   categories?: Array<{ key: string; value: string; label: string }>;
   isLoadingCategories?: boolean;
+  onSuccess?: () => void;
 }
 
 export function QuestionsHeader({ 
@@ -16,7 +17,8 @@ export function QuestionsHeader({
   isLoading = false, 
   examId,
   categories = [],
-  isLoadingCategories = false
+  isLoadingCategories = false,
+  onSuccess
 }: QuestionsHeaderProps) {
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -34,11 +36,15 @@ export function QuestionsHeader({
           examId={examId}
           categories={Array.isArray(categories) ? categories : []}
           isLoadingCategories={isLoadingCategories}
-          onSuccess={() => {
-            // Form will be reset by the dialog component
-          }}
+          onSuccess={onSuccess}
         >
-          <Button variant="secondary">Create Question</Button>
+          <Button 
+            variant="secondary" 
+            disabled={!examId}
+            title={!examId ? "Please complete exam details first" : "Create a new question"}
+          >
+            Create Question
+          </Button>
         </CreateQuestionDialog>
       </div>
     </div>

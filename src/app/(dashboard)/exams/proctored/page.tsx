@@ -13,6 +13,8 @@ import { QuestionLibraryBrowser } from "../[type]/_components/question-library-b
 import { QuestionsHeader } from "../[type]/_components/questions-header";
 import { ActionButtons } from "../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
+import { useQuestionLibrary } from "@/hooks/use-question-library";
+import { Button } from "@/components/ui/button";
 import Preview from "../[type]/_components/preview";
 
 export default function ProctoredExamPage() {
@@ -48,6 +50,9 @@ export default function ProctoredExamPage() {
     deleteQuestion,
     isDeletingQuestion,
   } = useProctoredExam(examId);
+
+  // Question library hook for refetching
+  const { refetchQuestions } = useQuestionLibrary();
 
   // Tab navigation logic
   const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
@@ -234,12 +239,36 @@ export default function ProctoredExamPage() {
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                onSuccess={() => {
+                  // Refetch question library when a new question is created
+                  refetchQuestions();
+                }}
               />
               
-              <QuestionLibraryBrowser 
-                examId={examId}
-                isAddingQuestions={false}
-              />
+              {!examId ? (
+                <div className="text-center py-12">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
+                    <h3 className="text-lg font-semibold text-blue-900 mb-2">
+                      Exam Not Created Yet
+                    </h3>
+                    <p className="text-blue-700 mb-4">
+                      Please complete the exam details in the first tab and click "Next" to create the exam before adding questions.
+                    </p>
+                    <Button 
+                      onClick={() => setActiveTab("exam-details")}
+                      variant="outline"
+                      className="bg-white"
+                    >
+                      Go to Exam Details
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <QuestionLibraryBrowser 
+                  examId={examId}
+                  isAddingQuestions={false}
+                />
+              )}
             </div>
           </TabsContent>
           

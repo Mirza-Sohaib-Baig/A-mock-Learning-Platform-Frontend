@@ -53,6 +53,7 @@ export function QuestionLibraryBrowser({
     isLoadingCategories,
     addQuestionsToExam,
     isAddingQuestionsToExam,
+    refetchQuestions,
   } = useQuestionLibrary(queryParams);
 
   const totalPages = Math.ceil(totalQuestions / 10);
@@ -93,6 +94,8 @@ export function QuestionLibraryBrowser({
           }
         });
         setSelectedQuestions(new Set());
+        // Refetch questions after adding to exam
+        refetchQuestions();
       } catch (error) {
         console.error("Failed to add questions to exam:", error);
       }
