@@ -20,12 +20,14 @@ interface QuestionLibraryBrowserProps {
   examId?: string;
   onAddQuestions?: (questionIds: string[]) => void;
   isAddingQuestions?: boolean;
+  onQuestionsAdded?: () => void;
 }
 
 export function QuestionLibraryBrowser({ 
   examId, 
   onAddQuestions,
-  isAddingQuestions = false 
+  isAddingQuestions = false,
+  onQuestionsAdded
 }: QuestionLibraryBrowserProps) {
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
@@ -84,6 +86,10 @@ export function QuestionLibraryBrowser({
     if (onAddQuestions) {
       onAddQuestions(questionIds);
       setSelectedQuestions(new Set());
+      // Call callback to refresh exam questions
+      if (onQuestionsAdded) {
+        onQuestionsAdded();
+      }
     } else if (examId) {
       try {
         await addQuestionsToExam({
@@ -96,6 +102,10 @@ export function QuestionLibraryBrowser({
         setSelectedQuestions(new Set());
         // Refetch questions after adding to exam
         refetchQuestions();
+        // Call callback to refresh exam questions
+        if (onQuestionsAdded) {
+          onQuestionsAdded();
+        }
       } catch (error) {
         console.error("Failed to add questions to exam:", error);
       }

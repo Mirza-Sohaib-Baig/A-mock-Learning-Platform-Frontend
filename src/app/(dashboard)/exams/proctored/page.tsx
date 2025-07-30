@@ -10,6 +10,7 @@ import { Header, HeaderTitle } from "../../_components/header";
 import { DetailForm } from "../[type]/_components/detail-form";
 import { QuestionLibrary } from "../[type]/_components/question-library";
 import { QuestionLibraryBrowser } from "../[type]/_components/question-library-browser";
+import { ExamQuestionsSection } from "../[type]/_components/exam-questions-section";
 import { QuestionsHeader } from "../[type]/_components/questions-header";
 import { ActionButtons } from "../[type]/_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
@@ -232,7 +233,7 @@ export default function ProctoredExamPage() {
           </TabsContent>
           
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <div className="space-y-4">
+            <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
                 isLoading={isCreatingQuestion}
@@ -264,10 +265,25 @@ export default function ProctoredExamPage() {
                   </div>
                 </div>
               ) : (
-                <QuestionLibraryBrowser 
-                  examId={examId}
-                  isAddingQuestions={false}
-                />
+                <>
+                  {/* Exam Questions Section */}
+                  <ExamQuestionsSection 
+                    questions={questions || []}
+                    isLoading={isLoadingQuestions}
+                    onDeleteQuestion={deleteQuestion.mutate}
+                    title="Current Exam Questions"
+                  />
+                  
+                  {/* Question Library Browser */}
+                  <QuestionLibraryBrowser 
+                    examId={examId}
+                    isAddingQuestions={false}
+                    onQuestionsAdded={() => {
+                      // This will trigger a refetch of exam questions through React Query invalidation
+                      // The useProctoredExam hook will automatically refetch when questions are added
+                    }}
+                  />
+                </>
               )}
             </div>
           </TabsContent>
