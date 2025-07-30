@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -26,7 +27,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 // Validation schema
 const examDetailSchema = z.object({
   examTitle: z.string().min(1, "Exam title is required"),
-  examType: z.string().min(1, "Exam type is required"),
+  examType: z.enum(["final", "midterm", "quiz", "assignment", "practical", "project", "homework"]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
   passingScore: z.string().min(1, "Passing score is required"),
@@ -41,44 +42,82 @@ type ExamDetailFormData = z.infer<typeof examDetailSchema>;
 
 // Mock data for dropdowns
 const examTypes = [
-  { value: "quiz", label: "Quiz" },
+  { value: "final", label: "Final" },
   { value: "midterm", label: "Midterm" },
-  { value: "final", label: "Final Exam" },
+  { value: "quiz", label: "Quiz" },
   { value: "assignment", label: "Assignment" },
+  { value: "practical", label: "Practical" },
+  { value: "project", label: "Project" },
+  { value: "homework", label: "Homework" },
 ];
 
 const courses = [
-  { value: "cs101", label: "CS101 - Introduction to Computer Science" },
-  { value: "cs201", label: "CS201 - Data Structures" },
-  { value: "cs301", label: "CS301 - Algorithms" },
-  { value: "cs401", label: "CS401 - Software Engineering" },
+  { value: "550e8400-e29b-41d4-a716-446655440000", label: "CS101 - Introduction to Computer Science" },
+  { value: "550e8400-e29b-41d4-a716-446655440001", label: "CS201 - Data Structures" },
+  { value: "550e8400-e29b-41d4-a716-446655440002", label: "CS301 - Algorithms" },
+  { value: "550e8400-e29b-41d4-a716-446655440003", label: "CS401 - Software Engineering" },
 ];
 
-export function DetailForm() {
-  const form = useForm<ExamDetailFormData>({
+interface DetailFormProps {
+  onSubmit?: (data: any) => void;
+  isLoading?: boolean;
+  formRef?: React.RefObject<{ submit: () => void } | null>;
+  savedExamData?: {
+    title?: string;
+    description?: string;
+    courseId?: string;
+    duration?: number;
+    examScore?: string | number;
+    passingScore?: string | number;
+    examDate?: string;
+    maxAttempts?: number;
+    instructions?: string;
+    examCategory?: string;
+    examType?: string;
+  };
+}
+
+export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: DetailFormProps) {
+  const form = useForm({
     resolver: zodResolver(examDetailSchema),
     defaultValues: {
-      examTitle: "",
-      examType: "",
-      noOfAttempt: "",
-      course: "",
-      passingScore: "",
-      examInstructions: "",
-      duration: "",
-      date: undefined,
-      description: "",
+      examTitle: savedExamData?.title || "",
+      examType: (savedExamData?.examCategory || "final") as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+      noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
+      course: savedExamData?.courseId || "",
+      passingScore: savedExamData?.passingScore?.toString() || "",
+      examScore: savedExamData?.examScore?.toString() || "",
+      examInstructions: savedExamData?.instructions || "",
+      duration: savedExamData?.duration?.toString() || "",
+      date: savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date(),
+      description: savedExamData?.description || "",
     },
   });
 
-  const onSubmit = (data: ExamDetailFormData) => {
-    console.log("Form data:", data);
-    // Handle form submission here
+  const handleSubmit = (data: any) => {
+    console.log("DetailForm handleSubmit called", { data, isLoading, onSubmit: !!onSubmit });
+    if (onSubmit && !isLoading) {
+      console.log("Calling onSubmit with data:", data);
+      onSubmit(data);
+    } else {
+      console.log("Form data:", data);
+      console.log("onSubmit available:", !!onSubmit);
+      console.log("isLoading:", isLoading);
+      // Handle form submission here
+    }
   };
+
+  const submitHandler = onSubmit || handleSubmit;
+
+  // Expose submit method via ref
+  React.useImperativeHandle(formRef, () => ({
+    submit: () => form.handleSubmit(submitHandler)()
+  }));
 
   return (
     <div className="space-y-6">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(submitHandler)} className="space-y-6">
           <div className="grid grid-cols-3 gap-4">
             <div>
               <FormField
@@ -134,7 +173,12 @@ export function DetailForm() {
                   <FormItem>
                     <FormLabel className="text-xs">Duration</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter Duration" {...field} />
+                      <Input 
+                        type="number"
+                        min="1"
+                        placeholder="Enter Duration" 
+                        {...field} 
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -193,7 +237,7 @@ export function DetailForm() {
                 )}
               />
             </div>
-            
+
             <div>
               <FormField
                 control={form.control}
@@ -221,16 +265,13 @@ export function DetailForm() {
                 control={form.control}
                 name="date"
                 render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-xs">
-                      Date
-                    </FormLabel>
+                  <FormItem>
+                    <FormLabel className="text-xs">Date</FormLabel>
                     <FormControl>
                       <DatePicker
                         date={field.value}
                         onDateChange={field.onChange}
-                        placeholder="Select date"
-                        className="w-full bg-transparent rounded-lg h-9"
+                        placeholder="Enter Exam"
                       />
                     </FormControl>
                     <FormMessage />
@@ -249,6 +290,7 @@ export function DetailForm() {
                     <FormControl>
                       <Input
                         type="number"
+                        min="1"
                         placeholder="Enter No of Attempt"
                         {...field}
                       />
@@ -271,7 +313,7 @@ export function DetailForm() {
                     <FormControl>
                       <Textarea
                         placeholder="Enter Exam Instructions"
-                        className="min-h-[100px]"
+                        className="resize-none min-h-[100px]"
                         {...field}
                       />
                     </FormControl>
@@ -291,7 +333,7 @@ export function DetailForm() {
                     <FormControl>
                       <Textarea
                         placeholder="Enter Description"
-                        className="min-h-[100px]"
+                        className="resize-none min-h-[100px]"
                         {...field}
                       />
                     </FormControl>

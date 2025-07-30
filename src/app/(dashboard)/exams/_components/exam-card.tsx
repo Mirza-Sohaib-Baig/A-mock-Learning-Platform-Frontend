@@ -3,15 +3,18 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Clock, Calendar, Users, Edit } from "lucide-react";
+import { Clock, Calendar, Users, Edit, Loader2 } from "lucide-react";
 import { Exam } from "@/types/exam";
 import { format } from "date-fns";
+import { ExamStatusBadge } from "./exam-status-badge";
 
 interface ExamCardProps {
   exam: Exam;
   onEdit?: (exam: Exam) => void;
   onDuplicate?: (exam: Exam) => void;
   onDelete?: (exam: Exam) => void;
+  isDeleting?: boolean;
+  isDuplicating?: boolean;
 }
 
 export function ExamCard({
@@ -19,6 +22,8 @@ export function ExamCard({
   onEdit,
   onDuplicate,
   onDelete,
+  isDeleting = false,
+  isDuplicating = false,
 }: ExamCardProps) {
   const formatDuration = (minutes: number) => {
     if (minutes < 60) {
@@ -31,6 +36,8 @@ export function ExamCard({
       : `${hours} hour${hours > 1 ? "s" : ""}`;
   };
 
+  const isAnyActionLoading = isDeleting || isDuplicating;
+
   return (
     <Card className="w-full border border-gray-200 rounded-lg bg-white shadow-none py-0">
       <CardContent className="p-0">
@@ -38,9 +45,12 @@ export function ExamCard({
         <div className="flex flex-col lg:flex-row min-h-[127px]">
           {/* Column 1: Title, Course, Instructor */}
           <div className="flex-1 p-6 space-y-4 border-r border-gray-200">
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">
-              {exam.title}
-            </h3>
+            <div className="flex justify-between items-start">
+              <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                {exam.title}
+              </h3>
+              <ExamStatusBadge status={exam.status} />
+            </div>
             <p className="text-xs text-gray-500 mb-2">
               {exam.course.name} ({exam.course.code})
             </p>
@@ -108,6 +118,7 @@ export function ExamCard({
                 size="sm"
                 onClick={() => onEdit?.(exam)}
                 className="text-gray-600 hover:text-gray-900 h-8 px-2"
+                disabled={isAnyActionLoading}
               >
                 <Edit className="h-3 w-3 mr-1" />
                 <span className="text-xs">Edit</span>
@@ -120,16 +131,32 @@ export function ExamCard({
                 size="sm"
                 onClick={() => onDuplicate?.(exam)}
                 className="px-4 flex-1"
+                disabled={isAnyActionLoading}
               >
-                <span className="text-xs">Duplicate</span>
+                {isDuplicating ? (
+                  <>
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    <span className="text-xs">Duplicating...</span>
+                  </>
+                ) : (
+                  <span className="text-xs">Duplicate</span>
+                )}
               </Button>
 
               <Button
                 size="sm"
                 onClick={() => onDelete?.(exam)}
                 className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex-1"
+                disabled={isAnyActionLoading}
               >
-                <span className="text-xs">Delete</span>
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    <span className="text-xs">Deleting...</span>
+                  </>
+                ) : (
+                  <span className="text-xs">Delete</span>
+                )}
               </Button>
             </div>
           </div>

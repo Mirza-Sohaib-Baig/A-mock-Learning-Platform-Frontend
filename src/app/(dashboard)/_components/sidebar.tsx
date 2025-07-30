@@ -84,6 +84,7 @@ export function Sidebar() {
           ))}
         </ul>
         <Separator />
+        {/* Account Settings hidden for now
         <Link
           className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
             "bg-[#232731] text-white": pathname === "/settings",
@@ -100,6 +101,7 @@ export function Sidebar() {
           </div>
           <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
         </Link>
+        */}
 
         <Button
           variant="ghost"

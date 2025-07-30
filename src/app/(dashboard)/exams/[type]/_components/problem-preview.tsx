@@ -3,10 +3,38 @@ import { RichEditor, RichEditorProvider } from "@/components/ui/rich-editor";
 interface ProblemPreviewProps {
   content?: string;
   showRubrics?: boolean;
+  problem?: {
+    title?: string;
+    description?: string;
+    functionalRequirements?: string[];
+    inputFormat?: string;
+    outputFormat?: string;
+    testCases?: any[];
+  };
+  rubric?: {
+    title?: string;
+    instructions?: string;
+    criteria?: Record<string, { maxPoints: number; criteria: string }>;
+    totalPoints?: number;
+  };
 }
 
 export function ProblemPreview({
-  content = `
+  content,
+  showRubrics = true,
+  problem,
+  rubric,
+}: ProblemPreviewProps) {
+  // Generate content from problem data if available
+  const problemContent = problem
+    ? `
+    <h1>${problem.title || "Assessment Problem"}</h1>
+
+    <h2>Problem Description:</h2>
+    ${problem.description || "<p>No description available</p>"}
+  `
+    : content ||
+      `
     <h1>Problem Title: Build a Functional Tic Tac Toe Game Engine</h1>
 
     <h2>Problem Description:</h2>
@@ -39,20 +67,71 @@ export function ProblemPreview({
     Player X wins!<br>
     or<br>
     Game is a draw.</p>
-  `,
-  showRubrics = true,
-}: ProblemPreviewProps) {
+  `;
   return (
     <div className="w-full max-w-4xl px-2 md:px-0">
-      <RichEditorProvider immediatelyRender>
-        <RichEditor
-          value={content}
-          readonly={true}
-          className="prose-sm md:prose-base p-4"
-        />
-      </RichEditorProvider>
+      {/* Problem Section */}
+      <div className="mb-6">
+        <h3 className="text-lg font-semibold text-gray-800 mb-3">
+          Problem Details
+        </h3>
+        <RichEditorProvider immediatelyRender>
+          <RichEditor
+            defaultValue={
+              problemContent || "<p>No problem content available</p>"
+            }
+            readonly={true}
+            className="prose-sm md:prose-base"
+          />
+        </RichEditorProvider>
+      </div>
 
-      {showRubrics && (
+      {/* Rubric Section */}
+      {rubric && (
+        <div className="mt-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-3">
+            Rubric Details
+          </h3>
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h4 className="font-medium text-gray-700 mb-2">{rubric.title}</h4>
+            <div
+              className="text-sm text-gray-600 mb-3 prose prose-sm max-w-none"
+              dangerouslySetInnerHTML={{ __html: rubric.instructions || "" }}
+            />
+
+            {rubric.criteria && Object.keys(rubric.criteria).length > 0 && (
+              <div className="space-y-2">
+                <h5 className="font-medium text-gray-700">Criteria:</h5>
+                {Object.entries(rubric.criteria).map(([key, criterion]) => (
+                  <div
+                    key={key}
+                    className="flex justify-between items-start text-sm"
+                  >
+                    <span className="font-medium text-gray-600 capitalize">
+                      {key}:
+                    </span>
+                    <div className="text-right">
+                      <span className="text-gray-800">
+                        {criterion.criteria}
+                      </span>
+                      <div className="text-xs text-gray-500">
+                        Max Points: {criterion.maxPoints}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <div className="pt-2 border-t border-gray-200">
+                  <span className="font-medium text-gray-700">
+                    Total Points: {rubric.totalPoints}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showRubrics && !rubric && (
         <div className="mt-4">
           <a
             href="#"

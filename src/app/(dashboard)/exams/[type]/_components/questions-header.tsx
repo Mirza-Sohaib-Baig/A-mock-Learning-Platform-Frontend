@@ -11,8 +11,24 @@ import {
 } from "@/components/ui/select";
 import { CreateQuestionDialog } from "./create-question-dialog";
 
-export function QuestionsHeader() {
+interface QuestionsHeaderProps {
+  onCreateQuestion?: (data: any) => void;
+  isLoading?: boolean;
+  examId?: string;
+  categories?: Array<{ key: string; value: string; label: string }>;
+  isLoadingCategories?: boolean;
+}
+
+export function QuestionsHeader({ 
+  onCreateQuestion, 
+  isLoading = false, 
+  examId,
+  categories = [],
+  isLoadingCategories = false
+}: QuestionsHeaderProps) {
   const [selectedDomain, setSelectedDomain] = useState<string>("");
+
+
 
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -37,7 +53,16 @@ export function QuestionsHeader() {
         </Select>
 
         {/* Create Question Button with Dialog */}
-        <CreateQuestionDialog>
+        <CreateQuestionDialog 
+          onCreateQuestion={onCreateQuestion}
+          isLoading={isLoading}
+          examId={examId}
+          categories={Array.isArray(categories) ? categories : []}
+          isLoadingCategories={isLoadingCategories}
+          onSuccess={() => {
+            // Form will be reset by the dialog component
+          }}
+        >
           <Button variant="secondary">Create Question</Button>
         </CreateQuestionDialog>
       </div>
