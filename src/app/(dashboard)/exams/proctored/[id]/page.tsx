@@ -28,7 +28,6 @@ export default function EditProctoredExamPage({
   const [activeTab, setActiveTab] = useState(examTabs[ExamType.PROCTORED][0].value);
   const [isExamCreated, setIsExamCreated] = useState(true); // Always true in edit mode
   const [isEditMode, setIsEditMode] = useState(true); // Always true in edit mode
-  const [questionLibraryTab, setQuestionLibraryTab] = useState("library");
   const formRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
 
@@ -245,25 +244,12 @@ export default function EditProctoredExamPage({
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
-                activeTab={questionLibraryTab}
-                onTabChange={setQuestionLibraryTab}
               />
               
-              {questionLibraryTab === "library" ? (
-                <QuestionLibraryBrowser 
-                  examId={examId}
-                  isAddingQuestions={false}
-                />
-              ) : (
-                <QuestionLibrary 
-                  questions={questions || []}
-                  isLoading={isLoadingQuestions}
-                  onCreateQuestion={createQuestion.mutate}
-                  onUpdateQuestion={updateQuestion.mutate}
-                  onDeleteQuestion={deleteQuestion.mutate}
-                  examId={examId}
-                />
-              )}
+              <QuestionLibraryBrowser 
+                examId={examId}
+                isAddingQuestions={false}
+              />
             </div>
           </TabsContent>
           

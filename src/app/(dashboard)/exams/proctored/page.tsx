@@ -23,7 +23,6 @@ export default function ProctoredExamPage() {
   const [activeTab, setActiveTab] = React.useState("exam-details");
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
-  const [questionLibraryTab, setQuestionLibraryTab] = React.useState("library");
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -235,25 +234,12 @@ export default function ProctoredExamPage() {
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
-                activeTab={questionLibraryTab}
-                onTabChange={setQuestionLibraryTab}
               />
               
-              {questionLibraryTab === "library" ? (
-                <QuestionLibraryBrowser 
-                  examId={examId}
-                  isAddingQuestions={false}
-                />
-              ) : (
-                <QuestionLibrary 
-                  questions={questions || []}
-                  isLoading={isLoadingQuestions}
-                  onCreateQuestion={createQuestion.mutate}
-                  onUpdateQuestion={updateQuestion.mutate}
-                  onDeleteQuestion={deleteQuestion.mutate}
-                  examId={examId}
-                />
-              )}
+              <QuestionLibraryBrowser 
+                examId={examId}
+                isAddingQuestions={false}
+              />
             </div>
           </TabsContent>
           
