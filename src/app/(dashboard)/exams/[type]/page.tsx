@@ -11,6 +11,7 @@ import Preview from "./_components/preview";
 
 import { use } from "react";
 import { ActionButtons } from "./_components/action-buttons";
+import { RichEditorProvider } from "@/components/ui/rich-editor";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
 import { CreatePracticumExamRequest } from "@/types/practicum-exam";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ const assessmentContent = `
     Player X wins!<br>
     or<br>
     Game is a draw.</p>
-  `
+  `;
 
 export default function ExamsPage({
   params,
@@ -75,12 +76,12 @@ export default function ExamsPage({
       activeTab,
       formRef: formRef.current,
       assessmentEditorRef: assessmentEditorRef.current,
-      rubricsEditorRef: rubricsEditorRef.current
+      rubricsEditorRef: rubricsEditorRef.current,
     });
   }, [activeTab, examId, isExamCreated, isEditMode]);
 
   const queryClient = useQueryClient();
-  
+
   const {
     createExam,
     isCreating,
@@ -123,43 +124,57 @@ export default function ExamsPage({
       console.log("Reached review tab, forcing exam data refresh...");
       // Force a refetch of the exam data
       queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete", examId] });
-      
+      queryClient.invalidateQueries({
+        queryKey: ["practicum-exam-preview", examId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["practicum-exam-complete", examId],
+      });
+
       // Also force a refetch
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ["practicum-exam", examId] });
-        queryClient.refetchQueries({ queryKey: ["practicum-exam-preview", examId] });
-        queryClient.refetchQueries({ queryKey: ["practicum-exam-complete", examId] });
+        queryClient.refetchQueries({
+          queryKey: ["practicum-exam-preview", examId],
+        });
+        queryClient.refetchQueries({
+          queryKey: ["practicum-exam-complete", examId],
+        });
       }, 100);
     }
   }, [activeTab, examId, queryClient]);
 
   const handleTabChange = (value: string) => {
     // For Practicum exams, only allow navigation to completed tabs or the next available tab
-    const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-    const targetTabIndex = examTabs[type].findIndex(tab => tab.value === value);
-    
+    const currentTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
+    const targetTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === value
+    );
+
     if (targetTabIndex <= currentTabIndex + 1) {
       setActiveTab(value);
     }
   };
 
   const handleNext = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex < examTabs[type].length - 1) {
       setActiveTab(examTabs[type][currentIndex + 1].value);
     }
   };
 
   const handleBack = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex > 0) {
       setActiveTab(examTabs[type][currentIndex - 1].value);
     }
   };
-
-
 
   const handleCreatePracticumExam = (formData: {
     examTitle: string;
@@ -173,15 +188,26 @@ export default function ExamsPage({
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreatePracticumExam called", { isExamCreated, examId, formData });
-    
+    console.log("handleCreatePracticumExam called", {
+      isExamCreated,
+      examId,
+      formData,
+    });
+
     if (!isExamCreated) {
       const initialData: CreatePracticumExamRequest = {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
         examType: type as "practicum" | "proctored" | "practice_assignment",
-        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examCategory: formData.examType as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework",
         examScore: parseInt(formData.examScore) || 20,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -198,70 +224,86 @@ export default function ExamsPage({
           console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
-          
+
           // Move to next tab after successful creation
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
         },
         onError: (error: any) => {
           console.error("Failed to create exam:", error);
-        }
+        },
       });
     } else {
       console.log("Updating existing exam details");
       // Update existing exam details
-      updateExamDetails({
-        examId: examId!,
-        data: {
-          title: formData.examTitle || "",
-          courseId: formData.course || "",
-          duration: parseInt(formData.duration) || 30,
-          examType: type as "practicum" | "proctored" | "practice_assignment",
-          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-          examScore: parseInt(formData.examScore) || 20,
-          passingScore: parseInt(formData.passingScore) || 70,
-          examDate: formData.date?.toISOString() || new Date().toISOString(),
-          maxAttempts: parseInt(formData.noOfAttempt) || -1,
-          instructions: formData.examInstructions || "",
-          description: formData.description || "",
+      updateExamDetails(
+        {
+          examId: examId!,
+          data: {
+            title: formData.examTitle || "",
+            courseId: formData.course || "",
+            duration: parseInt(formData.duration) || 30,
+            examType: type as "practicum" | "proctored" | "practice_assignment",
+            examCategory: formData.examType as
+              | "final"
+              | "midterm"
+              | "quiz"
+              | "assignment"
+              | "practical"
+              | "project"
+              | "homework",
+            examScore: parseInt(formData.examScore) || 20,
+            passingScore: parseInt(formData.passingScore) || 70,
+            examDate: formData.date?.toISOString() || new Date().toISOString(),
+            maxAttempts: parseInt(formData.noOfAttempt) || -1,
+            instructions: formData.examInstructions || "",
+            description: formData.description || "",
+          },
         },
-      }, {
-        onSuccess: () => {
-          console.log("Exam details updated successfully");
-          // Move to next tab after successful update
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            const nextTab = examTabs[type][currentIndex + 1].value;
-            console.log("Moving to next tab:", nextTab);
-            setActiveTab(nextTab);
-          }
-        },
-        onError: (error) => {
-          console.error("Failed to update exam details:", error);
-          // Fallback: move to next tab even if update fails
-          console.log("Moving to next tab as fallback due to error");
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            setActiveTab(examTabs[type][currentIndex + 1].value);
-          }
+        {
+          onSuccess: () => {
+            console.log("Exam details updated successfully");
+            // Move to next tab after successful update
+            const currentIndex = examTabs[type].findIndex(
+              (tab) => tab.value === activeTab
+            );
+            if (currentIndex < examTabs[type].length - 1) {
+              const nextTab = examTabs[type][currentIndex + 1].value;
+              console.log("Moving to next tab:", nextTab);
+              setActiveTab(nextTab);
+            }
+          },
+          onError: (error) => {
+            console.error("Failed to update exam details:", error);
+            // Fallback: move to next tab even if update fails
+            console.log("Moving to next tab as fallback due to error");
+            const currentIndex = examTabs[type].findIndex(
+              (tab) => tab.value === activeTab
+            );
+            if (currentIndex < examTabs[type].length - 1) {
+              setActiveTab(examTabs[type][currentIndex + 1].value);
+            }
+          },
         }
-      });
+      );
     }
   };
-
-
 
   const handleUpdateAssessment = (content: string) => {
     console.log("handleUpdateAssessment called with content:", content);
     console.log("examId:", examId);
-    
+
     if (!examId) {
       console.error("examId is not available - exam must be created first");
       // If no examId, we need to create the exam first
       // For now, just move to next tab as fallback
-      const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+      const currentIndex = examTabs[type].findIndex(
+        (tab) => tab.value === activeTab
+      );
       if (currentIndex < examTabs[type].length - 1) {
         setActiveTab(examTabs[type][currentIndex + 1].value);
       }
@@ -272,62 +314,76 @@ export default function ExamsPage({
     const parseProblemContent = (htmlContent: string) => {
       // Create a temporary DOM element to parse HTML
       const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, 'text/html');
-      
+      const doc = parser.parseFromString(htmlContent, "text/html");
+
       // Extract title from h1
-      const titleElement = doc.querySelector('h1');
-      const title = titleElement ? titleElement.textContent?.replace('Problem Title:', '').trim() || 'Assessment Problem' : 'Assessment Problem';
-      
+      const titleElement = doc.querySelector("h1");
+      const title = titleElement
+        ? titleElement.textContent?.replace("Problem Title:", "").trim() ||
+          "Assessment Problem"
+        : "Assessment Problem";
+
       // Extract description from h2 + p after "Problem Description:"
-      let description = '';
-      const descriptionHeading = Array.from(doc.querySelectorAll('h2')).find(h2 => h2.textContent?.includes('Problem Description'));
+      let description = "";
+      const descriptionHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Problem Description")
+      );
       if (descriptionHeading) {
         const nextElement = descriptionHeading.nextElementSibling;
-        if (nextElement && nextElement.tagName === 'P') {
-          description = nextElement.textContent || '';
+        if (nextElement && nextElement.tagName === "P") {
+          description = nextElement.textContent || "";
         }
       }
-      
+
       // Extract functional requirements from ul after "Functional Requirements:"
       const requirements: string[] = [];
-      const requirementsHeading = Array.from(doc.querySelectorAll('h2')).find(h2 => h2.textContent?.includes('Functional Requirements'));
+      const requirementsHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Functional Requirements")
+      );
       if (requirementsHeading) {
         const nextElement = requirementsHeading.nextElementSibling;
-        if (nextElement && nextElement.tagName === 'UL') {
-          const listItems = nextElement.querySelectorAll('li');
-          listItems.forEach(li => {
+        if (nextElement && nextElement.tagName === "UL") {
+          const listItems = nextElement.querySelectorAll("li");
+          listItems.forEach((li) => {
             const text = li.textContent?.trim();
             if (text) requirements.push(text);
           });
         }
       }
-      
+
       // Extract input format from h2 + p after "Input Format:"
-      let inputFormat = '';
-      const inputHeading = Array.from(doc.querySelectorAll('h2')).find(h2 => h2.textContent?.includes('Input Format'));
+      let inputFormat = "";
+      const inputHeading = Array.from(doc.querySelectorAll("h2")).find((h2) =>
+        h2.textContent?.includes("Input Format")
+      );
       if (inputHeading) {
         const nextElement = inputHeading.nextElementSibling;
-        if (nextElement && nextElement.tagName === 'P') {
-          inputFormat = nextElement.textContent || '';
+        if (nextElement && nextElement.tagName === "P") {
+          inputFormat = nextElement.textContent || "";
         }
       }
-      
+
       // Extract output format from h2 + p after "Output Format:"
-      let outputFormat = '';
-      const outputHeading = Array.from(doc.querySelectorAll('h2')).find(h2 => h2.textContent?.includes('Output Format'));
+      let outputFormat = "";
+      const outputHeading = Array.from(doc.querySelectorAll("h2")).find((h2) =>
+        h2.textContent?.includes("Output Format")
+      );
       if (outputHeading) {
         const nextElement = outputHeading.nextElementSibling;
-        if (nextElement && nextElement.tagName === 'P') {
-          outputFormat = nextElement.textContent || '';
+        if (nextElement && nextElement.tagName === "P") {
+          outputFormat = nextElement.textContent || "";
         }
       }
-      
+
       return {
         title,
         description: description || content, // Fallback to full content if parsing fails
-        functionalRequirements: requirements.length > 0 ? requirements : ['Requirement 1', 'Requirement 2'],
-        inputFormat: inputFormat || 'Standard input format',
-        outputFormat: outputFormat || 'Standard output format',
+        functionalRequirements:
+          requirements.length > 0
+            ? requirements
+            : ["Requirement 1", "Requirement 2"],
+        inputFormat: inputFormat || "Standard input format",
+        outputFormat: outputFormat || "Standard output format",
         testCases: [],
       };
     };
@@ -335,33 +391,40 @@ export default function ExamsPage({
     const problemData = parseProblemContent(content);
     console.log("Parsed problem data:", problemData);
     console.log("Calling updateProblem with data:", problemData);
-    
-    updateProblem({
-      examId,
-      data: problemData,
-    }, {
-      onSuccess: () => {
-        console.log("Assessment updated successfully");
-        const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-        if (currentIndex < examTabs[type].length - 1) {
-          setActiveTab(examTabs[type][currentIndex + 1].value);
-        }
+
+    updateProblem(
+      {
+        examId,
+        data: problemData,
       },
-      onError: (error) => {
-        console.error("Failed to update assessment:", error);
-      },
-    });
+      {
+        onSuccess: () => {
+          console.log("Assessment updated successfully");
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
+        },
+        onError: (error) => {
+          console.error("Failed to update assessment:", error);
+        },
+      }
+    );
   };
 
   const handleUpdateRubrics = (content: string) => {
     console.log("handleUpdateRubrics called with content:", content);
     console.log("examId:", examId);
-    
+
     if (!examId) {
       console.error("examId is not available - exam must be created first");
       // If no examId, we need to create the exam first
       // For now, just move to next tab as fallback
-      const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+      const currentIndex = examTabs[type].findIndex(
+        (tab) => tab.value === activeTab
+      );
       if (currentIndex < examTabs[type].length - 1) {
         setActiveTab(examTabs[type][currentIndex + 1].value);
       }
@@ -372,21 +435,36 @@ export default function ExamsPage({
     const parseRubricContent = (htmlContent: string) => {
       // Create a temporary DOM element to parse HTML
       const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, 'text/html');
-      
+      const doc = parser.parseFromString(htmlContent, "text/html");
+
       // Extract title from h1
-      const titleElement = doc.querySelector('h1');
-      const title = titleElement ? titleElement.textContent?.replace('Rubric Title:', '').trim() || 'Grading Rubric' : 'Grading Rubric';
-      
+      const titleElement = doc.querySelector("h1");
+      const title = titleElement
+        ? titleElement.textContent?.replace("Rubric Title:", "").trim() ||
+          "Grading Rubric"
+        : "Grading Rubric";
+
       // Extract criteria from the content
       // For now, we'll use a default structure but parse the content for instructions
       const criteria = {
-        functionality: { maxPoints: 40, criteria: "Code works correctly and handles edge cases" },
-        codeQuality: { maxPoints: 30, criteria: "Clean, readable, and well-structured code" },
-        documentation: { maxPoints: 20, criteria: "Clear comments and documentation" },
-        efficiency: { maxPoints: 10, criteria: "Optimal algorithm and performance" },
+        functionality: {
+          maxPoints: 40,
+          criteria: "Code works correctly and handles edge cases",
+        },
+        codeQuality: {
+          maxPoints: 30,
+          criteria: "Clean, readable, and well-structured code",
+        },
+        documentation: {
+          maxPoints: 20,
+          criteria: "Clear comments and documentation",
+        },
+        efficiency: {
+          maxPoints: 10,
+          criteria: "Optimal algorithm and performance",
+        },
       };
-      
+
       return {
         title,
         criteria,
@@ -398,48 +476,58 @@ export default function ExamsPage({
     const rubricData = parseRubricContent(content);
     console.log("Parsed rubric data:", rubricData);
     console.log("Calling updateRubric with data:", rubricData);
-    
-    updateRubric({
-      examId,
-      data: rubricData,
-    }, {
-      onSuccess: () => {
-        console.log("Rubrics updated successfully");
-        const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-        if (currentIndex < examTabs[type].length - 1) {
-          setActiveTab(examTabs[type][currentIndex + 1].value);
-        }
+
+    updateRubric(
+      {
+        examId,
+        data: rubricData,
       },
-      onError: (error) => {
-        console.error("Failed to update rubrics:", error);
-      },
-    });
+      {
+        onSuccess: () => {
+          console.log("Rubrics updated successfully");
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
+        },
+        onError: (error) => {
+          console.error("Failed to update rubrics:", error);
+        },
+      }
+    );
   };
 
   const handlePublishPracticumExam = () => {
     if (examId) {
-      publishExam({
-        examId,
-        data: {
-          status: "published",
-          isActive: true,
+      publishExam(
+        {
+          examId,
+          data: {
+            status: "published",
+            isActive: true,
+          },
         },
-      }, {
-        onSuccess: () => {
-          // Navigate back to exams list using Next.js router instead of window.location
-          console.log("Exam published successfully");
-          router.push("/exams");
-        },
-        onError: (error) => {
-          console.error("Failed to publish exam:", error);
-          // Don't navigate on error, let the user see the error message
-        },
-      });
+        {
+          onSuccess: () => {
+            // Navigate back to exams list using Next.js router instead of window.location
+            console.log("Exam published successfully");
+            router.push("/exams");
+          },
+          onError: (error) => {
+            console.error("Failed to publish exam:", error);
+            // Don't navigate on error, let the user see the error message
+          },
+        }
+      );
     }
   };
 
   const isLastTab = activeTab === "preview-publish";
-  const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+  const currentTabIndex = examTabs[type].findIndex(
+    (tab) => tab.value === activeTab
+  );
 
   return (
     <div className="relative h-screen">
@@ -454,7 +542,7 @@ export default function ExamsPage({
                 key={tab.value}
                 value={tab.value}
                 className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? 'text-blue-600' : ''
+                  index <= currentTabIndex ? "text-blue-600" : ""
                 }`}
                 disabled={index > currentTabIndex + 1}
               >
@@ -463,8 +551,10 @@ export default function ExamsPage({
             ))}
           </TabsList>
           <TabsContent value="exam-details" className="h-full max-w-5xl">
-            <DetailForm 
-              key={`details-${examId}-${completeExam?.title || exam?.title || ""}-${completeExam?.examType || exam?.examType || ""}`}
+            <DetailForm
+              key={`details-${examId}-${
+                completeExam?.title || exam?.title || ""
+              }-${completeExam?.examType || exam?.examType || ""}`}
               onSubmit={handleCreatePracticumExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
@@ -472,75 +562,117 @@ export default function ExamsPage({
             />
           </TabsContent>
           <TabsContent value="assessment" className="h-full max-w-5xl">
-            <Editor 
-              key={`assessment-${examId}-${completeExam?.problem?.description || exam?.problem?.description || ""}`}
-              defaultValue={completeExam?.problem?.description || exam?.problem?.description || "<h2>Assessment Problem</h2><p>Write your assessment problem here...</p>"}
-              onSubmit={handleUpdateAssessment}
-              isLoading={isUpdatingProblem}
-              editorRef={assessmentEditorRef}
-            />
+            <RichEditorProvider immediatelyRender>
+              <Editor
+                key={`assessment-${examId}-${
+                  completeExam?.problem?.description ||
+                  exam?.problem?.description ||
+                  ""
+                }`}
+                defaultValue={
+                  completeExam?.problem?.description ||
+                  exam?.problem?.description ||
+                  "<h2>Assessment Problem</h2><p>Write your assessment problem here...</p>"
+                }
+                onSubmit={handleUpdateAssessment}
+                isLoading={isUpdatingProblem}
+                editorRef={assessmentEditorRef}
+              />
+            </RichEditorProvider>
           </TabsContent>
           <TabsContent value="rubrics" className="h-full max-w-5xl">
-            <Editor 
-              key={`rubrics-${examId}-${completeExam?.rubric?.instructions || exam?.rubric?.instructions || ""}`}
-              defaultValue={completeExam?.rubric?.instructions || exam?.rubric?.instructions || "<h2>Grading Rubric</h2><p>Write your grading rubric here...</p>"}
-              onSubmit={handleUpdateRubrics}
-              isLoading={isUpdatingRubric}
-              editorRef={rubricsEditorRef}
-            />
+            <RichEditorProvider immediatelyRender>
+              <Editor
+                key={`rubrics-${examId}-${
+                  completeExam?.rubric?.instructions ||
+                  exam?.rubric?.instructions ||
+                  ""
+                }`}
+                defaultValue={
+                  completeExam?.rubric?.instructions ||
+                  exam?.rubric?.instructions ||
+                  "<h2>Grading Rubric</h2><p>Write your grading rubric here...</p>"
+                }
+                onSubmit={handleUpdateRubrics}
+                isLoading={isUpdatingRubric}
+                editorRef={rubricsEditorRef}
+              />
+            </RichEditorProvider>
           </TabsContent>
           <TabsContent value="preview-publish" className="h-full max-w-6xl">
             <div>
-              {isLoadingCompleteExam && <div className="text-center py-4">Loading complete exam data...</div>}
-              {completeExam && completeExam.examId && <Preview completeExam={completeExam} />}
-              {(!completeExam || !completeExam.examId) && !isLoadingCompleteExam && (
-                <div className="text-center py-4 text-red-600">
-                  No exam data available. Please ensure all previous tabs are completed.
+              {isLoadingCompleteExam && (
+                <div className="text-center py-4">
+                  Loading complete exam data...
                 </div>
               )}
+              {completeExam && completeExam.examId && (
+                <Preview completeExam={completeExam} />
+              )}
+              {(!completeExam || !completeExam.examId) &&
+                !isLoadingCompleteExam && (
+                  <div className="text-center py-4 text-red-600">
+                    No exam data available. Please ensure all previous tabs are
+                    completed.
+                  </div>
+                )}
             </div>
           </TabsContent>
         </Tabs>
       </div>
       <div className="px-6 py-4 bg-gray-50 sticky bottom-0 left-0 right-0">
-        <ActionButtons 
+        <ActionButtons
           submitLabel={isLastTab ? "Publish" : "Next"}
           onBack={handleBack}
-          onSubmit={isLastTab ? handlePublishPracticumExam : () => {
-            // Handle different tabs
-            const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-            if (currentIndex === 0) {
-              // First tab - trigger form submission
-              console.log("Triggering form submission for first tab");
-              if (formRef.current) {
-                formRef.current.submit();
-              } else {
-                console.log("formRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex === 1 && !isUpdatingProblem) {
-              // Assessment tab - trigger editor submission
-              console.log("Triggering assessment submission");
-              if (assessmentEditorRef.current) {
-                assessmentEditorRef.current.submit();
-              } else {
-                console.error("assessmentEditorRef.current is null");
-                handleNext();
-              }
-            } else if (currentIndex === 2 && !isUpdatingRubric) {
-              // Rubrics tab - trigger editor submission
-              console.log("Triggering rubrics submission");
-              if (rubricsEditorRef.current) {
-                rubricsEditorRef.current.submit();
-              } else {
-                console.error("rubricsEditorRef.current is null");
-                handleNext();
-              }
-            } else if (currentIndex > 0) {
-              handleNext();
-            }
-          }}
-          isSubmitDisabled={isCreating || isUpdatingDetails || isUpdatingProblem || isUpdatingRubric || isPublishing}
+          onSubmit={
+            isLastTab
+              ? handlePublishPracticumExam
+              : () => {
+                  // Handle different tabs
+                  const currentIndex = examTabs[type].findIndex(
+                    (tab) => tab.value === activeTab
+                  );
+                  if (currentIndex === 0) {
+                    // First tab - trigger form submission
+                    console.log("Triggering form submission for first tab");
+                    if (formRef.current) {
+                      formRef.current.submit();
+                    } else {
+                      console.log(
+                        "formRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex === 1 && !isUpdatingProblem) {
+                    // Assessment tab - trigger editor submission
+                    console.log("Triggering assessment submission");
+                    if (assessmentEditorRef.current) {
+                      assessmentEditorRef.current.submit();
+                    } else {
+                      console.error("assessmentEditorRef.current is null");
+                      handleNext();
+                    }
+                  } else if (currentIndex === 2 && !isUpdatingRubric) {
+                    // Rubrics tab - trigger editor submission
+                    console.log("Triggering rubrics submission");
+                    if (rubricsEditorRef.current) {
+                      rubricsEditorRef.current.submit();
+                    } else {
+                      console.error("rubricsEditorRef.current is null");
+                      handleNext();
+                    }
+                  } else if (currentIndex > 0) {
+                    handleNext();
+                  }
+                }
+          }
+          isSubmitDisabled={
+            isCreating ||
+            isUpdatingDetails ||
+            isUpdatingProblem ||
+            isUpdatingRubric ||
+            isPublishing
+          }
         />
       </div>
     </div>
