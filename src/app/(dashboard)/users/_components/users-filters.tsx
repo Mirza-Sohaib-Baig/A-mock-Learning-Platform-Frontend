@@ -110,25 +110,7 @@ export function UsersFilters({
           </Select>
         </ClientOnly>
 
-        {/* Department Filter */}
-        <Select
-          value={filters.department}
-          onValueChange={(value) =>
-            onFiltersChange({ ...filters, department: value })
-          }
-        >
-          <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] border-[#EEEEEE] text-[#666666]">
-            <SelectValue placeholder="Department" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Departments</SelectItem>
-            <SelectItem value="Marketing">Marketing</SelectItem>
-            <SelectItem value="Engineering">Engineering</SelectItem>
-            <SelectItem value="Sales">Sales</SelectItem>
-            <SelectItem value="HR">HR</SelectItem>
-            <SelectItem value="Finance">Finance</SelectItem>
-          </SelectContent>
-        </Select>
+
 
         {/* Filter & Export Buttons */}
         <div className="flex items-center gap-1">

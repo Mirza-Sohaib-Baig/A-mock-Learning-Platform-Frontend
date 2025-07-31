@@ -22,7 +22,7 @@ export function useUsers(options: UseUsersOptions = {}) {
   } = useQuery({
     queryKey: ["users", options],
     queryFn: () => UsersApiService.getUsers(options),
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Disable caching to ensure fresh data
   });
 
   const createUserMutation = useMutation({
@@ -144,7 +144,7 @@ export function useUserById(id: string) {
     queryKey: ["user", id],
     queryFn: () => UsersApiService.getUserById(id),
     enabled: !!id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Disable caching to ensure fresh data
   });
 
   return {

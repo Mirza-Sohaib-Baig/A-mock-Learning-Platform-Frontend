@@ -45,11 +45,7 @@ export const adminMenues: Menu[] = [
     icon: <Bookmark className="size-4" />,
     path: "/resources",
   },
-  {
-    name: "Report & Analytics",
-    icon: <BarChart3 className="size-4" />,
-    path: "/analytics",
-  },
+  // Report & Analytics removed - hidden for now
 ];
 
 export const userMenues = [

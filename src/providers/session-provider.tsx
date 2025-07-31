@@ -30,13 +30,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setUser(res.data.data);
         setSession(prev => ({ ...prev, user: res.data.data, isLoading: false }));
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch user:", error);
-      toast.error("Authentication failed. Please sign in again.");
-      localStorage.removeItem("access_token");
-      router.push('/signin');
+      console.error("Error response:", error?.response);
+      console.error("Error status:", error?.response?.status);
+      
+      // Only logout on specific authentication errors, not all errors
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+        localStorage.removeItem("access_token");
+        router.push('/signin');
+      } else {
+        // For other errors (500, network issues, etc.), don't logout
+        console.warn("Non-authentication error during user fetch, not logging out:", error?.response?.status);
+        setSession(prev => ({ ...prev, isLoading: false }));
+      }
     }
   }, [setUser, router]);
+
+  // Function to refresh token if needed
+  const refreshTokenIfNeeded = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      if (token) {
+        // Check if token is about to expire (you might want to decode JWT to check expiration)
+        // For now, we'll just try to fetch user data to see if token is still valid
+        await fetchUser(token);
+      }
+    } catch (error) {
+      console.error("Token refresh failed:", error);
+    }
+  }, [fetchUser]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -50,12 +74,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     if (token) {
       setSession(prev => ({ ...prev, token }));
-      httpClient.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+      // Set the token in axios defaults (this is now handled by the interceptor)
       fetchUser(token);
     } else {
       setSession(prev => ({ ...prev, isLoading: false }));
     }
   }, [pathname, fetchUser, router]);
+
+  // Refresh token periodically (every 5 minutes)
+  useEffect(() => {
+    if (session.token) {
+      const interval = setInterval(refreshTokenIfNeeded, 5 * 60 * 1000);
+      return () => clearInterval(interval);
+    }
+  }, [session.token, refreshTokenIfNeeded]);
 
   // Don't render children while loading to prevent flash of unauthorized content
   if (session.isLoading) {

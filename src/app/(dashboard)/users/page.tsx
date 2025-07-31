@@ -14,7 +14,7 @@ export default function Users() {
   const [filters, setFilters] = useState<UserFilters>({
     search: "",
     role: "all",
-    department: "all",
+    department: "all", // Keep for type compatibility but won't be used
   });
 
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
@@ -31,7 +31,7 @@ export default function Users() {
     limit: pagination.entriesPerPage,
     search: filters.search || undefined,
     role: filters.role === "all" ? undefined : filters.role,
-    department: filters.department === "all" ? undefined : filters.department,
+    // department filter removed - no longer needed
   });
 
   // Update pagination when data changes

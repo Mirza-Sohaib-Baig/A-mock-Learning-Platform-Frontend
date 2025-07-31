@@ -105,16 +105,20 @@ export class UsersApiService {
       // Process users to ensure role names are available
       const processedUsers = await Promise.all(
         usersData.items.map(async (user) => {
-          let roleName = user.roleName;
+          // Ensure proper role information - prioritize roles array from API response
+          let roleName: string | undefined;
           
-          // If roleName is not available but roleId is, fetch the role name
-          if (!roleName && user.roleId) {
-            roleName = await this.getRoleNameById(user.roleId);
-          }
-          
-          // Fallback to roles array if available
-          if (!roleName && user.roles && user.roles.length > 0) {
+          // If roles array is available in the API response, use it and ignore roleId completely
+          if (user.roles && user.roles.length > 0) {
             roleName = user.roles[0].name;
+          }
+          // If no roles array, check if roleName is available
+          else if (user.roleName) {
+            roleName = user.roleName;
+          }
+          // If no roleName and no roles array, but roleId is available, fetch the role name
+          else if (user.roleId) {
+            roleName = await this.getRoleNameById(user.roleId);
           }
           
           // Combine firstName and lastName into fullName if not already present
@@ -153,17 +157,20 @@ export class UsersApiService {
     const response = await httpClient.get<ApiResponse<User>>(`/users/${id}`);
     const user = response.data.data;
     
-    // Ensure proper role information
-    let roleName = user.roleName;
+    // Ensure proper role information - prioritize roles array from API response
+    let roleName: string | undefined;
     
-    // If roleName is not available but roleId is, fetch the role name
-    if (!roleName && user.roleId) {
-      roleName = await this.getRoleNameById(user.roleId);
-    }
-    
-    // Fallback to roles array if available
-    if (!roleName && user.roles && user.roles.length > 0) {
+    // If roles array is available in the API response, use it and ignore roleId completely
+    if (user.roles && user.roles.length > 0) {
       roleName = user.roles[0].name;
+    }
+    // If no roles array, check if roleName is available
+    else if (user.roleName) {
+      roleName = user.roleName;
+    }
+    // If no roleName and no roles array, but roleId is available, fetch the role name
+    else if (user.roleId) {
+      roleName = await this.getRoleNameById(user.roleId);
     }
     
     // Combine firstName and lastName into fullName if not already present
