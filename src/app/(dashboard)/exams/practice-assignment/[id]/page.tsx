@@ -6,16 +6,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "../../_components/detail-form";
 import { QuestionLibrary } from "../../_components/question-library";
+import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
+import { ExamQuestionsSection } from "../../_components/exam-questions-section";
 import { QuestionsHeader } from "../../_components/questions-header";
 
 import { use } from "react";
 import { ActionButtons } from "../../_components/action-buttons";
-import { useProctoredExam } from "@/hooks/use-proctored-exam";
-import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
+import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
+import { useQuestionLibrary } from "@/hooks/use-question-library";
+import { CreatePracticeAssignmentRequest } from "@/services/practice-assignment-api";
+import { useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
 import Preview from "../../_components/preview";
+import { toast } from "sonner";
 
 export default function EditPracticeAssignmentPage({
   params,
@@ -23,13 +28,13 @@ export default function EditPracticeAssignmentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: examId } = use(params);
-  const [activeTab, setActiveTab] = useState(examTabs[ExamType.PRACTICE_ASSIGNMENT][0].value);
+  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: examTabs[ExamType.PRACTICE_ASSIGNMENT][0].value });
   const [isExamCreated, setIsExamCreated] = useState(true); // Always true in edit mode
   const [isEditMode, setIsEditMode] = useState(true); // Always true in edit mode
   const formRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
 
-  const queryClient = useQueryClient();
+  // const queryClient = useQueryClient();
   
   const {
     createExam,
@@ -56,7 +61,10 @@ export default function EditPracticeAssignmentPage({
     questionsError,
     previewError,
     categoriesError,
-  } = useProctoredExam(examId);
+  } = usePracticeAssignment(examId);
+
+  // Question library hook for refetching
+  const { refetchQuestions } = useQuestionLibrary();
 
   const isLastTab = activeTab === "preview-publish";
   const currentTabIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
@@ -64,7 +72,7 @@ export default function EditPracticeAssignmentPage({
   // Initialize exam data when in edit mode
   useEffect(() => {
     if (isEditMode && examId) {
-      console.log("Edit mode detected, initializing practice assignment data for:", examId);
+      console.log("Edit mode detected, initializing practice assignment exam data for:", examId);
     }
   }, [isEditMode, examId]);
 
@@ -107,8 +115,8 @@ export default function EditPracticeAssignmentPage({
     
     if (!isExamCreated) {
       // Create new exam
-      console.log("Creating new practice assignment");
-      const initialData: CreateProctoredExamRequest = {
+      console.log("Creating new practice assignment exam");
+      const initialData: CreatePracticeAssignmentRequest = {
         title: formData.examTitle,
         description: formData.description,
         examType: "practice_assignment",
@@ -123,19 +131,19 @@ export default function EditPracticeAssignmentPage({
 
       createExam.mutate(initialData, {
         onSuccess: (data: any) => {
-          console.log("Practice assignment created successfully:", data);
+          console.log("Practice assignment exam created successfully:", data);
           const currentIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
           if (currentIndex < examTabs[ExamType.PRACTICE_ASSIGNMENT].length - 1) {
             setActiveTab(examTabs[ExamType.PRACTICE_ASSIGNMENT][currentIndex + 1].value);
           }
         },
         onError: (error: any) => {
-          console.error("Failed to create practice assignment:", error);
+          console.error("Failed to create practice assignment exam:", error);
         }
       });
     } else {
       // Update existing exam details
-      console.log("Updating existing practice assignment details");
+      console.log("Updating existing practice assignment exam details");
       updateExamDetails.mutate({
         examId: examId!,
         data: {
@@ -152,14 +160,14 @@ export default function EditPracticeAssignmentPage({
         },
       }, {
         onSuccess: () => {
-          console.log("Practice assignment details updated successfully");
+          console.log("Practice assignment exam details updated successfully");
           const currentIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
           if (currentIndex < examTabs[ExamType.PRACTICE_ASSIGNMENT].length - 1) {
             setActiveTab(examTabs[ExamType.PRACTICE_ASSIGNMENT][currentIndex + 1].value);
           }
         },
         onError: (error: any) => {
-          console.error("Failed to update practice assignment details:", error);
+          console.error("Failed to update practice assignment exam details:", error);
           // Fallback: move to next tab even if update fails
           const currentIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
           if (currentIndex < examTabs[ExamType.PRACTICE_ASSIGNMENT].length - 1) {
@@ -180,11 +188,12 @@ export default function EditPracticeAssignmentPage({
         },
       }, {
         onSuccess: () => {
-          console.log("Practice assignment published successfully");
+          console.log("Practice assignment exam published successfully");
           router.push("/exams");
         },
         onError: (error) => {
-          console.error("Failed to publish practice assignment:", error);
+          console.error("Failed to publish practice assignment exam:", error);
+          toast.error("Failed to publish exam");
         },
       });
     }
@@ -234,21 +243,35 @@ export default function EditPracticeAssignmentPage({
           </TabsContent>
           
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <div className="space-y-4">
+            <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
                 isLoading={isCreatingQuestion}
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                onSuccess={() => {
+                  // Refetch question library when a new question is created
+                  refetchQuestions();
+                }}
               />
-              <QuestionLibrary 
+              
+              {/* Exam Questions Section */}
+              <ExamQuestionsSection 
                 questions={questions || []}
                 isLoading={isLoadingQuestions}
-                onCreateQuestion={createQuestion.mutate}
-                onUpdateQuestion={updateQuestion.mutate}
                 onDeleteQuestion={deleteQuestion.mutate}
+                title="Current Exam Questions"
+              />
+              
+              {/* Question Library Browser */}
+              <QuestionLibraryBrowser 
                 examId={examId}
+                isAddingQuestions={false}
+                onQuestionsAdded={() => {
+                  // This will trigger a refetch of exam questions through React Query invalidation
+                  // The useProctoredExam hook will automatically refetch when questions are added
+                }}
               />
             </div>
           </TabsContent>
@@ -277,8 +300,8 @@ export default function EditPracticeAssignmentPage({
           submitLabel={isLastTab ? "Publish" : "Next"}
           onBack={handleBack}
           onSubmit={isLastTab ? handlePublishPracticeAssignment : () => {
-            // Handle different tabs
             const currentIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
+            
             if (currentIndex === 0) {
               // First tab - trigger form submission
               console.log("Triggering form submission for first tab");
@@ -288,11 +311,12 @@ export default function EditPracticeAssignmentPage({
                 console.log("formRef.current is null, moving to next tab");
                 handleNext();
               }
-            } else if (currentIndex > 0) {
+            } else {
+              // Other tabs - just move to next
               handleNext();
             }
           }}
-          isSubmitDisabled={isCreating || isUpdatingDetails || isPublishing}
+          isSubmitDisabled={isCreating || isUpdatingDetails || isCreatingQuestion || isUpdatingQuestion || isDeletingQuestion || isPublishing}
         />
       </div>
     </div>
