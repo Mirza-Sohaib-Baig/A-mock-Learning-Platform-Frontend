@@ -125,7 +125,7 @@ export default function CourseBuilder({
   const handleProceed = () => {
     // Proceed to next step
     console.log("Proceeding to next step");
-    router.push("/add-content");
+    router.push("/lesson-editor");
   };
 
   const handleBack = () => {

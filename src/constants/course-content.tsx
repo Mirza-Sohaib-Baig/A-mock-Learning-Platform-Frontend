@@ -29,6 +29,13 @@ export const courseContent = [
             icon: <NotebookPen className="size-4" />,
             active: false,
           },
+          {
+            type: "quiz",
+            label: "Quiz",
+            content: "Practice Quiz 5 minutes",
+            icon: <FilePen className="size-4" />,
+            active: false,
+          },
         ],
       },
       {

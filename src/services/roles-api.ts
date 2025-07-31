@@ -30,7 +30,8 @@ export class RolesApiService {
     const response = await httpClient.get<GetRolesApiResponse>("/roles", {
       params,
     });
-    return response.data.data;
+    // Handle the actual API response structure with items array
+    return response.data.data.items || response.data.data || [];
   }
 
   // Get a specific role by ID
@@ -51,6 +52,14 @@ export class RolesApiService {
     return response.data.data;
   }
 
+  // Update role status using the correct endpoint
+  static async updateRoleStatus(id: string, status: boolean): Promise<RoleWithPermissions> {
+    const response = await httpClient.patch<ApiResponse<RoleWithPermissions>>(`/roles/${id}/status`, {
+      status
+    });
+    return response.data.data;
+  }
+
   // Delete a role
   static async deleteRole(id: string): Promise<void> {
     await httpClient.delete(`/roles/${id}`);
@@ -60,5 +69,13 @@ export class RolesApiService {
   static async getPermissions(): Promise<ApiPermission[]> {
     const response = await httpClient.get<GetPermissionsApiResponse>("/permissions");
     return response.data.data;
+  }
+
+  // Export roles to CSV
+  static async exportRolesCsv(data: { exportAll?: string } | { roleIds: string[] }): Promise<Blob> {
+    const response = await httpClient.post("/roles/export-csv", data, {
+      responseType: "blob",
+    });
+    return response.data;
   }
 } 

@@ -133,4 +133,46 @@
   .bg-linear-gradient {
     background: linear-gradient(186deg, #155be9 19.57%, #bd23ef 180.78%);
   }
+
+  .font-poppins {
+    font-family: 'Poppins', -apple-system, 'Roboto', 'Helvetica', sans-serif;
+  }
+
+  .font-inter {
+    font-family: 'Inter', -apple-system, 'Roboto', 'Helvetica', sans-serif;
+  }
 }
+
+.editor h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.editor h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.editor h3 {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.editor p {
+  font-size: 14px;
+  font-weight: 400;
+  color: #333333;
+}
+
+.editor ul {
+  list-style-type: disc;
+  padding-left: 20px;
+}
+
+.editor ol {
+  list-style-type: decimal;
+  padding-left: 20px;
+}
+
+
+
