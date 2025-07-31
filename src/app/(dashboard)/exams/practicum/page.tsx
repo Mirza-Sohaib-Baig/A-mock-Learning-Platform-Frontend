@@ -279,30 +279,42 @@ export default function PracticumExamPage() {
       const title =
         doc.querySelector("h1")?.textContent?.replace("Problem Title: ", "") ||
         "Assessment Problem";
-      const description =
-        doc.querySelector('h2:contains("Problem Description:")')
-          ?.nextElementSibling?.textContent ||
+      
+      // Find description by looking for h2 with "Problem Description:" text
+      const descriptionHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Problem Description:")
+      );
+      const description = descriptionHeading?.nextElementSibling?.textContent ||
         doc.querySelector("p")?.textContent ||
         "";
 
-      const requirementsList = doc.querySelectorAll(
-        'h2:contains("Functional Requirements:") + p, h2:contains("Functional Requirements:") ~ p'
+      // Find functional requirements by looking for h2 with "Functional Requirements:" text
+      const requirementsHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Functional Requirements:")
       );
       const functionalRequirements: string[] = [];
-
-      requirementsList.forEach((p, index) => {
-        const text = p.textContent?.trim();
-        if (text && text.length > 0) {
-          functionalRequirements.push(text);
+      
+      if (requirementsHeading) {
+        let nextElement = requirementsHeading.nextElementSibling;
+        while (nextElement && nextElement.tagName !== "H2") {
+          if (nextElement.tagName === "P" && nextElement.textContent?.trim()) {
+            functionalRequirements.push(nextElement.textContent.trim());
+          }
+          nextElement = nextElement.nextElementSibling;
         }
-      });
+      }
 
-      const inputFormat =
-        doc.querySelector('h2:contains("Input Format:")')?.nextElementSibling
-          ?.textContent || "";
-      const outputFormat =
-        doc.querySelector('h2:contains("Output Format:")')?.nextElementSibling
-          ?.textContent || "";
+      // Find input format by looking for h2 with "Input Format:" text
+      const inputHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Input Format:")
+      );
+      const inputFormat = inputHeading?.nextElementSibling?.textContent || "";
+
+      // Find output format by looking for h2 with "Output Format:" text
+      const outputHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Output Format:")
+      );
+      const outputFormat = outputHeading?.nextElementSibling?.textContent || "";
 
       return {
         title,
@@ -336,9 +348,12 @@ export default function PracticumExamPage() {
       const title =
         doc.querySelector("h1")?.textContent?.replace("Rubric Title: ", "") ||
         "Assessment Rubric";
-      const instructions =
-        doc.querySelector('h2:contains("Instructions:")')?.nextElementSibling
-          ?.textContent ||
+      
+      // Find instructions by looking for h2 with "Instructions:" text
+      const instructionsHeading = Array.from(doc.querySelectorAll("h2")).find(
+        (h2) => h2.textContent?.includes("Instructions:")
+      );
+      const instructions = instructionsHeading?.nextElementSibling?.textContent ||
         doc.querySelector("p")?.textContent ||
         "";
 
@@ -394,6 +409,15 @@ export default function PracticumExamPage() {
       data: {
         status: "published",
         isActive: true,
+      },
+    }, {
+      onSuccess: () => {
+        // Redirect to exams list page after successful publish
+        router.push("/exams");
+      },
+      onError: (error) => {
+        console.error("Failed to publish exam:", error);
+        // Error handling is already done in the hook
       },
     });
   };
