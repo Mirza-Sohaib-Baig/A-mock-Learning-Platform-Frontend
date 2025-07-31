@@ -32,7 +32,7 @@ export function EnrolledCoursesSection({
           View All
         </Button>
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-2">
         {courses.length > 0 ? (
           courses.map((course) => (
             <CourseCard

@@ -1,5 +1,11 @@
-import React from 'react';
-import { FaStar, FaRegHeart, FaHeart, FaCrown, FaArrowRight } from "react-icons/fa";
+import React from "react";
+import {
+  FaStar,
+  FaRegHeart,
+  FaHeart,
+  FaCrown,
+  FaArrowRight,
+} from "react-icons/fa";
 import { cn } from "@/lib/utils";
 
 interface CourseCardProps {
@@ -39,8 +45,12 @@ const FALLBACKS = {
   reviews: 720,
 };
 
-function isUpgradeRequired(userAccessRank: number | undefined, courseAccessRank: number | undefined) {
-  if (userAccessRank === undefined || courseAccessRank === undefined) return false;
+function isUpgradeRequired(
+  userAccessRank: number | undefined,
+  courseAccessRank: number | undefined
+) {
+  if (userAccessRank === undefined || courseAccessRank === undefined)
+    return false;
   return userAccessRank < courseAccessRank;
 }
 
@@ -66,9 +76,9 @@ export function CourseCard({
   onClick,
   userAccessRank = 0,
   showProgress = true,
-  className = '',
+  className = "",
   isInitiallyFavorite = false,
-  onFavoriteToggle
+  onFavoriteToggle,
 }: CourseCardProps) {
   const [isFavorite, setIsFavorite] = React.useState(isInitiallyFavorite);
   const [animateHeart, setAnimateHeart] = React.useState(false);
@@ -87,7 +97,7 @@ export function CourseCard({
   const progress = course.progress || 0;
   const isEnrolled = !!course.progress;
   const courseAccessRank = 0; // Default for now
-  
+
   // Check if user needs to upgrade to access this course
   const showCrown = isUpgradeRequired(userAccessRank, courseAccessRank);
 
@@ -97,7 +107,7 @@ export function CourseCard({
 
     try {
       // Simulate API call for now
-      setIsFavorite(fav => !fav);
+      setIsFavorite((fav) => !fav);
       onFavoriteToggle?.(course.id, !isFavorite);
     } catch (err) {
       console.error("Error updating favorite:", err);
@@ -110,7 +120,7 @@ export function CourseCard({
     <div
       onClick={handleClick}
       className={cn(
-        "relative w-full h-full bg-white border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col rounded-xl p-2 cursor-pointer max-w-[300px]",
+        "relative w-full h-full bg-white border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col rounded-xl p-2 cursor-pointer",
         className
       )}
     >
@@ -148,26 +158,30 @@ export function CourseCard({
         >
           {isFavorite ? (
             <FaHeart
-              className={`text-red-500 text-xl transition-transform duration-200 ${animateHeart ? "scale-110" : "scale-100"}`}
+              className={`text-red-500 text-xl transition-transform duration-200 ${
+                animateHeart ? "scale-110" : "scale-100"
+              }`}
             />
           ) : (
             <FaRegHeart
-              className={`text-black text-xl transition-transform duration-200 ${animateHeart ? "scale-110" : "scale-100"}`}
+              className={`text-black text-xl transition-transform duration-200 ${
+                animateHeart ? "scale-110" : "scale-100"
+              }`}
             />
           )}
         </button>
       </div>
-      
+
       {/* Instructor and category */}
       <div className="text-[11px] text-gray-500 mb-1 mt-1">
         {instructor} – {category}
       </div>
-      
+
       {/* Title */}
       <div className="font-bold text-sm text-gray-900 mb-1 truncate">
         {course.name}
       </div>
-      
+
       {/* Progress bar, percent, and lessons/hours */}
       {isEnrolled && showProgress && (
         <div className="flex items-center gap-3 mb-2">
@@ -178,7 +192,7 @@ export function CourseCard({
           </span>
         </div>
       )}
-      
+
       {!isEnrolled ? (
         <div className="flex items-center justify-between mt-auto text-xs text-gray-500">
           <div className="flex items-center gap-1 text-gray-700">
@@ -187,7 +201,9 @@ export function CourseCard({
             <span className="mx-1">•</span>
             <span>{reviews} reviews</span>
           </div>
-          <span className="whitespace-nowrap">{lessons} Lessons • {duration} Hours</span>
+          <span className="whitespace-nowrap">
+            {lessons} Lessons • {duration} Hours
+          </span>
         </div>
       ) : (
         <div className="flex items-center justify-between mt-auto">
@@ -200,7 +216,7 @@ export function CourseCard({
           {showProgress ? (
             <button
               className="flex items-center gap-1 text-xs font-semibold group"
-              onClick={e => {
+              onClick={(e) => {
                 e.stopPropagation();
                 handleClick();
               }}
@@ -213,7 +229,9 @@ export function CourseCard({
               </span>
             </button>
           ) : (
-            <span className="whitespace-nowrap text-xs text-gray-500">{lessons} Lessons • {duration} Hours</span>
+            <span className="whitespace-nowrap text-xs text-gray-500">
+              {lessons} Lessons • {duration} Hours
+            </span>
           )}
         </div>
       )}
