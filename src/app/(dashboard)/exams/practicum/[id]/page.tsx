@@ -83,22 +83,42 @@ export default function EditPracticumExamPage() {
   }) => {
     console.log("handleUpdatePracticumExam called", { examId, formData });
     
-    updateExamDetails({
-      examId: examId!,
-      data: {
-        title: formData.examTitle || "",
-        courseId: formData.course || "",
-        duration: parseInt(formData.duration) || 30,
-        examType: type as "practicum",
-        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-        examScore: parseInt(formData.examScore) || 100,
-        passingScore: parseInt(formData.passingScore) || 70,
-        examDate: formData.date?.toISOString() || new Date().toISOString(),
-        maxAttempts: parseInt(formData.noOfAttempt) || -1,
-        instructions: formData.examInstructions || "",
-        description: formData.description || "",
-      },
-    });
+          updateExamDetails({
+        examId: examId!,
+        data: {
+          title: formData.examTitle || "",
+          courseId: formData.course || "",
+          duration: parseInt(formData.duration) || 30,
+          examType: type as "practicum",
+          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+          examScore: parseInt(formData.examScore) || 100,
+          passingScore: parseInt(formData.passingScore) || 70,
+          examDate: formData.date?.toISOString() || new Date().toISOString(),
+          maxAttempts: parseInt(formData.noOfAttempt) || -1,
+          instructions: formData.examInstructions || "",
+          description: formData.description || "",
+        },
+      }, {
+        onSuccess: () => {
+          console.log("Practicum exam details updated successfully");
+          // Move to next tab after successful update
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            const nextTab = examTabs[type][currentIndex + 1].value;
+            console.log("Moving to next tab:", nextTab);
+            setActiveTab(nextTab);
+          }
+        },
+        onError: (error: any) => {
+          console.error("Failed to update practicum exam details:", error);
+          // Fallback: move to next tab even if update fails
+          console.log("Moving to next tab as fallback due to error");
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
+        }
+      });
   };
 
   // Handle assessment content updates
@@ -294,16 +314,20 @@ export default function EditPracticumExamPage() {
                 handleNext();
               }
             } else if (currentIndex === 1) {
-              // Assessment tab - trigger editor submission
+              // Assessment tab - trigger editor submission and move to next tab
               if (assessmentEditorRef.current) {
                 assessmentEditorRef.current.submit();
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
               } else {
                 handleNext();
               }
             } else if (currentIndex === 2) {
-              // Rubrics tab - trigger editor submission
+              // Rubrics tab - trigger editor submission and move to next tab
               if (rubricsEditorRef.current) {
                 rubricsEditorRef.current.submit();
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
               } else {
                 handleNext();
               }

@@ -4,18 +4,18 @@ import React, { useState, useRef, useEffect } from "react";
 import { Header, HeaderTitle } from "../../../_components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
-import { DetailForm } from "../../[type]/_components/detail-form";
-import { QuestionLibrary } from "../../[type]/_components/question-library";
-import { QuestionsHeader } from "../../[type]/_components/questions-header";
+import { DetailForm } from "../../_components/detail-form";
+import { QuestionLibrary } from "../../_components/question-library";
+import { QuestionsHeader } from "../../_components/questions-header";
 
 import { use } from "react";
-import { ActionButtons } from "../../[type]/_components/action-buttons";
+import { ActionButtons } from "../../_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
-import Preview from "../../[type]/_components/preview";
+import Preview from "../../_components/preview";
 
 export default function EditPracticeAssignmentPage({
   params,

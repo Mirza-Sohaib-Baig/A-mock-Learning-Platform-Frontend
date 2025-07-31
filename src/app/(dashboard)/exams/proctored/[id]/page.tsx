@@ -6,12 +6,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { DetailForm } from "../../_components/detail-form";
 import { QuestionLibrary } from "../../_components/question-library";
-import { QuestionLibraryBrowser } from "../../[type]/_components/question-library-browser";
-import { ExamQuestionsSection } from "../../[type]/_components/exam-questions-section";
-import { QuestionsHeader } from "../../[type]/_components/questions-header";
+import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
+import { ExamQuestionsSection } from "../../_components/exam-questions-section";
+import { QuestionsHeader } from "../../_components/questions-header";
 
 import { use } from "react";
-import { ActionButtons } from "../../[type]/_components/action-buttons";
+import { ActionButtons } from "../../_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
@@ -19,7 +19,7 @@ import { useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
-import Preview from "../../[type]/_components/preview";
+import Preview from "../../_components/preview";
 import { toast } from "sonner";
 
 export default function EditProctoredExamPage({

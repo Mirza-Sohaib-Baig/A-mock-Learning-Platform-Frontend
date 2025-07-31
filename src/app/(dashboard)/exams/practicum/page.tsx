@@ -74,6 +74,11 @@ export default function PracticumExamPage() {
     });
   }, [activeTab, examId, isExamCreated, isEditMode]);
 
+  // Debug activeTab changes specifically
+  React.useEffect(() => {
+    console.log("activeTab changed to:", activeTab);
+  }, [activeTab]);
+
   const queryClient = useQueryClient();
   
   const {
@@ -110,8 +115,11 @@ export default function PracticumExamPage() {
 
   const handleNext = () => {
     const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    console.log("handleNext called", { currentIndex, activeTab, totalTabs: examTabs[type].length });
     if (currentIndex < examTabs[type].length - 1) {
-      setActiveTab(examTabs[type][currentIndex + 1].value);
+      const nextTab = examTabs[type][currentIndex + 1].value;
+      console.log("Moving to next tab:", nextTab);
+      setActiveTab(nextTab);
     }
   };
 
@@ -154,7 +162,24 @@ export default function PracticumExamPage() {
 
       console.log("Creating practicum exam with data:", initialData);
       
-      createExam(initialData);
+      createExam(initialData, {
+        onSuccess: (data: any) => {
+          console.log("Practicum exam created successfully:", data);
+          const newExamId = data.data?.examId || data.examId;
+          console.log("Setting examId to:", newExamId);
+          setExamId(newExamId);
+          setIsExamCreated(true);
+          
+          // Move to next tab after successful creation
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
+        },
+        onError: (error: any) => {
+          console.error("Failed to create practicum exam:", error);
+        }
+      });
     } else {
       console.log("Updating existing practicum exam details");
       updateExamDetails({
@@ -172,6 +197,26 @@ export default function PracticumExamPage() {
           instructions: formData.examInstructions || "",
           description: formData.description || "",
         },
+      }, {
+        onSuccess: () => {
+          console.log("Practicum exam details updated successfully");
+          // Move to next tab after successful update
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            const nextTab = examTabs[type][currentIndex + 1].value;
+            console.log("Moving to next tab:", nextTab);
+            setActiveTab(nextTab);
+          }
+        },
+        onError: (error: any) => {
+          console.error("Failed to update practicum exam details:", error);
+          // Fallback: move to next tab even if update fails
+          console.log("Moving to next tab as fallback due to error");
+          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          if (currentIndex < examTabs[type].length - 1) {
+            setActiveTab(examTabs[type][currentIndex + 1].value);
+          }
+        }
       });
     }
   };
@@ -376,19 +421,23 @@ export default function PracticumExamPage() {
                 handleNext();
               }
             } else if (currentIndex === 1) {
-              // Assessment tab - trigger editor submission
+              // Assessment tab - trigger editor submission and move to next tab
               console.log("Triggering assessment editor submission");
               if (assessmentEditorRef.current) {
                 assessmentEditorRef.current.submit();
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
               } else {
                 console.log("assessmentEditorRef.current is null, moving to next tab");
                 handleNext();
               }
             } else if (currentIndex === 2) {
-              // Rubrics tab - trigger editor submission
+              // Rubrics tab - trigger editor submission and move to next tab
               console.log("Triggering rubrics editor submission");
               if (rubricsEditorRef.current) {
                 rubricsEditorRef.current.submit();
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
               } else {
                 console.log("rubricsEditorRef.current is null, moving to next tab");
                 handleNext();
