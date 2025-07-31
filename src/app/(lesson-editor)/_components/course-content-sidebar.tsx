@@ -32,7 +32,7 @@ export function CourseContentSidebar() {
   return (
     <aside
       className={cn(
-        "w-[270px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0",
+        "w-[270px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0 flex flex-col",
         {
           "w-15": isCollapsed,
         }
@@ -56,20 +56,24 @@ export function CourseContentSidebar() {
           className={cn("size-10 mt-4", { hidden: !isCollapsed })}
         />
       </div>
-      <Link href="/courses">
+      
+      <Link href="/courses" className="px-4">
         <Button
           variant="ghost"
-          className="flex justify-start mt-4 mb-2 text-xs px-4"
+          className="w-full justify-start text-xs"
         >
-          <MoveLeft /> Back to Courses
+          <MoveLeft className="mr-2" /> 
+          {!isCollapsed && "Back to Courses"}
         </Button>
       </Link>
-      <div className="text-sm font-medium text-gray-500 flex items-center justify-between px-4">
-        <span>Lesson Editor</span>
+      
+      <div className="text-sm font-medium text-gray-500 flex items-center justify-between px-4 mt-2 mb-4">
+        <span className={cn({ hidden: isCollapsed })}>Lesson Editor</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Plus /> Add
+            <Button variant="outline" size="sm" className={cn("ml-auto", { "ml-0": isCollapsed })}>
+              <Plus className="size-4" />
+              {!isCollapsed && <span className="ml-1">Add</span>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -81,11 +85,22 @@ export function CourseContentSidebar() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <nav className="flex flex-col gap-2 px-4 h-[calc(100vh-220px)] mt-5 overflow-y-auto overflow-x-hidden">
+      
+      <nav className="flex-1 flex flex-col gap-2 px-4 overflow-y-auto overflow-x-hidden">
         <Accordion type="multiple" defaultValue={["Module 1"]}>
           {courseContent.map((module) => (
             <AccordionItem key={module.label} value={module.label}>
-              <AccordionTrigger>{module.label}</AccordionTrigger>
+              <AccordionTrigger className="flex items-center justify-between hover:bg-gray-50 rounded-md px-3 py-2">
+                <span className="font-medium text-gray-700 text-left">{module.label}</span>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 w-6 p-0 hover:bg-gray-200 rounded-full ml-2 flex-shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Plus className="size-3" />
+                </Button>
+              </AccordionTrigger>
               <AccordionContent>
                 <Accordion collapsible type="single" defaultValue={"lesson 1"}>
                   {module.subModules.map((module) => (
@@ -94,25 +109,35 @@ export function CourseContentSidebar() {
                       key={module.label}
                       value={module.label}
                     >
-                      <AccordionTrigger>{module.label}</AccordionTrigger>
+                      <AccordionTrigger className="flex items-center justify-between hover:bg-gray-50 rounded-md px-3 py-2">
+                        <span className="font-medium text-gray-700 text-left">{module.label}</span>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 hover:bg-gray-200 rounded-full ml-2 flex-shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Plus className="size-3" />
+                        </Button>
+                      </AccordionTrigger>
                       <AccordionContent>
                         {module.children.map((child) => (
                           <div
                             key={child.label}
                             className={cn(
-                              "flex items-start gap-2 min-h-12 mb-2 cursor-pointer px-2 py-2",
+                              "flex items-start gap-3 min-h-12 mb-2 cursor-pointer px-3 py-2 rounded-md transition-colors hover:bg-gray-50",
                               {
-                                "bg-white rounded-md border-b-3 border-b-indigo-500":
+                                "bg-white rounded-md border-l-2 border-l-indigo-500 shadow-sm":
                                   child.active,
                               }
                             )}
                           >
-                            <div className="size-5">{child.icon}</div>
-                            <div className="text-sm leading-4">
-                              <span className="text-gray-900">
+                            <div className="size-5 flex-shrink-0 mt-0.5">{child.icon}</div>
+                            <div className="text-sm leading-4 flex-1 min-w-0">
+                              <span className="text-gray-900 font-medium">
                                 {child.label}:
                               </span>{" "}
-                              {child.content}
+                              <span className="text-gray-600">{child.content}</span>
                             </div>
                           </div>
                         ))}
@@ -125,14 +150,15 @@ export function CourseContentSidebar() {
           ))}
         </Accordion>
       </nav>
-      <div className="px-4">
+      
+      <div className="px-4 py-4 border-t border-gray-200">
         <Button
           variant="ghost"
-          className="w-full justify-start mt-auto"
+          className="w-full justify-start"
           onClick={logOut}
         >
-          <LogOut className="size-4" />
-          <span className={cn({ hidden: isCollapsed })}>Logout</span>
+          <LogOut className="size-4 mr-2" />
+          {!isCollapsed && <span>Logout</span>}
         </Button>
       </div>
     </aside>
