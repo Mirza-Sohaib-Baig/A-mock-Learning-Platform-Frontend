@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 
+
 const assessmentContent = `
     <h1>Problem Title: Build a Functional Tic Tac Toe Game Engine</h1>
 
@@ -48,11 +49,13 @@ const assessmentContent = `
     Player X wins!<br>
     or<br>
     Game is a draw.</p>
-  `
+  `;
 
 export default function PracticumExamPage() {
   const type = ExamType.PRACTICUM;
-  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: examTabs[type][0].value });
+  const [activeTab, setActiveTab] = useQueryState("tab", {
+    defaultValue: examTabs[type][0].value,
+  });
   const [examId, setExamId] = useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -70,7 +73,7 @@ export default function PracticumExamPage() {
       activeTab,
       formRef: formRef.current,
       assessmentEditorRef: assessmentEditorRef.current,
-      rubricsEditorRef: rubricsEditorRef.current
+      rubricsEditorRef: rubricsEditorRef.current,
     });
   }, [activeTab, examId, isExamCreated, isEditMode]);
 
@@ -80,7 +83,7 @@ export default function PracticumExamPage() {
   }, [activeTab]);
 
   const queryClient = useQueryClient();
-  
+
   const {
     createExam,
     isCreating,
@@ -101,21 +104,33 @@ export default function PracticumExamPage() {
   } = usePracticumExam(examId);
 
   // Tab navigation logic
-  const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+  const currentTabIndex = examTabs[type].findIndex(
+    (tab) => tab.value === activeTab
+  );
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-    const targetTabIndex = examTabs[type].findIndex(tab => tab.value === value);
-    
+    const currentTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
+    const targetTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === value
+    );
+
     if (targetTabIndex <= currentTabIndex + 1) {
       setActiveTab(value);
     }
   };
 
   const handleNext = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-    console.log("handleNext called", { currentIndex, activeTab, totalTabs: examTabs[type].length });
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
+    console.log("handleNext called", {
+      currentIndex,
+      activeTab,
+      totalTabs: examTabs[type].length,
+    });
     if (currentIndex < examTabs[type].length - 1) {
       const nextTab = examTabs[type][currentIndex + 1].value;
       console.log("Moving to next tab:", nextTab);
@@ -124,7 +139,9 @@ export default function PracticumExamPage() {
   };
 
   const handleBack = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex > 0) {
       setActiveTab(examTabs[type][currentIndex - 1].value);
     }
@@ -143,15 +160,26 @@ export default function PracticumExamPage() {
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreatePracticumExam called", { isExamCreated, examId, formData });
-    
+    console.log("handleCreatePracticumExam called", {
+      isExamCreated,
+      examId,
+      formData,
+    });
+
     if (!isExamCreated) {
       const initialData: CreatePracticumExamRequest = {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
         examType: type as "practicum",
-        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examCategory: formData.examType as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework",
         examScore: parseInt(formData.examScore) || 100,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -161,7 +189,7 @@ export default function PracticumExamPage() {
       };
 
       console.log("Creating practicum exam with data:", initialData);
-      
+
       createExam(initialData, {
         onSuccess: (data: any) => {
           console.log("Practicum exam created successfully:", data);
@@ -169,55 +197,71 @@ export default function PracticumExamPage() {
           console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
-          
+
           // Move to next tab after successful creation
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
         },
         onError: (error: any) => {
           console.error("Failed to create practicum exam:", error);
-        }
+        },
       });
     } else {
       console.log("Updating existing practicum exam details");
-      updateExamDetails({
-        examId: examId!,
-        data: {
-          title: formData.examTitle || "",
-          courseId: formData.course || "",
-          duration: parseInt(formData.duration) || 30,
-          examType: type as "practicum",
-          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-          examScore: parseInt(formData.examScore) || 100,
-          passingScore: parseInt(formData.passingScore) || 70,
-          examDate: formData.date?.toISOString() || new Date().toISOString(),
-          maxAttempts: parseInt(formData.noOfAttempt) || -1,
-          instructions: formData.examInstructions || "",
-          description: formData.description || "",
+      updateExamDetails(
+        {
+          examId: examId!,
+          data: {
+            title: formData.examTitle || "",
+            courseId: formData.course || "",
+            duration: parseInt(formData.duration) || 30,
+            examType: type as "practicum",
+            examCategory: formData.examType as
+              | "final"
+              | "midterm"
+              | "quiz"
+              | "assignment"
+              | "practical"
+              | "project"
+              | "homework",
+            examScore: parseInt(formData.examScore) || 100,
+            passingScore: parseInt(formData.passingScore) || 70,
+            examDate: formData.date?.toISOString() || new Date().toISOString(),
+            maxAttempts: parseInt(formData.noOfAttempt) || -1,
+            instructions: formData.examInstructions || "",
+            description: formData.description || "",
+          },
         },
-      }, {
-        onSuccess: () => {
-          console.log("Practicum exam details updated successfully");
-          // Move to next tab after successful update
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            const nextTab = examTabs[type][currentIndex + 1].value;
-            console.log("Moving to next tab:", nextTab);
-            setActiveTab(nextTab);
-          }
-        },
-        onError: (error: any) => {
-          console.error("Failed to update practicum exam details:", error);
-          // Fallback: move to next tab even if update fails
-          console.log("Moving to next tab as fallback due to error");
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            setActiveTab(examTabs[type][currentIndex + 1].value);
-          }
+        {
+          onSuccess: () => {
+            console.log("Practicum exam details updated successfully");
+            // Move to next tab after successful update
+            const currentIndex = examTabs[type].findIndex(
+              (tab) => tab.value === activeTab
+            );
+            if (currentIndex < examTabs[type].length - 1) {
+              const nextTab = examTabs[type][currentIndex + 1].value;
+              console.log("Moving to next tab:", nextTab);
+              setActiveTab(nextTab);
+            }
+          },
+          onError: (error: any) => {
+            console.error("Failed to update practicum exam details:", error);
+            // Fallback: move to next tab even if update fails
+            console.log("Moving to next tab as fallback due to error");
+            const currentIndex = examTabs[type].findIndex(
+              (tab) => tab.value === activeTab
+            );
+            if (currentIndex < examTabs[type].length - 1) {
+              setActiveTab(examTabs[type][currentIndex + 1].value);
+            }
+          },
         }
-      });
+      );
     }
   };
 
@@ -230,15 +274,22 @@ export default function PracticumExamPage() {
 
     const parseProblemContent = (htmlContent: string) => {
       const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, 'text/html');
-      
-      const title = doc.querySelector('h1')?.textContent?.replace('Problem Title: ', '') || 'Assessment Problem';
-      const description = doc.querySelector('h2:contains("Problem Description:")')?.nextElementSibling?.textContent || 
-                         doc.querySelector('p')?.textContent || '';
-      
-      const requirementsList = doc.querySelectorAll('h2:contains("Functional Requirements:") + p, h2:contains("Functional Requirements:") ~ p');
+      const doc = parser.parseFromString(htmlContent, "text/html");
+
+      const title =
+        doc.querySelector("h1")?.textContent?.replace("Problem Title: ", "") ||
+        "Assessment Problem";
+      const description =
+        doc.querySelector('h2:contains("Problem Description:")')
+          ?.nextElementSibling?.textContent ||
+        doc.querySelector("p")?.textContent ||
+        "";
+
+      const requirementsList = doc.querySelectorAll(
+        'h2:contains("Functional Requirements:") + p, h2:contains("Functional Requirements:") ~ p'
+      );
       const functionalRequirements: string[] = [];
-      
+
       requirementsList.forEach((p, index) => {
         const text = p.textContent?.trim();
         if (text && text.length > 0) {
@@ -246,8 +297,12 @@ export default function PracticumExamPage() {
         }
       });
 
-      const inputFormat = doc.querySelector('h2:contains("Input Format:")')?.nextElementSibling?.textContent || '';
-      const outputFormat = doc.querySelector('h2:contains("Output Format:")')?.nextElementSibling?.textContent || '';
+      const inputFormat =
+        doc.querySelector('h2:contains("Input Format:")')?.nextElementSibling
+          ?.textContent || "";
+      const outputFormat =
+        doc.querySelector('h2:contains("Output Format:")')?.nextElementSibling
+          ?.textContent || "";
 
       return {
         title,
@@ -255,15 +310,15 @@ export default function PracticumExamPage() {
         functionalRequirements,
         inputFormat,
         outputFormat,
-        testCases: []
+        testCases: [],
       };
     };
 
     const problemData = parseProblemContent(content);
-    
+
     updateProblem({
       examId,
-      data: problemData
+      data: problemData,
     });
   };
 
@@ -276,45 +331,54 @@ export default function PracticumExamPage() {
 
     const parseRubricContent = (htmlContent: string) => {
       const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, 'text/html');
-      
-      const title = doc.querySelector('h1')?.textContent?.replace('Rubric Title: ', '') || 'Assessment Rubric';
-      const instructions = doc.querySelector('h2:contains("Instructions:")')?.nextElementSibling?.textContent || 
-                          doc.querySelector('p')?.textContent || '';
-      
-      const criteria: Record<string, { maxPoints: number; criteria: string }> = {};
-      const criteriaElements = doc.querySelectorAll('h3, h4');
-      
+      const doc = parser.parseFromString(htmlContent, "text/html");
+
+      const title =
+        doc.querySelector("h1")?.textContent?.replace("Rubric Title: ", "") ||
+        "Assessment Rubric";
+      const instructions =
+        doc.querySelector('h2:contains("Instructions:")')?.nextElementSibling
+          ?.textContent ||
+        doc.querySelector("p")?.textContent ||
+        "";
+
+      const criteria: Record<string, { maxPoints: number; criteria: string }> =
+        {};
+      const criteriaElements = doc.querySelectorAll("h3, h4");
+
       criteriaElements.forEach((element) => {
         const criteriaName = element.textContent?.trim();
         if (criteriaName) {
           const nextElement = element.nextElementSibling;
-          const criteriaText = nextElement?.textContent?.trim() || '';
+          const criteriaText = nextElement?.textContent?.trim() || "";
           const pointsMatch = criteriaText.match(/(\d+)\s*points?/i);
           const maxPoints = pointsMatch ? parseInt(pointsMatch[1]) : 10;
-          
+
           criteria[criteriaName] = {
             maxPoints,
-            criteria: criteriaText
+            criteria: criteriaText,
           };
         }
       });
 
-      const totalPoints = Object.values(criteria).reduce((sum, criterion) => sum + criterion.maxPoints, 0);
+      const totalPoints = Object.values(criteria).reduce(
+        (sum, criterion) => sum + criterion.maxPoints,
+        0
+      );
 
       return {
         title,
         instructions,
         criteria,
-        totalPoints
+        totalPoints,
       };
     };
 
     const rubricData = parseRubricContent(content);
-    
+
     updateRubric({
       examId,
-      data: rubricData
+      data: rubricData,
     });
   };
 
@@ -329,8 +393,8 @@ export default function PracticumExamPage() {
       examId,
       data: {
         status: "published",
-        isActive: true
-      }
+        isActive: true,
+      },
     });
   };
 
@@ -347,7 +411,7 @@ export default function PracticumExamPage() {
                 key={tab.value}
                 value={tab.value}
                 className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? 'text-blue-600' : ''
+                  index <= currentTabIndex ? "text-blue-600" : ""
                 }`}
                 disabled={index > currentTabIndex + 1}
               >
@@ -355,17 +419,19 @@ export default function PracticumExamPage() {
               </TabsTrigger>
             ))}
           </TabsList>
-          
+
           <TabsContent value="exam-details" className="h-full max-w-5xl">
-            <DetailForm 
-              key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
+            <DetailForm
+              key={`details-${examId}-${exam?.title || ""}-${
+                exam?.examType || ""
+              }`}
               onSubmit={handleCreatePracticumExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
             />
           </TabsContent>
-          
+
           <TabsContent value="assessment" className="h-full max-w-5xl">
             <Editor
               key={`assessment-${examId}`}
@@ -375,7 +441,7 @@ export default function PracticumExamPage() {
               editorRef={assessmentEditorRef}
             />
           </TabsContent>
-          
+
           <TabsContent value="rubrics" className="h-full max-w-5xl">
             <Editor
               key={`rubrics-${examId}`}
@@ -385,7 +451,7 @@ export default function PracticumExamPage() {
               editorRef={rubricsEditorRef}
             />
           </TabsContent>
-          
+
           <TabsContent value="preview-publish" className="space-y-6">
             <div className="max-w-6xl">
               {isLoadingCompleteExam ? (
@@ -395,60 +461,75 @@ export default function PracticumExamPage() {
                   <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ) : (
-                <Preview 
-                  completeExam={completeExam}
-                  exam={exam}
-                />
+                <Preview completeExam={completeExam} exam={exam} />
               )}
             </div>
           </TabsContent>
         </Tabs>
       </div>
       <div className="px-6 py-4 bg-gray-50 sticky bottom-0 left-0 right-0">
-        <ActionButtons 
+        <ActionButtons
           submitLabel={isLastTab ? "Publish" : "Next"}
           onBack={handleBack}
-          onSubmit={isLastTab ? handlePublishPracticumExam : () => {
-            // Handle different tabs
-            const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-            if (currentIndex === 0) {
-              // First tab - trigger form submission
-              console.log("Triggering form submission for first tab");
-              if (formRef.current) {
-                formRef.current.submit();
-              } else {
-                console.log("formRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex === 1) {
-              // Assessment tab - trigger editor submission and move to next tab
-              console.log("Triggering assessment editor submission");
-              if (assessmentEditorRef.current) {
-                assessmentEditorRef.current.submit();
-                // Move to next tab after submission
-                setTimeout(() => handleNext(), 100);
-              } else {
-                console.log("assessmentEditorRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex === 2) {
-              // Rubrics tab - trigger editor submission and move to next tab
-              console.log("Triggering rubrics editor submission");
-              if (rubricsEditorRef.current) {
-                rubricsEditorRef.current.submit();
-                // Move to next tab after submission
-                setTimeout(() => handleNext(), 100);
-              } else {
-                console.log("rubricsEditorRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex > 2) {
-              handleNext();
-            }
-          }}
-          isSubmitDisabled={isCreating || isUpdatingDetails || isUpdatingProblem || isUpdatingRubric || isPublishing}
+          onSubmit={
+            isLastTab
+              ? handlePublishPracticumExam
+              : () => {
+                  // Handle different tabs
+                  const currentIndex = examTabs[type].findIndex(
+                    (tab) => tab.value === activeTab
+                  );
+                  if (currentIndex === 0) {
+                    // First tab - trigger form submission
+                    console.log("Triggering form submission for first tab");
+                    if (formRef.current) {
+                      formRef.current.submit();
+                    } else {
+                      console.log(
+                        "formRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex === 1) {
+                    // Assessment tab - trigger editor submission and move to next tab
+                    console.log("Triggering assessment editor submission");
+                    if (assessmentEditorRef.current) {
+                      assessmentEditorRef.current.submit();
+                      // Move to next tab after submission
+                      setTimeout(() => handleNext(), 100);
+                    } else {
+                      console.log(
+                        "assessmentEditorRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex === 2) {
+                    // Rubrics tab - trigger editor submission and move to next tab
+                    console.log("Triggering rubrics editor submission");
+                    if (rubricsEditorRef.current) {
+                      rubricsEditorRef.current.submit();
+                      // Move to next tab after submission
+                      setTimeout(() => handleNext(), 100);
+                    } else {
+                      console.log(
+                        "rubricsEditorRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex > 2) {
+                    handleNext();
+                  }
+                }
+          }
+          isSubmitDisabled={
+            isCreating ||
+            isUpdatingDetails ||
+            isUpdatingProblem ||
+            isUpdatingRubric ||
+            isPublishing
+          }
         />
       </div>
     </div>
   );
-} 
+}

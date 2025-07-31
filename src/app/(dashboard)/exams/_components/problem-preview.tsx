@@ -1,4 +1,4 @@
-import { RichEditor, RichEditorProvider } from "@/components/ui/rich-editor";
+import { RichEditor } from "@/components/ui/rich-editor";
 
 interface ProblemPreviewProps {
   content?: string;
@@ -75,15 +75,13 @@ export function ProblemPreview({
         <h3 className="text-lg font-semibold text-gray-800 mb-3">
           Problem Details
         </h3>
-        <RichEditorProvider immediatelyRender>
-          <RichEditor
-            defaultValue={
-              problemContent || "<p>No problem content available</p>"
-            }
-            readonly={true}
-            className="prose-sm md:prose-base"
-          />
-        </RichEditorProvider>
+        <RichEditor
+          defaultValue={
+            problemContent || "<p>No problem content available</p>"
+          }
+          readonly={true}
+          className="prose-sm md:prose-base"
+        />
       </div>
 
       {/* Rubric Section */}

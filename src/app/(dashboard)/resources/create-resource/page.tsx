@@ -31,7 +31,6 @@ import {
   formatTypeOptions,
   relatedCourseOptions,
 } from "./schema";
-import { RichEditorProvider } from "@/components/ui/rich-editor";
 import { ContentEditor } from "./_components/content-editor";
 import ImageAttachments from "./_components/image-attachments";
 
@@ -199,14 +198,10 @@ export default function CreateResource() {
                         Resource Content (Markdown Editor) *
                       </FormLabel>
                       <FormControl>
-                        <RichEditorProvider
-                          immediatelyRender
-                        >
-                          <ContentEditor
-                            onChange={field.onChange}
-                            value={field.value}
-                          />
-                        </RichEditorProvider>
+                        <ContentEditor
+                          onChange={field.onChange}
+                          value={field.value}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

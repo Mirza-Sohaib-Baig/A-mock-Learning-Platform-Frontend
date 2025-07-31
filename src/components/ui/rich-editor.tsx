@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { createContext, useContext, useEffect } from "react";
+import { useEffect } from "react";
 import TextAlign from '@tiptap/extension-text-align';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Heading, Italic, List, ListOrdered, Strikethrough, Underline } from "lucide-react";
@@ -23,16 +23,14 @@ export function RichEditor({
   onChange,
   value,
 }: RichEditorProps) {
-  const editor = useRichEditor();
-  useEffect(() => {
-    if (editor) {
-      editor.commands.setContent(value || defaultValue || "");
-    }
-  }, [editor, value, defaultValue]);
-
-  editor.setOptions({
-    editable: !readonly,
+  const editor = useEditor({
+    extensions: [StarterKit, TextAlign.configure({
+      types: ["heading", "paragraph"],
+      defaultAlignment: "initial",
+    })],
     content: value || defaultValue,
+    editable: !readonly,
+    immediatelyRender: false,
     editorProps: {
       attributes: {
         class: cn(
@@ -46,7 +44,23 @@ export function RichEditor({
       onChange?.(editor.getHTML());
     },
   });
-  return <EditorContent editor={editor} readOnly={readonly} />;
+
+  useEffect(() => {
+    if (editor && (value !== undefined || defaultValue !== undefined)) {
+      editor.commands.setContent(value || defaultValue || "");
+    }
+  }, [editor, value, defaultValue]);
+
+  if (!editor) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <EditorContent editor={editor} />
+      {!readonly && <RichEditorToolbar editor={editor} />}
+    </div>
+  );
 }
 
 export function EditorToolbar({
@@ -65,41 +79,7 @@ export function EditorToolbar({
   );
 }
 
-const EditorContext = createContext<Editor | null>(null);
-
-export function RichEditorProvider({
-  children,
-  immediatelyRender = false,
-  
-}: {
-  children: React.ReactNode;
-  immediatelyRender?: boolean;
-  
-}) {
-  const editor = useEditor({
-    immediatelyRender,
-    extensions: [StarterKit, TextAlign.configure({
-      types: ["heading", "paragraph"],
-      defaultAlignment: "initial",
-    })],
-  });
-
-  return (
-    <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
-  );
-}
-
-export function useRichEditor() {
-  const editor = useContext(EditorContext);
-  if (!editor) {
-    throw new Error("Editor not found");
-  }
-  return editor;
-}
-
-
-export function RichEditorToolbar() {
-  const editor = useRichEditor();
+export function RichEditorToolbar({ editor }: { editor: Editor }) {
   const editorState = useEditorState({
     editor,
     selector: (ctx) => {
