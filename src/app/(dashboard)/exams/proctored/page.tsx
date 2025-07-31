@@ -7,16 +7,16 @@ import { toast } from "sonner";
 import { ExamType } from "@/types/exam-type";
 import { examTabs } from "@/constants/exam-tabs";
 import { Header, HeaderTitle } from "../../_components/header";
-import { DetailForm } from "../[type]/_components/detail-form";
-import { QuestionLibrary } from "../[type]/_components/question-library";
-import { QuestionLibraryBrowser } from "../[type]/_components/question-library-browser";
-import { ExamQuestionsSection } from "../[type]/_components/exam-questions-section";
-import { QuestionsHeader } from "../[type]/_components/questions-header";
-import { ActionButtons } from "../[type]/_components/action-buttons";
+import { DetailForm } from "../_components/detail-form";
+import { QuestionLibrary } from "../_components/question-library";
+import { QuestionLibraryBrowser } from "../_components/question-library-browser";
+import { ExamQuestionsSection } from "../_components/exam-questions-section";
+import { QuestionsHeader } from "../_components/questions-header";
+import { ActionButtons } from "../_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { Button } from "@/components/ui/button";
-import Preview from "../[type]/_components/preview";
+import Preview from "../_components/preview";
 import { useQueryState } from "nuqs";
 
 export default function ProctoredExamPage() {
