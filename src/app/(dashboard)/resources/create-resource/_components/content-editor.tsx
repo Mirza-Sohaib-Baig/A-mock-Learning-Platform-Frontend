@@ -6,6 +6,7 @@ import {
   EditorToolbar,
   RichEditor,
   RichEditorToolbar,
+  RichEditorProvider,
 } from "@/components/ui/rich-editor";
 import {
   AlignCenter,
@@ -57,14 +58,23 @@ const alignments = [
 ] as const;
 
 export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
+  const handleChange = (html: string) => {
+    if (onChange) {
+      onChange(html);
+    }
+  };
+
   return (
-    <div className="relative flex flex-col h-full border border-input rounded-lg px-2 py-1">
-      <RichEditor
-        className="min-h-[calc(100vh-250px)]"
-        defaultValue={defaultValue}
-        onChange={onChange}
-        value={value}
-      />
-    </div>
+    <RichEditorProvider immediatelyRender>
+      <div className="relative flex flex-col h-full border border-input rounded-lg px-2 py-1 rich-editor">
+        <RichEditor
+          className="min-h-[400px] max-h-[600px] overflow-auto resize-none prose prose-sm max-w-none"
+          defaultValue={defaultValue}
+          onChange={handleChange}
+          value={value}
+        />
+        <RichEditorToolbar />
+      </div>
+    </RichEditorProvider>
   );
 }

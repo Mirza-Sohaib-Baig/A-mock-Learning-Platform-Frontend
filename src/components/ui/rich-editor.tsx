@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
 import TextAlign from '@tiptap/extension-text-align';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Heading, Italic, List, ListOrdered, Strikethrough, Underline } from "lucide-react";
@@ -23,43 +23,37 @@ export function RichEditor({
   onChange,
   value,
 }: RichEditorProps) {
-  const editor = useEditor({
-    extensions: [StarterKit, TextAlign.configure({
-      types: ["heading", "paragraph"],
-      defaultAlignment: "initial",
-    })],
-    content: value || defaultValue,
-    editable: !readonly,
-    immediatelyRender: false,
-    editorProps: {
-      attributes: {
-        class: cn(
-          "editor",
-          "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none border-input min-h-50",
-          className
-        ),
-      },
-    },
-    onUpdate: ({ editor }) => {
-      onChange?.(editor.getHTML());
-    },
-  });
-
+  const editor = useRichEditor();
+  
   useEffect(() => {
-    if (editor && (value !== undefined || defaultValue !== undefined)) {
+    if (editor) {
       editor.commands.setContent(value || defaultValue || "");
     }
   }, [editor, value, defaultValue]);
 
-  if (!editor) {
-    return null;
-  }
+  useEffect(() => {
+    if (editor && onChange) {
+      const handleUpdate = ({ editor }: { editor: Editor }) => {
+        onChange(editor.getHTML());
+      };
+      
+      editor.on('update', handleUpdate);
+      
+      return () => {
+        editor.off('update', handleUpdate);
+      };
+    }
+  }, [editor, onChange]);
 
   return (
-    <div className="flex flex-col h-full">
-      <EditorContent editor={editor} />
-      {!readonly && <RichEditorToolbar editor={editor} />}
-    </div>
+    <EditorContent 
+      editor={editor} 
+      readOnly={readonly}
+      className={cn(
+        "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-50",
+        className
+      )}
+    />
   );
 }
 
@@ -79,7 +73,43 @@ export function EditorToolbar({
   );
 }
 
-export function RichEditorToolbar({ editor }: { editor: Editor }) {
+const EditorContext = createContext<Editor | null>(null);
+
+export function RichEditorProvider({
+  children,
+  immediatelyRender = false,
+}: {
+  children: React.ReactNode;
+  immediatelyRender?: boolean;
+}) {
+  const editor = useEditor({
+    immediatelyRender,
+    extensions: [StarterKit, TextAlign.configure({
+      types: ["heading", "paragraph"],
+      defaultAlignment: "initial",
+    })],
+    editorProps: {
+      attributes: {
+        class: "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-50",
+      },
+    },
+  });
+
+  return (
+    <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
+  );
+}
+
+export function useRichEditor() {
+  const editor = useContext(EditorContext);
+  if (!editor) {
+    throw new Error("Editor not found");
+  }
+  return editor;
+}
+
+export function RichEditorToolbar() {
+  const editor = useRichEditor();
   const editorState = useEditorState({
     editor,
     selector: (ctx) => {
@@ -175,6 +205,6 @@ export function RichEditorToolbar({ editor }: { editor: Editor }) {
             <ListOrdered />
           </ToggleGroupItem>
         </ToggleGroup>
-      </EditorToolbar>
-  )
+    </EditorToolbar>
+  );
 }
