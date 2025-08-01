@@ -197,13 +197,13 @@ export default function RoleForm({
                   <h4 className="text-sm font-semibold text-black">Functions</h4>
                 </div>
                 <div className="p-4 border-l border-gray-300 text-center">
-                  <h4 className="text-sm font-semibold text-black">Create</h4>
-                </div>
-                <div className="p-4 border-l border-gray-300 text-center">
                   <h4 className="text-sm font-semibold text-black">View</h4>
                 </div>
                 <div className="p-4 border-l border-gray-300 text-center">
                   <h4 className="text-sm font-semibold text-black">Edit</h4>
+                </div>
+                <div className="p-4 border-l border-gray-300 text-center">
+                  <h4 className="text-sm font-semibold text-black">Create</h4>
                 </div>
               </div>
 
@@ -215,15 +215,6 @@ export default function RoleForm({
                 >
                   <div className="p-4">
                     <span className="text-sm text-gray-700">{functionName}</span>
-                  </div>
-                  <div className="p-4 border-l border-gray-300 flex justify-center">
-                    <Checkbox
-                      checked={permissions[module]?.[functionName]?.create ?? false}
-                      onCheckedChange={(checked) =>
-                        updatePermission(module, functionName, "create", checked as boolean)
-                      }
-                      className="w-4 h-4"
-                    />
                   </div>
                   <div className="p-4 border-l border-gray-300 flex justify-center">
                     <Checkbox
@@ -239,6 +230,15 @@ export default function RoleForm({
                       checked={permissions[module]?.[functionName]?.edit ?? false}
                       onCheckedChange={(checked) =>
                         updatePermission(module, functionName, "edit", checked as boolean)
+                      }
+                      className="w-4 h-4"
+                    />
+                  </div>
+                  <div className="p-4 border-l border-gray-300 flex justify-center">
+                    <Checkbox
+                      checked={permissions[module]?.[functionName]?.create ?? false}
+                      onCheckedChange={(checked) =>
+                        updatePermission(module, functionName, "create", checked as boolean)
                       }
                       className="w-4 h-4"
                     />
