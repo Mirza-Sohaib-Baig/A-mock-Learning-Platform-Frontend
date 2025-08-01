@@ -70,7 +70,7 @@ export function RolesTable({ roles, selectedRoles, onSelectRole, onSelectAll }: 
                   className="data-[state=checked]:bg-[#0C5FED] data-[state=checked]:border-[#0C5FED]"
                 />
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
+              <TableCell className="text-[#333] text-xs font-medium capitalize">
                 {role.name}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
