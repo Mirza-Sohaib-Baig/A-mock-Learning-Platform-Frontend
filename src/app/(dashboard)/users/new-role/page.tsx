@@ -67,13 +67,14 @@ export default function NewRole() {
     action: keyof PermissionState,
     value: boolean
   ) => {
+    // console.log(module, functionName, action, value);
     setPermissions((prev) => ({
       ...prev,
       [module]: {
         ...prev[module],
         [functionName]: {
           ...prev[module]?.[functionName],
-          [action]: value,
+          ...(action === 'create' ? { create: value, view: value, edit: value } : { [action]: value }),
         },
       },
     }));
