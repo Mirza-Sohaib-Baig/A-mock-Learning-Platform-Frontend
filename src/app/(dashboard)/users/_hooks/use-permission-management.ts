@@ -40,11 +40,11 @@ export function usePermissionManagement({
         ...prev[module],
         [functionName]: {
           ...prev[module]?.[functionName],
-          ...(action === 'create' && mode === "create" ? { create: value, view: value, edit: value } : { [action]: value }),
+          ...(action === 'create' ? { create: value, view: value, edit: value } : { [action]: value }),
         },
       },
     }));
-  }, [mode]);
+  }, []);
 
   const handleAllChecked = useCallback((checked: boolean, module: string) => {
     const functions = getFunctionsForModule(availablePermissions, module);
