@@ -76,9 +76,10 @@ export default function RoleForm({
 
   // Initialize permissions when data is available
   useEffect(() => {
-    if (mode === "create" && availablePermissions && availablePermissions.length > 0) {
-      // For create mode, initialize empty permissions
+    if (availablePermissions && availablePermissions.length > 0) {
       const initialPerms: any = {};
+      
+      // Initialize all available permissions
       availablePermissions.forEach((permission) => {
         if (!initialPerms[permission.module]) {
           initialPerms[permission.module] = {};
@@ -91,20 +92,24 @@ export default function RoleForm({
           };
         }
       });
-      setPermissions(initialPerms);
-    } else if (mode === "edit" && role && role.permissions) {
-      // For edit mode, convert backend permissions to frontend format
-      const initialPerms: any = {};
-      Object.entries(role.permissions).forEach(([module, functions]) => {
-        initialPerms[module] = {};
-        Object.entries(functions).forEach(([functionName, actions]) => {
-          initialPerms[module][functionName] = {
-            create: actions.Create || false,
-            view: actions.View || false,
-            edit: actions.Edit || false,
-          };
+      
+      // If in edit mode and role has permissions, pre-check the existing ones
+      if (mode === "edit" && role && role.permissions) {
+        Object.entries(role.permissions).forEach(([module, functions]) => {
+          if (initialPerms[module]) {
+            Object.entries(functions).forEach(([functionName, actions]) => {
+              if (initialPerms[module][functionName]) {
+                initialPerms[module][functionName] = {
+                  create: actions.Create || false,
+                  view: actions.View || false,
+                  edit: actions.Edit || false,
+                };
+              }
+            });
+          }
         });
-      });
+      }
+      
       setPermissions(initialPerms);
     }
   }, [mode, availablePermissions, role, setPermissions]);
@@ -174,18 +179,16 @@ export default function RoleForm({
           <div key={module} className="w-full">
             <h3 className="text-sm font-semibold text-black mb-4 flex justify-between items-center gap-2">
               <span className="text-gray-500">{module}</span>
-              {mode === "create" && (
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={isAllChecked(module)}
-                    onCheckedChange={(checked) =>
-                      handleAllChecked(checked as boolean, module)
-                    }
-                    className="w-4 h-4"
-                  />
-                  <span className="text-gray-500">All</span>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={isAllChecked(module)}
+                  onCheckedChange={(checked) =>
+                    handleAllChecked(checked as boolean, module)
+                  }
+                  className="w-4 h-4"
+                />
+                <span className="text-gray-500">All</span>
+              </div>
             </h3>
             <div className="bg-white rounded-lg border border-gray-300">
               {/* Header */}

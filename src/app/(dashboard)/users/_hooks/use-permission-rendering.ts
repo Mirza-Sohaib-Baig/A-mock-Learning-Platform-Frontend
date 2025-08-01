@@ -14,24 +14,27 @@ export function usePermissionRendering({
   availablePermissions,
   role,
 }: UsePermissionRenderingProps) {
-  // Get modules to render (create mode uses available permissions, edit mode uses role permissions)
+  // Get modules to render in specific order: User, Course, Assessment
   const modulesToRender = useMemo(() => {
-    if (mode === "create") {
-      return getUniqueModules(availablePermissions);
-    } else {
-      return role?.permissions ? Object.keys(role.permissions) : [];
-    }
-  }, [mode, availablePermissions, role]);
+    const allModules = getUniqueModules(availablePermissions);
+    
+    // Define the desired order
+    const moduleOrder = ['User', 'Course', 'Assessment'];
+    
+    // Sort modules according to the defined order
+    const sortedModules = moduleOrder.filter(module => allModules.includes(module));
+    
+    // Add any remaining modules that aren't in the predefined order
+    const remainingModules = allModules.filter(module => !moduleOrder.includes(module));
+    
+    return [...sortedModules, ...remainingModules];
+  }, [availablePermissions]);
 
   const getFunctionsForModule = useMemo(() => {
     return (module: string): string[] => {
-      if (mode === "create") {
-        return getFunctionsForModuleUtil(availablePermissions, module);
-      } else {
-        return role?.permissions?.[module] ? Object.keys(role.permissions[module]) : [];
-      }
+      return getFunctionsForModuleUtil(availablePermissions, module);
     };
-  }, [mode, availablePermissions, role]);
+  }, [availablePermissions]);
 
   return {
     modulesToRender,

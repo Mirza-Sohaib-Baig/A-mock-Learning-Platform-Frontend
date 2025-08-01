@@ -47,29 +47,24 @@ export function usePermissionManagement({
   }, [mode]);
 
   const handleAllChecked = useCallback((checked: boolean, module: string) => {
-    if (mode === "create") {
-      const functions = getFunctionsForModule(availablePermissions, module);
-      functions.forEach((name) => {
-        updatePermission(module, name, "create", checked);
-        updatePermission(module, name, "view", checked);
-        updatePermission(module, name, "edit", checked);
-      });
-    }
-  }, [mode, availablePermissions, updatePermission]);
+    const functions = getFunctionsForModule(availablePermissions, module);
+    functions.forEach((name) => {
+      updatePermission(module, name, "create", checked);
+      updatePermission(module, name, "view", checked);
+      updatePermission(module, name, "edit", checked);
+    });
+  }, [availablePermissions, updatePermission]);
 
   const isAllChecked = useCallback((name: string) => {
-    if (mode === "create") {
-      const functions = getFunctionsForModule(availablePermissions, name);
-      return functions.every((functionName) => {
-        return (
-          permissions[name]?.[functionName]?.create &&
-          permissions[name]?.[functionName]?.view &&
-          permissions[name]?.[functionName]?.edit
-        );
-      });
-    }
-    return false;
-  }, [permissions, availablePermissions, mode]);
+    const functions = getFunctionsForModule(availablePermissions, name);
+    return functions.every((functionName) => {
+      return (
+        permissions[name]?.[functionName]?.create &&
+        permissions[name]?.[functionName]?.view &&
+        permissions[name]?.[functionName]?.edit
+      );
+    });
+  }, [permissions, availablePermissions]);
 
   const setPermissionsState = useCallback((newPermissions: Permissions) => {
     setPermissions(newPermissions);
