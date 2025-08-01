@@ -36,7 +36,7 @@ export function ResourcesTable({
       <Table>
         <TableHeader>
           <TableRow className="border-b border-[#E4E4E4]">
-            <TableHead className="w-12 pl-[22px]">
+            <TableHead className="w-12 pl-[22px] hidden">
               <Checkbox
                 checked={allSelected}
                 onCheckedChange={onSelectAll}
@@ -63,16 +63,19 @@ export function ResourcesTable({
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8">
+              <TableCell colSpan={6} className="text-center py-8">
                 <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                  <span className="ml-2 text-sm text-gray-600">Loading resources...</span>
+                  <div className="relative mr-3">
+                    <div className="w-6 h-6 rounded-full border-2 border-gray-300"></div>
+                    <div className="absolute inset-0 w-6 h-6 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></div>
+                  </div>
+                  <span className="text-sm text-gray-600">Loading resources...</span>
                 </div>
               </TableCell>
             </TableRow>
           ) : resources.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+              <TableCell colSpan={6} className="text-center py-8 text-gray-500">
                 No resources found
               </TableCell>
             </TableRow>
@@ -84,7 +87,7 @@ export function ResourcesTable({
                   key={resource.id}
                   className="border-b border-[#E4E4E4] last:border-b-0 hover:bg-gray-50"
                 >
-                  <TableCell className="pl-[22px]">
+                  <TableCell className="pl-[22px] hidden">
                     <Checkbox
                       checked={selectedResources.includes(resource.id)}
                       onCheckedChange={() => onSelectResource(resource.id)}
@@ -109,10 +112,6 @@ export function ResourcesTable({
                     {apiResource && (
                       <ResourceActions
                         resource={apiResource}
-                        onView={() => {
-                          // TODO: Implement view functionality
-                          console.log("View resource:", resource.id);
-                        }}
                       />
                     )}
                   </TableCell>

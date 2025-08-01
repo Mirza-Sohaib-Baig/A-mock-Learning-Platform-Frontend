@@ -5,6 +5,7 @@ import { Header } from "../_components/header";
 import { ResourcesFilters } from "./_components/resources-filters";
 import { ResourcesTable } from "./_components/resources-table";
 import { ResourcesPagination } from "./_components/resources-pagination";
+import { LoadingOverlay } from "./_components/loading-overlay";
 import { ResourceFilters } from "@/types/resource";
 import { PaginationInfo } from "@/types/user";
 import { useResources, useResourceCategories } from "@/hooks/use-resources";

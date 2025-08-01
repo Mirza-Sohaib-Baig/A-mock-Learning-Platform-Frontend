@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { use } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Header } from "../../_components/header";
+import { LoadingOverlay } from "../_components/loading-overlay";
 
 import {
   editResourceSchema,
@@ -48,6 +49,7 @@ interface EditResourcePageProps {
 export default function EditResourcePage({ params }: EditResourcePageProps) {
   const router = useRouter();
   const { id } = use(params);
+  const [isFormReady, setIsFormReady] = useState(false);
   
   const updateResource = useUpdateResource();
   const deleteAttachment = useDeleteAttachment();
@@ -94,6 +96,8 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
   // Use fallback if API data is not available
   const displayCategories = categoriesArray.length > 0 ? categoriesArray : fallbackCategories;
   const displayFormats = formatsArray.length > 0 ? formatsArray : fallbackFormats;
+  
+
 
   const form = useForm<EditResourceFormData>({
     resolver: zodResolver(editResourceSchema),
@@ -109,7 +113,8 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
 
   // Update form when resource data is loaded
   useEffect(() => {
-    if (resource) {
+    if (resource && displayCategories.length > 0 && displayFormats.length > 0) {
+      // Reset form with new resource data
       form.reset({
         title: resource.title,
         tagCategory: resource.categoryId,
@@ -118,34 +123,13 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
         content: resource.content || "",
         imageAttachments: [],
       });
+      setIsFormReady(true);
+    } else {
+      setIsFormReady(false);
     }
-  }, [resource, form]);
+  }, [resource, displayCategories, displayFormats, form]);
 
-  // Debug attachments
-  useEffect(() => {
-    if (resource?.attachments) {
-      console.log('Resource attachments:', resource.attachments);
-      
-      // Test image URLs
-      resource.attachments
-        .filter(attachment => attachment.type === 'image')
-        .forEach(attachment => {
-          const imageUrl = attachment.directUrl || attachment.url || attachment.staticUrl || '';
-          if (imageUrl) {
-            console.log('Testing image URL:', imageUrl);
-            
-            // Test if the image is accessible
-            fetch(imageUrl, { method: 'HEAD' })
-              .then(response => {
-                console.log('Image URL test result:', imageUrl, response.status, response.ok);
-              })
-              .catch(error => {
-                console.error('Image URL test failed:', imageUrl, error);
-              });
-          }
-        });
-    }
-  }, [resource?.attachments]);
+
 
   const onSubmit = (data: EditResourceFormData) => {
     const requestData: UpdateResourceRequest = {
@@ -169,7 +153,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
   };
 
   // Handle loading and error states
-  if (isLoadingResource) {
+  if (isLoadingResource || isLoadingCategories || isLoadingFormats || !isFormReady) {
     return (
       <>
         <Header>
@@ -195,7 +179,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
     );
   }
 
-  if (resourceError || !resource) {
+  if (resourceError || !resource || displayCategories.length === 0 || displayFormats.length === 0) {
     return (
       <>
         <Header>
@@ -208,7 +192,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
         <div className="flex min-h-screen bg-white">
           <div className="flex-1 p-6">
             <div className="text-center">
-              <p className="text-red-600">Failed to load resource. Please try again.</p>
+              <p className="text-red-600">Failed to load resource or dropdown options. Please try again.</p>
               <Button 
                 onClick={() => router.push("/resources")}
                 className="mt-4"
@@ -224,6 +208,10 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
 
   return (
     <>
+      <LoadingOverlay 
+        isVisible={updateResource.isPending || isLoadingResource} 
+        message={updateResource.isPending ? "Updating resource..." : "Loading resource..."} 
+      />
       <Header>
         <div className="flex items-center gap-4">
           <Button
@@ -245,7 +233,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
       <div className="flex min-h-screen bg-white">
         <div className="flex-1 p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form key={resource.resourceId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <div className="grid lg:grid-cols-2 gap-4">
                 <div className="space-y-4 col-span-2">
                   {/* Resource Title */}
@@ -274,6 +262,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
                         <FormItem>
                           <FormLabel>Tag Category*</FormLabel>
                           <Select
+                            key={`category-${resource?.resourceId}-${isFormReady}`}
                             onValueChange={field.onChange}
                             value={field.value}
                             disabled={isLoadingCategories}
@@ -306,6 +295,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
                         <FormItem>
                           <FormLabel>Format Type *</FormLabel>
                           <Select
+                            key={`format-${resource?.resourceId}-${isFormReady}`}
                             onValueChange={field.onChange}
                             value={field.value}
                             disabled={isLoadingFormats}

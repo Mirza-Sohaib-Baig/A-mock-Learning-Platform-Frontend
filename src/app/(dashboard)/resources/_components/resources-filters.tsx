@@ -37,7 +37,7 @@ export function ResourcesFilters({
 
       <div className="flex items-center gap-4 ml-auto">
         {/* Filter & Export Buttons */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 hidden">
           <Button
             variant="ghost"
             size="sm"

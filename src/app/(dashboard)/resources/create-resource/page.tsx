@@ -25,6 +25,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Header } from "../../_components/header";
+import { LoadingOverlay } from "../_components/loading-overlay";
 import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 
@@ -118,6 +119,10 @@ export default function CreateResource() {
 
   return (
     <>
+      <LoadingOverlay 
+        isVisible={createResource.isPending} 
+        message="Creating resource..." 
+      />
       <Header>
         <div className="flex items-center gap-4">
           <h5 className="font-semibold text-base text-black">

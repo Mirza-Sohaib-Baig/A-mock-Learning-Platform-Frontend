@@ -202,6 +202,17 @@ export const resourcesApi = {
     await httpClient.post(`/resources/${id}/download`);
   },
 
+  // Download complete resource package (ZIP)
+  downloadPackage: async (id: string): Promise<Blob> => {
+    const response = await httpClient.get(`/resources/${id}/download-package`, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/zip',
+      },
+    });
+    return response.data;
+  },
+
   // Delete an attachment
   deleteAttachment: async (resourceId: string, attachmentId: string): Promise<void> => {
     await httpClient.delete(`/resources/${resourceId}/attachments/${attachmentId}`);

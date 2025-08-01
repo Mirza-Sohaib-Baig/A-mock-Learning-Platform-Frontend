@@ -149,6 +149,29 @@ export function useIncrementDownload() {
   });
 }
 
+export function useDownloadPackage() {
+  return useMutation({
+    mutationFn: (id: string) => resourcesApi.downloadPackage(id),
+    onSuccess: (blob, resourceId) => {
+      // Create download link and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `resource-${resourceId}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success("Resource package downloaded successfully!");
+    },
+    onError: (error: any) => {
+      console.error("Failed to download resource package:", error);
+      toast.error(error?.response?.data?.message || "Failed to download resource package");
+    },
+  });
+}
+
 export function useDeleteAttachment() {
   const queryClient = useQueryClient();
 

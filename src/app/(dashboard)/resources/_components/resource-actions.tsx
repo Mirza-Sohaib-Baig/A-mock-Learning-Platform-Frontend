@@ -10,32 +10,27 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Edit, Trash2, Download, Eye } from "lucide-react";
-import { useDeleteResource, useIncrementDownload } from "@/hooks/use-resources";
+import { useDeleteResource, useIncrementDownload, useDownloadPackage } from "@/hooks/use-resources";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Resource } from "@/services/resources-api";
+import { DeleteResourceDialog } from "./delete-resource-dialog";
 
 interface ResourceActionsProps {
   resource: Resource;
   onEdit?: () => void;
-  onView?: () => void;
 }
 
-export function ResourceActions({ resource, onEdit, onView }: ResourceActionsProps) {
+export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
   const router = useRouter();
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
   
   const deleteResource = useDeleteResource();
   const incrementDownload = useIncrementDownload();
+  const downloadPackage = useDownloadPackage();
+
+  const handleView = () => {
+    router.push(`/resources/detail/${resource.resourceId}`);
+  };
 
   const handleEdit = () => {
     router.push(`/resources/${resource.resourceId}`);
@@ -50,9 +45,7 @@ export function ResourceActions({ resource, onEdit, onView }: ResourceActionsPro
   };
 
   const handleDownload = () => {
-    incrementDownload.mutate(resource.resourceId);
-    // You can add actual download logic here
-    toast.success("Download started");
+    downloadPackage.mutate(resource.resourceId);
   };
 
   return (
@@ -68,19 +61,30 @@ export function ResourceActions({ resource, onEdit, onView }: ResourceActionsPro
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-32">
-          {onView && (
-            <DropdownMenuItem onClick={onView} className="cursor-pointer">
-              <Eye className="h-4 w-4 mr-2" />
-              View
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onClick={handleView} className="cursor-pointer">
+            <Eye className="h-4 w-4 mr-2" />
+            View
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
             <Edit className="h-4 w-4 mr-2" />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDownload} className="cursor-pointer">
-            <Download className="h-4 w-4 mr-2" />
-            Download
+          <DropdownMenuItem 
+            onClick={handleDownload} 
+            className="cursor-pointer"
+            disabled={downloadPackage.isPending}
+          >
+            {downloadPackage.isPending ? (
+              <div className="flex items-center justify-center mr-2">
+                <div className="w-4 h-4 relative">
+                  <div className="absolute inset-0 rounded-full border-2 border-gray-300"></div>
+                  <div className="absolute inset-0 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></div>
+                </div>
+              </div>
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            {downloadPackage.isPending ? "Downloading..." : "Download"}
           </DropdownMenuItem>
           <DropdownMenuItem 
             onClick={() => setShowDeleteDialog(true)} 
@@ -93,28 +97,13 @@ export function ResourceActions({ resource, onEdit, onView }: ResourceActionsPro
       </DropdownMenu>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Resource</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete "{resource.title}"? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteResource.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleteResource.isPending}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              {deleteResource.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteResourceDialog
+        resource={resource}
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        onConfirm={handleDelete}
+        isLoading={deleteResource.isPending}
+      />
     </>
   );
 } 
