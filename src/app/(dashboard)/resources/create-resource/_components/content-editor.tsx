@@ -6,7 +6,7 @@ import {
   EditorToolbar,
   RichEditor,
   RichEditorToolbar,
-  useRichEditor,
+  RichEditorProvider,
 } from "@/components/ui/rich-editor";
 import {
   AlignCenter,
@@ -30,7 +30,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
-import { useEditorState } from "@tiptap/react";
 import { cn } from "@/lib/utils";
 
 interface EditorProps {
@@ -59,31 +58,23 @@ const alignments = [
 ] as const;
 
 export function ContentEditor({ defaultValue, onChange, value }: EditorProps) {
-  const editor = useRichEditor();
-  const editorState = useEditorState({
-    editor,
-    selector: (ctx) => {
-      return {
-        isBold: ctx.editor.isActive("bold"),
-        isItalic: ctx.editor.isActive("italic"),
-        isStrikethrough: ctx.editor.isActive("strike"),
-        isUnderline: ctx.editor.isActive("underline"),
-        isHeading: ctx.editor.isActive("heading"),
-        isBulletList: ctx.editor.isActive("bulletList"),
-        isOrderedList: ctx.editor.isActive("orderedList"),
-      };
-    },
-  });
+  const handleChange = (html: string) => {
+    if (onChange) {
+      onChange(html);
+    }
+  };
 
   return (
-    <div className="relative flex flex-col h-full border border-input rounded-lg px-2 py-1">
-      <RichEditor
-        className="min-h-[calc(100vh-250px)]"
-        defaultValue={defaultValue}
-        onChange={onChange}
-        value={value}
-      />
-      <RichEditorToolbar />
-    </div>
+    <RichEditorProvider immediatelyRender>
+      <div className="relative flex flex-col h-full border border-input rounded-lg px-2 py-1 rich-editor">
+        <RichEditor
+          className="min-h-[400px] max-h-[600px] overflow-auto resize-none prose prose-sm max-w-none"
+          defaultValue={defaultValue}
+          onChange={handleChange}
+          value={value}
+        />
+        <RichEditorToolbar />
+      </div>
+    </RichEditorProvider>
   );
 }

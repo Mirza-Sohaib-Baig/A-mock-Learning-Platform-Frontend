@@ -24,29 +24,37 @@ export function RichEditor({
   value,
 }: RichEditorProps) {
   const editor = useRichEditor();
+  
   useEffect(() => {
     if (editor) {
       editor.commands.setContent(value || defaultValue || "");
     }
   }, [editor, value, defaultValue]);
 
-  editor.setOptions({
-    editable: !readonly,
-    content: value || defaultValue,
-    editorProps: {
-      attributes: {
-        class: cn(
-          "editor",
-          "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none border-input min-h-50",
-          className
-        ),
-      },
-    },
-    onUpdate: ({ editor }) => {
-      onChange?.(editor.getHTML());
-    },
-  });
-  return <EditorContent editor={editor} readOnly={readonly} />;
+  useEffect(() => {
+    if (editor && onChange) {
+      const handleUpdate = ({ editor }: { editor: Editor }) => {
+        onChange(editor.getHTML());
+      };
+      
+      editor.on('update', handleUpdate);
+      
+      return () => {
+        editor.off('update', handleUpdate);
+      };
+    }
+  }, [editor, onChange]);
+
+  return (
+    <EditorContent 
+      editor={editor} 
+      readOnly={readonly}
+      className={cn(
+        "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-50",
+        className
+      )}
+    />
+  );
 }
 
 export function EditorToolbar({
@@ -70,11 +78,9 @@ const EditorContext = createContext<Editor | null>(null);
 export function RichEditorProvider({
   children,
   immediatelyRender = false,
-  
 }: {
   children: React.ReactNode;
   immediatelyRender?: boolean;
-  
 }) {
   const editor = useEditor({
     immediatelyRender,
@@ -82,6 +88,11 @@ export function RichEditorProvider({
       types: ["heading", "paragraph"],
       defaultAlignment: "initial",
     })],
+    editorProps: {
+      attributes: {
+        class: "prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-50",
+      },
+    },
   });
 
   return (
@@ -96,7 +107,6 @@ export function useRichEditor() {
   }
   return editor;
 }
-
 
 export function RichEditorToolbar() {
   const editor = useRichEditor();
@@ -195,6 +205,6 @@ export function RichEditorToolbar() {
             <ListOrdered />
           </ToggleGroupItem>
         </ToggleGroup>
-      </EditorToolbar>
-  )
+    </EditorToolbar>
+  );
 }
