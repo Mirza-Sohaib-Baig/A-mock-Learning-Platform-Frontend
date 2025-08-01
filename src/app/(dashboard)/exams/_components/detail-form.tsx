@@ -176,7 +176,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                       <Input 
                         type="number"
                         min="1"
-                        placeholder="Enter Duration" 
+                        placeholder="Enter Duration in minutes" 
                         {...field} 
                       />
                     </FormControl>
