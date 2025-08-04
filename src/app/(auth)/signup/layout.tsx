@@ -1,7 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon } from "lucide-react";
+import BackButton from "./_components/back-button";
 import Image from "next/image";
-import Link from "next/link";
 
 export default function SignupLayout({
   children,
@@ -47,12 +45,7 @@ export default function SignupLayout({
       {/* Right side - Promotional Content */}
       <div className="flex-1 flex flex-col justify-center px-12 py-8 max-w-[741px]">
         <header className="flex items-center justify-start">
-          <Link href="/signin">
-            <Button variant="ghost">
-              <ArrowLeftIcon className="size-4" />
-              <span>Back</span>
-            </Button>
-          </Link>
+          <BackButton />
         </header>
         <div className="w-full h-full">{children}</div>
       </div>

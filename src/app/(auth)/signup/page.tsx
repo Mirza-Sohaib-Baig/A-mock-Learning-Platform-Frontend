@@ -1,15 +1,16 @@
 'use client';
 import { Button } from "@/components/ui/button";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftIcon } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { SignupFormData, signupSchema } from "./schema";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
 
 export default function SignupPage() {
+  const router = useRouter();
+  
   const form = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -23,6 +24,7 @@ export default function SignupPage() {
 
   const onSubmit = (data: SignupFormData) => {
     console.log(data);
+    router.push("/signup/get-started");
   };
 
   return (
@@ -100,6 +102,7 @@ export default function SignupPage() {
                         {...field}
                         placeholder="Enter your password"
                         className="w-full"
+                        type="password"
                       />
                     </FormControl>
                     <FormMessage />
@@ -116,6 +119,7 @@ export default function SignupPage() {
                         {...field}
                         placeholder="Confirm your password"
                         className="w-full"
+                        type="password"
                       />
                     </FormControl>
                     <FormMessage />
