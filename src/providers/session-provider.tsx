@@ -15,6 +15,8 @@ interface SessionState {
   isLoading: boolean;
 }
 
+const authPages = ['/signin', '/signup', '/signup/onboarding', '/signup/get-started'];
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const setMenues = useSidebar(state => state.setMenues);
@@ -71,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const token = localStorage.getItem("access_token");
     
-    if (!token && pathname !== '/signin') {
+    if (!token && !authPages.includes(pathname)) {
       toast.error("Authentication failed. Please sign in again.");
       router.push('/signin');
       return;

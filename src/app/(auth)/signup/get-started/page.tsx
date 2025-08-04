@@ -1,4 +1,4 @@
-import { ArrowRight, CircleChevronRight, Settings } from "lucide-react";
+import { ArrowRight, CircleChevronRight, Clock4, Settings } from "lucide-react";
 import Link from "next/link";
 
 export default function GetStartedPage() {
@@ -9,7 +9,10 @@ export default function GetStartedPage() {
         Choose how you'd like to begin your learning journey.
       </p>
       <div className="flex flex-col gap-5">
-        <Link href='/admin' className="block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300">
+        <Link
+          href="/signup/onboarding"
+          className="block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="bg-linear-to-t from-indigo-400 to-primary rounded-full p-2">
@@ -27,11 +30,19 @@ export default function GetStartedPage() {
             </div>
           </div>
           <p className="text-sm text-gray-600">
-            Skip the setup for now and explore your learning dashboard. You can
-            always personalize your profile later from your account settings.
+            Answer a few quick questions about your career goals and educational
+            background to get personalized course recommendations and a tailored
+            learning experience.
           </p>
+          <div className="flex items-center gap-2">
+            <Clock4 className="size-4 text-gray-500" />
+            <span className="text-xs text-gray-500">Take 2-3 minutes</span>
+          </div>
         </Link>
-        <Link href='/home' className="block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300">
+        <Link
+          href="/home"
+          className="block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="bg-gray-200 rounded-full p-2">

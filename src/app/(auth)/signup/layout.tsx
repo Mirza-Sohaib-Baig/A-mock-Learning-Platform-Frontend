@@ -1,4 +1,4 @@
-import BackButton from "./_components/back-button";
+import { BackButton } from "./_components/back-button";
 import Image from "next/image";
 
 export default function SignupLayout({

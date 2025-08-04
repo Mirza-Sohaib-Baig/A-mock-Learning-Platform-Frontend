@@ -70,6 +70,7 @@ export default function SignupPage() {
                         {...field}
                         placeholder="Enter your email"
                         className="w-full"
+                        type="email"
                       />
                     </FormControl>
                     <FormMessage />

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export default function BackButton() {
+export function BackButton() {
   const router = useRouter();
 
   return (
