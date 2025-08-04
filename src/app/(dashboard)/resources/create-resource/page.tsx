@@ -33,7 +33,6 @@ import {
   createResourceSchema,
   CreateResourceFormData,
 } from "./schema";
-import { RichEditorProvider } from "@/components/ui/rich-editor";
 import { ContentEditor } from "./_components/content-editor";
 import ImageAttachments from "./_components/image-attachments";
 import { useCreateResource, useResourceCategories, useResourceFormats } from "@/hooks/use-resources";

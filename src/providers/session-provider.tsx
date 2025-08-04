@@ -68,6 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem("access_token");
     
     if (!token && pathname !== '/signin') {
+      toast.error("Authentication failed. Please sign in again.");
       router.push('/signin');
       return;
     }

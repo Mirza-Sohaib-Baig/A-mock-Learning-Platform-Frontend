@@ -7,19 +7,24 @@ import { toast } from "sonner";
 import { ExamType } from "@/types/exam-type";
 import { examTabs } from "@/constants/exam-tabs";
 import { Header, HeaderTitle } from "../../_components/header";
-import { DetailForm } from "../[type]/_components/detail-form";
-import { QuestionLibrary } from "../[type]/_components/question-library";
-import { QuestionsHeader } from "../[type]/_components/questions-header";
-import { ActionButtons } from "../[type]/_components/action-buttons";
+import { DetailForm } from "../_components/detail-form";
+import { QuestionLibrary } from "../_components/question-library";
+import { QuestionLibraryBrowser } from "../_components/question-library-browser";
+import { ExamQuestionsSection } from "../_components/exam-questions-section";
+import { QuestionsHeader } from "../_components/questions-header";
+import { ActionButtons } from "../_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
-import Preview from "../[type]/_components/preview";
+import { useQuestionLibrary } from "@/hooks/use-question-library";
+import { Button } from "@/components/ui/button";
+import Preview from "../_components/preview";
+import { useQueryState } from "nuqs";
 
 export default function ProctoredExamPage() {
   const router = useRouter();
   const type = ExamType.PROCTORED;
   
   // State management
-  const [activeTab, setActiveTab] = React.useState("exam-details");
+  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: "exam-details" });
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
@@ -47,6 +52,9 @@ export default function ProctoredExamPage() {
     deleteQuestion,
     isDeletingQuestion,
   } = useProctoredExam(examId);
+
+  // Question library hook for refetching
+  const { refetchQuestions } = useQuestionLibrary();
 
   // Tab navigation logic
   const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
@@ -226,22 +234,58 @@ export default function ProctoredExamPage() {
           </TabsContent>
           
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <div className="space-y-4">
+            <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
                 isLoading={isCreatingQuestion}
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                onSuccess={() => {
+                  // Refetch question library when a new question is created
+                  refetchQuestions();
+                }}
               />
-              <QuestionLibrary 
-                questions={questions || []}
-                isLoading={isLoadingQuestions}
-                onCreateQuestion={createQuestion.mutate}
-                onUpdateQuestion={updateQuestion.mutate}
-                onDeleteQuestion={deleteQuestion.mutate}
-                examId={examId}
-              />
+              
+              {!examId ? (
+                <div className="text-center py-12">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
+                    <h3 className="text-lg font-semibold text-blue-900 mb-2">
+                      Exam Not Created Yet
+                    </h3>
+                    <p className="text-blue-700 mb-4">
+                      Please complete the exam details in the first tab and click "Next" to create the exam before adding questions.
+                    </p>
+                    <Button 
+                      onClick={() => setActiveTab("exam-details")}
+                      variant="outline"
+                      className="bg-white"
+                    >
+                      Go to Exam Details
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Exam Questions Section */}
+                  <ExamQuestionsSection 
+                    questions={questions || []}
+                    isLoading={isLoadingQuestions}
+                    onDeleteQuestion={deleteQuestion.mutate}
+                    title="Current Exam Questions"
+                  />
+                  
+                  {/* Question Library Browser */}
+                  <QuestionLibraryBrowser 
+                    examId={examId}
+                    isAddingQuestions={false}
+                    onQuestionsAdded={() => {
+                      // This will trigger a refetch of exam questions through React Query invalidation
+                      // The useProctoredExam hook will automatically refetch when questions are added
+                    }}
+                  />
+                </>
+              )}
             </div>
           </TabsContent>
           

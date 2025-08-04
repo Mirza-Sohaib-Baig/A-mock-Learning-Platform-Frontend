@@ -46,17 +46,30 @@ export interface ProctoredExam {
   updatedAt: string;
 }
 
-export interface Question {
+export interface QuestionLibrary {
   questionId: string;
   questionText: string;
   questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
   difficultyLevel: "easy" | "medium" | "hard";
   category: string;
-  order: number;
+  points: number;
   options?: { [key: string]: string };
   correctAnswer: { answer: string; explanation?: string };
   explanation?: string;
   isRequired: boolean;
+  isActive: boolean;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Question {
+  questionId: string;
+  examId: string;
+  questionLibraryId: string;
+  order: number;
+  points: number;
+  questionLibrary: QuestionLibrary;
 }
 
 export interface QuestionOption {

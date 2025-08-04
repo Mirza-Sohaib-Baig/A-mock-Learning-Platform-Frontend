@@ -1,14 +1,6 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { CreateQuestionDialog } from "./create-question-dialog";
 
 interface QuestionsHeaderProps {
@@ -17,6 +9,7 @@ interface QuestionsHeaderProps {
   examId?: string;
   categories?: Array<{ key: string; value: string; label: string }>;
   isLoadingCategories?: boolean;
+  onSuccess?: () => void;
 }
 
 export function QuestionsHeader({ 
@@ -24,12 +17,9 @@ export function QuestionsHeader({
   isLoading = false, 
   examId,
   categories = [],
-  isLoadingCategories = false
+  isLoadingCategories = false,
+  onSuccess
 }: QuestionsHeaderProps) {
-  const [selectedDomain, setSelectedDomain] = useState<string>("");
-
-
-
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-4">
@@ -37,21 +27,8 @@ export function QuestionsHeader({
           Question Library
         </h2>
       </div>
+      
       <div className="flex items-center gap-4">
-        {/* Domain Dropdown */}
-        <Select value={selectedDomain} onValueChange={setSelectedDomain}>
-          <SelectTrigger className="h-[30px] w-[165px] rounded-[5px] border border-[#EEEEEE] bg-[#FAFAFA] px-3 py-1.5 text-[12px] font-medium text-[#666] hover:bg-[#FAFAFA] focus:ring-0 focus:ring-offset-0">
-            <SelectValue placeholder="Domain" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="software-engineering">
-              Software engineering
-            </SelectItem>
-            <SelectItem value="science">Science</SelectItem>
-            <SelectItem value="politics">Politics</SelectItem>
-          </SelectContent>
-        </Select>
-
         {/* Create Question Button with Dialog */}
         <CreateQuestionDialog 
           onCreateQuestion={onCreateQuestion}
@@ -59,11 +36,15 @@ export function QuestionsHeader({
           examId={examId}
           categories={Array.isArray(categories) ? categories : []}
           isLoadingCategories={isLoadingCategories}
-          onSuccess={() => {
-            // Form will be reset by the dialog component
-          }}
+          onSuccess={onSuccess}
         >
-          <Button variant="secondary">Create Question</Button>
+          <Button 
+            variant="secondary" 
+            disabled={!examId}
+            title={!examId ? "Please complete exam details first" : "Create a new question"}
+          >
+            Create Question
+          </Button>
         </CreateQuestionDialog>
       </div>
     </div>

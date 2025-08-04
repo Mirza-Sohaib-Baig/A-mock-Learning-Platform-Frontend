@@ -2,7 +2,6 @@
 
 import {
   RichEditor,
-  RichEditorToolbar
 } from "@/components/ui/rich-editor";
 import React from "react";
 
@@ -44,7 +43,6 @@ export function Editor({ defaultValue, onSubmit, isLoading, editorRef }: EditorP
         defaultValue={defaultValue}
         onChange={handleContentChange}
       />
-      <RichEditorToolbar />
     </div>
   );
 }

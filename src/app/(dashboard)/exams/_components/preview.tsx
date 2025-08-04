@@ -41,15 +41,26 @@ interface PreviewProps {
   };
   questions?: Array<{
     questionId: string;
-    questionText: string;
-    questionType: string;
-    difficultyLevel: string;
-    category: string;
+    examId: string;
+    questionLibraryId: string;
     order: number;
-    options?: { [key: string]: string };
-    correctAnswer: { answer: string; explanation?: string };
-    explanation?: string;
-    isRequired: boolean;
+    points: number;
+    questionLibrary: {
+      questionId: string;
+      questionText: string;
+      questionType: string;
+      difficultyLevel: string;
+      category: string;
+      points: number;
+      options?: { [key: string]: string };
+      correctAnswer: { answer: string; explanation?: string };
+      explanation?: string;
+      isRequired: boolean;
+      isActive: boolean;
+      createdBy?: string;
+      createdAt: string;
+      updatedAt: string;
+    };
   }>;
   completeExam?: {
     examId: string;
@@ -182,22 +193,22 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-sm font-medium text-gray-600">Q{index + 1}.</span>
                     <span className="px-2 py-1 text-xs bg-gray-100 rounded-full">
-                      {question.questionType.toUpperCase()}
+                      {question.questionLibrary.questionType.toUpperCase()}
                     </span>
                     <span className={`px-2 py-1 text-xs rounded-full ${
-                      question.difficultyLevel === 'easy' ? 'bg-green-100 text-green-800' :
-                      question.difficultyLevel === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                      question.questionLibrary.difficultyLevel === 'easy' ? 'bg-green-100 text-green-800' :
+                      question.questionLibrary.difficultyLevel === 'medium' ? 'bg-yellow-100 text-yellow-800' :
                       'bg-red-100 text-red-800'
                     }`}>
-                      {question.difficultyLevel}
+                      {question.questionLibrary.difficultyLevel}
                     </span>
                   </div>
-                  <div className="text-sm font-medium mb-2">{question.questionText}</div>
+                  <div className="text-sm font-medium mb-2">{question.questionLibrary.questionText}</div>
                   
                   {/* Options for multiple choice */}
-                  {question.options && Object.keys(question.options).length > 0 && (
+                  {question.questionLibrary.options && Object.keys(question.questionLibrary.options).length > 0 && (
                     <div className="space-y-1 mb-2">
-                      {Object.entries(question.options).map(([key, value]) => (
+                      {Object.entries(question.questionLibrary.options).map(([key, value]) => (
                         <div key={key} className="text-sm text-gray-600">
                           <span className="font-medium">{key}.</span> {value}
                         </div>
@@ -206,7 +217,7 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
                   )}
                   
                   <div className="text-sm text-gray-500">
-                    <span className="font-medium">Correct Answer:</span> {question.correctAnswer.answer}
+                    <span className="font-medium">Correct Answer:</span> {question.questionLibrary.correctAnswer.answer}
                   </div>
                 </div>
               ))}

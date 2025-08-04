@@ -4,18 +4,22 @@ import React, { useState, useRef, useEffect } from "react";
 import { Header, HeaderTitle } from "../../../_components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
-import { DetailForm } from "../../[type]/_components/detail-form";
-import { QuestionLibrary } from "../../[type]/_components/question-library";
-import { QuestionsHeader } from "../../[type]/_components/questions-header";
+import { DetailForm } from "../../_components/detail-form";
+import { QuestionLibrary } from "../../_components/question-library";
+import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
+import { ExamQuestionsSection } from "../../_components/exam-questions-section";
+import { QuestionsHeader } from "../../_components/questions-header";
 
 import { use } from "react";
-import { ActionButtons } from "../../[type]/_components/action-buttons";
+import { ActionButtons } from "../../_components/action-buttons";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
+import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { CreateProctoredExamRequest } from "@/services/proctored-exam-api";
+import { useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExamType } from "@/types/exam-type";
-import Preview from "../../[type]/_components/preview";
+import Preview from "../../_components/preview";
 import { toast } from "sonner";
 
 export default function EditProctoredExamPage({
@@ -24,7 +28,7 @@ export default function EditProctoredExamPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: examId } = use(params);
-  const [activeTab, setActiveTab] = useState(examTabs[ExamType.PROCTORED][0].value);
+  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: examTabs[ExamType.PROCTORED][0].value });
   const [isExamCreated, setIsExamCreated] = useState(true); // Always true in edit mode
   const [isEditMode, setIsEditMode] = useState(true); // Always true in edit mode
   const formRef = useRef<{ submit: () => void } | null>(null);
@@ -58,6 +62,9 @@ export default function EditProctoredExamPage({
     previewError,
     categoriesError,
   } = useProctoredExam(examId);
+
+  // Question library hook for refetching
+  const { refetchQuestions } = useQuestionLibrary();
 
   const isLastTab = activeTab === "preview-publish";
   const currentTabIndex = examTabs[ExamType.PROCTORED].findIndex(tab => tab.value === activeTab);
@@ -236,21 +243,35 @@ export default function EditProctoredExamPage({
           </TabsContent>
           
           <TabsContent value="questions" className="h-full max-w-5xl">
-            <div className="space-y-4">
+            <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
                 isLoading={isCreatingQuestion}
                 examId={examId}
                 categories={categories}
                 isLoadingCategories={isLoadingCategories}
+                onSuccess={() => {
+                  // Refetch question library when a new question is created
+                  refetchQuestions();
+                }}
               />
-              <QuestionLibrary 
+              
+              {/* Exam Questions Section */}
+              <ExamQuestionsSection 
                 questions={questions || []}
                 isLoading={isLoadingQuestions}
-                onCreateQuestion={createQuestion.mutate}
-                onUpdateQuestion={updateQuestion.mutate}
                 onDeleteQuestion={deleteQuestion.mutate}
+                title="Current Exam Questions"
+              />
+              
+              {/* Question Library Browser */}
+              <QuestionLibraryBrowser 
                 examId={examId}
+                isAddingQuestions={false}
+                onQuestionsAdded={() => {
+                  // This will trigger a refetch of exam questions through React Query invalidation
+                  // The useProctoredExam hook will automatically refetch when questions are added
+                }}
               />
             </div>
           </TabsContent>

@@ -99,6 +99,10 @@ export function useProctoredExam(examId?: string) {
       toast.success("Question created successfully");
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+      // Also invalidate question library queries to refresh the library
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to create question");
@@ -113,6 +117,10 @@ export function useProctoredExam(examId?: string) {
       toast.success("Question updated successfully");
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+      // Also invalidate question library queries to refresh the library
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to update question");
@@ -126,6 +134,10 @@ export function useProctoredExam(examId?: string) {
       toast.success("Question deleted successfully");
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-preview"] });
+      // Also invalidate question library queries to refresh the library
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "question-library" 
+      });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to delete question");
