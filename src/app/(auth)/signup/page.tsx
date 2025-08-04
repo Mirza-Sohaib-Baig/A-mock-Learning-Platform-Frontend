@@ -1,7 +1,147 @@
+'use client';
+import { Button } from "@/components/ui/button";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeftIcon } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { SignupFormData, signupSchema } from "./schema";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+
 export default function SignupPage() {
-    return (
-      <div>
-        <h1>Signup page</h1>
+  const form = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: {
+      fullName: "",
+      email: "",
+      username: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onSubmit = (data: SignupFormData) => {
+    console.log(data);
+  };
+
+  return (
+    <div className="h-full">
+      <div className="flex items-center flex-col justify-center h-full">
+        <div className="flex flex-col gap-2 w-full max-w-[385px]">
+          <Image
+            src="/images/signup-logo.png"
+            alt="Signup"
+            width={171}
+            height={46}
+            className="mb-5"
+          />
+          <h1 className="text-3xl font-semibold">Create an account</h1>
+          <p className="text-sm font-medium text-gray-500 mb-4">
+            Welcome to Stellar technology
+          </p>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="fullName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Enter your full name"
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Enter your email"
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Enter your username"
+                        className="w-full"  
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Enter your password"
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Confirm your password"
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" size="lg" className="w-full rounded-md">
+                Sign up
+              </Button>
+            </form>
+          </Form>
+        </div>
+        {/* Powered by */}
+        <div className="flex items-center justify-center space-x-2 pt-8">
+          <Image
+            src="https://api.builder.io/api/v1/image/assets/TEMP/89aa96840342963cbeed4d68360a230650c99177?width=59"
+            alt="Nebula Academy Logo"
+            width={29}
+            height={19}
+            className="w-[29px] h-[19px]"
+          />
+          <span className="text-[14px] text-[#A7A7A7] font-medium">
+            Powered by Nebula Academy
+          </span>
+        </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
