@@ -16,32 +16,38 @@ interface Question {
   options: string[];
   label: string;
 }
+export interface OnboardingAnswer {
+  answer: string;
+  question: string;
+}
 
 interface OnboardingQuizProps {
   questions: Question[];
-  onAnswersChange?: (answers: Record<string, string>) => void;
+  onAnswersChange?: (answers: Record<string, OnboardingAnswer>) => void;
+  onSubmit?: (answers: Record<string, OnboardingAnswer>) => void;
 }
 
 export function OnboardingQuiz({
   questions,
   onAnswersChange,
+  onSubmit,
 }: OnboardingQuizProps) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, OnboardingAnswer>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const router = useRouter();
   const currentQuestion = questions[currentIndex];
 
   const answeredQuestions = Object.keys(answers).length;
 
-  const handleAnswerChange = (questionId: string, answer: string) => {
-    const newAnswers = { ...answers, [questionId]: answer };
+  const handleAnswerChange = (questionId: string, answer: string, question: string) => {
+    const newAnswers = { ...answers, [questionId]: { answer, question } };
     setAnswers(newAnswers);
     onAnswersChange?.(newAnswers);
   };
 
   const handleNext = () => {
     if (currentIndex === questions.length - 1) {
-      router.push("/signup/onboarding/guage-assesment");
+      return onSubmit?.(answers);
     }
     if (currentIndex < questions.length - 1) {
       setCurrentIndex(currentIndex + 1);
@@ -71,9 +77,9 @@ export function OnboardingQuiz({
       <div className="flex-1">
         <div className="grid grid-cols-2 gap-2">
           <QuizRadioGroup
-            value={answers[currentQuestion.id]}
+            value={answers[currentQuestion.id]?.answer}
             onValueChange={(value) =>
-              handleAnswerChange(currentQuestion.id, value)
+              handleAnswerChange(currentQuestion.id, value, currentQuestion.question)
             }
           >
             {radioOptions.map((option) => (

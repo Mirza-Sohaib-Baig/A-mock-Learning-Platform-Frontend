@@ -8,11 +8,17 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useSignup } from "@/hooks/use-signup";
+import { httpClient } from "@/config/http-client";
+import { useUser } from "@/hooks/use-user";
+import { toast } from "sonner";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { userMenues } from "@/constants/menues";
 
 export default function SignupPage() {
   const router = useRouter();
   const signupMutation = useSignup();
-  
+  const setUser = useUser((state) => state.setUser);
+  const setMenues = useSidebar((state) => state.setMenues);
   const form = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -33,8 +39,21 @@ export default function SignupPage() {
     }
     
     signupMutation.mutate(payload, {
-      onSuccess: () => {
-        router.push("/signup/get-started");
+      onSuccess: (res) => {
+        console.log(res);
+        const user = res.data;
+        localStorage.setItem("access_token", user.access_token);
+        // Set default Authorization header for all future axios requests
+        httpClient.defaults.headers.common["Authorization"] = `Bearer ${user.access_token}`;
+        setUser(user)
+        if (!user) {
+          toast.error("Something went wrong");
+        } else {
+          toast.success("Signup successful");
+          setUser(user);
+          setMenues(userMenues);
+          router.push("/signup/onboarding");
+        }
       },
       onError: (error) => {
         console.error(error);

@@ -1,9 +1,18 @@
-import { OnboardingQuiz } from "../_components/onboarding-quiz";
+'use client'
+import { useRouter } from "next/navigation";
+import { OnboardingAnswer, OnboardingQuiz } from "../_components/onboarding-quiz";
 
 export default function OnboardingPage() {
+  const router = useRouter();
+  const handleSubmit = (answers: Record<string, OnboardingAnswer>) => {
+    console.log(answers);
+    router.push("/signup/onboarding/guage-assesment");
+  };
+
   return (
     <div className="h-full">
       <OnboardingQuiz
+        onSubmit={handleSubmit}
         questions={[
           {
             id: "1",
