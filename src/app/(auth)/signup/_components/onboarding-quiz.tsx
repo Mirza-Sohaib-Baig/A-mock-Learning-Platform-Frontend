@@ -6,6 +6,7 @@ import {
   QuizRadioGroupItem,
 } from "@/components/ui/quiz-radio-group";
 import { SkipForward } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 interface Question {
@@ -81,7 +82,7 @@ export function OnboardingQuiz({
       </div>
       <footer className="pb-4 space-y-5">
         <Progress
-          value={Math.round(((answeredQuestions) / questions.length) * 100)}
+          value={Math.round((answeredQuestions / questions.length) * 100)}
           className="bg-accent"
         />
         <div className="flex justify-between">
@@ -94,10 +95,12 @@ export function OnboardingQuiz({
             Previour
           </Button>
           <div className="flex gap-2">
-            <Button size="sm" variant="ghost">
-              <SkipForward />
-              <span>Skip for now</span>
-            </Button>
+            <Link href="/home">
+              <Button size="sm" variant="ghost">
+                <SkipForward />
+                <span>Skip for now</span>
+              </Button>
+            </Link>
             <Button
               className="w-25"
               size="sm"
