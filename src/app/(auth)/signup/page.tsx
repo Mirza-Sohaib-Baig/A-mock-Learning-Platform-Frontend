@@ -7,9 +7,11 @@ import { SignupFormData, signupSchema } from "./schema";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
+import { useSignup } from "@/hooks/use-signup";
 
 export default function SignupPage() {
   const router = useRouter();
+  const signupMutation = useSignup();
   
   const form = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -23,8 +25,21 @@ export default function SignupPage() {
   });
 
   const onSubmit = (data: SignupFormData) => {
-    console.log(data);
-    router.push("/signup/get-started");
+    const payload = {
+      fullName: data.fullName,
+      username: data.username,
+      email: data.email,
+      password: data.password,
+    }
+    
+    signupMutation.mutate(payload, {
+      onSuccess: () => {
+        router.push("/signup/get-started");
+      },
+      onError: (error) => {
+        console.error(error);
+      },
+    });
   };
 
   return (

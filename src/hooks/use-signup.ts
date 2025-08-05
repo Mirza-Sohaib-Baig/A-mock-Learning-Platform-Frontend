@@ -1,0 +1,19 @@
+import { httpClient } from "@/config/http-client";
+import { useMutation } from "@tanstack/react-query";
+
+interface CreateStudent {
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+}
+
+export function useSignup() {
+  return useMutation({
+    mutationKey: ["student-signup"],
+    mutationFn: async (data: CreateStudent) => {
+      const res = await httpClient.post("/auth/student-signup", data);
+      return res.data;
+    },
+  })
+}
