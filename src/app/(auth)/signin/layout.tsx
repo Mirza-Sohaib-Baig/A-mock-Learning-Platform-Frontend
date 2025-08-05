@@ -6,14 +6,14 @@ export default function SigninLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen max-w-[1440px] mx-auto">
+    <div className="flex h-screen">
       {/* Left side - Auth Forms */}
-      <div className="flex-1 flex flex-col justify-center px-12 py-8 max-w-[741px]">
+      <div className="flex-1 flex flex-col justify-center px-12 py-8 flex-1">
         <div className="w-full max-w-[375px] mx-auto">{children}</div>
       </div>
 
       {/* Right side - Promotional Content */}
-      <div className="w-[680px] relative bg-white hidden lg:block p-6">
+      <div className="flex-1 relative bg-white hidden lg:block p-6">
         {/* Background Gradient Overlay */}
         <div className="absolute inset-6 rounded-[10px] opacity-15 bg-gradient-to-br from-[rgba(21,91,233,0.70)] via-[rgba(21,91,233,0.70)] to-[rgba(189,35,239,0.70)]" />
 
