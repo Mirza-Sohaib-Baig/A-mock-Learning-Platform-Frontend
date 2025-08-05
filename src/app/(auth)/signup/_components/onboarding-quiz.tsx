@@ -29,6 +29,8 @@ export function OnboardingQuiz({
 
   const currentQuestion = questions[currentIndex];
 
+  const answeredQuestions = Object.keys(answers).length;
+
   const handleAnswerChange = (questionId: string, answer: string) => {
     const newAnswers = { ...answers, [questionId]: answer };
     setAnswers(newAnswers);
@@ -79,7 +81,7 @@ export function OnboardingQuiz({
       </div>
       <footer className="pb-4 space-y-5">
         <Progress
-          value={Math.round(((currentIndex + 1) / questions.length) * 100)}
+          value={Math.round(((answeredQuestions) / questions.length) * 100)}
           className="bg-accent"
         />
         <div className="flex justify-between">
@@ -101,6 +103,7 @@ export function OnboardingQuiz({
               size="sm"
               variant="default"
               onClick={handleNext}
+              disabled={!answers[currentQuestion.id]}
             >
               Next
             </Button>

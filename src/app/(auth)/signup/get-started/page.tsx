@@ -19,7 +19,7 @@ export default function GetStartedPage() {
                 <Settings className="size-4 text-white" />
               </div>
               <h4 className="font-semibold text-gray-800 text-base">
-                Go to dashboard
+                Personalize Your Profile
               </h4>
             </div>
             <div className="text-xs flex items-center gap-2 text-primary">
