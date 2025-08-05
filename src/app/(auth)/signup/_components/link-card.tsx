@@ -17,7 +17,7 @@ function LinkCardParent({ href, onClick, children }: LinkCardParentProps) {
     return (
       <Link
         href={href}
-        className="block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300"
+        className="block border border-input rounded-lg px-6 py-4 flex flex-col lg:gap-4 gap-2 text-left hover:shadow-md transition-all duration-300"
       >
         {children}
       </Link>
@@ -27,7 +27,7 @@ function LinkCardParent({ href, onClick, children }: LinkCardParentProps) {
   return (
     <button
       onClick={onClick}
-      className="cursor-pointer block border border-input rounded-lg px-6 py-4 flex flex-col gap-4 text-left hover:shadow-md transition-all duration-300"
+      className="cursor-pointer block border border-input rounded-lg px-6 py-4 flex flex-col lg:gap-4 gap-2 text-left hover:shadow-md transition-all duration-300"
     >
       {children}
     </button>
@@ -55,8 +55,8 @@ export function LinkCard({
 }: LinkCardProps) {
   return (
     <LinkCardParent href={href} onClick={onClick}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="lg:flex items-center justify-between">
+        <div className="flex items-center gap-2 mb-2 lg:mb-0">
           {icon}
           <h4 className="font-semibold text-gray-800 text-base">{title}</h4>
         </div>
