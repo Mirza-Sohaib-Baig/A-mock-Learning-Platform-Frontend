@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/quiz-radio-group";
 import { SkipForward } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface Question {
@@ -27,7 +28,7 @@ export function OnboardingQuiz({
 }: OnboardingQuizProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
-
+  const router = useRouter();
   const currentQuestion = questions[currentIndex];
 
   const answeredQuestions = Object.keys(answers).length;
@@ -39,6 +40,9 @@ export function OnboardingQuiz({
   };
 
   const handleNext = () => {
+    if (currentIndex === questions.length - 1) {
+      router.push("/signup/onboarding/guage-assesment");
+    }
     if (currentIndex < questions.length - 1) {
       setCurrentIndex(currentIndex + 1);
     }

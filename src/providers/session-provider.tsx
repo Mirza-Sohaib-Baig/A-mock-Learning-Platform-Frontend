@@ -15,7 +15,7 @@ interface SessionState {
   isLoading: boolean;
 }
 
-const authPages = ['/signin', '/signup', '/signup/onboarding', '/signup/get-started'];
+const authPages = ['/signin', '/signup', '/signup/onboarding', '/signup/get-started', '/signup/onboarding/guage-assesment'];
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
