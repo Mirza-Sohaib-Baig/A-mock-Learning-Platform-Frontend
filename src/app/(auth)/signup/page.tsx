@@ -33,6 +33,8 @@ export default function SignupPage() {
   const onSubmit = (data: SignupFormData) => {
     const payload = {
       fullName: data.fullName,
+      firstName: data.fullName.split(" ")[0],
+      lastName: data.fullName.split(" ").slice(1).join(" "),
       username: data.username,
       email: data.email,
       password: data.password,
