@@ -13,19 +13,17 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
 
   const hasChildren = menu.children && menu.children.length > 0;
   
-  // Helper function to check if a path is active
-  const isPathActive = (menuPath: string, currentPath: string) => {
-    if (menuPath === currentPath) return true;
-    if (menuPath === '' || menuPath === '/') return false;
-    return currentPath.startsWith(menuPath + '/');
-  };
+  // Check if this specific menu item is active
+  const isActive = menu.path === pathname;
   
-  const isActive = isPathActive(menu.path, pathname);
-  const hasActiveChild =
-    hasChildren && menu.children?.some((child) => isPathActive(child.path, pathname));
+  // Check if any child menu is active
+  const hasActiveChild = hasChildren && menu.children?.some((child) => child.path === pathname);
+  
+  // For parent menus, only consider active if they have an active child
+  // For child menus, consider active if they match the current path exactly
+  const isParentActive = hasChildren ? hasActiveChild : isActive;
 
-  // Parent menu is active if it has an active child or if it's directly active
-  const isParentActive = isActive || hasActiveChild;
+
 
   const handleToggle = (e: React.MouseEvent) => {
     if (hasChildren && !isCollapsed) {
