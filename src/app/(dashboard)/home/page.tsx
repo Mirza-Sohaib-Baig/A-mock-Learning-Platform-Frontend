@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Header } from "../_components/header";
 import { ResumeCourseBanner } from "./_components/resume-course-banner";
 import { OverviewCards } from "./_components/overview-cards";
@@ -19,9 +20,15 @@ import {
 } from "./_components/mock-data";
 
 export default function Home() {
+  const router = useRouter();
+
   const handleCourseClick = (courseId: string) => {
     // Navigate to course page
-    window.location.href = `/courses/${courseId}`;
+    router.push(`/courses/${courseId}`);
+  };
+
+  const handleResumeCourse = () => {
+    router.push("/courses/ux-design");
   };
 
   return (
@@ -43,7 +50,7 @@ export default function Home() {
               imageUrl="/images/auth-image.png"
               category="Design"
               title="Foundations of User Experience (UX) Design"
-              onResume={() => (window.location.href = "/courses/ux-design")}
+              onResume={handleResumeCourse}
             />
 
             {/* Overview Cards */}
