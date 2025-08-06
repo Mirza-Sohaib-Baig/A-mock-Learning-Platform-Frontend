@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  RichEditor,
-} from "@/components/ui/rich-editor";
+import { RichEditor, RichEditorProvider, RichEditorToolbar } from "@/components/ui/rich-editor";
 import React from "react";
 
 interface EditorProps {
@@ -12,7 +10,12 @@ interface EditorProps {
   editorRef?: React.RefObject<{ submit: () => void } | null>;
 }
 
-export function Editor({ defaultValue, onSubmit, isLoading, editorRef }: EditorProps) {
+export function Editor({
+  defaultValue,
+  onSubmit,
+  isLoading,
+  editorRef,
+}: EditorProps) {
   const [content, setContent] = React.useState(defaultValue || "");
 
   const handleContentChange = (newContent: string) => {
@@ -28,7 +31,7 @@ export function Editor({ defaultValue, onSubmit, isLoading, editorRef }: EditorP
 
   // Expose submit method via ref
   React.useImperativeHandle(editorRef, () => ({
-    submit: handleSubmit
+    submit: handleSubmit,
   }));
 
   return (
@@ -38,11 +41,14 @@ export function Editor({ defaultValue, onSubmit, isLoading, editorRef }: EditorP
           Saving...
         </div>
       )}
-      <RichEditor
-        className="min-h-[calc(100vh-250px)]"
-        defaultValue={defaultValue}
-        onChange={handleContentChange}
-      />
+      <RichEditorProvider immediatelyRender>
+        <RichEditor
+          className="min-h-[calc(100vh-250px)] editor"
+          defaultValue={defaultValue}
+          onChange={handleContentChange}
+        />
+        <RichEditorToolbar />
+      </RichEditorProvider>
     </div>
   );
 }
