@@ -456,7 +456,7 @@ export default function PracticumExamPage() {
             />
           </TabsContent>
 
-          <TabsContent value="assessment" className="h-full max-w-5xl">
+          <TabsContent value="assessment" className="h-full">
             <Editor
               key={`assessment-${examId}`}
               defaultValue={exam?.problem?.description || assessmentContent}
@@ -466,7 +466,7 @@ export default function PracticumExamPage() {
             />
           </TabsContent>
 
-          <TabsContent value="rubrics" className="h-full max-w-5xl">
+          <TabsContent value="rubrics" className="h-full">
             <Editor
               key={`rubrics-${examId}`}
               defaultValue={exam?.rubric?.instructions || ""}
