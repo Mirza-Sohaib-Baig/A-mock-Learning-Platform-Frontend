@@ -1,0 +1,94 @@
+import { Menu } from "@/types/menues";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { ChevronUp, ChevronDown } from "lucide-react";
+import { useState } from "react";
+
+export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
+  const pathname = usePathname();
+  const { isCollapsed } = useSidebar();
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const hasChildren = menu.children && menu.children.length > 0;
+  
+  // Helper function to check if a path is active
+  const isPathActive = (menuPath: string, currentPath: string) => {
+    if (menuPath === currentPath) return true;
+    if (menuPath === '' || menuPath === '/') return false;
+    return currentPath.startsWith(menuPath + '/');
+  };
+  
+  const isActive = isPathActive(menu.path, pathname);
+  const hasActiveChild =
+    hasChildren && menu.children?.some((child) => isPathActive(child.path, pathname));
+
+  // Parent menu is active if it has an active child or if it's directly active
+  const isParentActive = isActive || hasActiveChild;
+
+  const handleToggle = (e: React.MouseEvent) => {
+    if (hasChildren && !isCollapsed) {
+      e.preventDefault();
+      setIsExpanded(!isExpanded);
+    }
+  };
+
+  return (
+    <li>
+      <div className="relative">
+        <Link
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-md transition-colors",
+            {
+              "bg-[#2D3238] text-white": isParentActive && level === 0,
+              "bg-[#EBEBEB] text-gray-600": isActive && level > 0,
+              "text-gray-600 hover:bg-gray-200": !isParentActive && !isActive,
+              "justify-center": isCollapsed,
+              "ml-4": level > 0,
+            }
+          )}
+          href={hasChildren ? "#" : menu.path}
+          key={menu.name}
+          onClick={handleToggle}
+        >
+          {menu.icon && (
+            <div
+              className={cn("flex items-center justify-center", {
+                "size-4": isCollapsed,
+              })}
+            >
+              {menu.icon}
+            </div>
+          )}
+          <span className={cn("flex-1", { hidden: isCollapsed })}>
+            {menu.name}
+          </span>
+          {hasChildren && !isCollapsed && (
+            <div className="flex items-center transition-transform duration-200">
+              <ChevronDown
+                className={cn("size-4 transition-transform duration-200", {
+                  "rotate-180": isExpanded,
+                })}
+              />
+            </div>
+          )}
+        </Link>
+      </div>
+      {hasChildren && !isCollapsed && (
+        <div
+          className={cn(
+            "overflow-hidden transition-all duration-300 ease-in-out",
+            isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+          )}
+        >
+          <ul className="mt-1 space-y-1">
+            {menu.children?.map((child) => (
+              <MenueItem menu={child} key={child.name} level={level + 1} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
