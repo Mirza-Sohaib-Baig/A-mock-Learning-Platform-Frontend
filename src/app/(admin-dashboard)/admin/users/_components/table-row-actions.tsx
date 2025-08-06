@@ -144,7 +144,7 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
           
           {isRoleWithPermissions && "id" in _user ? (
             <DropdownMenuItem asChild>
-              <Link href={`/users/edit-role/${_user.id}`}>
+              <Link href={`/admin/users/edit-role/${_user.id}`}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit role
               </Link>

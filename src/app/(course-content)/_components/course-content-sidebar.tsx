@@ -13,14 +13,20 @@ import {
 } from "@/components/ui/accordion";
 import { courseContent } from "@/constants/course-content";
 import { useRouter } from "next/navigation";
+import { useUser } from "@/hooks/use-user";
 
 export function CourseContentSidebar() {
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
   const router = useRouter();
+  const user = useUser((state) => state.user);
+  
   const logOut = () => {
     localStorage.removeItem("access_token");
     router.replace("/signin");
   };
+  
+  // Determine the courses link based on user role
+  const coursesLink = user?.roles.includes('admin') ? '/admin/courses' : '/courses';
 
   return (
     <aside
@@ -52,6 +58,7 @@ export function CourseContentSidebar() {
       <Button
         variant="ghost"
         className="flex justify-start mt-4 mb-2 text-xs px-4"
+        onClick={() => router.push(coursesLink)}
       >
         <MoveLeft /> Back to Courses
       </Button>

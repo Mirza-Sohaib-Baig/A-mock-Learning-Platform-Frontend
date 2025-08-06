@@ -55,7 +55,7 @@ export function ResourcesFilters({
         </div>
 
         {/* Add Resource Button */}
-        <Link href="/resources/create-resource">
+        <Link href="/admin/resources/create-resource">
           <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
             Add Resource
           </Button>

@@ -98,7 +98,7 @@ export default function RolesPermissions() {
           isExportingCsv={isExportingCsv}
           selectedRolesCount={selectedRoles.length}
           newRoleButton={
-            <Link href="/users/new-role">
+            <Link href="/admin/users/new-role">
               <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
                 New Role
               </Button>
