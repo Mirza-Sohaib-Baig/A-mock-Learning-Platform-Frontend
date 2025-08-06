@@ -250,7 +250,7 @@ export default function EditPracticeAssignmentPage({
           </TabsContent>
           
           <TabsContent value="preview-publish" className="space-y-6">
-            <div className="max-w-6xl">
+            <div>
               {isLoadingPreview ? (
                 <div className="space-y-4">
                   <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
