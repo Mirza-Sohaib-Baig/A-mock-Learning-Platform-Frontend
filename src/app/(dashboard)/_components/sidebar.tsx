@@ -19,12 +19,6 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Set admin menus on component mount
-  useEffect(() => {
-    // console.log(user);
-    setMenues(adminMenues);
-  }, [setMenues]);
-
   // Auto-collapse sidebar on mobile screens
   useEffect(() => {
     const handleResize = () => {

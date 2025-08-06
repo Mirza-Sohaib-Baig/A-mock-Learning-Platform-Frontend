@@ -6,6 +6,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
 import { toast } from "sonner";
 import { Session as UserSession } from "@/types/session";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { adminMenues, userMenues } from "@/constants/menues";
 
 interface SessionState {
   user: UserSession | null;
@@ -13,8 +15,11 @@ interface SessionState {
   isLoading: boolean;
 }
 
+const authPages = ['/signin', '/signup'];
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const setMenues = useSidebar(state => state.setMenues);
   const router = useRouter();
   const setUser = useUser(state => state.setUser);
   const [session, setSession] = useState<SessionState>({
@@ -28,6 +33,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const res = await httpClient.get("/auth/whoami");
       if (res.data.data) {
         setUser(res.data.data);
+        setMenues(res.data.data.roles.includes('admin') ? adminMenues : userMenues);
         setSession(prev => ({ ...prev, user: res.data.data, isLoading: false }));
       }
     } catch (error: any) {
@@ -67,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const token = localStorage.getItem("access_token");
     
-    if (!token && pathname !== '/signin') {
+    if (!token && !authPages.includes(pathname)) {
       toast.error("Authentication failed. Please sign in again.");
       router.push('/signin');
       return;
