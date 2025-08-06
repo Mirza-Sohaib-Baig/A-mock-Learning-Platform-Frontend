@@ -13,31 +13,35 @@ interface CourseContentPageProps {
 
 export default function CourseContentPage({ params }: CourseContentPageProps) {
   const { id } = use(params);
-  const { courseData, currentContent, setCurrentContent } = useCourseNavigation(id);
+  const { courseData, currentContent, setCurrentContent } =
+    useCourseNavigation(id);
 
   if (!courseData) {
     return <div>Loading...</div>;
   }
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      {/* Header */}
-      <CourseHeader courseName={courseData.name} />
-      
-      {/* Main content area */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar - Course Navigation */}
-        <CourseContentSidebar 
-          courseContent={courseData.content}
-          currentContent={currentContent}
-          onContentSelect={setCurrentContent}
-        />
-        
-        {/* Main Content Area */}
-        <CourseContentMain content={currentContent} />
-        
-        {/* Right Sidebar - Learning Goals and Resources */}
-        <CourseInfoSidebar />
+    <div className="h-screen bg-white flex overflow-hidden">
+      {/* Left Sidebar - Course Navigation (goes to very top) */}
+      <CourseContentSidebar
+        courseContent={courseData.content}
+        currentContent={currentContent}
+        onContentSelect={setCurrentContent}
+      />
+
+      {/* Right side content area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <CourseHeader courseName={courseData.name} />
+
+        {/* Main content area */}
+        <div className="flex flex-1 overflow-hidden">
+          {/* Main Content Area */}
+          <CourseContentMain content={currentContent} />
+
+          {/* Right Sidebar - Learning Goals and Resources */}
+          <CourseInfoSidebar />
+        </div>
       </div>
     </div>
   );
