@@ -99,7 +99,7 @@ export default function EditPracticeAssignmentPage({
     }
   };
 
-  const handleCreatePracticeAssignment = (formData: {
+  const handleUpdatePracticeAssignment = (formData: {
     examTitle: string;
     examCategory: string;
     noOfAttempt: string;
@@ -111,37 +111,9 @@ export default function EditPracticeAssignmentPage({
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreatePracticeAssignment called", { isExamCreated, examId, formData });
+    console.log("handleUpdatePracticeAssignment called", { isExamCreated, examId, formData });
     
-    if (!isExamCreated) {
-      // Create new exam
-      console.log("Creating new practice assignment exam");
-      const initialData: CreatePracticeAssignmentRequest = {
-        title: formData.examTitle,
-        description: formData.description,
-        examType: "practice_assignment",
-        examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-        courseId: formData.course,
-        duration: parseInt(formData.duration),
-        examDate: formData.date.toISOString(),
-        maxAttempts: parseInt(formData.noOfAttempt),
-        passingScore: parseInt(formData.passingScore),
-        instructions: formData.examInstructions,
-      };
-
-      createExam.mutate(initialData, {
-        onSuccess: (data: any) => {
-          console.log("Practice assignment exam created successfully:", data);
-          const currentIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[ExamType.PRACTICE_ASSIGNMENT].length - 1) {
-            setActiveTab(examTabs[ExamType.PRACTICE_ASSIGNMENT][currentIndex + 1].value);
-          }
-        },
-        onError: (error: any) => {
-          console.error("Failed to create practice assignment exam:", error);
-        }
-      });
-    } else {
+    if (isExamCreated) {
       // Update existing exam details
       console.log("Updating existing practice assignment exam details");
       updateExamDetails.mutate({
@@ -157,6 +129,7 @@ export default function EditPracticeAssignmentPage({
           maxAttempts: parseInt(formData.noOfAttempt),
           passingScore: parseInt(formData.passingScore),
           instructions: formData.examInstructions,
+          examScore: parseInt(formData.examScore),
         },
       }, {
         onSuccess: () => {
@@ -235,14 +208,14 @@ export default function EditPracticeAssignmentPage({
           <TabsContent value="exam-details" className="h-full max-w-5xl">
             <DetailForm 
               key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
-              onSubmit={handleCreatePracticeAssignment}
+              onSubmit={handleUpdatePracticeAssignment}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
             />
           </TabsContent>
           
-          <TabsContent value="questions" className="h-full max-w-5xl">
+          <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}

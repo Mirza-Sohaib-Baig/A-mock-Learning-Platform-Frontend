@@ -82,15 +82,23 @@ export default function EditPracticumExamPage() {
     description: string;
   }) => {
     console.log("handleUpdatePracticumExam called", { examId, formData });
-    
-          updateExamDetails({
+
+    updateExamDetails(
+      {
         examId: examId!,
         data: {
           title: formData.examTitle || "",
           courseId: formData.course || "",
           duration: parseInt(formData.duration) || 30,
           examType: type as "practicum",
-          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+          examCategory: formData.examType as
+            | "final"
+            | "midterm"
+            | "quiz"
+            | "assignment"
+            | "practical"
+            | "project"
+            | "homework",
           examScore: parseInt(formData.examScore) || 100,
           passingScore: parseInt(formData.passingScore) || 70,
           examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -98,11 +106,14 @@ export default function EditPracticumExamPage() {
           instructions: formData.examInstructions || "",
           description: formData.description || "",
         },
-      }, {
+      },
+      {
         onSuccess: () => {
           console.log("Practicum exam details updated successfully");
           // Move to next tab after successful update
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             const nextTab = examTabs[type][currentIndex + 1].value;
             console.log("Moving to next tab:", nextTab);
@@ -113,12 +124,15 @@ export default function EditPracticumExamPage() {
           console.error("Failed to update practicum exam details:", error);
           // Fallback: move to next tab even if update fails
           console.log("Moving to next tab as fallback due to error");
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
-        }
-      });
+        },
+      }
+    );
   };
 
   // Handle assessment content updates
@@ -295,7 +309,7 @@ export default function EditPracticumExamPage() {
             />
           </TabsContent>
           
-          <TabsContent value="assessment" className="h-full max-w-5xl">
+          <TabsContent value="assessment" className="h-full">
             <Editor
               key={`assessment-${examId}`}
               defaultValue={exam?.problem?.description || ""}
@@ -305,7 +319,7 @@ export default function EditPracticumExamPage() {
             />
           </TabsContent>
           
-          <TabsContent value="rubrics" className="h-full max-w-5xl">
+          <TabsContent value="rubrics" className="h-full">
             <Editor
               key={`rubrics-${examId}`}
               defaultValue={exam?.rubric?.instructions || ""}

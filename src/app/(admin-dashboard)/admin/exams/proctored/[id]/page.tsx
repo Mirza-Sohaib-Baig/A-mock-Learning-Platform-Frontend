@@ -99,7 +99,7 @@ export default function EditProctoredExamPage({
     }
   };
 
-  const handleCreateProctoredExam = (formData: {
+  const handleUpdateProctoredExam = (formData: {
     examTitle: string;
     examCategory: string;
     noOfAttempt: string;
@@ -111,37 +111,9 @@ export default function EditProctoredExamPage({
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreateProctoredExam called", { isExamCreated, examId, formData });
+    console.log("handleUpdateProctoredExam called", { isExamCreated, examId, formData });
     
-    if (!isExamCreated) {
-      // Create new exam
-      console.log("Creating new proctored exam");
-      const initialData: CreateProctoredExamRequest = {
-        title: formData.examTitle,
-        description: formData.description,
-        examType: "proctored",
-        examCategory: formData.examCategory as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-        courseId: formData.course,
-        duration: parseInt(formData.duration),
-        examDate: formData.date.toISOString(),
-        maxAttempts: parseInt(formData.noOfAttempt),
-        passingScore: parseInt(formData.passingScore),
-        instructions: formData.examInstructions,
-      };
-
-      createExam.mutate(initialData, {
-        onSuccess: (data: any) => {
-          console.log("Proctored exam created successfully:", data);
-          const currentIndex = examTabs[ExamType.PROCTORED].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[ExamType.PROCTORED].length - 1) {
-            setActiveTab(examTabs[ExamType.PROCTORED][currentIndex + 1].value);
-          }
-        },
-        onError: (error: any) => {
-          console.error("Failed to create proctored exam:", error);
-        }
-      });
-    } else {
+    if (isExamCreated) {
       // Update existing exam details
       console.log("Updating existing proctored exam details");
       updateExamDetails.mutate({
@@ -157,6 +129,7 @@ export default function EditProctoredExamPage({
           maxAttempts: parseInt(formData.noOfAttempt),
           passingScore: parseInt(formData.passingScore),
           instructions: formData.examInstructions,
+          examScore: parseInt(formData.examScore),
         },
       }, {
         onSuccess: () => {
@@ -235,14 +208,14 @@ export default function EditProctoredExamPage({
           <TabsContent value="exam-details" className="h-full max-w-5xl">
             <DetailForm 
               key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
-              onSubmit={handleCreateProctoredExam}
+              onSubmit={handleUpdateProctoredExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
             />
           </TabsContent>
           
-          <TabsContent value="questions" className="h-full max-w-5xl">
+          <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}

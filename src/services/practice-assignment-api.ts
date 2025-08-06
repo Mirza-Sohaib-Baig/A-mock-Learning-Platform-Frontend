@@ -11,6 +11,7 @@ export interface CreatePracticeAssignmentRequest {
   maxAttempts: number;
   passingScore: number;
   instructions: string;
+  examScore: number;
 }
 
 export interface UpdatePracticeAssignmentDetailsRequest {
@@ -24,6 +25,7 @@ export interface UpdatePracticeAssignmentDetailsRequest {
   maxAttempts: number;
   passingScore: number;
   instructions: string;
+  examScore: number;
 }
 
 export interface PracticeAssignment {

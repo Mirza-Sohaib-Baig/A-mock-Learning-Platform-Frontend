@@ -105,7 +105,7 @@ export default function PracticeAssignmentPage() {
         duration: parseInt(formData.duration) || 30,
         examType: type as "practice_assignment",
         examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-
+        examScore: parseInt(formData.examScore) || 100,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
         maxAttempts: parseInt(formData.noOfAttempt) || -1,
@@ -132,45 +132,6 @@ export default function PracticeAssignmentPage() {
         onError: (error: any) => {
           console.error("Failed to create practice assignment exam:", error);
           toast.error("Failed to create exam");
-        }
-      });
-    } else {
-      console.log("Updating existing practice assignment exam details");
-      updateExamDetails.mutate({
-        examId: examId!,
-        data: {
-          title: formData.examTitle || "",
-          courseId: formData.course || "",
-          duration: parseInt(formData.duration) || 30,
-          examType: type as "practice_assignment",
-          examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
-
-          passingScore: parseInt(formData.passingScore) || 70,
-          examDate: formData.date?.toISOString() || new Date().toISOString(),
-          maxAttempts: parseInt(formData.noOfAttempt) || -1,
-          instructions: formData.examInstructions || "",
-          description: formData.description || "",
-        },
-      }, {
-        onSuccess: () => {
-          console.log("Practice assignment exam details updated successfully");
-          // Move to next tab after successful update
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            const nextTab = examTabs[type][currentIndex + 1].value;
-            console.log("Moving to next tab:", nextTab);
-            setActiveTab(nextTab);
-          }
-        },
-        onError: (error: any) => {
-          console.error("Failed to update practice assignment exam details:", error);
-          toast.error("Failed to update exam details");
-          // Fallback: move to next tab even if update fails
-          console.log("Moving to next tab as fallback due to error");
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-          if (currentIndex < examTabs[type].length - 1) {
-            setActiveTab(examTabs[type][currentIndex + 1].value);
-          }
         }
       });
     }
@@ -233,7 +194,7 @@ export default function PracticeAssignmentPage() {
             />
           </TabsContent>
           
-          <TabsContent value="questions" className="h-full max-w-5xl">
+          <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
               <QuestionsHeader 
                 onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
