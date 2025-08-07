@@ -106,7 +106,7 @@ export function PricingSection() {
                       size="lg"
                     >
                       <span
-                        className={cn("text-foreground", {
+                        className={cn("text-background", {
                           "text-gradient": plan.isPrimary,
                         })}
                       >
