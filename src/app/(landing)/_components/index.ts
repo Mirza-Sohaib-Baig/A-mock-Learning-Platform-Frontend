@@ -1,0 +1,10 @@
+export { Header } from "./header";
+export { HeroSection } from "./hero-section";
+export { StatisticsCounter } from "./statistics-counter";
+export { FeaturesSection } from "./features-section";
+export { FeatureSpotlight } from "./feature-spotlight";
+export { CourseSpotlight } from "./course-spotlight";
+export { TargetAudience } from "./target-audience";
+export { HowItWorks } from "./how-it-works";
+export { PricingSection } from "./pricing-section";
+export { Footer } from "./footer";
