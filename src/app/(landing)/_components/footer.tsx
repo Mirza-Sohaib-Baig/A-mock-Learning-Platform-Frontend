@@ -3,10 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 
 const footerLinks = [
   "Privacy Policy",
@@ -20,15 +22,51 @@ const footerLinks = [
   "SMS Opt In",
 ];
 
-export function Footer() {
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+// Zod schema for newsletter signup form
+const newsletterSignupSchema = z.object({
+  firstName: z
+    .string()
+    .min(1, "First name is required")
+    .max(50, "First name must be less than 50 characters"),
+  lastName: z
+    .string()
+    .min(1, "Last name is required")
+    .max(50, "Last name must be less than 50 characters"),
+  email: z
+    .string()
+    .email("Please enter a valid email address")
+    .min(1, "Email is required"),
+});
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Handle form submission
-    console.log({ firstName, lastName, email });
+type NewsletterSignupForm = z.infer<typeof newsletterSignupSchema>;
+
+export function Footer() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    reset,
+  } = useForm<NewsletterSignupForm>({
+    resolver: zodResolver(newsletterSignupSchema),
+  });
+
+  const onSubmit = async (data: NewsletterSignupForm) => {
+    try {
+      // Handle form submission
+      console.log("Newsletter signup data:", data);
+
+      // Here you would typically make an API call to subscribe the user
+      // await subscribeToNewsletter(data);
+
+      // Reset form on successful submission
+      reset();
+
+      // You could also show a success message here
+      alert("Thank you for subscribing to our newsletter!");
+    } catch (error) {
+      console.error("Error subscribing to newsletter:", error);
+      // Handle error (show error message, etc.)
+    }
   };
 
   return (
@@ -97,33 +135,68 @@ export function Footer() {
               </div>
 
               <form
-                onSubmit={handleSubmit}
+                onSubmit={handleSubmit(onSubmit)}
                 className="flex flex-col items-start gap-3 w-full"
               >
-                <Input
-                  placeholder="First Name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="h-12 px-[19px] py-3 rounded-lg border border-[#CDCDCD] text-xs font-normal leading-[140%] text-[#CDCDCD] w-full"
-                />
-                <Input
-                  placeholder="Last Name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="h-12 px-[19px] py-3 rounded-lg border border-[#CDCDCD] text-xs font-normal leading-[140%] text-[#CDCDCD] w-full"
-                />
-                <Input
-                  type="email"
-                  placeholder="Email Address"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 px-[19px] py-3 rounded-lg border border-[#CDCDCD] text-xs font-normal leading-[140%] text-[#CDCDCD] w-full"
-                />
+                <div className="w-full">
+                  <Input
+                    placeholder="First Name"
+                    {...register("firstName")}
+                    className={`h-12 px-[19px] py-3 rounded-lg border text-xs font-normal leading-[140%] w-full ${
+                      errors.firstName
+                        ? "border-red-500 text-red-500"
+                        : "border-[#CDCDCD] text-[#CDCDCD]"
+                    }`}
+                  />
+                  {errors.firstName && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.firstName.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="w-full">
+                  <Input
+                    placeholder="Last Name"
+                    {...register("lastName")}
+                    className={`h-12 px-[19px] py-3 rounded-lg border text-xs font-normal leading-[140%] w-full ${
+                      errors.lastName
+                        ? "border-red-500 text-red-500"
+                        : "border-[#CDCDCD] text-[#CDCDCD]"
+                    }`}
+                  />
+                  {errors.lastName && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.lastName.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="w-full">
+                  <Input
+                    type="email"
+                    placeholder="Email Address"
+                    {...register("email")}
+                    className={`h-12 px-[19px] py-3 rounded-lg border text-xs font-normal leading-[140%] w-full ${
+                      errors.email
+                        ? "border-red-500 text-red-500"
+                        : "border-[#CDCDCD] text-[#CDCDCD]"
+                    }`}
+                  />
+                  {errors.email && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
+
                 <Button
                   type="submit"
-                  className="w-[95px] h-8 px-[22px] py-[7px] rounded-lg bg-gradient-to-r from-[rgba(5,97,238,0.85)] to-[rgba(186,36,237,0.85)] text-white text-xs font-medium leading-[140%] hover:opacity-90 transition-opacity"
+                  disabled={isSubmitting}
+                  size="lg"
+                  className="rounded-lg bg-gradient text-white hover:opacity-90 transition-opacity"
                 >
-                  Sign Up
+                  {isSubmitting ? "Signing..." : "Sign Up"}
                 </Button>
               </form>
             </CardContent>
