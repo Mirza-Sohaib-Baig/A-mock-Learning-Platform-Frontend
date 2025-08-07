@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Twitter, Linkedin, Instagram, Youtube } from "lucide-react";
+import { Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
 
 const footerLinks = [
   "Privacy Policy",
@@ -17,7 +17,7 @@ const footerLinks = [
   "About",
   "Blog",
   "Philanthropy",
-  "SMS Opt In"
+  "SMS Opt In",
 ];
 
 export function Footer() {
@@ -34,7 +34,7 @@ export function Footer() {
   return (
     <footer className="w-full bg-gradient-to-b from-[rgba(5,97,238,0.05)] to-[rgba(186,36,237,0.05)] px-4 sm:px-6 lg:px-[140px] py-14">
       <div className="container mx-auto">
-        <div className="flex flex-col lg:flex-row items-start gap-8 lg:gap-[112px] w-full">
+        <div className="flex flex-col lg:flex-row items-start lg:justify-between gap-8 lg:gap-[112px] w-full">
           {/* Company Info */}
           <div className="flex flex-col items-start gap-6 w-full max-w-[360px]">
             <div className="flex items-center gap-[17px]">
@@ -59,7 +59,7 @@ export function Footer() {
                 Nebula Professional Development Academy
               </p>
               <p className=" font-normal leading-[140%] text-[#4A4A4A]">
-                300 Great Oaks Blvd, Albany NY 12203   Phone: 631-468-7477
+                300 Great Oaks Blvd, Albany NY 12203 Phone: 631-468-7477
               </p>
               <p className=" font-normal leading-[140%] text-[#4A4A4A] w-full">
                 Fax: 833-263-2737
@@ -75,7 +75,7 @@ export function Footer() {
             {footerLinks.map((link, index) => (
               <Link
                 key={index}
-                href={`/${link.toLowerCase().replace(/\s+/g, '-')}`}
+                href={`/${link.toLowerCase().replace(/\s+/g, "-")}`}
                 className=" font-normal leading-[140%] text-[#4A4A4A] underline hover:text-gray-600 transition-colors w-full"
               >
                 {link}
@@ -91,11 +91,15 @@ export function Footer() {
                   <span className="font-bold">Join our Mailing List</span>
                 </h3>
                 <p className=" font-normal leading-[140%] text-[#4A4A4A] w-full">
-                  Sign up with your email address to receive news and updates regarding our program offerings.
+                  Sign up with your email address to receive news and updates
+                  regarding our program offerings.
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="flex flex-col items-start gap-3 w-full">
+              <form
+                onSubmit={handleSubmit}
+                className="flex flex-col items-start gap-3 w-full"
+              >
                 <Input
                   placeholder="First Name"
                   value={firstName}
