@@ -12,6 +12,7 @@ export interface CreateProctoredExamRequest {
   maxAttempts: number;
   passingScore: number;
   instructions: string;
+  examScore: number;
 }
 
 export interface UpdateProctoredExamDetailsRequest {
@@ -24,7 +25,8 @@ export interface UpdateProctoredExamDetailsRequest {
   examDate: string;
   maxAttempts: number;
   passingScore: number;
-  instructions: string;
+  instructions: string; 
+  examScore: number;
 }
 
 export interface ProctoredExam {

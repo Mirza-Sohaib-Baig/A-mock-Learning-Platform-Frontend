@@ -1,0 +1,66 @@
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Search, Filter, Download } from "lucide-react";
+import { ResourceFilters } from "@/types/resource";
+import { Category } from "@/services/resources-api";
+import Link from "next/link";
+
+interface ResourcesFiltersProps {
+  filters: ResourceFilters;
+  onFiltersChange: (filters: ResourceFilters) => void;
+  categories?: Category[];
+  isLoadingCategories?: boolean;
+}
+
+export function ResourcesFilters({
+  filters,
+  onFiltersChange,
+  categories = [],
+  isLoadingCategories = false,
+}: ResourcesFiltersProps) {
+  return (
+    <div className="flex items-center gap-4 mb-6">
+      {/* Search */}
+      <div className="relative flex-1 max-w-[234px]">
+        <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-sm flex items-center justify-center">
+          <Search className="h-3 w-3 text-[#666666]" />
+        </div>
+        <Input
+          placeholder="Search Resources..."
+          value={filters.search}
+          onChange={(e) =>
+            onFiltersChange({ ...filters, search: e.target.value })
+          }
+          className="pl-[37px] border-[#E4E4E4] text-[#989898] placeholder:text-[#989898] h-[30px]"
+        />
+      </div>
+
+      <div className="flex items-center gap-4 ml-auto">
+        {/* Filter & Export Buttons */}
+        <div className="flex items-center gap-1 hidden">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+          >
+            <Filter className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* Add Resource Button */}
+        <Link href="/admin/resources/create-resource">
+          <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
+            Add Resource
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}

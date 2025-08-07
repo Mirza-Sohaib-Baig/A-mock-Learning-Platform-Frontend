@@ -46,12 +46,17 @@ httpClient.interceptors.response.use(
         return Promise.reject(error);
       }
       
-      // Only clear token and redirect if we're not already on the signin page
-      // if (typeof window !== "undefined" && window.location.pathname !== "/signin") {
-      //   console.warn("Authentication error - redirecting to signin");
-      //   localStorage.removeItem("access_token");
-      //   window.location.href = "/signin";
-      // }
+      // Handle authentication errors globally
+      if (typeof window !== "undefined" && window.location.pathname !== "/signin") {
+        console.warn("Authentication error - redirecting to signin");
+        localStorage.removeItem("access_token");
+        
+        // Use Next.js router for navigation
+        // We'll handle this in the query provider to avoid circular dependencies
+        window.dispatchEvent(new CustomEvent('auth-error', { 
+          detail: { status: error.response?.status } 
+        }));
+      }
     }
     return Promise.reject(error);
   }

@@ -20,14 +20,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
+import { useUser } from "@/hooks/use-user";
 
 export function CourseContentSidebar() {
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
   const router = useRouter();
+  const user = useUser((state) => state.user);
+  
   const logOut = () => {
     localStorage.removeItem("access_token");
     router.replace("/signin");
   };
+  
+  // Determine the courses link based on user role
+  const coursesLink = user?.roles.includes('admin') ? '/admin/courses' : '/courses';
 
   return (
     <aside
@@ -57,7 +63,7 @@ export function CourseContentSidebar() {
         />
       </div>
       
-      <Link href="/courses" className="px-4">
+      <Link href={coursesLink} className="px-4">
         <Button
           variant="ghost"
           className="w-full justify-start text-xs"
