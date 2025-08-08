@@ -1,5 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { PracticeAssignmentApiService, CreatePracticeAssignmentRequest, UpdatePracticeAssignmentDetailsRequest, CreateQuestionRequest, UpdateQuestionRequest } from "@/services/practice-assignment-api";
+import { CreatePracticeAssignmentRequest, CreateQuestionRequest, PracticeAssignmentApiService, UpdatePracticeAssignmentDetailsRequest, UpdateQuestionRequest } from "@/services/practice-assignment-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export function usePracticeAssignment(examId?: string) {
@@ -11,7 +11,7 @@ export function usePracticeAssignment(examId?: string) {
     isLoading: isLoadingExam,
     error: examError,
   } = useQuery({
-    queryKey: ["proctored-exam", examId],
+    queryKey: ["practice-assignment-exam", examId],
     queryFn: () => PracticeAssignmentApiService.getPracticeAssignment(examId!),
     enabled: !!examId,
   });
@@ -22,13 +22,13 @@ export function usePracticeAssignment(examId?: string) {
     isLoading: isLoadingQuestions,
     error: questionsError,
   } = useQuery({
-    queryKey: ["proctored-exam-questions", examId],
+    queryKey: ["practice-assignment-exam-questions", examId],
     queryFn: () => PracticeAssignmentApiService.getQuestions(examId!),
     enabled: !!examId,
   });
 
   // Debug questions
-  console.log("useProctoredExam - Questions Debug:", {
+  console.log("usePracticeAssignment - Questions Debug:", {
     examId,
     questions,
     isLoadingQuestions,
@@ -61,7 +61,7 @@ export function usePracticeAssignment(examId?: string) {
     isLoading: isLoadingPreview,
     error: previewError,
   } = useQuery({
-    queryKey: ["proctored-exam-preview", examId],
+    queryKey: ["practice-assignment-exam-preview", examId],
     queryFn: () => PracticeAssignmentApiService.getPracticeAssignmentPreview(examId!),
     enabled: !!examId,
   });
@@ -100,8 +100,8 @@ export function usePracticeAssignment(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-preview"] });
       // Also invalidate question library queries to refresh the library
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -118,8 +118,8 @@ export function usePracticeAssignment(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-preview"] });
       // Also invalidate question library queries to refresh the library
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -135,8 +135,8 @@ export function usePracticeAssignment(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-preview"] });
       // Also invalidate question library queries to refresh the library
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -156,7 +156,7 @@ export function usePracticeAssignment(examId?: string) {
     },
     onError: (error: any) => {
       console.error("Publish practice assignment exam error:", error);
-      
+
       // Handle authentication errors specifically
       if (error?.response?.status === 401 || error?.response?.status === 403) {
         toast.error("Authentication failed. Please sign in again.");
@@ -172,8 +172,8 @@ export function usePracticeAssignment(examId?: string) {
   }
 
   // Ensure categories are always an array
-  const safeCategories = Array.isArray(categories?.data) ? categories.data : 
-                        Array.isArray(categories) ? categories : [];
+  const safeCategories = Array.isArray(categories?.data) ? categories.data :
+    Array.isArray(categories) ? categories : [];
 
   return {
     // Data
@@ -181,19 +181,19 @@ export function usePracticeAssignment(examId?: string) {
     questions: Array.isArray(questions?.data) ? questions.data : [],
     preview: preview?.data,
     categories: safeCategories,
-    
+
     // Loading states
     isLoadingExam,
     isLoadingQuestions,
     isLoadingPreview,
     isLoadingCategories,
-    
+
     // Error states
     examError,
     questionsError,
     previewError,
     categoriesError,
-    
+
     // Mutations
     createExam,
     isCreating: createExam.isPending,

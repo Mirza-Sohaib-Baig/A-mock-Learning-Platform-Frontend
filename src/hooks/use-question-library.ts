@@ -1,11 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  QuestionLibraryApiService, 
-  QuestionLibraryQueryParams, 
-  CreateQuestionLibraryRequest, 
-  UpdateQuestionLibraryRequest,
-  AddQuestionsToExamRequest 
+import {
+  AddQuestionsToExamRequest,
+  CreateQuestionLibraryRequest,
+  QuestionLibraryApiService,
+  QuestionLibraryQueryParams,
+  UpdateQuestionLibraryRequest
 } from "@/services/question-library-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
@@ -40,8 +40,8 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     onSuccess: () => {
       toast.success("Question created successfully in library");
       // Invalidate all question library queries (with and without params)
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -56,8 +56,8 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     onSuccess: () => {
       toast.success("Question updated successfully in library");
       // Invalidate all question library queries (with and without params)
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -71,8 +71,8 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     onSuccess: () => {
       toast.success("Question deleted successfully from library");
       // Invalidate all question library queries (with and without params)
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -86,8 +86,8 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     onSuccess: () => {
       toast.success("Question duplicated successfully in library");
       // Invalidate all question library queries (with and without params)
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "question-library" 
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "question-library"
       });
     },
     onError: (error: any) => {
@@ -104,7 +104,7 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
       // Invalidate exam questions queries
       queryClient.invalidateQueries({ queryKey: ["proctored-exam-questions"] });
       queryClient.invalidateQueries({ queryKey: ["practicum-exam-questions"] });
-      queryClient.invalidateQueries({ queryKey: ["practice-assignment-questions"] });
+      queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam-questions"] });
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to add questions to exam");
@@ -116,7 +116,7 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     questions: questionsResponse?.data?.items || [],
     totalQuestions: questionsResponse?.data?.total || 0,
     categories: categories?.data || [],
-    
+
     // Loading states
     isLoadingQuestions,
     isLoadingCategories,
@@ -125,11 +125,11 @@ export function useQuestionLibrary(params?: QuestionLibraryQueryParams) {
     isDeletingQuestion: deleteQuestion.isPending,
     isDuplicatingQuestion: duplicateQuestion.isPending,
     isAddingQuestionsToExam: addQuestionsToExam.isPending,
-    
+
     // Error states
     questionsError,
     categoriesError,
-    
+
     // Actions
     createQuestion: createQuestion.mutate,
     updateQuestion: updateQuestion.mutate,
