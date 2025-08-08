@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,11 @@ export function CourseContentSidebar({
   onContentSelect,
 }: CourseContentSidebarProps) {
   const [modules, setModules] = useState<Module[]>(courseContent);
+
+  // Update modules when courseContent changes (e.g., progress updates)
+  useEffect(() => {
+    setModules(courseContent);
+  }, [courseContent]);
 
   const toggleModule = (moduleId: string) => {
     setModules((prev) =>

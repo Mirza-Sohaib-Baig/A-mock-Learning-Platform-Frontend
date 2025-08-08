@@ -13,8 +13,15 @@ interface CourseContentPageProps {
 
 export default function CourseContentPage({ params }: CourseContentPageProps) {
   const { id } = use(params);
-  const { courseData, currentContent, setCurrentContent } =
-    useCourseNavigation(id);
+  const {
+    courseData,
+    currentContent,
+    setCurrentContent,
+    goToNextContent,
+    goToPreviousContent,
+    canGoToNext,
+    canGoToPrevious
+  } = useCourseNavigation(id);
 
   if (!courseData) {
     return <div>Loading...</div>;
@@ -37,7 +44,13 @@ export default function CourseContentPage({ params }: CourseContentPageProps) {
         {/* Main content area */}
         <div className="flex flex-1 overflow-hidden">
           {/* Main Content Area */}
-          <CourseContentMain content={currentContent} />
+          <CourseContentMain
+            content={currentContent}
+            onNext={goToNextContent}
+            onPrevious={goToPreviousContent}
+            canGoNext={canGoToNext}
+            canGoPrevious={canGoToPrevious}
+          />
 
           {/* Right Sidebar - Learning Goals and Resources */}
           <CourseInfoSidebar />
