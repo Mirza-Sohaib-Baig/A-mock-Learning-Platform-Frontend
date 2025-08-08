@@ -1,37 +1,38 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Plus, Link2 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Link2, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import * as z from "zod";
+import { AIHelpDialog } from "./ai-help-dialog";
 
 const createQuestionSchema = z.object({
   questionType: z.string().min(1, "Question type is required"),
@@ -55,6 +56,8 @@ interface CreateQuestionDialogProps {
   categories?: Array<{ key: string; value: string; label: string }>;
   isLoadingCategories?: boolean;
   onSuccess?: () => void;
+  courseName?: string;
+  courseId?: string;
 }
 
 export function CreateQuestionDialog({ 
@@ -64,17 +67,36 @@ export function CreateQuestionDialog({
   examId,
   categories = [],
   isLoadingCategories = false,
-  onSuccess
+  onSuccess,
+  courseName = "",
+  courseId = ""
 }: CreateQuestionDialogProps) {
 
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isAIServiceAvailable, setIsAIServiceAvailable] = useState(false);
 
   // Prevent hydration issues
   useEffect(() => {
     setIsClient(true);
   }, []);
+
+  // Check AI service availability when dialog opens
+  useEffect(() => {
+    if (open && courseName && courseId) {
+      const checkAIService = async () => {
+        try {
+          const isAvailable = await AIService.checkAIHealth();
+          setIsAIServiceAvailable(isAvailable);
+        } catch (error) {
+          console.error("Failed to check AI service health:", error);
+          setIsAIServiceAvailable(false);
+        }
+      };
+      checkAIService();
+    }
+  }, [open, courseName, courseId]);
 
   const form = useForm<CreateQuestionForm>({
     resolver: zodResolver(createQuestionSchema),
@@ -146,6 +168,47 @@ export function CreateQuestionDialog({
     form.reset();
   };
 
+  const handleAIQuestionSelect = (question: AIQuestionSuggestion) => {
+    // If this is a single question selection, populate the form
+    if (form.getValues("question") === "") {
+      // Form is empty, populate it
+      form.setValue("question", question.question);
+      form.setValue("difficulty", question.difficulty);
+      form.setValue("category", question.category);
+      form.setValue("questionType", "multiple_choice");
+      if (question.options) {
+        form.setValue("choiceA", question.options.A);
+        form.setValue("choiceB", question.options.B);
+        form.setValue("choiceC", question.options.C);
+        form.setValue("choiceD", question.options.D);
+        form.setValue("correctAnswer", question.correctAnswer);
+      }
+    } else {
+      // Form already has content, this is a bulk addition
+      // We need to submit the current form and then populate with new question
+      const currentFormData = form.getValues();
+      
+      // Submit current question first
+      onSubmit(currentFormData);
+      
+      // Then populate with new question after a short delay
+      setTimeout(() => {
+        form.reset();
+        form.setValue("question", question.question);
+        form.setValue("difficulty", question.difficulty);
+        form.setValue("category", question.category);
+        form.setValue("questionType", "multiple_choice");
+        if (question.options) {
+          form.setValue("choiceA", question.options.A);
+          form.setValue("choiceB", question.options.B);
+          form.setValue("choiceC", question.options.C);
+          form.setValue("choiceD", question.options.D);
+          form.setValue("correctAnswer", question.correctAnswer);
+        }
+      }, 500);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -161,9 +224,30 @@ export function CreateQuestionDialog({
         <div className="w-full h-full font-poppins flex flex-col">
           {/* Header */}
           <div className="px-4 sm:px-[30px] pt-6 sm:pt-[27px] pb-4 sm:pb-[20px] flex-shrink-0">
-            <h2 className="text-black text-[16px] font-bold leading-[21px]">
-              Create New Question
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-black text-[16px] font-bold leading-[21px]">
+                Create New Question
+              </h2>
+                                   {courseName && courseId && isAIServiceAvailable && (
+                       <AIHelpDialog
+                         courseName={courseName}
+                         courseId={courseId}
+                         onQuestionSelect={handleAIQuestionSelect}
+                         onCreateQuestion={onCreateQuestion}
+                         onCloseCreateDialog={() => setOpen(false)}
+                         categories={categories}
+                       >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    AI Help
+                  </Button>
+                </AIHelpDialog>
+              )}
+            </div>
           </div>
 
           {/* Scrollable Form Content */}

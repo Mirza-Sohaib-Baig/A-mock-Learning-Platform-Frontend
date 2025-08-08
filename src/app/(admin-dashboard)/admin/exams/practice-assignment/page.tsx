@@ -1,23 +1,23 @@
 "use client";
 
-import React from "react";
-import { useRouter } from "next/navigation";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "sonner";
-import { ExamType } from "@/types/exam-type";
-import { examTabs } from "@/constants/exam-tabs";
 import { Header, HeaderTitle } from "@/components/header";
-import { DetailForm } from "../_components/detail-form";
-import { QuestionLibrary } from "../_components/question-library";
-import { QuestionLibraryBrowser } from "../_components/question-library-browser";
-import { ExamQuestionsSection } from "../_components/exam-questions-section";
-import { QuestionsHeader } from "../_components/questions-header";
-import { ActionButtons } from "../_components/action-buttons";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { examTabs } from "@/constants/exam-tabs";
 import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { Button } from "@/components/ui/button";
-import Preview from "../_components/preview";
+import { getCourseInfo } from "@/lib/course-utils";
+import { ExamType } from "@/types/exam-type";
+import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
+import React from "react";
+import { toast } from "sonner";
+import { ActionButtons } from "../_components/action-buttons";
+import { DetailForm } from "../_components/detail-form";
+import { ExamQuestionsSection } from "../_components/exam-questions-section";
+import Preview from "../_components/preview";
+import { QuestionLibraryBrowser } from "../_components/question-library-browser";
+import { QuestionsHeader } from "../_components/questions-header";
 
 export default function PracticeAssignmentPage() {
   const router = useRouter();
@@ -27,6 +27,7 @@ export default function PracticeAssignmentPage() {
   const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: "exam-details" });
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
+  const [courseInfo, setCourseInfo] = React.useState<{ name: string; id: string } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -97,6 +98,10 @@ export default function PracticeAssignmentPage() {
     description: string;
   }) => {
     console.log("handleCreatePracticeAssignment called", { isExamCreated, examId, formData });
+    
+    // Store course information for AI help
+    const courseInfo = getCourseInfo(formData.course);
+    setCourseInfo(courseInfo);
     
     if (!isExamCreated) {
       const initialData = {
@@ -206,6 +211,8 @@ export default function PracticeAssignmentPage() {
                   // Refetch question library when a new question is created
                   refetchQuestions();
                 }}
+                courseName={courseInfo?.name}
+                courseId={courseInfo?.id}
               />
               
               {!examId ? (

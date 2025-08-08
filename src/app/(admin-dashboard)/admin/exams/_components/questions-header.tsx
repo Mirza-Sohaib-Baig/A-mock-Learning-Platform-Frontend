@@ -10,6 +10,8 @@ interface QuestionsHeaderProps {
   categories?: Array<{ key: string; value: string; label: string }>;
   isLoadingCategories?: boolean;
   onSuccess?: () => void;
+  courseName?: string;
+  courseId?: string;
 }
 
 export function QuestionsHeader({ 
@@ -18,7 +20,9 @@ export function QuestionsHeader({
   examId,
   categories = [],
   isLoadingCategories = false,
-  onSuccess
+  onSuccess,
+  courseName,
+  courseId
 }: QuestionsHeaderProps) {
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -37,6 +41,8 @@ export function QuestionsHeader({
           categories={Array.isArray(categories) ? categories : []}
           isLoadingCategories={isLoadingCategories}
           onSuccess={onSuccess}
+          courseName={courseName}
+          courseId={courseId}
         >
           <Button 
             variant="secondary" 
