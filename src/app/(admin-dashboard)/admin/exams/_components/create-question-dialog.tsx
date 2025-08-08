@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,21 +7,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Plus, Link2 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import {
   Form,
   FormControl,
@@ -31,7 +15,24 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Bot, Link2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import * as z from "zod";
+import { AIHelpDialog } from "./ai-help-dialog";
 
 const createQuestionSchema = z.object({
   questionType: z.string().min(1, "Question type is required"),
@@ -55,26 +56,46 @@ interface CreateQuestionDialogProps {
   categories?: Array<{ key: string; value: string; label: string }>;
   isLoadingCategories?: boolean;
   onSuccess?: () => void;
+  courseName?: string;
+  courseId?: string;
 }
 
-export function CreateQuestionDialog({ 
-  children, 
-  onCreateQuestion, 
+export function CreateQuestionDialog({
+  children,
+  onCreateQuestion,
   isLoading = false,
   examId,
   categories = [],
   isLoadingCategories = false,
-  onSuccess
+  onSuccess,
+  courseName = "",
+  courseId = "",
 }: CreateQuestionDialogProps) {
-
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isAIServiceAvailable, setIsAIServiceAvailable] = useState(false);
 
   // Prevent hydration issues
   useEffect(() => {
     setIsClient(true);
   }, []);
+
+  // Check AI service availability when dialog opens
+  useEffect(() => {
+    if (open && courseName && courseId) {
+      const checkAIService = async () => {
+        try {
+          const isAvailable = await AIService.checkAIHealth();
+          setIsAIServiceAvailable(isAvailable);
+        } catch (error) {
+          console.error("Failed to check AI service health:", error);
+          setIsAIServiceAvailable(false);
+        }
+      };
+      checkAIService();
+    }
+  }, [open, courseName, courseId]);
 
   const form = useForm<CreateQuestionForm>({
     resolver: zodResolver(createQuestionSchema),
@@ -108,7 +129,9 @@ export function CreateQuestionDialog({
 
   const onSubmit = (data: CreateQuestionForm) => {
     if (!examId) {
-      toast.error("Please complete the exam details first before creating questions");
+      toast.error(
+        "Please complete the exam details first before creating questions"
+      );
       return;
     }
 
@@ -125,9 +148,9 @@ export function CreateQuestionDialog({
         C: data.choiceC,
         D: data.choiceD,
       },
-      correctAnswer: { 
+      correctAnswer: {
         answer: data.correctAnswer,
-        explanation: "" // Static empty value
+        explanation: "", // Static empty value
       },
       explanation: "", // Static empty value
       isRequired: true, // Static value
@@ -146,11 +169,50 @@ export function CreateQuestionDialog({
     form.reset();
   };
 
+  const handleAIQuestionSelect = (question: AIQuestionSuggestion) => {
+    // If this is a single question selection, populate the form
+    if (form.getValues("question") === "") {
+      // Form is empty, populate it
+      form.setValue("question", question.question);
+      form.setValue("difficulty", question.difficulty);
+      form.setValue("category", question.category);
+      form.setValue("questionType", "multiple_choice");
+      if (question.options) {
+        form.setValue("choiceA", question.options.A);
+        form.setValue("choiceB", question.options.B);
+        form.setValue("choiceC", question.options.C);
+        form.setValue("choiceD", question.options.D);
+        form.setValue("correctAnswer", question.correctAnswer);
+      }
+    } else {
+      // Form already has content, this is a bulk addition
+      // We need to submit the current form and then populate with new question
+      const currentFormData = form.getValues();
+
+      // Submit current question first
+      onSubmit(currentFormData);
+
+      // Then populate with new question after a short delay
+      setTimeout(() => {
+        form.reset();
+        form.setValue("question", question.question);
+        form.setValue("difficulty", question.difficulty);
+        form.setValue("category", question.category);
+        form.setValue("questionType", "multiple_choice");
+        if (question.options) {
+          form.setValue("choiceA", question.options.A);
+          form.setValue("choiceB", question.options.B);
+          form.setValue("choiceC", question.options.C);
+          form.setValue("choiceD", question.options.D);
+          form.setValue("correctAnswer", question.correctAnswer);
+        }
+      }, 500);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         className="w-full max-w-[510px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
@@ -161,15 +223,37 @@ export function CreateQuestionDialog({
         <div className="w-full h-full font-poppins flex flex-col">
           {/* Header */}
           <div className="px-4 sm:px-[30px] pt-6 sm:pt-[27px] pb-4 sm:pb-[20px] flex-shrink-0">
-            <h2 className="text-black text-[16px] font-bold leading-[21px]">
-              Create New Question
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-black text-[16px] font-bold leading-[21px]">
+                Create New Question
+              </h2>
+              {courseName && courseId && isAIServiceAvailable && (
+                <AIHelpDialog
+                  courseName={courseName}
+                  courseId={courseId}
+                  onQuestionSelect={handleAIQuestionSelect}
+                  onCreateQuestion={onCreateQuestion}
+                  onCloseCreateDialog={() => setOpen(false)}
+                  categories={categories}
+                >
+                  <Button className="flex items-center gap-2 bg-gradient text-white text-sm">
+                    <div className="size-5 flex items-center justify-center">
+                      <Bot className="size-5" />
+                    </div>
+                    <span>AI Help</span>
+                  </Button>
+                </AIHelpDialog>
+              )}
+            </div>
           </div>
 
           {/* Scrollable Form Content */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-[30px] pb-5">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-4 sm:space-y-6"
+              >
                 {/* Question Type and Difficulty Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-[20px]">
                   {/* Question Type */}
@@ -181,19 +265,30 @@ export function CreateQuestionDialog({
                         <FormLabel className="text-[#333] text-[14px] font-medium">
                           Question Type
                         </FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
                           <FormControl>
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder="Select Question Type" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
-                            <SelectItem value="true_false">True/False</SelectItem>
+                            <SelectItem value="multiple_choice">
+                              Multiple Choice
+                            </SelectItem>
+                            <SelectItem value="true_false">
+                              True/False
+                            </SelectItem>
                             <SelectItem value="essay">Essay</SelectItem>
-                            <SelectItem value="short_answer">Short Answer</SelectItem>
+                            <SelectItem value="short_answer">
+                              Short Answer
+                            </SelectItem>
                             <SelectItem value="matching">Matching</SelectItem>
-                            <SelectItem value="fill_in_the_blank">Fill in the Blank</SelectItem>
+                            <SelectItem value="fill_in_the_blank">
+                              Fill in the Blank
+                            </SelectItem>
                             <SelectItem value="numerical">Numerical</SelectItem>
                           </SelectContent>
                         </Select>
@@ -211,7 +306,10 @@ export function CreateQuestionDialog({
                         <FormLabel className="text-[#333] text-[14px] font-medium">
                           Difficulty
                         </FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
                           <FormControl>
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder="Select Difficulty" />
@@ -238,8 +336,8 @@ export function CreateQuestionDialog({
                       <FormLabel className="text-[#333] text-[14px] font-medium">
                         Category
                       </FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
+                      <Select
+                        onValueChange={field.onChange}
                         defaultValue={field.value}
                       >
                         <FormControl>
@@ -250,15 +348,21 @@ export function CreateQuestionDialog({
                         <SelectContent>
                           <SelectItem value="general">General</SelectItem>
                           <SelectItem value="science">Science</SelectItem>
-                          <SelectItem value="mathematics">Mathematics</SelectItem>
-                          <SelectItem value="programming">Programming</SelectItem>
+                          <SelectItem value="mathematics">
+                            Mathematics
+                          </SelectItem>
+                          <SelectItem value="programming">
+                            Programming
+                          </SelectItem>
                           <SelectItem value="literature">Literature</SelectItem>
                           <SelectItem value="history">History</SelectItem>
                           <SelectItem value="geography">Geography</SelectItem>
                           <SelectItem value="physics">Physics</SelectItem>
                           <SelectItem value="chemistry">Chemistry</SelectItem>
                           <SelectItem value="biology">Biology</SelectItem>
-                          <SelectItem value="computer_science">Computer Science</SelectItem>
+                          <SelectItem value="computer_science">
+                            Computer Science
+                          </SelectItem>
                           <SelectItem value="business">Business</SelectItem>
                           <SelectItem value="economics">Economics</SelectItem>
                           <SelectItem value="psychology">Psychology</SelectItem>
@@ -396,7 +500,10 @@ export function CreateQuestionDialog({
                       <FormLabel className="text-[#333] text-[14px] font-medium">
                         Correct Answer
                       </FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue placeholder="Select Correct Answer" />

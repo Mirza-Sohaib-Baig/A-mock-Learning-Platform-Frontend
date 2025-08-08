@@ -1,26 +1,24 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
+import { useEffect, useRef, useState } from "react";
 import { DetailForm } from "../../_components/detail-form";
-import { QuestionLibrary } from "../../_components/question-library";
-import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
 import { ExamQuestionsSection } from "../../_components/exam-questions-section";
+import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
 import { QuestionsHeader } from "../../_components/questions-header";
 
-import { use } from "react";
-import { ActionButtons } from "../../_components/action-buttons";
 import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { CreatePracticeAssignmentRequest } from "@/services/practice-assignment-api";
-import { useQueryState } from "nuqs";
-import { useQueryClient } from "@tanstack/react-query";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { getCourseInfo } from "@/lib/course-utils";
 import { ExamType } from "@/types/exam-type";
-import Preview from "../../_components/preview";
+import { useRouter } from "next/navigation";
+import { useQueryState } from "nuqs";
+import { use } from "react";
 import { toast } from "sonner";
+import { ActionButtons } from "../../_components/action-buttons";
+import Preview from "../../_components/preview";
 
 export default function EditPracticeAssignmentPage({
   params,
@@ -31,6 +29,7 @@ export default function EditPracticeAssignmentPage({
   const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: examTabs[ExamType.PRACTICE_ASSIGNMENT][0].value });
   const [isExamCreated, setIsExamCreated] = useState(true); // Always true in edit mode
   const [isEditMode, setIsEditMode] = useState(true); // Always true in edit mode
+  const [courseInfo, setCourseInfo] = useState<{ name: string; id: string } | null>(null);
   const formRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
 
@@ -75,6 +74,14 @@ export default function EditPracticeAssignmentPage({
       console.log("Edit mode detected, initializing practice assignment exam data for:", examId);
     }
   }, [isEditMode, examId]);
+
+  // Set course info when exam data is loaded
+  useEffect(() => {
+    if (exam?.courseId) {
+      const courseInfo = getCourseInfo(exam.courseId);
+      setCourseInfo(courseInfo);
+    }
+  }, [exam?.courseId]);
 
   const handleTabChange = (value: string) => {
     const currentTabIndex = examTabs[ExamType.PRACTICE_ASSIGNMENT].findIndex(tab => tab.value === activeTab);
@@ -227,6 +234,8 @@ export default function EditPracticeAssignmentPage({
                   // Refetch question library when a new question is created
                   refetchQuestions();
                 }}
+                courseName={courseInfo?.name}
+                courseId={courseInfo?.id}
               />
               
               {/* Exam Questions Section */}
