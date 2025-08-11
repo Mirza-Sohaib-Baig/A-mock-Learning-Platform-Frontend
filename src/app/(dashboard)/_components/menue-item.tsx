@@ -1,9 +1,9 @@
-import { Menu } from "@/types/menues";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Menu } from "@/types/menues";
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
@@ -12,17 +12,18 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const hasChildren = menu.children && menu.children.length > 0;
-  
+
   // Helper function to check if a path is active
   const isPathActive = (menuPath: string, currentPath: string) => {
     if (menuPath === currentPath) return true;
-    if (menuPath === '' || menuPath === '/') return false;
-    return currentPath.startsWith(menuPath + '/');
+    if (menuPath === "" || menuPath === "/") return false;
+    return currentPath.startsWith(menuPath + "/");
   };
-  
+
   const isActive = isPathActive(menu.path, pathname);
   const hasActiveChild =
-    hasChildren && menu.children?.some((child) => isPathActive(child.path, pathname));
+    hasChildren &&
+    menu.children?.some((child) => isPathActive(child.path, pathname));
 
   // Parent menu is active if it has an active child or if it's directly active
   const isParentActive = isActive || hasActiveChild;
@@ -41,9 +42,10 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-md transition-colors",
             {
-              "bg-[#2D3238] text-white": isParentActive && level === 0,
-              "bg-[#EBEBEB] text-gray-600": isActive && level > 0,
-              "text-gray-600 hover:bg-gray-200": !isParentActive && !isActive,
+              "bg-secondary text-white":
+                (isParentActive && level === 0) || (isActive && level > 0),
+              "text-foreground hover:bg-secondary":
+                !isParentActive && !isActive,
               "justify-center": isCollapsed,
               "ml-4": level > 0,
             }
