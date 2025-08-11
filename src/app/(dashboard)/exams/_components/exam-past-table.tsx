@@ -31,7 +31,7 @@ const exams = [
 
 export function ExamPastTable() {
   return (
-    <div className="border border-[#E4E4E4] rounded-[10px] bg-white">
+    <div className="border border-input rounded-[10px] bg-background">
       <Table>
         <TableHeader>
           <TableRow>

@@ -58,12 +58,9 @@ export function ExamCard({
               </p>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Button className="w-30" variant="outline">
-                Cancel
-              </Button>
-              <Button className="w-30" variant="secondary">
-                Reschedule
-              </Button>
+              <Button variant="outline">Cancel</Button>
+              <Button variant="secondary">Reschedule</Button>
+              <Button>Start Exam</Button>
             </div>
           </div>
         </div>
