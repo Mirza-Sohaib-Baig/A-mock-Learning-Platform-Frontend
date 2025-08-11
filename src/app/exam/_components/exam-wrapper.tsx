@@ -1,0 +1,48 @@
+"use client";
+
+import { Header, HeaderTitle } from "@/components/header";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Clock } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import React from "react";
+
+export function ExamWrapper({ children }: { children: React.ReactNode }) {
+  const searchParams = useSearchParams();
+  const examId = searchParams.get("examId");
+  const courseName = searchParams.get("course");
+  const begin = searchParams.get("begin");
+
+  return (
+    <React.Fragment>
+      <Header showThemeToggle={false} showProfile={false}>
+        <div className="max-w-7xl w-full mx-auto my-1 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <HeaderTitle className="text-xl capitalize">
+              {courseName || examId?.replace(/-/g, " ")}
+            </HeaderTitle>
+            {begin && (
+              <div className="flex items-center gap-2">
+                <Clock size={18} className="text-muted-foreground" />
+                <p className="text-base font-mono">26:10</p>
+                <Badge variant="outline" className="rounded-full">
+                  0/10 Answered
+                </Badge>
+              </div>
+            )}
+          </div>
+          {begin && (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Question 1 of 10</span>
+                <span>20% Complete</span>
+              </div>
+              <Progress value={50} />
+            </div>
+          )}
+        </div>
+      </Header>
+      <div className="max-w-5xl w-full mx-auto">{children}</div>
+    </React.Fragment>
+  );
+}

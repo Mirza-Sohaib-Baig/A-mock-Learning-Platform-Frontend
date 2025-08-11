@@ -11,7 +11,9 @@ export function BeginButton({ courseName }: { courseName: string }) {
   return (
     <Button
       size="lg"
-      onClick={() => router.replace(`/exam/${examId}?course=${courseName}`)}
+      onClick={() =>
+        router.push(`/exam/${examId}?course=${courseName}&begin=true`)
+      }
     >
       Begin
     </Button>

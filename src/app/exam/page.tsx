@@ -25,7 +25,7 @@ const instructions = [
 
 export default function ExamPage() {
   return (
-    <div className="flex flex-col gap-4 max-w-5xl mx-auto px-4 pb-4">
+    <div className="flex flex-col gap-4 px-4 pb-4">
       <h1 className="text-lg font-medium mt-4">Assessment Overview</h1>
       <div className="grid lg:grid-cols-4 grid-cols-2 gap-4">
         <OverviewCard
