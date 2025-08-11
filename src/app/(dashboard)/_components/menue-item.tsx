@@ -44,7 +44,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
             {
               "bg-secondary text-white":
                 (isParentActive && level === 0) || (isActive && level > 0),
-              "text-foreground hover:bg-secondary":
+              "text-foreground hover:bg-secondary hover:text-white":
                 !isParentActive && !isActive,
               "justify-center": isCollapsed,
               "ml-4": level > 0,

@@ -2,6 +2,7 @@ import { GoogleCalendar } from "@/components/icons/google-calendar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ScheduleExamDialog from "./schedule-exam-dialog";
+import { StartExamButton } from "./start-exam-button";
 
 interface ExamCardProps {
   courseTitle: string;
@@ -72,7 +73,7 @@ export function ExamCard({
               >
                 <Button variant="secondary">Reschedule</Button>
               </ScheduleExamDialog>
-              <Button>Start Exam</Button>
+              <StartExamButton examId="advance-python" />
             </div>
           </div>
         </div>
