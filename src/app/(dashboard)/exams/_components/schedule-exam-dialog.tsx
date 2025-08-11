@@ -41,7 +41,9 @@ const timeSlots = [
 
 export default function ScheduleExamDialog() {
   const [selectedCourse, setSelectedCourse] = useState<string>("");
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>("");
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>(
+    timeSlots[0].value
+  );
   const [open, setOpen] = useState(false);
 
   return (
