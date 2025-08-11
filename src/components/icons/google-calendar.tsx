@@ -18,7 +18,7 @@ export function GoogleCalendar({
       className={className}
       style={color ? { color } : undefined}
     >
-      <g clip-path="url(#clip0_3135_10472)">
+      <g clipPath="url(#clip0_3135_10472)">
         <path
           d="M12.2103 3.78945L8.42088 3.36841L3.78928 3.78945L3.36816 8.00001L3.7892 12.2106L7.99976 12.7369L12.2103 12.2106L12.6314 7.89481L12.2103 3.78945Z"
           fill="white"

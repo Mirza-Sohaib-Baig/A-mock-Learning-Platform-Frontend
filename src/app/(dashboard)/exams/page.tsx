@@ -20,13 +20,13 @@ export default function ExamsPage() {
             <TabsList className="w-full h-11 rounded-sm justify-start">
               <TabsTrigger
                 value="Upcoming"
-                className="h-9 flex-initial rounded px-4"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
               >
                 Upcoming
               </TabsTrigger>
               <TabsTrigger
                 value="Past"
-                className="h-9 flex-initial rounded px-4"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
               >
                 Past
               </TabsTrigger>
