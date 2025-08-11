@@ -26,7 +26,7 @@ export function TabContentWrapper({
 
         <div className="flex items-center gap-2">
           <Select>
-            <SelectTrigger>
+            <SelectTrigger className="min-w-50">
               <SelectValue placeholder="Course" />
             </SelectTrigger>
             <SelectContent>

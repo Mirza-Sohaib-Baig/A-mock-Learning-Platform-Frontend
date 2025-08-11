@@ -1,13 +1,18 @@
+"use client";
+
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { Brain, CircleCheck, CircleDot, Clock4 } from "lucide-react";
-import React from "react";
-import { ExamCard } from "./_components/exam-card";
+import React, { useState } from "react";
 import { ExamPastTable } from "./_components/exam-past-table";
 import { ExamTips, ExamTipsItem } from "./_components/exam-tips";
 import { TabContentWrapper } from "./_components/tab-content-wrapper";
+import { UpcomingExams } from "./_components/upcomming-exams";
 
 export default function ExamsPage() {
+  const [activeTab, setActiveTab] = useState("Upcoming");
+
   return (
     <React.Fragment>
       <Header>
@@ -15,8 +20,12 @@ export default function ExamsPage() {
       </Header>
 
       <div className="grid grid-cols-6 px-8 gap-4 min-h-[calc(100vh-3.4rem)]">
-        <div className="lg:col-span-4 col-span-6 pt-5 pb-3">
-          <Tabs defaultValue="Upcoming">
+        <div
+          className={cn("lg:col-span-4 col-span-6 pt-5 pb-3", {
+            "lg:col-span-6": activeTab === "Past",
+          })}
+        >
+          <Tabs defaultValue="Upcoming" onValueChange={setActiveTab}>
             <TabsList className="w-full h-11 rounded-sm justify-start">
               <TabsTrigger
                 value="Upcoming"
@@ -32,32 +41,7 @@ export default function ExamsPage() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="Upcoming">
-              <TabContentWrapper tabName="Upcoming">
-                <ExamCard
-                  courseTitle="Database design principles"
-                  examTitle="Entity relationship diagram"
-                  date="May 15, 2024"
-                  time="10:10 AM"
-                  questions={50}
-                  instructions={[
-                    "Valid photo ID",
-                    "Webcam",
-                    "1 Monitor (Disconnect additional)",
-                  ]}
-                />
-                <ExamCard
-                  courseTitle="Database design principles"
-                  examTitle="Entity relationship diagram"
-                  date="May 15, 2024"
-                  time="10:10 AM"
-                  questions={50}
-                  instructions={[
-                    "Valid photo ID",
-                    "Webcam",
-                    "1 Monitor (Disconnect additional)",
-                  ]}
-                />
-              </TabContentWrapper>
+              <UpcomingExams />
             </TabsContent>
             <TabsContent value="Past">
               <TabContentWrapper tabName="Past">
@@ -66,7 +50,14 @@ export default function ExamsPage() {
             </TabsContent>
           </Tabs>
         </div>
-        <div className="lg:col-span-2 col-span-6 lg:border-l border-input lg:px-4 pt-5">
+        <div
+          className={cn(
+            "lg:col-span-2 col-span-6 lg:border-l border-input lg:px-4 pt-5",
+            {
+              hidden: activeTab === "Past",
+            }
+          )}
+        >
           <h4 className="text-lg font-semibold mb-2">General Exam Tips</h4>
           <ExamTips>
             <ExamTipsItem
