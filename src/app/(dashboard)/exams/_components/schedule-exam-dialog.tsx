@@ -24,23 +24,43 @@ import {
 import { Lightbulb } from "lucide-react";
 import { useState } from "react";
 
-const timeSlots = [
-  {
-    label: "13 June | 09:00 AM",
-    value: "13 June | 09:00 AM",
-  },
-  {
-    label: "14 June | 10:00 AM",
-    value: "14 June | 10:00 AM",
-  },
-  {
-    label: "15 June | 11:00 AM",
-    value: "15 June | 11:00 AM",
-  },
-];
+// const timeSlots = [
+//   {
+//     label: "13 June | 09:00 AM",
+//     value: "13 June | 09:00 AM",
+//   },
+//   {
+//     label: "14 June | 10:00 AM",
+//     value: "14 June | 10:00 AM",
+//   },
+//   {
+//     label: "15 June | 11:00 AM",
+//     value: "15 June | 11:00 AM",
+//   },
+// ];
 
-export default function ScheduleExamDialog() {
-  const [selectedCourse, setSelectedCourse] = useState<string>("");
+interface ScheduleExamDialogProps {
+  title: string;
+  timeSlots: { label: string; value: string }[];
+  description?: string;
+  showPaymentNotice?: boolean;
+  courses: { label: string; value: string }[];
+  children: React.ReactNode;
+  defaultSelectedCourse?: string;
+}
+
+export default function ScheduleExamDialog({
+  title,
+  timeSlots,
+  description,
+  showPaymentNotice,
+  courses,
+  children,
+  defaultSelectedCourse,
+}: ScheduleExamDialogProps) {
+  const [selectedCourse, setSelectedCourse] = useState<string>(
+    defaultSelectedCourse || ""
+  );
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>(
     timeSlots[0].value
   );
@@ -48,28 +68,27 @@ export default function ScheduleExamDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>Schedule Exam</Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Schedule Exam</DialogTitle>
-          <DialogDescription>
-            Reschedule an exam for your course
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <Select
           value={selectedCourse}
           onValueChange={(value) => setSelectedCourse(value)}
+          disabled={!!defaultSelectedCourse}
+          defaultValue={defaultSelectedCourse}
         >
           <SelectTrigger className="min-w-55">
             <SelectValue placeholder="Select a course" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="Advance Python">Advance Python</SelectItem>
-            <SelectItem value="JavaScript">JavaScript</SelectItem>
-            <SelectItem value="Data Science">Data Science</SelectItem>
-            <SelectItem value="Database Design">Database Design</SelectItem>
+            {courses.map((course) => (
+              <SelectItem key={course.value} value={course.value}>
+                {course.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <p className="font-medium">Exam time slot</p>
@@ -89,17 +108,19 @@ export default function ScheduleExamDialog() {
             ))}
           </QuizRadioGroup>
         </div>
-        <div className="bg-tertiary p-3 rounded-lg mt-3 space-y-2">
-          <h5 className="flex items-center gap-1 font-semibold">
-            <Lightbulb className="size-4" />
-            <span>Payment Notice</span>
-          </h5>
-          <p className="text-xs text-muted-foreground">
-            Once you select confirm you will be redirected to payment
-            processing. Please have you Exam Voucher or Credit Card available to
-            complete the scheduling process.
-          </p>
-        </div>
+        {showPaymentNotice && (
+          <div className="bg-tertiary p-3 rounded-lg mt-3 space-y-2">
+            <h5 className="flex items-center gap-1 font-semibold">
+              <Lightbulb className="size-4" />
+              <span>Payment Notice</span>
+            </h5>
+            <p className="text-xs text-muted-foreground">
+              Once you select confirm you will be redirected to payment
+              processing. Please have you Exam Voucher or Credit Card available
+              to complete the scheduling process.
+            </p>
+          </div>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel

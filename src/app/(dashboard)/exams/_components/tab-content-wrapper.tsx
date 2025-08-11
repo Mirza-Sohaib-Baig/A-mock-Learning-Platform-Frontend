@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -38,7 +39,21 @@ export function TabContentWrapper({
             </SelectContent>
           </Select>
 
-          {tabName === "Upcoming" ? <ScheduleExamDialog /> : null}
+          {tabName === "Upcoming" ? (
+            <ScheduleExamDialog
+              title="Schedule Exam"
+              description="Reschedule an exam for your course"
+              timeSlots={[
+                { label: "13 June | 09:00 AM", value: "13 June | 09:00 AM" },
+                { label: "14 June | 10:00 AM", value: "14 June | 10:00 AM" },
+                { label: "15 June | 11:00 AM", value: "15 June | 11:00 AM" },
+              ]}
+              courses={[{ label: "Math", value: "Math" }]}
+              showPaymentNotice
+            >
+              <Button>Schedule Exam</Button>
+            </ScheduleExamDialog>
+          ) : null}
         </div>
       </div>
       {children}

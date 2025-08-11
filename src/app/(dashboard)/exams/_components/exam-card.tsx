@@ -1,6 +1,7 @@
 import { GoogleCalendar } from "@/components/icons/google-calendar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ScheduleExamDialog from "./schedule-exam-dialog";
 
 interface ExamCardProps {
   courseTitle: string;
@@ -59,7 +60,18 @@ export function ExamCard({
             </div>
             <div className="flex items-center justify-center gap-2">
               <Button variant="outline">Cancel</Button>
-              <Button variant="secondary">Reschedule</Button>
+              <ScheduleExamDialog
+                title="Reschedule Exam"
+                timeSlots={[
+                  { label: "13 June | 09:00 AM", value: "13 June | 09:00 AM" },
+                  { label: "14 June | 10:00 AM", value: "14 June | 10:00 AM" },
+                  { label: "15 June | 11:00 AM", value: "15 June | 11:00 AM" },
+                ]}
+                courses={[{ label: "Math", value: "Math" }]}
+                defaultSelectedCourse="Math"
+              >
+                <Button variant="secondary">Reschedule</Button>
+              </ScheduleExamDialog>
               <Button>Start Exam</Button>
             </div>
           </div>
