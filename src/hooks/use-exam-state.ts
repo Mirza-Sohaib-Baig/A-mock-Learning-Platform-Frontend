@@ -68,7 +68,7 @@ export const useExamState = create<ExamState>()(
 
         setQuestions: (questions: Question[]) =>
           set((state) => {
-            state.questions = questions.map(q => ({
+            state.questions = questions.map((q) => ({
               ...q,
               isAnswered: false,
               answer: undefined,
@@ -86,7 +86,9 @@ export const useExamState = create<ExamState>()(
 
         answerQuestion: (questionId: string, answer: string) =>
           set((state) => {
-            const question = state.questions.find((q: Question) => q.id === questionId);
+            const question = state.questions.find(
+              (q: Question) => q.id === questionId,
+            );
             if (question) {
               question.answer = answer;
               question.isAnswered = true;
@@ -95,7 +97,9 @@ export const useExamState = create<ExamState>()(
 
         flagQuestion: (questionId: string) =>
           set((state) => {
-            const question = state.questions.find((q: Question) => q.id === questionId);
+            const question = state.questions.find(
+              (q: Question) => q.id === questionId,
+            );
             if (question) {
               question.isFlagged = !question.isFlagged;
             }
@@ -137,21 +141,22 @@ export const useExamState = create<ExamState>()(
 
         getQuestionById: (id: string) => {
           const state = get();
-          return state.questions.find(q => q.id === id) || null;
+          return state.questions.find((q) => q.id === id) || null;
         },
-      }))
+      })),
     ),
     {
       name: "exam-state",
-    }
-  )
+    },
+  ),
 );
 
 // Selector hooks for better performance
 export const useExamId = () => useExamState((state) => state.examId);
 export const useCourseName = () => useExamState((state) => state.courseName);
 export const useQuestions = () => useExamState((state) => state.questions);
-export const useCurrentQuestionIndex = () => useExamState((state) => state.currentQuestionIndex);
+export const useCurrentQuestionIndex = () =>
+  useExamState((state) => state.currentQuestionIndex);
 export const useExamStarted = () => useExamState((state) => state.examStarted);
 export const useExamCompleted = () => useExamState((state) => state.examCompleted);
 export const useAnsweredCount = () => useExamState((state) => state.getAnsweredCount());

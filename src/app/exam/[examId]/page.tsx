@@ -43,7 +43,7 @@ const mockQuestions: Question[] = [
   },
 ];
 
-export default function ExamPage({}: { params: Promise<{ examId: string }> }) {
+export default function ExamPage() {
   const { setQuestions, startExam } = useExamState();
   const navigation = useExamNavigation();
 
@@ -61,8 +61,21 @@ export default function ExamPage({}: { params: Promise<{ examId: string }> }) {
     );
   }
 
+  // Determine the action for the button based on whether it's the last question
+  const handleNextOrSubmit = () => {
+    if (navigation.isLastQuestion) {
+      navigation.submitExam();
+    } else {
+      navigation.goToNext();
+    }
+  };
+
+  // For the last question, enable submit if current question is answered
+  // For other questions, enable next if current question is answered
+  const canProceed = navigation.currentQuestion?.answer;
+
   return (
-    <div className="grid grid-cols-6 gap-4 my-5 items-start">
+    <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto">
       <QuestionNavigation
         questions={mockQuestions}
         currentIndex={navigation.currentQuestionIndex}
@@ -70,12 +83,12 @@ export default function ExamPage({}: { params: Promise<{ examId: string }> }) {
       />
       <QuizCard
         question={navigation.currentQuestion}
-        onNext={navigation.goToNext}
+        onNext={handleNextOrSubmit}
         onPrevious={navigation.goToPrevious}
         onFlag={navigation.handleFlag}
         onAnswer={navigation.handleAnswer}
         disablePrevious={navigation.isFirstQuestion}
-        disableNext={!navigation.canGoNext}
+        disableNext={!canProceed}
         isLastQuestion={navigation.isLastQuestion}
         questionNumber={navigation.currentQuestionIndex + 1}
       />

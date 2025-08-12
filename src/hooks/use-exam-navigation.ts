@@ -1,8 +1,14 @@
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { useCurrentQuestionIndex, useExamState, useQuestions } from "./use-exam-state";
+import {
+  useCurrentQuestionIndex,
+  useExamState,
+  useQuestions,
+} from "./use-exam-state";
 
 export const useExamNavigation = () => {
-  const { setCurrentQuestion, answerQuestion, flagQuestion } = useExamState();
+  const router = useRouter();
+  const { setCurrentQuestion, answerQuestion, flagQuestion, completeExam } = useExamState();
   const questions = useQuestions();
   const currentQuestionIndex = useCurrentQuestionIndex();
 
@@ -28,13 +34,16 @@ export const useExamNavigation = () => {
     return false;
   }, [currentQuestionIndex, setCurrentQuestion]);
 
-  const goToQuestion = useCallback((index: number) => {
-    if (index >= 0 && index < questions.length) {
-      setCurrentQuestion(index);
-      return true;
-    }
-    return false;
-  }, [questions.length, setCurrentQuestion]);
+  const goToQuestion = useCallback(
+    (index: number) => {
+      if (index >= 0 && index < questions.length) {
+        setCurrentQuestion(index);
+        return true;
+      }
+      return false;
+    },
+    [questions.length, setCurrentQuestion],
+  );
 
   const goToFirst = useCallback(() => {
     if (questions.length > 0) {
@@ -52,12 +61,42 @@ export const useExamNavigation = () => {
     return false;
   }, [questions.length, setCurrentQuestion]);
 
-  // Answer handling
-  const handleAnswer = useCallback((option: string) => {
-    if (currentQuestion) {
-      answerQuestion(currentQuestion.id, option);
+  // Submit exam and redirect to result page
+  const submitExam = useCallback(() => {
+    // Check if all questions are answered
+    const unansweredQuestions = questions.filter(q => !q.isAnswered);
+
+    if (unansweredQuestions.length > 0) {
+      const confirmSubmit = window.confirm(
+        `You have ${unansweredQuestions.length} unanswered question(s). Are you sure you want to submit the exam?`
+      );
+
+      if (!confirmSubmit) {
+        return;
+      }
     }
-  }, [currentQuestion, answerQuestion]);
+
+    // Mark exam as completed
+    completeExam();
+
+    // Get current exam ID from URL or state
+    const examId = window.location.pathname.split('/')[2]; // Extract examId from /exam/[examId]
+
+    // Redirect to result page
+    if (examId) {
+      router.push(`/exam/${examId}/result`);
+    }
+  }, [completeExam, router, questions]);
+
+  // Answer handling
+  const handleAnswer = useCallback(
+    (option: string) => {
+      if (currentQuestion) {
+        answerQuestion(currentQuestion.id, option);
+      }
+    },
+    [currentQuestion, answerQuestion],
+  );
 
   const handleFlag = useCallback(() => {
     if (currentQuestion) {
@@ -66,12 +105,24 @@ export const useExamNavigation = () => {
   }, [currentQuestion, flagQuestion]);
 
   // Computed values
-  const isFirstQuestion = useMemo(() => currentQuestionIndex === 0, [currentQuestionIndex]);
-  const isLastQuestion = useMemo(() => currentQuestionIndex === questions.length - 1, [currentQuestionIndex, questions.length]);
-  const canGoNext = useMemo(() => currentQuestion?.answer && !isLastQuestion, [currentQuestion?.answer, isLastQuestion]);
+  const isFirstQuestion = useMemo(
+    () => currentQuestionIndex === 0,
+    [currentQuestionIndex],
+  );
+  const isLastQuestion = useMemo(
+    () => currentQuestionIndex === questions.length - 1,
+    [currentQuestionIndex, questions.length],
+  );
+  const canGoNext = useMemo(
+    () => currentQuestion?.answer && !isLastQuestion,
+    [currentQuestion?.answer, isLastQuestion],
+  );
   const canGoPrevious = useMemo(() => !isFirstQuestion, [isFirstQuestion]);
   const totalQuestions = useMemo(() => questions.length, [questions.length]);
-  const answeredCount = useMemo(() => questions.filter(q => q.isAnswered).length, [questions]);
+  const answeredCount = useMemo(
+    () => questions.filter((q) => q.isAnswered).length,
+    [questions],
+  );
   const progress = useMemo(() => {
     if (totalQuestions === 0) return 0;
     return (answeredCount / totalQuestions) * 100;
@@ -101,5 +152,6 @@ export const useExamNavigation = () => {
     // Question actions
     handleAnswer,
     handleFlag,
+    submitExam,
   };
 }; 
