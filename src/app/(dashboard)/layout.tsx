@@ -1,5 +1,4 @@
 import { Sidebar } from "./_components/sidebar";
-import { FloatingChatBot } from "@/components/ui/floating-chat-bot";
 
 export default function StudentDashboardLayout({
   children,
@@ -11,7 +10,9 @@ export default function StudentDashboardLayout({
       {/* sidebar */}
       <Sidebar />
       {/* main content */}
-      <main className="flex-1 min-w-0 overflow-auto">{children}</main>
+      <main className="flex-1 min-w-0 overflow-auto bg-background">
+        {children}
+      </main>
       {/* floating chat bot */}
       {/* <FloatingChatBot /> */}
     </div>
