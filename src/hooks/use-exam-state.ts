@@ -2,16 +2,60 @@ import { create } from "zustand";
 import { devtools, subscribeWithSelector } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
-export interface Question {
+// Question type definitions
+export type QuestionType = 'multiple-choice' | 'text' | 'essay' | 'code' | 'file-upload';
+
+export interface BaseQuestion {
   id: string;
   question: string;
-  options: string[];
-  isAnswered: boolean;
-  answer?: string;
+  type: QuestionType;
   marks: number;
+  isAnswered: boolean;
   isFlagged?: boolean;
-  timeSpent?: number; // Track time spent on each question
+  timeSpent?: number;
 }
+
+export interface MultipleChoiceQuestion extends BaseQuestion {
+  type: 'multiple-choice';
+  options: string[];
+  answer?: string;
+}
+
+export interface TextQuestion extends BaseQuestion {
+  type: 'text';
+  answer?: string;
+  maxLength?: number;
+  placeholder?: string;
+}
+
+export interface EssayQuestion extends BaseQuestion {
+  type: 'essay';
+  answer?: string;
+  maxLength?: number;
+  placeholder?: string;
+}
+
+export interface CodeQuestion extends BaseQuestion {
+  type: 'code';
+  answer?: string;
+  language?: string;
+  maxLength?: number;
+}
+
+export interface FileUploadQuestion extends BaseQuestion {
+  type: 'file-upload';
+  answer?: File[];
+  allowedTypes?: string[];
+  maxSize?: number;
+}
+
+// Union type for all question types
+export type Question =
+  | MultipleChoiceQuestion
+  | TextQuestion
+  | EssayQuestion
+  | CodeQuestion
+  | FileUploadQuestion;
 
 export interface ExamState {
   examId: string;
@@ -27,7 +71,7 @@ export interface ExamState {
   setCourseName: (courseName: string) => void;
   setQuestions: (questions: Question[]) => void;
   setCurrentQuestion: (index: number) => void;
-  answerQuestion: (questionId: string, answer: string) => void;
+  answerQuestion: (questionId: string, answer: string | File[]) => void;
   flagQuestion: (questionId: string) => void;
   startExam: () => void;
   completeExam: () => void;
@@ -84,7 +128,7 @@ export const useExamState = create<ExamState>()(
             }
           }),
 
-        answerQuestion: (questionId: string, answer: string) =>
+        answerQuestion: (questionId: string, answer: string | File[]) =>
           set((state) => {
             const question = state.questions.find(
               (q: Question) => q.id === questionId,

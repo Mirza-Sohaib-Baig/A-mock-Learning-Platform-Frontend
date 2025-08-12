@@ -88,11 +88,11 @@ export const useExamNavigation = () => {
     }
   }, [completeExam, router, questions]);
 
-  // Answer handling
+  // Answer handling - now supports both string and File[] types
   const handleAnswer = useCallback(
-    (option: string) => {
+    (answer: string | File[]) => {
       if (currentQuestion) {
-        answerQuestion(currentQuestion.id, option);
+        answerQuestion(currentQuestion.id, answer);
       }
     },
     [currentQuestion, answerQuestion],

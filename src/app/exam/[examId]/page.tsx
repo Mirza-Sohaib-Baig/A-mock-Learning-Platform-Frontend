@@ -6,10 +6,11 @@ import { useEffect } from "react";
 import { QuestionNavigation } from "../_components/question-navigation";
 import { QuizCard } from "../_components/quiz-card";
 
-// Mock questions data - in production this would come from an API
+// Mock questions data with different types - in production this would come from an API
 const mockQuestions: Question[] = [
   {
     id: "a1",
+    type: "multiple-choice",
     question: "What is the correct way to create a list in Python?",
     options: [
       "list = {1, 2, 3}",
@@ -22,24 +23,41 @@ const mockQuestions: Question[] = [
   },
   {
     id: "a2",
-    question: "Which of the following is used to define a function in Python?",
-    options: ["def", "function", "func", "define"],
+    type: "text",
+    question:
+      "Explain what a function is in Python and provide a simple example.",
     isAnswered: false,
-    marks: 2,
+    marks: 3,
+    maxLength: 200,
+    placeholder: "Describe what a function is and give an example...",
   },
   {
     id: "a3",
+    type: "multiple-choice",
     question: "What is the output of print(2 ** 3)?",
     options: ["6", "8", "5", "Error"],
     isAnswered: false,
-    marks: 3,
+    marks: 2,
   },
   {
     id: "a4",
-    question: "Which method is used to add an element to a list?",
-    options: ["add()", "append()", "insert()", "push()"],
+    type: "essay",
+    question:
+      "Write a detailed explanation of object-oriented programming concepts including inheritance, encapsulation, and polymorphism. Provide real-world examples for each concept.",
     isAnswered: false,
-    marks: 2,
+    marks: 5,
+    maxLength: 500,
+    placeholder: "Write your detailed explanation here...",
+  },
+  {
+    id: "a5",
+    type: "code",
+    question:
+      "Write a Python function that takes a list of numbers and returns the sum of all even numbers in the list.",
+    isAnswered: false,
+    marks: 4,
+    maxLength: 300,
+    language: "python",
   },
 ];
 

@@ -7,20 +7,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { RadioGroup } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
 import { Question } from "@/hooks/use-exam-state";
 import { ChevronLeft, ChevronRight, Flag } from "lucide-react";
 import { memo, useCallback } from "react";
-import { RadioOption } from "./radio-option";
+import { QuestionRenderer } from "./question-renderer";
 
 interface QuizCardProps {
   question: Question;
   onNext?: () => void;
   onPrevious?: () => void;
   onFlag?: () => void;
-  onAnswer?: (option: string) => void;
+  onAnswer?: (option: string | File[]) => void;
   disableNext?: boolean;
   disablePrevious?: boolean;
   isLastQuestion?: boolean;
@@ -39,13 +38,6 @@ export const QuizCard = memo<QuizCardProps>(
     isLastQuestion,
     questionNumber,
   }) => {
-    const handleAnswerChange = useCallback(
-      (value: string) => {
-        onAnswer(value);
-      },
-      [onAnswer]
-    );
-
     const handleFlagToggle = useCallback(() => {
       onFlag();
     }, [onFlag]);
@@ -68,6 +60,12 @@ export const QuizCard = memo<QuizCardProps>(
             <Badge variant="outline" className="text-xs rounded-full">
               {question.marks} mark{question.marks !== 1 ? "s" : ""}
             </Badge>
+            <Badge
+              variant="secondary"
+              className="text-xs rounded-full capitalize"
+            >
+              {question.type.replace("-", " ")}
+            </Badge>
           </CardTitle>
           <Toggle
             className="rounded-md"
@@ -78,15 +76,11 @@ export const QuizCard = memo<QuizCardProps>(
           </Toggle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="mb-4">{question.question}</p>
-          <RadioGroup
-            value={question.answer || ""}
-            onValueChange={handleAnswerChange}
-          >
-            {question.options.map((option) => (
-              <RadioOption key={option} label={option} value={option} />
-            ))}
-          </RadioGroup>
+          <QuestionRenderer
+            question={question}
+            onAnswer={onAnswer}
+            onFlag={onFlag}
+          />
           <Separator />
         </CardContent>
         <CardFooter className="justify-between">
