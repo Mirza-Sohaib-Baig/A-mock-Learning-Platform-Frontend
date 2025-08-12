@@ -1,11 +1,13 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useExamNavigation } from "@/hooks/use-exam-navigation";
 import { Question, useExamState } from "@/hooks/use-exam-state";
-import { /* use, */ useEffect, useState } from "react";
+import { useEffect } from "react";
+import { QuestionNavigation } from "../_components/question-navigation";
 import { QuizCard } from "../_components/quiz-card";
 
-const questions: Question[] = [
+// Mock questions data - in production this would come from an API
+const mockQuestions: Question[] = [
   {
     id: "a1",
     question: "What is the correct way to create a list in Python?",
@@ -42,61 +44,40 @@ const questions: Question[] = [
 ];
 
 export default function ExamPage({}: { params: Promise<{ examId: string }> }) {
-  // const { examId } = use(params);
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const { setQuestions } = useExamState();
+  const { setQuestions, startExam } = useExamState();
+  const navigation = useExamNavigation();
 
+  // Initialize exam data
   useEffect(() => {
-    setQuestions(questions);
-  }, [setQuestions]);
+    setQuestions(mockQuestions);
+    startExam();
+  }, [setQuestions, startExam]);
 
-  const handleNext = () => {
-    if (currentQuestion === questions.length - 1) {
-      console.log("Submit");
-    } else {
-      setCurrentQuestion(currentQuestion + 1);
-      questions[currentQuestion].isAnswered = true;
-    }
-  };
-
-  const handlePrevious = () => {
-    if (currentQuestion === 0) {
-      console.log("Previous");
-    } else {
-      setCurrentQuestion(currentQuestion - 1);
-    }
-  };
+  if (!navigation.currentQuestion) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Loading exam...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-6 gap-4 my-5 items-start">
-      <div className="border p-4 col-span-2 rounded-xl space-y-4">
-        <p className="text-sm font-medium">Questions</p>
-        <div className="flex gap-2 flex-wrap">
-          {questions.map((q, index) => (
-            <Button
-              size="icon"
-              variant={q.isAnswered ? "default" : "outline"}
-              key={index}
-              className="rounded-lg shadow-none"
-            >
-              {index + 1}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <QuestionNavigation
+        questions={mockQuestions}
+        currentIndex={navigation.currentQuestionIndex}
+        onQuestionSelect={navigation.goToQuestion}
+      />
       <QuizCard
-        question={questions[currentQuestion]}
-        onNext={handleNext}
-        onPrevious={handlePrevious}
-        disablePrevious={currentQuestion === 0}
-        disableNext={!questions[currentQuestion]?.answer}
-        onAnswer={(option) => {
-          const newQuestions = [...questions];
-          newQuestions[currentQuestion].answer = option;
-          setQuestions(newQuestions);
-        }}
-        isLastQuestion={currentQuestion === questions.length - 1}
-        questionNumber={currentQuestion + 1}
+        question={navigation.currentQuestion}
+        onNext={navigation.goToNext}
+        onPrevious={navigation.goToPrevious}
+        onFlag={navigation.handleFlag}
+        onAnswer={navigation.handleAnswer}
+        disablePrevious={navigation.isFirstQuestion}
+        disableNext={!navigation.canGoNext}
+        isLastQuestion={navigation.isLastQuestion}
+        questionNumber={navigation.currentQuestionIndex + 1}
       />
     </div>
   );

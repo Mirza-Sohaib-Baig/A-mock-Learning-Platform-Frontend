@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface TimerOptions {
   time: number; // time in minutes
   onTimeEnd?: () => void;
   onTimeStart?: () => void;
   autoStart?: boolean;
+  updateInterval?: number; // How often to update (default: 1000ms)
 }
 
 interface TimerState {
@@ -17,24 +18,36 @@ export function useTimer({
   time,
   onTimeEnd,
   onTimeStart,
-  autoStart = false
+  autoStart = false,
+  updateInterval = 1000
 }: TimerOptions) {
-  const [timerState, setTimerState] = useState<TimerState>({
+  // Memoized format time helper function - defined before useState
+  const formatTime = useCallback((seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+  }, []);
+
+  const [timerState, setTimerState] = useState<TimerState>(() => ({
     isRunning: false,
     timeLeft: time * 60, // convert minutes to seconds
     formattedTime: formatTime(time * 60)
-  });
+  }));
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const onTimeEndRef = useRef(onTimeEnd);
   const onTimeStartRef = useRef(onTimeStart);
+  const lastUpdateRef = useRef(Date.now());
 
-  // Format time helper function
-  function formatTime(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-  }
+  // Memoized computed values to prevent unnecessary recalculations
+  const computedValues = useMemo(() => {
+    const minutes = Math.floor(timerState.timeLeft / 60);
+    const seconds = timerState.timeLeft % 60;
+    const percentage = time > 0 ? ((time * 60 - timerState.timeLeft) / (time * 60)) * 100 : 0;
+    const nearEnd = timerState.timeLeft <= 5 * 60;
+
+    return { minutes, seconds, percentage, nearEnd };
+  }, [timerState.timeLeft, time]);
 
   // Update refs when callbacks change
   useEffect(() => {
@@ -42,39 +55,46 @@ export function useTimer({
     onTimeStartRef.current = onTimeStart;
   }, [onTimeEnd, onTimeStart]);
 
-  // Start timer
+  // Start timer with optimized update logic
   const startTimer = useCallback(() => {
     if (timerState.isRunning || timerState.timeLeft <= 0) return;
 
     setTimerState(prev => ({ ...prev, isRunning: true }));
     onTimeStartRef.current?.();
+    lastUpdateRef.current = Date.now();
 
     intervalRef.current = setInterval(() => {
-      setTimerState(prev => {
-        const newTimeLeft = prev.timeLeft - 1;
+      const now = Date.now();
+      const timeDiff = Math.floor((now - lastUpdateRef.current) / 1000);
 
-        if (newTimeLeft <= 0) {
-          // Timer ended
-          if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
+      if (timeDiff >= 1) {
+        setTimerState(prev => {
+          const newTimeLeft = Math.max(0, prev.timeLeft - timeDiff);
+          lastUpdateRef.current = now;
+
+          if (newTimeLeft <= 0) {
+            // Timer ended
+            if (intervalRef.current) {
+              clearInterval(intervalRef.current);
+              intervalRef.current = null;
+            }
+            onTimeEndRef.current?.();
+            return {
+              isRunning: false,
+              timeLeft: 0,
+              formattedTime: formatTime(0)
+            };
           }
-          onTimeEndRef.current?.();
-          return {
-            isRunning: false,
-            timeLeft: 0,
-            formattedTime: formatTime(0)
-          };
-        }
 
-        return {
-          ...prev,
-          timeLeft: newTimeLeft,
-          formattedTime: formatTime(newTimeLeft)
-        };
-      });
-    }, 1000);
-  }, [timerState.isRunning, timerState.timeLeft]);
+          return {
+            ...prev,
+            timeLeft: newTimeLeft,
+            formattedTime: formatTime(newTimeLeft)
+          };
+        });
+      }
+    }, updateInterval);
+  }, [timerState.isRunning, timerState.timeLeft, updateInterval, formatTime]);
 
   // Pause timer
   const pauseTimer = useCallback(() => {
@@ -101,7 +121,8 @@ export function useTimer({
       timeLeft: initialTime,
       formattedTime: formatTime(initialTime)
     });
-  }, [time]);
+    lastUpdateRef.current = Date.now();
+  }, [time, formatTime]);
 
   // Restart timer
   const restartTimer = useCallback(() => {
@@ -137,14 +158,10 @@ export function useTimer({
 
   return {
     ...timerState,
+    ...computedValues,
     startTimer,
     pauseTimer,
     resetTimer,
     restartTimer,
-    // Convenience getters
-    minutes: Math.floor(timerState.timeLeft / 60),
-    seconds: timerState.timeLeft % 60,
-    percentage: time > 0 ? ((time * 60 - timerState.timeLeft) / (time * 60)) * 100 : 0,
-    nearEnd: timerState.timeLeft <= 5 * 60,
   };
 }
