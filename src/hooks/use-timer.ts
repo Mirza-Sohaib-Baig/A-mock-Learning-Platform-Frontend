@@ -119,7 +119,7 @@ export function useTimer({
 
       return () => clearTimeout(timer);
     }
-  }, [autoStart, time]);
+  }, [autoStart, time, startTimer]);
 
   // Cleanup on unmount
   useEffect(() => {
