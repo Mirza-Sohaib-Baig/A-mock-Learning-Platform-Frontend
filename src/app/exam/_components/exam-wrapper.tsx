@@ -25,16 +25,7 @@ interface ExamHeaderProps {
 }
 
 const ExamHeader = memo<ExamHeaderProps>(
-  ({
-    courseName,
-    examId,
-    begin,
-    answered,
-    total,
-    progress,
-    formattedTime,
-    nearEnd,
-  }) => {
+  ({ courseName, examId, begin, answered, total, formattedTime, nearEnd }) => {
     const displayName = useMemo(() => {
       return courseName || examId?.replace(/-/g, " ") || "Exam";
     }, [courseName, examId]);
