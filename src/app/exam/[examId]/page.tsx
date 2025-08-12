@@ -1,32 +1,81 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { RadioGroup } from "@/components/ui/radio-group";
-import { Separator } from "@/components/ui/separator";
-import { ChevronLeft, ChevronRight, Flag } from "lucide-react";
-import { RadioOption } from "../_components/radio-option";
+"use client";
 
-export default async function ExamPage({
-  params,
-}: {
-  params: Promise<{ examId: string }>;
-}) {
-  console.log(await params);
+import { Button } from "@/components/ui/button";
+import { Question, useExamState } from "@/hooks/use-exam-state";
+import { /* use, */ useEffect, useState } from "react";
+import { QuizCard } from "../_components/quiz-card";
+
+const questions: Question[] = [
+  {
+    id: "a1",
+    question: "What is the correct way to create a list in Python?",
+    options: [
+      "list = {1, 2, 3}",
+      "list = [1, 2, 3]",
+      "list = (1, 2, 3)",
+      "list = <1, 2, 3>",
+    ],
+    isAnswered: false,
+    marks: 2,
+  },
+  {
+    id: "a2",
+    question: "Which of the following is used to define a function in Python?",
+    options: ["def", "function", "func", "define"],
+    isAnswered: false,
+    marks: 2,
+  },
+  {
+    id: "a3",
+    question: "What is the output of print(2 ** 3)?",
+    options: ["6", "8", "5", "Error"],
+    isAnswered: false,
+    marks: 3,
+  },
+  {
+    id: "a4",
+    question: "Which method is used to add an element to a list?",
+    options: ["add()", "append()", "insert()", "push()"],
+    isAnswered: false,
+    marks: 2,
+  },
+];
+
+export default function ExamPage({}: { params: Promise<{ examId: string }> }) {
+  // const { examId } = use(params);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { setQuestions } = useExamState();
+
+  useEffect(() => {
+    setQuestions(questions);
+  }, [setQuestions]);
+
+  const handleNext = () => {
+    if (currentQuestion === questions.length - 1) {
+      console.log("Submit");
+    } else {
+      setCurrentQuestion(currentQuestion + 1);
+      questions[currentQuestion].isAnswered = true;
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestion === 0) {
+      console.log("Previous");
+    } else {
+      setCurrentQuestion(currentQuestion - 1);
+    }
+  };
+
   return (
     <div className="grid grid-cols-6 gap-4 my-5 items-start">
-      <div className="border p-4 col-span-2 rounded-lg space-y-4">
+      <div className="border p-4 col-span-2 rounded-xl space-y-4">
         <p className="text-sm font-medium">Questions</p>
         <div className="flex gap-2 flex-wrap">
-          {Array.from({ length: 10 }).map((_, index) => (
+          {questions.map((q, index) => (
             <Button
               size="icon"
-              variant={index === 0 ? "default" : "outline"}
+              variant={q.isAnswered ? "default" : "outline"}
               key={index}
               className="rounded-lg shadow-none"
             >
@@ -35,42 +84,20 @@ export default async function ExamPage({
           ))}
         </div>
       </div>
-      {/* <div className="border p-3 col-span-4 rounded-lg"></div> */}
-      <Card className="col-span-4 shadow-none">
-        <CardHeader className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <span className="text-xl font-semibold">Question 1</span>
-            <Badge variant="outline" className="text-xs rounded-full">
-              1 mark
-            </Badge>
-          </CardTitle>
-          <Flag className="w-4 h-4" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="mb-4">
-            What is the correct way to create a list in Python?
-          </p>
-          <RadioGroup>
-            <RadioOption label="list = {1, 2, 3}" value="list = {1, 2, 3}" />
-            <RadioOption label="list = [1, 2, 3]" value="list = [1, 2, 3]" />
-            <RadioOption label="list = (1, 2, 3)" value="list = (1, 2, 3)" />
-            <RadioOption
-              label="list = &lt;1, 2, 3&gt;"
-              value="list = &lt;1, 2, 3&gt;"
-            />
-          </RadioGroup>
-          <Separator />
-        </CardContent>
-        <CardFooter className="justify-between">
-          <Button variant="outline">
-            <ChevronLeft />
-            Previous
-          </Button>
-          <Button className="w-23">
-            Next <ChevronRight />
-          </Button>
-        </CardFooter>
-      </Card>
+      <QuizCard
+        question={questions[currentQuestion]}
+        onNext={handleNext}
+        onPrevious={handlePrevious}
+        disablePrevious={currentQuestion === 0}
+        disableNext={!questions[currentQuestion]?.answer}
+        onAnswer={(option) => {
+          const newQuestions = [...questions];
+          newQuestions[currentQuestion].answer = option;
+          setQuestions(newQuestions);
+        }}
+        isLastQuestion={currentQuestion === questions.length - 1}
+        questionNumber={currentQuestion + 1}
+      />
     </div>
   );
 }

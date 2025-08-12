@@ -3,6 +3,7 @@
 import { Header, HeaderTitle } from "@/components/header";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useExamState } from "@/hooks/use-exam-state";
 import { useTimer } from "@/hooks/use-timer";
 import { Clock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -20,6 +21,12 @@ export function ExamWrapper({ children }: { children: React.ReactNode }) {
       console.log("Time's up!");
     },
   });
+
+  const { questions } = useExamState();
+  const progress =
+    (questions.filter((q) => q.isAnswered).length / questions.length) * 100;
+  const answered = questions.filter((q) => q.isAnswered).length;
+  const total = questions.length;
 
   return (
     <React.Fragment>
@@ -45,7 +52,7 @@ export function ExamWrapper({ children }: { children: React.ReactNode }) {
                   </Badge>
                 )}
                 <Badge variant="outline" className="rounded-full">
-                  0/10 Answered
+                  {answered}/{total} Answered
                 </Badge>
               </div>
             )}
@@ -53,10 +60,12 @@ export function ExamWrapper({ children }: { children: React.ReactNode }) {
           {begin && (
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Question 1 of 10</span>
-                <span>20% Complete</span>
+                <span>
+                  Question {answered} of {total}
+                </span>
+                <span>{progress}% Complete</span>
               </div>
-              <Progress value={50} />
+              <Progress value={progress} />
             </div>
           )}
         </div>
