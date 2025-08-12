@@ -1,4 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { VideoContent } from "./video-content";
+import { BriefHistoryContent } from "../../../../(course-content)/_components/brief-history-content";
+import { CourseOverviewContent } from "./course-overview-content";
 
 interface ContentItem {
   id: string;
@@ -24,7 +27,7 @@ export function CourseContentMain({
   onNext,
   onPrevious,
   canGoNext = false,
-  canGoPrevious = false
+  canGoPrevious = false,
 }: CourseContentMainProps) {
   const defaultContent = {
     title:
@@ -76,9 +79,62 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
 
   // Show original design for "Why Python.md" content, simple display for others
   const isWhyPythonContent = content?.id === "reading-why-python";
-  const displayTitle = content ?
-    `${content.type === "reading" ? "Reading" : content.type === "video" ? "Video" : content.type === "assignment" ? "Practice Assignment" : "Exam"}: ${content.title}`
+  const isBriefHistoryContent = content?.id === "reading-brief-history";
+  const isCourseOverviewContent = content?.id === "reading-course-overview";
+  const displayTitle = content
+    ? `${
+        content.type === "reading"
+          ? "Reading"
+          : content.type === "video"
+          ? "Video"
+          : content.type === "assignment"
+          ? "Practice Assignment"
+          : "Exam"
+      }: ${content.title}`
     : defaultContent.title;
+
+  // Show video content for video type
+  if (content?.type === "video") {
+    return (
+      <VideoContent
+        title="Embracing Python - The Language of Now and the Future"
+        duration="15m"
+        viewCount="321,198"
+        onNext={onNext}
+        onPrevious={onPrevious}
+        canGoNext={canGoNext}
+        canGoPrevious={canGoPrevious}
+      />
+    );
+  }
+
+  // Show BriefHistoryContent for Brief History content
+  if (content?.type === "reading" && isBriefHistoryContent) {
+    return (
+      <div className="flex-1 bg-white p-6 overflow-y-auto">
+        <BriefHistoryContent
+          onNext={onNext}
+          onPrevious={onPrevious}
+          canGoNext={canGoNext}
+          canGoPrevious={canGoPrevious}
+        />
+      </div>
+    );
+  }
+
+  // Show CourseOverviewContent for Course Overview content
+  if (content?.type === "reading" && isCourseOverviewContent) {
+    return (
+      <div className="flex-1 bg-white p-6 overflow-y-auto">
+        <CourseOverviewContent
+          onNext={onNext}
+          onPrevious={onPrevious}
+          canGoNext={canGoNext}
+          canGoPrevious={canGoPrevious}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 bg-white p-6 overflow-y-auto">
@@ -95,11 +151,24 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
           {/* Main Content Section */}
           <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
             <h3 className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]">
-              {isWhyPythonContent ? defaultContent.sections[0].title :
-               `🌟 ${content?.type === "reading" ? "Reading" : content?.type === "video" ? "Video Content" : content?.type === "assignment" ? "Practice Assignment" : content?.type === "exam" ? "Exam" : "Introduction"}`}
+              {isWhyPythonContent
+                ? defaultContent.sections[0].title
+                : `🌟 ${
+                    content?.type === "reading"
+                      ? "Reading"
+                      : content?.type === "video"
+                      ? "Video Content"
+                      : content?.type === "assignment"
+                      ? "Practice Assignment"
+                      : content?.type === "exam"
+                      ? "Exam"
+                      : "Introduction"
+                  }`}
             </h3>
             <div className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
-              {isWhyPythonContent ? defaultContent.sections[0].content : content?.content || "Content not available"}
+              {isWhyPythonContent
+                ? defaultContent.sections[0].content
+                : content?.content || "Content not available"}
             </div>
           </div>
 
@@ -137,7 +206,9 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
               </div>
 
               <div className="flex justify-between items-center mt-8">
-                <h4 className="text-xs font-semibold text-[#333333]">Category</h4>
+                <h4 className="text-xs font-semibold text-[#333333]">
+                  Category
+                </h4>
               </div>
             </div>
           )}
