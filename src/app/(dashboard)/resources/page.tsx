@@ -1,73 +1,122 @@
-import React from "react";
-import { Header, HeaderTitle } from "../_components/header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TabContentWrapper } from "./_components/tab-content-wrapper";
-import { Course } from "@/types/course";
-import CourseCard from "../courses/_components/course-card";
+"use client";
 
-const mockResources: Course[] = [
-  {
-    id: "1",
-    name: "WCTD Hackathon",
-    description: "Web Development Course",
-    instructor: "John William",
-    enrolledUsers: 150,
-    pendingComments: 5,
-    rating: 4.7,
-    reviews: 720,
-    lessons: 13,
-    hours: 16,
-    category: "Web Development",
-  },
-  {
-    id: "2",
-    name: "Software Engineering",
-    description: "Advanced Software Development",
-    instructor: "Sarah Johnson",
-    enrolledUsers: 200,
-    pendingComments: 3,
-    rating: 4.85,
-    reviews: 450,
-    lessons: 25,
-    hours: 305,
-    category: "Software Engineering",
-  },
-  {
-    id: "3",
-    name: "Responsive Design",
-    description: "Modern Web Design Principles",
-    instructor: "Mike Chen",
-    enrolledUsers: 120,
-    pendingComments: 8,
-    rating: 4.6,
-    reviews: 320,
-    lessons: 8,
-    hours: 8,
-    category: "Web Design",
-  },
-  {
-    id: "4",
-    name: "Python Data Analysis",
-    description: "Data Science with Python",
-    instructor: "John William",
-    enrolledUsers: 180,
-    pendingComments: 2,
-    rating: 4.6,
-    reviews: 720,
-    lessons: 13,
-    hours: 80,
-    category: "Data Science",
-  },
-];
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+    useLearnerFavorites,
+    useLearnerResourceCategories,
+    useLearnerResources
+} from "@/hooks/use-learner-resources";
+import { LearnerResourcesQueryParams } from "@/services/learner-resources-api";
+import React, { useState } from "react";
+import { Header, HeaderTitle } from "../_components/header";
+import { LearnerResourcesList } from "./_components/learner-resources-list";
+import { LearnerResourcesPagination } from "./_components/learner-resources-pagination";
+import { TabContentWrapper } from "./_components/tab-content-wrapper";
 
 export default function ResourcesPage() {
+  const [activeTab, setActiveTab] = useState("all");
+  const [filters, setFilters] = useState<LearnerResourcesQueryParams>({
+    page: 1,
+    limit: 12,
+    sortBy: "createdAt",
+    sortOrder: "desc",
+  });
+
+  // Fetch categories for filtering
+  const { 
+    data: categories, 
+    isLoading: isLoadingCategories 
+  } = useLearnerResourceCategories();
+
+  // Fetch data
+  const { 
+    data: resourcesData, 
+    isLoading: isLoadingResources, 
+    error: resourcesError 
+  } = useLearnerResources(filters);
+
+  const { 
+    data: favoritesData, 
+    isLoading: isLoadingFavorites, 
+    error: favoritesError 
+  } = useLearnerFavorites({
+    page: filters.page,
+    limit: filters.limit,
+  });
+
+
+
+  // Handle filter changes
+  const handleFiltersChange = (newFilters: LearnerResourcesQueryParams) => {
+    setFilters(newFilters);
+  };
+
+  // Handle pagination changes
+  const handlePageChange = (page: number) => {
+    setFilters(prev => ({ ...prev, page }));
+  };
+
+  // Handle category filter change
+  const handleCategoryChange = (categoryId: string) => {
+    setFilters(prev => ({ 
+      ...prev, 
+      categoryId: categoryId || undefined,
+      page: 1 // Reset to first page when filter changes
+    }));
+  };
+
+  // Get current data based on active tab
+  const getCurrentData = () => {
+    if (activeTab === "favorites") {
+      return {
+        data: favoritesData,
+        isLoading: isLoadingFavorites,
+        error: favoritesError,
+      };
+    }
+    return {
+      data: resourcesData,
+      isLoading: isLoadingResources,
+      error: resourcesError,
+    };
+  };
+
+  // Handle API errors gracefully
+  const handleApiError = (error: any) => {
+    if (error?.response?.status === 404) {
+      return {
+        message: "API endpoint not found. Please check if the backend is running.",
+        type: "warning"
+      };
+    }
+    if (error?.response?.status === 401) {
+      return {
+        message: "Authentication required. Please log in again.",
+        type: "error"
+      };
+    }
+    if (error?.response?.status >= 500) {
+      return {
+        message: "Server error. Please try again later.",
+        type: "error"
+      };
+    }
+    return {
+      message: error?.response?.data?.message || "An error occurred while fetching data.",
+      type: "error"
+    };
+  };
+
+  const currentData = getCurrentData();
+
   return (
     <React.Fragment>
       <Header>
         <HeaderTitle>Resources</HeaderTitle>
       </Header>
-      <div className="flex flex-col gap-3 px-8 pt-5">
-        <Tabs defaultValue="all">
+      
+      <div className="flex flex-col gap-6 px-8 pt-5">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="w-full h-11 rounded-sm justify-start">
             <TabsTrigger value="all" className="h-9 flex-initial rounded px-4">
               All Resources
@@ -76,22 +125,62 @@ export default function ResourcesPage() {
               value="favorites"
               className="h-9 flex-initial rounded px-4"
             >
-              Favorites Resources
+              Favorites
             </TabsTrigger>
           </TabsList>
+
           <TabsContent value="all">
-            <TabContentWrapper>
-              <div className="flex flex-wrap gap-3">
-                {mockResources.map((resource) => (
-                  <CourseCard key={resource.id} course={resource as Course} />
-                ))}
+            <TabContentWrapper
+              categories={categories}
+              selectedCategory={filters.categoryId}
+              onCategoryChange={handleCategoryChange}
+            >
+              <div className="space-y-6">
+                {/* Resources List */}
+                <LearnerResourcesList
+                  resources={currentData.data?.items || []}
+                  isLoading={currentData.isLoading}
+                  error={currentData.error}
+                />
+
+                {/* Pagination */}
+                {currentData.data && (
+                  <LearnerResourcesPagination
+                    currentPage={currentData.data.page}
+                    totalPages={currentData.data.totalPages}
+                    totalItems={currentData.data.total}
+                    itemsPerPage={currentData.data.limit}
+                    onPageChange={handlePageChange}
+                  />
+                )}
               </div>
             </TabContentWrapper>
           </TabsContent>
+
           <TabsContent value="favorites">
-            <TabContentWrapper>
-              <div className="flex flex-col gap-3">
-                <h1 className="text-2xl font-bold">Favorite Resources</h1>
+            <TabContentWrapper
+              categories={categories}
+              selectedCategory={filters.categoryId}
+              onCategoryChange={handleCategoryChange}
+            >
+              <div className="space-y-6">
+                {/* Favorites List */}
+                <LearnerResourcesList
+                  resources={currentData.data?.items || []}
+                  isLoading={currentData.isLoading}
+                  error={currentData.error}
+                />
+
+                {/* Pagination for Favorites */}
+                {currentData.data && (
+                  <LearnerResourcesPagination
+                    currentPage={currentData.data.page}
+                    totalPages={currentData.data.totalPages}
+                    totalItems={currentData.data.total}
+                    itemsPerPage={currentData.data.limit}
+                    onPageChange={handlePageChange}
+                  />
+                )}
               </div>
             </TabContentWrapper>
           </TabsContent>
