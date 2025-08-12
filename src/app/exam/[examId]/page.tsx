@@ -17,7 +17,7 @@ export default async function ExamPage({
 }: {
   params: Promise<{ examId: string }>;
 }) {
-  const { examId } = await params;
+  console.log(await params);
   return (
     <div className="grid grid-cols-6 gap-4 my-5 items-start">
       <div className="border p-4 col-span-2 rounded-lg space-y-4">

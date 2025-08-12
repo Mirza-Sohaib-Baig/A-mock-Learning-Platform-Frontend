@@ -3,6 +3,7 @@
 import { Header, HeaderTitle } from "@/components/header";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useTimer } from "@/hooks/use-timer";
 import { Clock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React from "react";
@@ -12,6 +13,13 @@ export function ExamWrapper({ children }: { children: React.ReactNode }) {
   const examId = searchParams.get("examId");
   const courseName = searchParams.get("course");
   const begin = searchParams.get("begin");
+  const { formattedTime, nearEnd } = useTimer({
+    time: 30,
+    autoStart: true,
+    onTimeEnd: () => {
+      console.log("Time's up!");
+    },
+  });
 
   return (
     <React.Fragment>
@@ -24,7 +32,18 @@ export function ExamWrapper({ children }: { children: React.ReactNode }) {
             {begin && (
               <div className="flex items-center gap-2">
                 <Clock size={18} className="text-muted-foreground" />
-                <p className="text-base font-mono">26:10</p>
+                <p
+                  className={`text-base font-mono ${
+                    nearEnd ? "text-red-600" : ""
+                  }`}
+                >
+                  {formattedTime}
+                </p>
+                {nearEnd && (
+                  <Badge variant="destructive" className="rounded-full">
+                    Time Running Low!
+                  </Badge>
+                )}
                 <Badge variant="outline" className="rounded-full">
                   0/10 Answered
                 </Badge>
