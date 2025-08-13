@@ -53,7 +53,7 @@ export default function CourseContentPage({ params }: CourseContentPageProps) {
           />
 
           {/* Right Sidebar - Learning Goals and Resources */}
-          <CourseInfoSidebar />
+          {currentContent?.type !== "assignment" && <CourseInfoSidebar />}
         </div>
       </div>
     </div>

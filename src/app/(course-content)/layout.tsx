@@ -1,4 +1,5 @@
 import { CourseContentSidebar } from "./_components/course-content-sidebar";
+import { CourseContentHeader } from "./_components/course-content-header";
 
 export default function CourseContentLayout({
   children,
@@ -6,9 +7,12 @@ export default function CourseContentLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen">
+    <div className="flex h-screen bg-white">
       <CourseContentSidebar />
-      <main className="flex-1 min-w-0 overflow-auto">{children}</main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <CourseContentHeader />
+        <main className="flex-1 overflow-auto">{children}</main>
+      </div>
     </div>
   );
 }

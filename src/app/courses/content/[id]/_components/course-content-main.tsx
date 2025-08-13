@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { VideoContent } from "./video-content";
 import { BriefHistoryContent } from "../../../../(course-content)/_components/brief-history-content";
 import { CourseOverviewContent } from "./course-overview-content";
+import { PracticeAssignmentOverview } from "./practice-assignment-overview";
 
 interface ContentItem {
   id: string;
@@ -127,6 +128,20 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
     return (
       <div className="flex-1 bg-white p-6 overflow-y-auto">
         <CourseOverviewContent
+          onNext={onNext}
+          onPrevious={onPrevious}
+          canGoNext={canGoNext}
+          canGoPrevious={canGoPrevious}
+        />
+      </div>
+    );
+  }
+
+  // Show PracticeAssignmentOverview for assignment type content
+  if (content?.type === "assignment") {
+    return (
+      <div className="flex-1 bg-white overflow-y-auto">
+        <PracticeAssignmentOverview
           onNext={onNext}
           onPrevious={onPrevious}
           canGoNext={canGoNext}
