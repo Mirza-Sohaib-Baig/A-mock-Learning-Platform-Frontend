@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { Header } from "../_components/header";
-import { LuSearch } from "react-icons/lu";
+import { Header } from "@/components/header";
 import { Course } from "@/types/course";
+import React, { useState } from "react";
+import { LuSearch } from "react-icons/lu";
 import CourseCard from "./_components/course-card";
 
 // Mock data for demonstration
