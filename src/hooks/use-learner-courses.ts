@@ -100,19 +100,31 @@ export function useToggleFavorite() {
     mutationFn: ({ courseId, metadata }: { courseId: string; metadata?: FavoriteMetadata }) =>
       learnerCoursesApi.toggleFavorite(courseId, metadata),
     onSuccess: (data, variables) => {
-      // Invalidate and refetch favorite status for this course
+      // Invalidate ALL relevant queries to ensure UI consistency
+
+      // 1. Invalidate favorite status for this specific course
       queryClient.invalidateQueries({
         queryKey: learnerCourseKeys.favoriteStatus(variables.courseId)
       });
 
-      // Invalidate favorite courses list
+      // 2. Invalidate ALL favorite courses lists (with any parameters)
       queryClient.invalidateQueries({
         queryKey: learnerCourseKeys.favorites()
       });
 
-      // Invalidate main courses list to update favorite indicators
+      // 3. Invalidate ALL main course lists (with any parameters and tabs)
       queryClient.invalidateQueries({
         queryKey: learnerCourseKeys.lists()
+      });
+
+      // 4. Invalidate specific course detail if it exists
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.detail(variables.courseId)
+      });
+
+      // 5. Invalidate instructor courses (in case this course appears in instructor lists)
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.all
       });
     },
     onError: (error) => {

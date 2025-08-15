@@ -170,23 +170,6 @@ export default function UserCourses() {
   // Toggle favorite mutation
   const toggleFavoriteMutation = useToggleFavorite();
 
-  // Debug logging
-  console.log("Courses API Response:", {
-    coursesResponse,
-    isLoading,
-    error,
-    activeTab,
-  });
-
-  // Debug logging for favorites
-  console.log("Favorites API Response:", {
-    activeTab,
-    isFavoritesTab: activeTab === "favorites",
-    favoriteCoursesResponse,
-    isLoadingFavorites,
-    favoritesError,
-  });
-
   // Show loading state when switching tabs
   const isTabLoading =
     (isLoading && coursesResponse) ||
@@ -197,9 +180,6 @@ export default function UserCourses() {
     isNowFavorite: boolean
   ) => {
     try {
-      console.log(
-        `Toggling favorite for course: ${courseId}, isNowFavorite: ${isNowFavorite}`
-      );
       await toggleFavoriteMutation.mutateAsync({ courseId });
       // The mutation will automatically invalidate queries and update the UI
     } catch (error) {
@@ -211,17 +191,9 @@ export default function UserCourses() {
   // Transform API courses to display format
   const apiCourses = coursesResponse?.courses || [];
 
-  // Debug: Log the raw API response
-  console.log("Raw API Courses:", apiCourses);
-  console.log("API Response Structure:", coursesResponse);
-
   const transformedCourses: Course[] = apiCourses.map((course, index) => {
     try {
-      const transformed = transformLearnerCourse(course);
-      console.log(
-        `Course "${transformed.name}" (${transformed.courseId}) - Backend isFavorited: ${course.isFavorited}, Transformed isFavorite: ${transformed.isFavorite}`
-      );
-      return transformed;
+      return transformLearnerCourse(course);
     } catch (error) {
       console.error(
         `Error transforming course at index ${index}:`,
@@ -253,11 +225,6 @@ export default function UserCourses() {
 
   // Ensure unique IDs and add debugging
   const uniqueCourses = transformedCourses.reduce((acc, course, index) => {
-    // Debug: Log any courses with missing or invalid IDs
-    if (!course.courseId) {
-      console.warn(`Course at index ${index} has no courseId:`, course);
-    }
-
     // If course has no courseId or duplicate courseId, create a unique one
     if (
       !course.courseId ||
@@ -265,28 +232,16 @@ export default function UserCourses() {
     ) {
       const originalId = course.courseId || `course-${index}`;
       course.courseId = `${originalId}-${index}`;
-      console.log(
-        `Generated unique courseId for course: ${course.name} -> ${course.courseId}`
-      );
     }
     acc.push(course);
     return acc;
   }, [] as Course[]);
-
-  // Debug logging for transformed courses
-  console.log("Transformed Courses:", transformedCourses);
-  console.log("Unique Courses:", uniqueCourses);
 
   // Final validation: ensure all courses have unique IDs
   const finalCourses = uniqueCourses.map((course, index) => ({
     ...course,
     courseId: course.courseId || `final-fallback-${index}`,
   }));
-
-  console.log(
-    "Final Courses with IDs:",
-    finalCourses.map((c) => ({ courseId: c.courseId, name: c.name }))
-  );
 
   // Show empty state if API returned no courses (but not for favorites tab)
   if (
@@ -359,13 +314,7 @@ export default function UserCourses() {
     } else {
       // Transform and display favorite courses
       // Note: Backend should send isFavorited: true for all courses in favorites response
-      displayedCourses = favoriteCourses.map((course) => {
-        const transformed = transformLearnerCourse(course);
-        console.log(
-          `Favorite course "${transformed.name}" (${transformed.courseId}) - Backend isFavorited: ${course.isFavorited}, Expected: true`
-        );
-        return transformed;
-      });
+      displayedCourses = favoriteCourses.map(transformLearnerCourse);
     }
 
     // Show empty state for favorites tab if no favorites
@@ -524,11 +473,6 @@ export default function UserCourses() {
                 onChange={(e) => setSearch(e.target.value)}
                 disabled={isLoading}
               />
-              {isLoading && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                </div>
-              )}
             </div>
           </div>
 
