@@ -131,9 +131,13 @@ export default function UserCourses() {
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
 
-  // Remove local favorites state - now using API
-  // const [favorites, setFavorites] = useState<string[]>([]);
-
+  // Placeholder data for right sidebar
+  const liveSessions: Array<{ id: string; name: string; date: string }> = [
+    { id: "1", name: "WCTD Hackathon", date: "10/12/2025" },
+    { id: "2", name: "Python-curriculum-lms", date: "10/12/2025" },
+    { id: "3", name: "Software Engineering", date: "10/12/2025" },
+    { id: "4", name: "Advanced Web Development", date: "10/15/2025" },
+  ];
   // Fetch courses from API based on active tab
   const {
     data: coursesResponse,
@@ -176,8 +180,8 @@ export default function UserCourses() {
     (activeTab === "favorites" && isLoadingFavorites);
 
   const handleFavoriteToggle = async (
-    courseId: string,
-    isNowFavorite: boolean
+    courseId: string
+    // isNowFavorite: boolean
   ) => {
     try {
       await toggleFavoriteMutation.mutateAsync({ courseId });
@@ -258,7 +262,68 @@ export default function UserCourses() {
           </div>
         </Header>
         <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
-          <div className="flex-1 min-w-0 px-4 py-8 bg-white">
+          <div className="flex-1 min-w-0 px-4 py-8 bg-white relative">
+            {/* Tabs */}
+            <div className="inline-flex items-center bg-[#f6f7f9] rounded-lg px-2 py-2 mb-4">
+              {filterTabs.map((tab, idx) => (
+                <React.Fragment key={tab.key}>
+                  <button
+                    className={`px-4 py-2 text-sm font-medium transition rounded-md
+                      ${
+                        activeTab === tab.key
+                          ? "bg-white shadow text-gray-900 font-bold"
+                          : "bg-transparent text-gray-500 hover:text-gray-700"
+                      }
+                      ${activeTab === tab.key ? "" : "hover:bg-gray-100"}
+                      ${isLoading ? "opacity-50 cursor-not-allowed" : ""}
+                    `}
+                    style={{
+                      border: "none",
+                      outline: "none",
+                    }}
+                    onClick={() => setActiveTab(tab.key)}
+                    disabled={isLoading}
+                  >
+                    <div className="flex items-center gap-2">
+                      {tab.label}
+                      {isTabLoading && activeTab === tab.key && (
+                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                      )}
+                    </div>
+                  </button>
+                  {idx < filterTabs.length - 1 && (
+                    <div className="h-6 w-px bg-gray-200 mx-1" />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Search */}
+            <div className="mb-6 w-full max-w-xs">
+              <div className="relative">
+                <span className="absolute left-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-md w-6 h-6 bg-gradient-to-t from-[#A259FF] to-[#46C6F9]">
+                  <LuSearch className="text-white text-base" />
+                </span>
+                <input
+                  type="text"
+                  placeholder={
+                    isLoading
+                      ? "Loading courses..."
+                      : activeTab === "favorites"
+                      ? "Search in favorites..."
+                      : "Search courses..."
+                  }
+                  className={`w-full pl-9 pr-3 py-2 rounded-md border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder-gray-400 ${
+                    isLoading ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            {/* Empty state within the courses area */}
             <div className="text-center py-12">
               <div className="max-w-md mx-auto">
                 <div className="text-gray-400 mb-4">
@@ -289,6 +354,56 @@ export default function UserCourses() {
               </div>
             </div>
           </div>
+
+          {/* Right: Sidebar */}
+          <aside className="w-full max-w-[380px] bg-white border-l border-gray-200 px-8 py-8 flex flex-col gap-8 relative">
+            {/* Upcoming Live Sessions */}
+            <div>
+              <div className="font-bold text-[18px] mb-3">
+                Upcoming Live Sessions
+              </div>
+              <div className="bg-[#f6f7f9] rounded-xl p-5">
+                <table className="w-full text-[14px]">
+                  <thead>
+                    <tr className="border-b border-gray-200">
+                      <th className="text-left font-semibold text-gray-500 pb-2">
+                        Name
+                      </th>
+                      <th className="text-right font-semibold text-gray-500 pb-2">
+                        Date
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {liveSessions.map((session) => (
+                      <tr key={session.id}>
+                        <td className="py-1 font-semibold text-gray-800">
+                          {session.name}
+                        </td>
+                        <td className="py-1 text-right font-semibold text-gray-900">
+                          {session.date}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* You may also like */}
+            <div>
+              <div className="font-bold text-[18px] mb-3">
+                You may also like
+              </div>
+              <div className="w-full">
+                <div className="text-center py-8">
+                  <p className="text-gray-500 text-sm">
+                    No recommendations available
+                  </p>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       </>
     );
@@ -323,47 +438,9 @@ export default function UserCourses() {
       !favoritesError &&
       favoriteCourses.length === 0
     ) {
-      return (
-        <>
-          <Header>
-            <div>
-              <h5 className="font-semibold text-base text-black">
-                User Courses
-              </h5>
-            </div>
-          </Header>
-          <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
-            <div className="flex-1 min-w-0 px-4 py-8 bg-white">
-              <div className="text-center py-12">
-                <div className="max-w-md mx-auto">
-                  <div className="text-gray-400 mb-4">
-                    <svg
-                      className="mx-auto h-12 w-12"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    No favorite courses yet
-                  </h3>
-                  <p className="text-gray-500">
-                    You haven't added any courses to your favorites yet. Start
-                    exploring courses and add them to your favorites!
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      );
+      // Don't return early - let the normal flow handle the empty state
+      // This ensures tabs and sidebar remain visible
+      displayedCourses = [];
     }
   }
   // Note: "popular" and "top" tabs now use API sorting via the useLearnerCourses hook
@@ -379,13 +456,6 @@ export default function UserCourses() {
   }
 
   // Placeholder data for right sidebar
-  const liveSessions: Array<{ id: string; name: string; date: string }> = [
-    { id: "1", name: "WCTD Hackathon", date: "10/12/2025" },
-    { id: "2", name: "Python-curriculum-lms", date: "10/12/2025" },
-    { id: "3", name: "Software Engineering", date: "10/12/2025" },
-    { id: "4", name: "Advanced Web Development", date: "10/15/2025" },
-  ];
-
   const recommendedCourses = finalCourses
     .filter(
       (course) =>
