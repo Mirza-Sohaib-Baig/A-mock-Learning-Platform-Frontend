@@ -3,7 +3,9 @@
 import { Header } from "@/components/header";
 import {
   transformLearnerCourse,
+  useFavoriteCourses,
   useLearnerCourses,
+  useToggleFavorite,
 } from "@/hooks/use-learner-courses";
 import { Course } from "@/types/course";
 import React, { useState } from "react";
@@ -23,13 +25,11 @@ const filterTabs = [
 // Course Card List Component
 const CourseCardList = ({
   courses,
-  favorites = [],
   onFavoriteToggle,
   isLoading = false,
   error = null,
 }: {
   courses: Course[];
-  favorites?: string[];
   onFavoriteToggle?: (courseId: string, isNowFavorite: boolean) => void;
   isLoading?: boolean;
   error?: any;
@@ -118,9 +118,8 @@ const CourseCardList = ({
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       {courses.map((course, index) => (
         <CourseCard
-          key={course.id || `course-${index}`}
+          key={course.courseId || `course-${index}`}
           course={course}
-          isInitiallyFavorite={favorites.includes(course.id)}
           onFavoriteToggle={onFavoriteToggle}
         />
       ))}
@@ -131,7 +130,9 @@ const CourseCardList = ({
 export default function UserCourses() {
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
+
+  // Remove local favorites state - now using API
+  // const [favorites, setFavorites] = useState<string[]>([]);
 
   // Fetch courses from API based on active tab
   const {
@@ -151,6 +152,24 @@ export default function UserCourses() {
     activeTab
   ); // Pass activeTab to trigger refetch when tab changes
 
+  // Fetch favorite courses when on favorites tab
+  // This API call only happens when activeTab === "favorites"
+  const {
+    data: favoriteCoursesResponse,
+    isLoading: isLoadingFavorites,
+    error: favoritesError,
+  } = useFavoriteCourses(
+    activeTab === "favorites"
+      ? {
+          limit: 100,
+          search: search || undefined,
+        }
+      : undefined
+  );
+
+  // Toggle favorite mutation
+  const toggleFavoriteMutation = useToggleFavorite();
+
   // Debug logging
   console.log("Courses API Response:", {
     coursesResponse,
@@ -159,13 +178,34 @@ export default function UserCourses() {
     activeTab,
   });
 
-  // Show loading state when switching tabs
-  const isTabLoading = isLoading && coursesResponse; // Only show loading if we have previous data
+  // Debug logging for favorites
+  console.log("Favorites API Response:", {
+    activeTab,
+    isFavoritesTab: activeTab === "favorites",
+    favoriteCoursesResponse,
+    isLoadingFavorites,
+    favoritesError,
+  });
 
-  const handleFavoriteToggle = (courseId: string, isNowFavorite: boolean) => {
-    setFavorites((prev) =>
-      isNowFavorite ? [...prev, courseId] : prev.filter((id) => id !== courseId)
-    );
+  // Show loading state when switching tabs
+  const isTabLoading =
+    (isLoading && coursesResponse) ||
+    (activeTab === "favorites" && isLoadingFavorites);
+
+  const handleFavoriteToggle = async (
+    courseId: string,
+    isNowFavorite: boolean
+  ) => {
+    try {
+      console.log(
+        `Toggling favorite for course: ${courseId}, isNowFavorite: ${isNowFavorite}`
+      );
+      await toggleFavoriteMutation.mutateAsync({ courseId });
+      // The mutation will automatically invalidate queries and update the UI
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      // You could add toast notification here for better UX
+    }
   };
 
   // Transform API courses to display format
@@ -177,7 +217,11 @@ export default function UserCourses() {
 
   const transformedCourses: Course[] = apiCourses.map((course, index) => {
     try {
-      return transformLearnerCourse(course);
+      const transformed = transformLearnerCourse(course);
+      console.log(
+        `Course "${transformed.name}" (${transformed.courseId}) - Backend isFavorited: ${course.isFavorited}, Transformed isFavorite: ${transformed.isFavorite}`
+      );
+      return transformed;
     } catch (error) {
       console.error(
         `Error transforming course at index ${index}:`,
@@ -186,7 +230,7 @@ export default function UserCourses() {
       );
       // Return a fallback course object
       return {
-        id: `fallback-${index}`,
+        courseId: `fallback-${index}`,
         name: course?.title || `Course ${index + 1}`,
         description: course?.description || "No description available",
         instructor:
@@ -201,6 +245,8 @@ export default function UserCourses() {
         hours: 1,
         category: "General",
         image: undefined,
+        // Use backend flag if available, otherwise default to false
+        isFavorite: course?.isFavorited ?? false,
       };
     }
   });
@@ -208,16 +254,19 @@ export default function UserCourses() {
   // Ensure unique IDs and add debugging
   const uniqueCourses = transformedCourses.reduce((acc, course, index) => {
     // Debug: Log any courses with missing or invalid IDs
-    if (!course.id) {
-      console.warn(`Course at index ${index} has no ID:`, course);
+    if (!course.courseId) {
+      console.warn(`Course at index ${index} has no courseId:`, course);
     }
 
-    // If course has no ID or duplicate ID, create a unique one
-    if (!course.id || acc.some((existing) => existing.id === course.id)) {
-      const originalId = course.id || `course-${index}`;
-      course.id = `${originalId}-${index}`;
+    // If course has no courseId or duplicate courseId, create a unique one
+    if (
+      !course.courseId ||
+      acc.some((existing) => existing.courseId === course.courseId)
+    ) {
+      const originalId = course.courseId || `course-${index}`;
+      course.courseId = `${originalId}-${index}`;
       console.log(
-        `Generated unique ID for course: ${course.name} -> ${course.id}`
+        `Generated unique courseId for course: ${course.name} -> ${course.courseId}`
       );
     }
     acc.push(course);
@@ -231,16 +280,21 @@ export default function UserCourses() {
   // Final validation: ensure all courses have unique IDs
   const finalCourses = uniqueCourses.map((course, index) => ({
     ...course,
-    id: course.id || `final-fallback-${index}`,
+    courseId: course.courseId || `final-fallback-${index}`,
   }));
 
   console.log(
     "Final Courses with IDs:",
-    finalCourses.map((c) => ({ id: c.id, name: c.name }))
+    finalCourses.map((c) => ({ courseId: c.courseId, name: c.name }))
   );
 
-  // Show empty state if API returned no courses
-  if (!isLoading && !error && finalCourses.length === 0) {
+  // Show empty state if API returned no courses (but not for favorites tab)
+  if (
+    activeTab !== "favorites" &&
+    !isLoading &&
+    !error &&
+    finalCourses.length === 0
+  ) {
     return (
       <>
         <Header>
@@ -268,11 +322,14 @@ export default function UserCourses() {
                   </svg>
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No courses available
+                  {activeTab === "favorites"
+                    ? "No favorite courses"
+                    : "No courses available"}
                 </h3>
                 <p className="text-gray-500">
-                  There are no courses available at the moment. Please check
-                  back later.
+                  {activeTab === "favorites"
+                    ? "You haven't added any courses to your favorites yet. Start exploring courses and add them to your favorites!"
+                    : "There are no courses available at the moment. Please check back later."}
                 </p>
               </div>
             </div>
@@ -290,15 +347,81 @@ export default function UserCourses() {
     // TODO: When backend supports enrollment status, filter by enrolled courses
     displayedCourses = finalCourses.slice(0, 3);
   } else if (activeTab === "favorites") {
-    // Filter by locally stored favorites (client-side filtering)
-    // TODO: When backend supports favorites, fetch from API instead
-    displayedCourses = finalCourses.filter((course) =>
-      favorites.includes(course.id)
-    );
+    // Use API data for favorites tab
+    const favoriteCourses = favoriteCoursesResponse?.courses || [];
+
+    // Show loading state while fetching favorites
+    if (isLoadingFavorites) {
+      displayedCourses = [];
+    } else if (favoritesError) {
+      // Show error state - will be handled by CourseCardList
+      displayedCourses = [];
+    } else {
+      // Transform and display favorite courses
+      // Note: Backend should send isFavorited: true for all courses in favorites response
+      displayedCourses = favoriteCourses.map((course) => {
+        const transformed = transformLearnerCourse(course);
+        console.log(
+          `Favorite course "${transformed.name}" (${transformed.courseId}) - Backend isFavorited: ${course.isFavorited}, Expected: true`
+        );
+        return transformed;
+      });
+    }
+
+    // Show empty state for favorites tab if no favorites
+    if (
+      !isLoadingFavorites &&
+      !favoritesError &&
+      favoriteCourses.length === 0
+    ) {
+      return (
+        <>
+          <Header>
+            <div>
+              <h5 className="font-semibold text-base text-black">
+                User Courses
+              </h5>
+            </div>
+          </Header>
+          <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
+            <div className="flex-1 min-w-0 px-4 py-8 bg-white">
+              <div className="text-center py-12">
+                <div className="max-w-md mx-auto">
+                  <div className="text-gray-400 mb-4">
+                    <svg
+                      className="mx-auto h-12 w-12"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
+                      />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    No favorite courses yet
+                  </h3>
+                  <p className="text-gray-500">
+                    You haven't added any courses to your favorites yet. Start
+                    exploring courses and add them to your favorites!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
   }
   // Note: "popular" and "top" tabs now use API sorting via the useLearnerCourses hook
 
-  if (search) {
+  // Apply search filtering only for non-favorites tabs
+  // Favorites tab uses API-based search
+  if (search && activeTab !== "favorites") {
     displayedCourses = displayedCourses.filter(
       (course) =>
         course.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -388,7 +511,11 @@ export default function UserCourses() {
               <input
                 type="text"
                 placeholder={
-                  isLoading ? "Loading courses..." : "Search courses..."
+                  isLoading
+                    ? "Loading courses..."
+                    : activeTab === "favorites"
+                    ? "Search in favorites..."
+                    : "Search courses..."
                 }
                 className={`w-full pl-9 pr-3 py-2 rounded-md border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder-gray-400 ${
                   isLoading ? "opacity-50 cursor-not-allowed" : ""
@@ -408,10 +535,9 @@ export default function UserCourses() {
           {/* Courses grid */}
           <CourseCardList
             courses={displayedCourses}
-            favorites={favorites}
             onFavoriteToggle={handleFavoriteToggle}
             isLoading={isTabLoading}
-            error={error}
+            error={activeTab === "favorites" ? favoritesError : error}
           />
         </div>
 
@@ -479,9 +605,8 @@ export default function UserCourses() {
               ) : recommendedCourses.length > 0 ? (
                 recommendedCourses.map((course) => (
                   <CourseCard
-                    key={course.id}
+                    key={course.courseId}
                     course={course}
-                    isInitiallyFavorite={favorites.includes(course.id)}
                     onFavoriteToggle={handleFavoriteToggle}
                   />
                 ))

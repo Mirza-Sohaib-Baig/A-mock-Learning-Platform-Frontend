@@ -1,5 +1,5 @@
 export interface Course {
-  id: string;
+  courseId: string; // Changed from 'id' to match backend
   name: string;
   description: string;
   instructor: string;
@@ -12,6 +12,8 @@ export interface Course {
   hours?: number;
   category?: string;
   image?: string;
+  // Favorite status
+  isFavorite?: boolean;
 }
 
 export interface CourseFilters {
@@ -38,6 +40,7 @@ export interface LearnerCourse {
     lastName: string;
     email: string;
   };
+  isFavorited?: boolean; // Backend flag indicating if course is favorited
 }
 
 export interface LearnerCoursesResponse {
@@ -67,4 +70,23 @@ export interface CourseStatistics {
   coursesByLevel: Record<string, number>;
   coursesByLanguage: Record<string, number>;
   coursesByDeliveryMode: Record<string, number>;
+}
+
+// Favorite course interfaces
+export interface FavoriteResponse {
+  isFavorited: boolean;
+  action: 'added_to_favorites' | 'removed_from_favorites';
+  courseId: string;
+  userId: string;
+  timestamp: string;
+}
+
+export interface FavoriteStatusResponse {
+  isFavorited: boolean;
+  courseId: string;
+}
+
+export interface FavoriteMetadata {
+  note?: string;
+  priority?: 'low' | 'medium' | 'high';
 }

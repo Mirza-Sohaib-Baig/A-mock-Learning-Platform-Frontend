@@ -1,6 +1,6 @@
 import { learnerCoursesApi } from "@/services/learner-courses-api";
-import type { LearnerCourse, LearnerCoursesQueryParams } from "@/types/course";
-import { useQuery } from "@tanstack/react-query";
+import type { Course, FavoriteMetadata, LearnerCourse, LearnerCoursesQueryParams } from "@/types/course";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Query Keys
 export const learnerCourseKeys = {
@@ -13,6 +13,10 @@ export const learnerCourseKeys = {
   instructor: (instructorId: string) => [...learnerCourseKeys.all, 'instructor', instructorId] as const,
   instructorList: (instructorId: string, params: LearnerCoursesQueryParams) =>
     [...learnerCourseKeys.instructor(instructorId), params] as const,
+  // Favorite course keys
+  favorites: () => [...learnerCourseKeys.all, 'favorites'] as const,
+  favoritesList: (params: LearnerCoursesQueryParams) => [...learnerCourseKeys.favorites(), params] as const,
+  favoriteStatus: (courseId: string) => [...learnerCourseKeys.all, 'favorite-status', courseId] as const,
 };
 
 // Main hook for fetching courses
@@ -64,10 +68,63 @@ export function useInstructorCourses(
   });
 }
 
+// Hook for fetching user's favorite courses
+export function useFavoriteCourses(params?: LearnerCoursesQueryParams) {
+  return useQuery({
+    queryKey: learnerCourseKeys.favoritesList(params || {}),
+    queryFn: () => learnerCoursesApi.getFavoriteCourses(params || {}),
+    enabled: !!params, // Only run query when params are provided
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+}
+
+// Hook for fetching favorite status of a specific course
+export function useFavoriteStatus(courseId: string) {
+  return useQuery({
+    queryKey: learnerCourseKeys.favoriteStatus(courseId),
+    queryFn: () => learnerCoursesApi.getFavoriteStatus(courseId),
+    enabled: !!courseId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+}
+
+// Hook for toggling course favorite status
+export function useToggleFavorite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ courseId, metadata }: { courseId: string; metadata?: FavoriteMetadata }) =>
+      learnerCoursesApi.toggleFavorite(courseId, metadata),
+    onSuccess: (data, variables) => {
+      // Invalidate and refetch favorite status for this course
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.favoriteStatus(variables.courseId)
+      });
+
+      // Invalidate favorite courses list
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.favorites()
+      });
+
+      // Invalidate main courses list to update favorite indicators
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.lists()
+      });
+    },
+    onError: (error) => {
+      console.error('Error toggling favorite:', error);
+    },
+  });
+}
+
 // Utility function to transform API course to display course
-export function transformLearnerCourse(apiCourse: LearnerCourse) {
+export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
   return {
-    id: apiCourse.courseId,
+    courseId: apiCourse.courseId, // Keep the original courseId from backend
     name: apiCourse.title,
     description: apiCourse.description,
     instructor: `${apiCourse.instructor.firstName} ${apiCourse.instructor.lastName}`,
@@ -79,11 +136,7 @@ export function transformLearnerCourse(apiCourse: LearnerCourse) {
     hours: Math.round(apiCourse.duration / 60), // Convert minutes to hours
     category: apiCourse.level, // Use level as category for now
     image: apiCourse.imageUrl,
-    // Additional API fields
-    level: apiCourse.level,
-    language: apiCourse.language,
-    deliveryMode: apiCourse.deliveryMode,
-    dateCreated: apiCourse.dateCreated,
-    updatedAt: apiCourse.updatedAt,
+    // Favorite status - use backend flag if available, otherwise default to false
+    isFavorite: apiCourse.isFavorited ?? false,
   };
 } 

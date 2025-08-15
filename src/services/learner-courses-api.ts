@@ -6,6 +6,25 @@ import type {
   LearnerCoursesResponse
 } from "@/types/course";
 
+// Favorite course interfaces
+export interface FavoriteResponse {
+  isFavorited: boolean;
+  action: 'added_to_favorites' | 'removed_from_favorites';
+  courseId: string;
+  userId: string;
+  timestamp: string;
+}
+
+export interface FavoriteStatusResponse {
+  isFavorited: boolean;
+  courseId: string;
+}
+
+export interface FavoriteMetadata {
+  note?: string;
+  priority?: 'low' | 'medium' | 'high';
+}
+
 // Learner Courses API Functions
 export const learnerCoursesApi = {
   // Get all courses with filtering and pagination
@@ -51,6 +70,42 @@ export const learnerCoursesApi = {
       return response.data.data || response.data;
     } catch (error: any) {
       console.error('Error fetching instructor courses:', error);
+      throw error;
+    }
+  },
+
+  // Toggle course favorite status
+  toggleFavorite: async (courseId: string, metadata?: FavoriteMetadata): Promise<FavoriteResponse> => {
+    try {
+      const response = await httpClient.post(`/learner/courses/${courseId}/favorite`, {
+        courseId,
+        metadata
+      });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error toggling favorite:', error);
+      throw error;
+    }
+  },
+
+  // Get course favorite status
+  getFavoriteStatus: async (courseId: string): Promise<FavoriteStatusResponse> => {
+    try {
+      const response = await httpClient.get(`/learner/courses/${courseId}/favorite/status`);
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching favorite status:', error);
+      throw error;
+    }
+  },
+
+  // Get user's favorite courses
+  getFavoriteCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
+    try {
+      const response = await httpClient.get('/learner/courses/favorites', { params });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching favorite courses:', error);
       throw error;
     }
   },
