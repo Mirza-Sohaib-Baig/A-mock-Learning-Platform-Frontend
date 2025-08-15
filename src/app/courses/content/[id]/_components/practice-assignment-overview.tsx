@@ -1,7 +1,9 @@
 "use client";
 
+import React, { useState } from 'react';
 import { Clock, FileText, Target, RotateCcw, Brain, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PracticeAssignmentExam } from './practice-assignment-exam';
 
 const assessmentStats = [
   {
@@ -13,14 +15,14 @@ const assessmentStats = [
   },
   {
     icon: FileText,
-    value: "15",
+    value: "4",
     label: "Questions",
     bgColor: "bg-[#DCFCE7]",
     iconColor: "text-[#16A34A]",
   },
   {
     icon: Target,
-    value: "15",
+    value: "4",
     label: "Max. Marks",
     bgColor: "bg-[#FFEDD5]",
     iconColor: "text-[#EA5A0F]",
@@ -88,6 +90,30 @@ export function PracticeAssignmentOverview({
   canGoNext = false,
   canGoPrevious = false,
 }: PracticeAssignmentOverviewProps) {
+  const [examStarted, setExamStarted] = useState(false);
+
+  const handleBeginExam = () => {
+    setExamStarted(true);
+  };
+
+  const handleBackToOverview = () => {
+    setExamStarted(false);
+  };
+
+  // Show exam interface when exam is started
+  if (examStarted) {
+    return (
+      <PracticeAssignmentExam
+        onBackToOverview={handleBackToOverview}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        canGoNext={canGoNext}
+        canGoPrevious={canGoPrevious}
+      />
+    );
+  }
+
+  // Show overview page
   return (
     <div className="h-full bg-white p-6 flex flex-col">
       {/* Assessment Overview */}
@@ -182,8 +208,7 @@ export function PracticeAssignmentOverview({
         </Button>
         <Button 
           className="w-[100px] h-[30px] text-xs bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white rounded-md"
-          onClick={onNext}
-          disabled={!canGoNext}
+          onClick={handleBeginExam}
         >
           Begin
         </Button>
