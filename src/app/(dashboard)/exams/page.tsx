@@ -1,283 +1,88 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Header, HeaderTitle } from "../_components/header";
-import { ExamsHeader } from "./_components/exams-header";
-import { ExamCard } from "./_components/exam-card";
-import { DeleteExamDialog } from "./_components/delete-exam-dialog";
-import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
-import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
-import { ExamType } from "@/types/exam-type";
-import { useRouter } from "next/navigation";
-import { useExams, useDeleteExam, useDuplicateExam } from "@/hooks/use-exams";
-import { ExamsQueryParams } from "@/services/exams-api";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle } from "lucide-react";
+import { Header, HeaderTitle } from "@/components/header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { Brain, CircleCheck, CircleDot, Clock4 } from "lucide-react";
+import React, { useState } from "react";
+import { ExamPastTable } from "./_components/exam-past-table";
+import { ExamTips, ExamTipsItem } from "./_components/exam-tips";
+import { TabContentWrapper } from "./_components/tab-content-wrapper";
+import { UpcomingExams } from "./_components/upcomming-exams";
 
 export default function ExamsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState<ExamsQueryParams>({
-    page: 1,
-    limit: 10,
-  });
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
-  const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
-  const [examToDuplicate, setExamToDuplicate] = useState<Exam | null>(null);
-  const router = useRouter();
-
-  // API hooks
-  const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
-  const deleteExamMutation = useDeleteExam();
-  const duplicateExamMutation = useDuplicateExam();
-
-  // Update filters when search or page changes
-  useEffect(() => {
-    const newFilters: ExamsQueryParams = {
-      page: currentPage,
-      limit: 10,
-    };
-
-    if (searchQuery.trim()) {
-      newFilters.search = searchQuery.trim();
-    }
-
-    setFilters(newFilters);
-  }, [searchQuery, currentPage]);
-
-  // Debounced search
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setCurrentPage(1); // Reset to first page when searching
-    }, 500);
-
-    return () => clearTimeout(timeoutId);
-  }, [searchQuery]);
-
-  const handleEdit = (exam: Exam) => {
-    console.log("Edit exam:", exam);
-    // Navigate to edit page using the helper function to get the correct API exam type
-    const examType = getApiExamType(exam.type);
-    
-    if (examType === 'proctored') {
-      router.push(`/exams/proctored/${exam.id}`);
-    } else if (examType === 'practice_assignment') {
-      router.push(`/exams/practice-assignment/${exam.id}`);
-    } else {
-      router.push(`/exams/${examType}/${exam.id}`);
-    }
-  };
-
-  const handleDuplicate = (exam: Exam) => {
-    setExamToDuplicate(exam);
-    setDuplicateDialogOpen(true);
-  };
-
-  const handleDuplicateConfirm = async () => {
-    if (examToDuplicate) {
-      try {
-        await duplicateExamMutation.mutateAsync(examToDuplicate.id);
-        setDuplicateDialogOpen(false);
-        setExamToDuplicate(null);
-      } catch (error) {
-        console.error("Failed to duplicate exam:", error);
-        // Don't close dialog on error, let user see the error message
-      }
-    }
-  };
-
-  const handleDelete = (exam: Exam) => {
-    setExamToDelete(exam);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (examToDelete) {
-      try {
-        await deleteExamMutation.mutateAsync(examToDelete.id);
-        setDeleteDialogOpen(false);
-        setExamToDelete(null);
-      } catch (error) {
-        console.error("Failed to delete exam:", error);
-        // Don't close dialog on error, let user see the error message
-      }
-    }
-  };
-
-  const handleCreateExam = (type: ExamType) => {
-    if (type === ExamType.PROCTORED) {
-      router.push(`/exams/proctored`);
-    } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
-      router.push(`/exams/practice-assignment`);
-    } else {
-      router.push(`/exams/${type}`);
-    }
-  };
-
-  const handleQuickSchedule = () => {
-    console.log("Quick schedule");
-    // Implement quick schedule functionality
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
-  };
-
-  // Convert API data to frontend format
-  const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
-  const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
-
-  if (error) {
-    return (
-      <div className="flex flex-col h-full">
-        <Header>
-          <HeaderTitle>Exam</HeaderTitle>
-        </Header>
-        <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
-          <div className="text-center max-w-md">
-            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load exams</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              {error?.message || "An error occurred while loading exams"}
-            </p>
-            <Button onClick={() => refetch()}>Try Again</Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const [activeTab, setActiveTab] = useState("Upcoming");
 
   return (
-    <>
-      <div className="flex flex-col h-full">
-        <Header>
-          <HeaderTitle>Exam</HeaderTitle>
-        </Header>
+    <React.Fragment>
+      <Header>
+        <HeaderTitle>Exams</HeaderTitle>
+      </Header>
 
-        <div className="flex-1 p-4 sm:p-6 overflow-auto">
-          {/* Original Header with Search and Action Buttons */}
-          <ExamsHeader
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onCreateExam={handleCreateExam}
-            onQuickSchedule={handleQuickSchedule}
-          />
-
-          {/* Loading State */}
-          {isLoading && (
-            <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="bg-white rounded-lg shadow p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="space-y-2 flex-1">
-                      <Skeleton className="h-6 w-3/4" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </div>
-                    <div className="flex gap-2">
-                      <Skeleton className="h-8 w-16" />
-                      <Skeleton className="h-8 w-16" />
-                      <Skeleton className="h-8 w-16" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                  </div>
-                </div>
-              ))}
-            </div>
+      <div className="grid grid-cols-6 px-8 gap-4 min-h-[calc(100vh-3.4rem)]">
+        <div
+          className={cn("lg:col-span-4 col-span-6 pt-5 pb-3", {
+            "lg:col-span-6": activeTab === "Past",
+          })}
+        >
+          <Tabs defaultValue="Upcoming" onValueChange={setActiveTab}>
+            <TabsList className="w-full h-11 rounded-sm justify-start">
+              <TabsTrigger
+                value="Upcoming"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Upcoming
+              </TabsTrigger>
+              <TabsTrigger
+                value="Past"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Past
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="Upcoming">
+              <UpcomingExams />
+            </TabsContent>
+            <TabsContent value="Past">
+              <TabContentWrapper tabName="Past">
+                <ExamPastTable />
+              </TabContentWrapper>
+            </TabsContent>
+          </Tabs>
+        </div>
+        <div
+          className={cn(
+            "lg:col-span-2 col-span-6 lg:border-l border-input lg:px-4 pt-5",
+            {
+              hidden: activeTab === "Past",
+            }
           )}
-
-          {/* Exams Grid */}
-          {!isLoading && (
-            <div className="space-y-4">
-              {exams.length > 0 ? (
-                <>
-                  {/* Results count */}
-                  <div className="text-sm text-gray-500">
-                    Showing {exams.length} of {examsResponse?.data?.total || 0} exams
-                  </div>
-
-                  {exams.map((exam) => (
-                    <ExamCard
-                      key={exam.id}
-                      exam={exam}
-                      onEdit={handleEdit}
-                      onDuplicate={handleDuplicate}
-                      onDelete={handleDelete}
-                      isDeleting={deleteExamMutation.isPending}
-                      isDuplicating={duplicateExamMutation.isPending}
-                    />
-                  ))}
-
-                  {/* Pagination */}
-                  {totalPages > 1 && (
-                    <div className="flex justify-center items-center gap-2 mt-6">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(currentPage - 1)}
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </Button>
-                      
-                      <span className="text-sm text-gray-600">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="text-gray-400 mb-2">
-                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                  <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
-                  <p className="text-xs text-gray-500 text-center max-w-sm">
-                    {searchQuery 
-                      ? "No exams match your search criteria." 
-                      : "Get started by creating your first exam."}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+        >
+          <h4 className="text-lg font-semibold mb-2">General Exam Tips</h4>
+          <ExamTips>
+            <ExamTipsItem
+              title="Time management"
+              description="Read each question carefully but don't spend too much time on one question. You can always come back to it."
+              icon={<Clock4 className="size-5 text-indigo-600" />}
+            />
+            <ExamTipsItem
+              title="Process of Elimination"
+              description="Eliminate obviously wrong answers first. This increases your chances of getting the right answer."
+              icon={<CircleDot className="size-5 text-indigo-600" />}
+            />
+            <ExamTipsItem
+              title="Think Logically"
+              description="Use your understanding of the concepts rather than trying to memorize everything."
+              icon={<Brain className="size-5 text-indigo-600" />}
+            />
+            <ExamTipsItem
+              title="Double Check"
+              description="Before moving to the next question, review your answer to make sure it makes sense."
+              icon={<CircleCheck className="size-5 text-indigo-600" />}
+            />
+          </ExamTips>
         </div>
       </div>
-
-      {/* Delete Confirmation Dialog */}
-      <DeleteExamDialog
-        exam={examToDelete}
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        onConfirm={handleDeleteConfirm}
-        isLoading={deleteExamMutation.isPending}
-      />
-
-      {/* Duplicate Confirmation Dialog */}
-      <DuplicateExamDialog
-        exam={examToDuplicate}
-        open={duplicateDialogOpen}
-        onOpenChange={setDuplicateDialogOpen}
-        onConfirm={handleDuplicateConfirm}
-        isLoading={duplicateExamMutation.isPending}
-      />
-    </>
+    </React.Fragment>
   );
 }

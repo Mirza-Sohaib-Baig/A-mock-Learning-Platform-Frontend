@@ -1,145 +1,191 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Header } from "../_components/header";
-import { ResourcesFilters } from "./_components/resources-filters";
-import { ResourcesTable } from "./_components/resources-table";
-import { ResourcesPagination } from "./_components/resources-pagination";
-import { LoadingOverlay } from "./_components/loading-overlay";
-import { ResourceFilters } from "@/types/resource";
-import { PaginationInfo } from "@/types/user";
-import { useResources, useResourceCategories } from "@/hooks/use-resources";
-import { ResourcesQueryParams } from "@/services/resources-api";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+    useLearnerFavorites,
+    useLearnerResourceCategories,
+    useLearnerResources
+} from "@/hooks/use-learner-resources";
+import { LearnerResourcesQueryParams } from "@/services/learner-resources-api";
+import React, { useState } from "react";
+import { Header, HeaderTitle } from "../_components/header";
+import { LearnerResourcesList } from "./_components/learner-resources-list";
+import { LearnerResourcesPagination } from "./_components/learner-resources-pagination";
+import { TabContentWrapper } from "./_components/tab-content-wrapper";
 
-export default function Resources() {
-  const [filters, setFilters] = useState<ResourceFilters>({
-    search: "",
+export default function ResourcesPage() {
+  const [activeTab, setActiveTab] = useState("all");
+  const [filters, setFilters] = useState<LearnerResourcesQueryParams>({
+    page: 1,
+    limit: 12,
+    sortBy: "createdAt",
+    sortOrder: "desc",
   });
-
-  const [selectedResources, setSelectedResources] = useState<string[]>([]);
-
-  const [pagination, setPagination] = useState<PaginationInfo>({
-    currentPage: 1,
-    totalPages: 1,
-    totalEntries: 0,
-    entriesPerPage: 10,
-  });
-
-  // Convert filters to API query parameters
-  const queryParams: ResourcesQueryParams = {
-    page: pagination.currentPage,
-    limit: pagination.entriesPerPage,
-    search: filters.search || undefined,
-  };
-
-  // Fetch resources from API
-  const { 
-    data: resourcesData, 
-    isLoading: isLoadingResources, 
-    error: resourcesError 
-  } = useResources(queryParams);
 
   // Fetch categories for filtering
   const { 
     data: categories, 
     isLoading: isLoadingCategories 
-  } = useResourceCategories();
+  } = useLearnerResourceCategories();
 
-  // Update pagination when data changes
-  useEffect(() => {
-    if (resourcesData) {
-      setPagination(prev => ({
-        ...prev,
-        totalEntries: resourcesData.total || 0,
-        totalPages: Math.ceil((resourcesData.total || 0) / pagination.entriesPerPage),
-      }));
-    }
-  }, [resourcesData, pagination.entriesPerPage]);
+  // Fetch data
+  const { 
+    data: resourcesData, 
+    isLoading: isLoadingResources, 
+    error: resourcesError 
+  } = useLearnerResources(filters);
 
-  // Transform API data to match existing component expectations
-  const currentResources = (resourcesData?.items && Array.isArray(resourcesData.items)) 
-    ? resourcesData.items.map(resource => {
-        const transformedResource = {
-          id: resource.resourceId,
-          name: resource.title,
-          relatedToCourse: resource.course?.title || "No Course",
-          uploadedBy: `${resource.uploadedBy.firstName} ${resource.uploadedBy.lastName}`,
-          tag: resource.category.name,
-          format: resource.format,
-        };
-        return transformedResource;
-      })
-    : [];
+  const { 
+    data: favoritesData, 
+    isLoading: isLoadingFavorites, 
+    error: favoritesError 
+  } = useLearnerFavorites({
+    page: filters.page,
+    limit: filters.limit,
+  });
 
-  const handleSelectResource = (resourceId: string) => {
-    setSelectedResources((prev) =>
-      prev.includes(resourceId)
-        ? prev.filter((id) => id !== resourceId)
-        : [...prev, resourceId],
-    );
-  };
 
-  const handleSelectAll = (selected: boolean) => {
-    setSelectedResources(
-      selected ? currentResources.map((resource) => resource.id) : [],
-    );
-  };
 
-  const handleFiltersChange = (newFilters: ResourceFilters) => {
+  // Handle filter changes
+  const handleFiltersChange = (newFilters: LearnerResourcesQueryParams) => {
     setFilters(newFilters);
-    // Reset to first page when filters change
-    setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
-  const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
-    setPagination((prev) => ({ ...prev, ...newPagination }));
+  // Handle pagination changes
+  const handlePageChange = (page: number) => {
+    setFilters(prev => ({ ...prev, page }));
   };
 
-  // Handle loading and error states
-  if (resourcesError) {
-    return (
-      <>
-        <Header>
-          <div>
-            <h5 className="font-semibold text-base text-black">Resources</h5>
-          </div>
-        </Header>
-        <div className="p-6 bg-gray-50">
-          <div className="bg-white rounded-lg p-6 text-center">
-            <p className="text-red-600">Failed to load resources. Please try again.</p>
-          </div>
-        </div>
-      </>
-    );
-  }
+  // Handle category filter change
+  const handleCategoryChange = (categoryId: string) => {
+    setFilters(prev => ({ 
+      ...prev, 
+      categoryId: categoryId || undefined,
+      page: 1 // Reset to first page when filter changes
+    }));
+  };
+
+  // Get current data based on active tab
+  const getCurrentData = () => {
+    if (activeTab === "favorites") {
+      return {
+        data: favoritesData,
+        isLoading: isLoadingFavorites,
+        error: favoritesError,
+      };
+    }
+    return {
+      data: resourcesData,
+      isLoading: isLoadingResources,
+      error: resourcesError,
+    };
+  };
+
+  // Handle API errors gracefully
+  const handleApiError = (error: any) => {
+    if (error?.response?.status === 404) {
+      return {
+        message: "API endpoint not found. Please check if the backend is running.",
+        type: "warning"
+      };
+    }
+    if (error?.response?.status === 401) {
+      return {
+        message: "Authentication required. Please log in again.",
+        type: "error"
+      };
+    }
+    if (error?.response?.status >= 500) {
+      return {
+        message: "Server error. Please try again later.",
+        type: "error"
+      };
+    }
+    return {
+      message: error?.response?.data?.message || "An error occurred while fetching data.",
+      type: "error"
+    };
+  };
+
+  const currentData = getCurrentData();
 
   return (
-    <>
+    <React.Fragment>
       <Header>
-        <div>
-          <h5 className="font-semibold text-base text-black">Resources</h5>
-        </div>
+        <HeaderTitle>Resources</HeaderTitle>
       </Header>
-      <div className="p-6 bg-gray-50">
-        <ResourcesFilters
-          filters={filters}
-          onFiltersChange={handleFiltersChange}
-          categories={categories || []}
-          isLoadingCategories={isLoadingCategories}
-        />
-        <ResourcesTable
-          resources={currentResources}
-          apiResources={resourcesData?.items || []}
-          selectedResources={selectedResources}
-          onSelectResource={handleSelectResource}
-          onSelectAll={handleSelectAll}
-          isLoading={isLoadingResources}
-        />
-        <ResourcesPagination
-          pagination={pagination}
-          onPaginationChange={handlePaginationChange}
-        />
+      
+      <div className="flex flex-col gap-6 px-8 pt-5">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full h-11 rounded-sm justify-start">
+            <TabsTrigger value="all" className="h-9 flex-initial rounded px-4">
+              All Resources
+            </TabsTrigger>
+            <TabsTrigger
+              value="favorites"
+              className="h-9 flex-initial rounded px-4"
+            >
+              Favorites
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all">
+            <TabContentWrapper
+              categories={categories}
+              selectedCategory={filters.categoryId}
+              onCategoryChange={handleCategoryChange}
+            >
+              <div className="space-y-6">
+                {/* Resources List */}
+                <LearnerResourcesList
+                  resources={currentData.data?.items || []}
+                  isLoading={currentData.isLoading}
+                  error={currentData.error}
+                />
+
+                {/* Pagination */}
+                {currentData.data && (
+                  <LearnerResourcesPagination
+                    currentPage={currentData.data.page}
+                    totalPages={currentData.data.totalPages}
+                    totalItems={currentData.data.total}
+                    itemsPerPage={currentData.data.limit}
+                    onPageChange={handlePageChange}
+                  />
+                )}
+              </div>
+            </TabContentWrapper>
+          </TabsContent>
+
+          <TabsContent value="favorites">
+            <TabContentWrapper
+              categories={categories}
+              selectedCategory={filters.categoryId}
+              onCategoryChange={handleCategoryChange}
+            >
+              <div className="space-y-6">
+                {/* Favorites List */}
+                <LearnerResourcesList
+                  resources={currentData.data?.items || []}
+                  isLoading={currentData.isLoading}
+                  error={currentData.error}
+                />
+
+                {/* Pagination for Favorites */}
+                {currentData.data && (
+                  <LearnerResourcesPagination
+                    currentPage={currentData.data.page}
+                    totalPages={currentData.data.totalPages}
+                    totalItems={currentData.data.total}
+                    itemsPerPage={currentData.data.limit}
+                    onPageChange={handlePageChange}
+                  />
+                )}
+              </div>
+            </TabContentWrapper>
+          </TabsContent>
+        </Tabs>
       </div>
-    </>
+    </React.Fragment>
   );
 }

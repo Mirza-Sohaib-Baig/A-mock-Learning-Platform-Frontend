@@ -135,11 +135,30 @@
   }
 
   .font-poppins {
-    font-family: 'Poppins', -apple-system, 'Roboto', 'Helvetica', sans-serif;
+    font-family: "Poppins", -apple-system, "Roboto", "Helvetica", sans-serif;
   }
 
   .font-inter {
-    font-family: 'Inter', -apple-system, 'Roboto', 'Helvetica', sans-serif;
+    font-family: "Inter", -apple-system, "Roboto", "Helvetica", sans-serif;
+  }
+
+  .text-gradient {
+    background: linear-gradient(180deg, #155ce9d2, #bd23ef);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    /* background-clip: text; */
+  }
+
+  .bg-gradient {
+    background: linear-gradient(90deg, #155ce9d2, #bd23ef);
+  }
+
+  .bg-gradient-faded {
+    background: linear-gradient(
+      186deg,
+      rgba(21, 91, 233, 0.15) 19.57%,
+      rgba(189, 35, 239, 0.15) 180.78%
+    );
   }
 }
 

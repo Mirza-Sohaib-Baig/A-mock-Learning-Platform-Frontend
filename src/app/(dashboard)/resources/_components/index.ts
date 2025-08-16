@@ -1,4 +1,9 @@
-export { ResourcesFilters } from "./resources-filters";
-export { ResourcesTable } from "./resources-table";
-export { ResourcesPagination } from "./resources-pagination";
-export { mockResources } from "./mock-resources";
+// Learner Resources Components
+export { LearnerResourceCard } from "./learner-resource-card";
+export { LearnerResourceDetail } from "./learner-resource-detail";
+export { LearnerResourcesFilters } from "./learner-resources-filters";
+export { LearnerResourcesList } from "./learner-resources-list";
+export { LearnerResourcesPagination } from "./learner-resources-pagination";
+
+// Existing Components
+export { TabContentWrapper } from "./tab-content-wrapper";

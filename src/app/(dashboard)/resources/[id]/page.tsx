@@ -1,561 +1,337 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { useEffect, useState } from "react";
-import { use } from "react";
-
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Header } from "../../_components/header";
-import { LoadingOverlay } from "../_components/loading-overlay";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { useDislikeResource, useDownloadPackage, useFavoriteResource, useLearnerResource, useLikeResource } from "@/hooks/use-learner-resources";
+import { format } from "date-fns";
+import { ArrowLeft, BookOpen, Calendar, Download, Eye, File, FileText, Heart, Image, ThumbsDown, ThumbsUp, User, Video } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
 
-import {
-  editResourceSchema,
-  EditResourceFormData,
-} from "./schema";
-import { RichEditorProvider } from "@/components/ui/rich-editor";
-import { ContentEditor } from "../create-resource/_components/content-editor";
-import { useUpdateResource, useResourceCategories, useResourceFormats, useResource, useDeleteAttachment } from "@/hooks/use-resources";
-import { UpdateResourceRequest } from "@/services/resources-api";
-import { useFileUpload } from "@/hooks/use-file-upload";
-import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
-import Image from "next/image";
-
-interface EditResourcePageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
-
-export default function EditResourcePage({ params }: EditResourcePageProps) {
+export default function ResourceDetailPage() {
+  const params = useParams();
   const router = useRouter();
-  const { id } = use(params);
-  const [isFormReady, setIsFormReady] = useState(false);
-  
-  const updateResource = useUpdateResource();
-  const deleteAttachment = useDeleteAttachment();
-  const { data: resource, isLoading: isLoadingResource, error: resourceError } = useResource(id);
-  const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();
-  const { data: formats, isLoading: isLoadingFormats, error: formatsError } = useResourceFormats();
-  
-  // File upload hook for images
-  const {
-    files: imageFiles,
-    errors: imageErrors,
-    handleDragEnter,
-    handleDragLeave,
-    handleDragOver,
-    handleDrop,
-    openFileDialog,
-    removeFile,
-    getInputProps,
-  } = useFileUpload({
-    accept: "image/svg+xml,image/png,image/jpeg,image/jpg,image/gif",
-    maxSize: 5 * 1024 * 1024, // 5MB
-    multiple: true,
-    maxFiles: 6,
-  });
+  const resourceId = params.id as string;
 
-  // Ensure we have arrays, fallback to empty arrays if not
-  const categoriesArray = Array.isArray(categories) ? categories : [];
-  const formatsArray = Array.isArray(formats) ? formats : [];
+  const { data: resource, isLoading, error } = useLearnerResource(resourceId);
+  const likeResource = useLikeResource();
+  const dislikeResource = useDislikeResource();
+  const favoriteResource = useFavoriteResource();
+  const downloadPackage = useDownloadPackage();
 
-  // Fallback options if API fails
-  const fallbackCategories = [
-    { categoryId: "tech", name: "Technology" },
-    { categoryId: "science", name: "Science" },
-    { categoryId: "business", name: "Business" },
-  ];
-  
-  const fallbackFormats = [
-    { value: "article", label: "Article" },
-    { value: "video", label: "Video" },
-    { value: "pdf", label: "PDF" },
-    { value: "document", label: "Document" },
-  ];
-
-  // Use fallback if API data is not available
-  const displayCategories = categoriesArray.length > 0 ? categoriesArray : fallbackCategories;
-  const displayFormats = formatsArray.length > 0 ? formatsArray : fallbackFormats;
-  
-
-
-  const form = useForm<EditResourceFormData>({
-    resolver: zodResolver(editResourceSchema),
-    defaultValues: {
-      title: "",
-      tagCategory: "",
-      formatType: "",
-      relatedCourse: "",
-      content: "",
-      imageAttachments: [],
-    },
-  });
-
-  // Update form when resource data is loaded
-  useEffect(() => {
-    if (resource && displayCategories.length > 0 && displayFormats.length > 0) {
-      // Reset form with new resource data
-      form.reset({
-        title: resource.title,
-        tagCategory: resource.categoryId,
-        formatType: resource.format,
-        relatedCourse: resource.courseId || "",
-        content: resource.content || "",
-        imageAttachments: [],
-      });
-      setIsFormReady(true);
-    } else {
-      setIsFormReady(false);
+  const getFormatIcon = (format: string) => {
+    switch (format.toLowerCase()) {
+      case 'article':
+      case 'document':
+        return <FileText className="h-6 w-6 text-blue-600" />;
+      case 'video':
+        return <Video className="h-6 w-6 text-red-600" />;
+      case 'image':
+        return <Image className="h-6 w-6 text-green-600" />;
+      default:
+        return <File className="h-6 w-6 text-gray-600" />;
     }
-  }, [resource, displayCategories, displayFormats, form]);
-
-
-
-  const onSubmit = (data: EditResourceFormData) => {
-    const requestData: UpdateResourceRequest = {
-      title: data.title,
-      categoryId: data.tagCategory,
-      format: data.formatType,
-      courseId: data.relatedCourse || undefined,
-      content: data.content,
-      images: imageFiles.length > 0 ? imageFiles : undefined,
-    };
-
-    updateResource.mutate(
-      { id, data: requestData },
-      {
-        onSuccess: () => {
-          toast.success("Resource updated successfully!");
-          router.push("/resources");
-        },
-      }
-    );
   };
 
-  // Handle loading and error states
-  if (isLoadingResource || isLoadingCategories || isLoadingFormats || !isFormReady) {
+  const handleLike = async () => {
+    if (!resource) return;
+    try {
+      await likeResource.mutateAsync(resource.resourceId);
+    } catch (error) {
+      console.error('Error liking resource:', error);
+    }
+  };
+
+  const handleDislike = async () => {
+    if (!resource) return;
+    try {
+      await dislikeResource.mutateAsync(resource.resourceId);
+    } catch (error) {
+      console.error('Error disliking resource:', error);
+    }
+  };
+
+  const handleFavorite = async () => {
+    if (!resource) return;
+    try {
+      await favoriteResource.mutateAsync(resource.resourceId);
+    } catch (error) {
+      console.error('Error favoriting resource:', error);
+    }
+  };
+
+
+
+  const handleDownload = async () => {
+    if (!resource) return;
+    try {
+      await downloadPackage.mutateAsync(resource.resourceId);
+    } catch (error) {
+      console.error('Error downloading resource:', error);
+    }
+  };
+
+  if (isLoading) {
     return (
-      <>
-        <Header>
-          <div className="flex items-center gap-4">
-            <h5 className="font-semibold text-base text-black">
-              Edit Resource
-            </h5>
-          </div>
-        </Header>
-        <div className="flex min-h-screen bg-white">
-          <div className="flex-1 p-6">
-            <div className="animate-pulse space-y-6">
-              <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-              <div className="space-y-4">
-                <div className="h-10 bg-gray-200 rounded"></div>
-                <div className="h-10 bg-gray-200 rounded"></div>
-                <div className="h-10 bg-gray-200 rounded"></div>
+      <div className="container mx-auto px-4 py-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+              <div className="h-64 bg-gray-200 rounded mb-6"></div>
+              <div className="h-8 bg-gray-200 rounded w-1/2 mb-4"></div>
+              <div className="space-y-2">
+                <div className="h-4 bg-gray-200 rounded"></div>
+                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
               </div>
+            </div>
+            <div>
+              <div className="h-48 bg-gray-200 rounded"></div>
             </div>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
-  if (resourceError || !resource || displayCategories.length === 0 || displayFormats.length === 0) {
+  if (error || !resource) {
     return (
-      <>
-        <Header>
-          <div className="flex items-center gap-4">
-            <h5 className="font-semibold text-base text-black">
-              Edit Resource
-            </h5>
-          </div>
-        </Header>
-        <div className="flex min-h-screen bg-white">
-          <div className="flex-1 p-6">
-            <div className="text-center">
-              <p className="text-red-600">Failed to load resource or dropdown options. Please try again.</p>
-              <Button 
-                onClick={() => router.push("/resources")}
-                className="mt-4"
-              >
-                Back to Resources
-              </Button>
-            </div>
-          </div>
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Resource Not Found</h1>
+          <p className="text-gray-600 mb-6">The resource you're looking for doesn't exist or has been removed.</p>
+          <Button onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Go Back
+          </Button>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <LoadingOverlay 
-        isVisible={updateResource.isPending || isLoadingResource} 
-        message={updateResource.isPending ? "Updating resource..." : "Loading resource..."} 
-      />
-      <Header>
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/resources")}
-            className="p-0 h-auto"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </Button>
-          <h5 className="font-semibold text-base text-black">
-            Edit Resource
-          </h5>
-        </div>
-      </Header>
+    <div className="container mx-auto px-4 py-8">
+      {/* Back Button */}
+      <Button 
+        variant="ghost" 
+        onClick={() => router.back()}
+        className="mb-6"
+      >
+        <ArrowLeft className="h-4 w-4 mr-2" />
+        Back to Resources
+      </Button>
 
-      <div className="flex min-h-screen bg-white">
-        <div className="flex-1 p-6">
-          <Form {...form}>
-            <form key={resource.resourceId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="grid lg:grid-cols-2 gap-4">
-                <div className="space-y-4 col-span-2">
-                  {/* Resource Title */}
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Resource Title *</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter resource title..."
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  {/* Tag Category, Format Type, and Related Course Row */}
-                  <div className="grid lg:grid-cols-3 gap-2">
-                    <FormField
-                      control={form.control}
-                      name="tagCategory"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Tag Category*</FormLabel>
-                          <Select
-                            key={`category-${resource?.resourceId}-${isFormReady}`}
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            disabled={isLoadingCategories}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select category" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {displayCategories.map((category) => (
-                                <SelectItem
-                                  key={category.categoryId}
-                                  value={category.categoryId}
-                                >
-                                  {category.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="formatType"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Format Type *</FormLabel>
-                          <Select
-                            key={`format-${resource?.resourceId}-${isFormReady}`}
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            disabled={isLoadingFormats}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select format" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {displayFormats.map((format) => (
-                                <SelectItem
-                                  key={format.value}
-                                  value={format.value}
-                                >
-                                  {format.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="relatedCourse"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Related Course (Optional)</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter course ID or leave empty..."
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
-                {/* Image Attachments */}
-                <div className="space-y-3 col-span-2">
-                  <Label>Image Attachments</Label>
-                  <div className="flex flex-col gap-4">
-                    {/* Existing Attachments */}
-                    {resource?.attachments && resource.attachments.length > 0 && (
-                      <div className="space-y-2">
-                        <h4 className="text-sm font-medium text-gray-700">Existing Images</h4>
-                        <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-                          {resource.attachments
-                            .filter(attachment => attachment.type === 'image')
-                            .map((attachment) => {
-                              // Prioritize directUrl for image previews
-                              const imageUrl = attachment.directUrl || attachment.url || attachment.staticUrl || '';
-                              console.log('Processing attachment:', attachment);
-                              console.log('Image URL from API (prioritizing directUrl):', imageUrl);
-                              
-                              return (
-                                <div
-                                  key={attachment.attachmentId}
-                                  className="bg-accent relative aspect-square rounded-md overflow-hidden"
-                                >
-
-                                  
-                                  
-                                  <img
-                                    src={imageUrl}
-                                    alt={attachment.originalName}
-                                    className="w-full h-full object-cover"
-                                    style={{ minHeight: '100px', minWidth: '100px' }}
-                                    onError={(e) => {
-                                      const target = e.target as HTMLImageElement;
-                                      console.error('Image failed to load:', target.src);
-                                      console.error('Error details:', e);
-                                      
-                                      // Try fallback URLs if available
-                                      if (target.src === attachment.directUrl && attachment.url) {
-                                        console.log('Trying URL:', attachment.url);
-                                        target.src = attachment.url;
-                                      } else if (target.src === attachment.url && attachment.staticUrl) {
-                                        console.log('Trying static URL:', attachment.staticUrl);
-                                        target.src = attachment.staticUrl;
-                                      } else {
-                                        // Show placeholder if all URLs fail
-                                        console.log('All URLs failed, showing placeholder');
-                                        target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik01MCAyNUMyOC4wNTg5IDI1IDEwIDQzLjA1ODkgMTAgNjVDMTAgODYuOTQxMSAyOC4wNTg5IDEwNSA1MCAxMDVDNzEuOTQxMSAxMDUgOTAgODYuOTQxMSA5MCA2NUM5MCA0My4wNTg5IDcxLjk0MTEgMjUgNTAgMjVaIiBmaWxsPSIjOUI5QkEwIi8+CjxwYXRoIGQ9Ik01MCA0NUM0Mi4zODU4IDQ1IDM2IDUxLjM4NTggMzYgNTlDMzYgNjYuNjE0MiA0Mi4zODU4IDczIDUwIDczQzU3LjYxNDIgNzMgNjQgNjYuNjE0MiA2NCA1OUM2NCA1MS4zODU4IDU3LjYxNDIgNDUgNTAgNDVaIiBmaWxsPSIjOUI5QkEwIi8+Cjwvc3ZnPgo=';
-                                      }
-                                    }}
-                                    onLoad={(e) => {
-                                      const target = e.target as HTMLImageElement;
-                                      console.log('Image loaded successfully:', target.src);
-                                      console.log('Image dimensions:', target.naturalWidth, 'x', target.naturalHeight);
-                                    }}
-                                  />
-                                  <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-20 transition-all duration-200 rounded-[inherit] flex items-center justify-center">
-                                    <Button
-                                      size="icon"
-                                      variant="destructive"
-                                      className="opacity-0 hover:opacity-100 transition-opacity duration-200 size-8"
-                                      aria-label="Remove existing image"
-                                      type="button"
-                                      onClick={() => {
-                                        deleteAttachment.mutate({
-                                          resourceId: id,
-                                          attachmentId: attachment.attachmentId
-                                        });
-                                      }}
-                                      disabled={deleteAttachment.isPending}
-                                    >
-                                      <XIcon className="size-3.5" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* New Image Upload */}
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-medium text-gray-700">Add New Images</h4>
-                      <div
-                        onDragEnter={handleDragEnter}
-                        onDragLeave={handleDragLeave}
-                        onDragOver={handleDragOver}
-                        onDrop={handleDrop}
-                        data-dragging={imageFiles.length > 0 || undefined}
-                        className="border-input data-[dragging=true]:bg-accent/50 bg-accent has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 relative flex min-h-32 flex-col items-center overflow-hidden rounded-lg border border-dashed p-4 transition-colors justify-center has-[input:focus]:ring-[3px]"
-                      >
-                        <input
-                          {...getInputProps()}
-                          className="sr-only"
-                          aria-label="Upload image file"
-                        />
-                        {imageFiles.length > 0 ? (
-                          <div className="flex w-full flex-col gap-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="truncate text-sm font-medium">
-                                New Files ({imageFiles.length})
-                              </h3>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={openFileDialog}
-                                disabled={imageFiles.length >= 6}
-                                type="button"
-                              >
-                                <UploadIcon
-                                  className="-ms-0.5 size-3.5 opacity-60"
-                                  aria-hidden="true"
-                                />
-                                Add more
-                              </Button>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-                              {imageFiles.map((file) => (
-                                <div
-                                  key={file.id}
-                                  className="bg-accent relative aspect-square rounded-md overflow-hidden"
-                                >
-                                  <img
-                                    src={file.preview}
-                                    alt={file.name}
-                                    className="w-full h-full object-cover"
-                                    style={{ minHeight: '100px', minWidth: '100px' }}
-                                  />
-                                  <Button
-                                    onClick={() => removeFile(file.id)}
-                                    size="icon"
-                                    className="border-background focus-visible:border-background absolute -top-2 -right-2 size-6 rounded-full border-2 shadow-none"
-                                    aria-label="Remove image"
-                                    type="button"
-                                  >
-                                    <XIcon className="size-3.5" />
-                                  </Button>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
-                            <div
-                              className="bg-background mb-2 flex size-8 shrink-0 items-center justify-center rounded-full border"
-                              aria-hidden="true"
-                            >
-                              <ImageIcon className="size-3 opacity-60" />
-                            </div>
-                            <p className="mb-1 text-sm font-medium">Drop new images here</p>
-                            <p className="text-muted-foreground text-xs">
-                              SVG, PNG, JPG or GIF (max. 5MB)
-                            </p>
-                            <Button variant="outline" className="mt-2" onClick={openFileDialog} type="button" size="sm">
-                              <UploadIcon className="-ms-1 opacity-60" aria-hidden="true" />
-                              Select images
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-
-                      {imageErrors.length > 0 && (
-                        <div
-                          className="text-destructive flex items-center gap-1 text-xs"
-                          role="alert"
-                        >
-                          <AlertCircleIcon className="size-3 shrink-0" />
-                          <span>{imageErrors[0]}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Main Content */}
+        <div className="lg:col-span-2">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-start gap-4 mb-4">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+                {getFormatIcon(resource.format)}
               </div>
-              {/* Markdown Editor */}
-              <div className="space-y-2 h-full">
-                <FormField
-                  control={form.control}
-                  name="content"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Resource Content (Rich Text Editor) *
-                      </FormLabel>
-                      <FormControl>
-                        <ContentEditor
-                          onChange={field.onChange}
-                          value={field.value}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+              <div className="flex-1">
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  {resource.title}
+                </h1>
+                <div className="flex items-center gap-4 text-sm text-gray-600">
+                  <div className="flex items-center gap-2">
+                    {getFormatIcon(resource.format)}
+                    <span className="capitalize">{resource.format}</span>
+                  </div>
+                  {resource.category && (
+                    <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+                      {resource.category.name}
+                    </Badge>
                   )}
-                />
+                </div>
               </div>
-              {/* Submit Button */}
-              <div className="flex justify-end gap-3">
-                <Button 
-                  type="button" 
-                  variant="outline"
-                  onClick={() => router.push("/resources")}
-                  disabled={updateResource.isPending}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  className="w-30"
-                  disabled={updateResource.isPending || isLoadingCategories || isLoadingFormats}
-                >
-                  {updateResource.isPending ? "Updating..." : "Update Resource"}
-                </Button>
+            </div>
+
+            {/* Course Info */}
+            {resource.course && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center gap-2 text-blue-800">
+                  <BookOpen className="h-4 w-4" />
+                  <span className="font-medium">Part of Course:</span>
+                  <span>{resource.course.title}</span>
+                </div>
               </div>
-            </form>
-          </Form>
+            )}
+
+            {/* Uploader Info */}
+            <div className="flex items-center gap-4 text-sm text-gray-600">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                <span>
+                  {resource.uploadedBy.firstName} {resource.uploadedBy.lastName}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                <span>
+                  {format(new Date(resource.createdAt), 'MMM dd, yyyy')}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <Separator className="my-6" />
+
+                     {/* Content */}
+           {resource.content && (
+             <div className="mb-8">
+               <h2 className="text-xl font-semibold text-gray-900 mb-4">Content</h2>
+               <div 
+                 className="prose prose-lg max-w-none text-gray-700"
+                 dangerouslySetInnerHTML={{ __html: resource.content }}
+               />
+             </div>
+           )}
+
+           {/* Attachments */}
+           {resource.attachments && resource.attachments.length > 0 && (
+             <div className="mb-8">
+               <h2 className="text-xl font-semibold text-gray-900 mb-4">Attachments</h2>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 {resource.attachments.map((attachment) => (
+                   <div key={attachment.attachmentId} className="border border-gray-200 rounded-lg p-4">
+                     <div className="flex items-center gap-3">
+                       {attachment.type === 'image' && (
+                         <img 
+                           src={attachment.directUrl || attachment.staticUrl || ''}
+                           alt={attachment.originalName}
+                           className="w-16 h-16 object-cover rounded"
+                           onError={(e) => {
+                             e.currentTarget.style.display = 'none';
+                           }}
+                         />
+                       )}
+                       <div className="flex-1">
+                         <h4 className="font-medium text-gray-900 text-sm">
+                           {attachment.originalName}
+                         </h4>
+                         <p className="text-xs text-gray-500 mt-1">
+                           {attachment.fileSize} • {attachment.mimeType}
+                         </p>
+                         <p className="text-xs text-gray-500">
+                           Downloads: {attachment.downloadCount}
+                         </p>
+                       </div>
+                       <Button
+                         variant="outline"
+                         size="sm"
+                         onClick={() => {
+                           const link = document.createElement('a');
+                           link.href = attachment.downloadUrl;
+                           link.download = attachment.originalName;
+                           link.click();
+                         }}
+                       >
+                         Download
+                       </Button>
+                     </div>
+                   </div>
+                 ))}
+               </div>
+             </div>
+           )}
+        </div>
+
+        {/* Sidebar */}
+        <div className="lg:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Resource Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Statistics */}
+              <div className="space-y-3">
+                <h3 className="font-medium text-gray-900">Statistics</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 text-gray-600">
+                      <Eye className="h-4 w-4" />
+                      <span className="text-sm">{resource.viewCount}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Views</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 text-gray-600">
+                      <Download className="h-4 w-4" />
+                      <span className="text-sm">{resource.downloadCount}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Downloads</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 text-gray-600">
+                      <ThumbsUp className="h-4 w-4" />
+                      <span className="text-sm">{resource.statistics.totalLikes}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Likes</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 text-gray-600">
+                      <Heart className="h-4 w-4" />
+                      <span className="text-sm">{resource.statistics.totalFavorites}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Favorites</p>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Actions */}
+              <div className="space-y-3">
+                <h3 className="font-medium text-gray-900">Actions</h3>
+                <div className="space-y-2">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    onClick={handleLike}
+                    disabled={likeResource.isPending}
+                  >
+                    <ThumbsUp className={`h-4 w-4 mr-2 ${resource.userInteractions.isLiked ? 'text-blue-600 fill-current' : ''}`} />
+                    {resource.userInteractions.isLiked ? 'Liked' : 'Like'}
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    onClick={handleDislike}
+                    disabled={dislikeResource.isPending}
+                  >
+                    <ThumbsDown className={`h-4 w-4 mr-2 ${resource.userInteractions.isDisliked ? 'text-red-600 fill-current' : ''}`} />
+                    {resource.userInteractions.isDisliked ? 'Disliked' : 'Dislike'}
+                  </Button>
+                  
+                                     <Button 
+                     variant="outline" 
+                     className="w-full justify-start"
+                     onClick={handleFavorite}
+                     disabled={favoriteResource.isPending}
+                   >
+                     <Heart className={`h-4 w-4 mr-2 ${resource.userInteractions.isFavorited ? 'text-red-600 fill-current' : ''}`} />
+                     {resource.userInteractions.isFavorited ? 'Favorited' : 'Favorite'}
+                   </Button>
+                  
+                  <Button 
+                    className="w-full"
+                    onClick={handleDownload}
+                    disabled={downloadPackage.isPending}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Package
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
-    </>
+    </div>
   );
 } 

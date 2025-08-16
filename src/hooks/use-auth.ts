@@ -1,0 +1,130 @@
+import { httpClient } from "@/config/http-client";
+import { adminMenues, userMenues } from "@/constants/menues";
+import { Session as UserSession } from "@/types/session";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useSidebar } from "./use-sidebar";
+import { useUser } from "./use-user";
+
+interface AuthState {
+  user: UserSession | null;
+  token: string | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+}
+
+const authPages = ['/signin', '/signup', '/'];
+
+export function useAuth() {
+  const router = useRouter();
+  const setUser = useUser(state => state.setUser);
+  const clearUser = useUser(state => state.clearUser);
+  const setMenues = useSidebar(state => state.setMenues);
+
+  const [authState, setAuthState] = useState<AuthState>({
+    user: null,
+    token: null,
+    isLoading: true,
+    isAuthenticated: false
+  });
+
+  const fetchUser = useCallback(async (token: string) => {
+    try {
+      const res = await httpClient.get("/auth/whoami");
+      if (res.data.data) {
+        const userData = res.data.data;
+        setUser(userData);
+        setMenues(userData.roles.includes('admin') ? adminMenues : userMenues);
+        setAuthState(prev => ({
+          ...prev,
+          user: userData,
+          isLoading: false,
+          isAuthenticated: true
+        }));
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch user:", error);
+
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+        localStorage.removeItem("access_token");
+        setAuthState(prev => ({
+          ...prev,
+          user: null,
+          token: null,
+          isLoading: false,
+          isAuthenticated: false
+        }));
+        router.push('/signin');
+      } else {
+        setAuthState(prev => ({
+          ...prev,
+          isLoading: false,
+          isAuthenticated: false
+        }));
+      }
+    }
+  }, [setUser, setMenues, router]);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem("access_token");
+    clearUser();
+    setAuthState({
+      user: null,
+      token: null,
+      isLoading: false,
+      isAuthenticated: false
+    });
+    router.push('/signin');
+  }, [clearUser, router]);
+
+  const checkAuth = useCallback(() => {
+    if (typeof window === "undefined") return;
+
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      setAuthState(prev => ({
+        ...prev,
+        token: null,
+        isLoading: false,
+        isAuthenticated: false
+      }));
+      return false;
+    }
+
+    setAuthState(prev => ({ ...prev, token }));
+    return true;
+  }, []);
+
+  // Initialize auth state only once
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const token = localStorage.getItem("access_token");
+
+    if (!token && !authPages.includes(window.location.pathname)) {
+      router.push('/signin');
+      return;
+    }
+
+    if (token) {
+      setAuthState(prev => ({ ...prev, token }));
+      fetchUser(token);
+    } else {
+      setAuthState(prev => ({
+        ...prev,
+        isLoading: false,
+        isAuthenticated: false
+      }));
+    }
+  }, []); // Empty dependency array - only run once
+
+  return {
+    ...authState,
+    fetchUser,
+    logout,
+    checkAuth
+  };
+} 

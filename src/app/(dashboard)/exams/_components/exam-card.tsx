@@ -1,163 +1,79 @@
-"use client";
-
-import { Card, CardContent } from "@/components/ui/card";
+import { GoogleCalendar } from "@/components/icons/google-calendar";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Clock, Calendar, Users, Edit, Loader2 } from "lucide-react";
-import { Exam } from "@/types/exam";
-import { format } from "date-fns";
-import { ExamStatusBadge } from "./exam-status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ScheduleExamDialog from "./schedule-exam-dialog";
+import { StartExamButton } from "./start-exam-button";
 
 interface ExamCardProps {
-  exam: Exam;
-  onEdit?: (exam: Exam) => void;
-  onDuplicate?: (exam: Exam) => void;
-  onDelete?: (exam: Exam) => void;
-  isDeleting?: boolean;
-  isDuplicating?: boolean;
+  courseTitle: string;
+  examTitle: string;
+  date: string;
+  time: string;
+  questions: number;
+  instructions: string[];
 }
 
 export function ExamCard({
-  exam,
-  onEdit,
-  onDuplicate,
-  onDelete,
-  isDeleting = false,
-  isDuplicating = false,
+  courseTitle,
+  examTitle,
+  date,
+  time,
+  questions,
+  instructions,
 }: ExamCardProps) {
-  const formatDuration = (minutes: number) => {
-    if (minutes < 60) {
-      return `${minutes} minutes`;
-    }
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return remainingMinutes > 0
-      ? `${hours}h ${remainingMinutes}m`
-      : `${hours} hour${hours > 1 ? "s" : ""}`;
-  };
-
-  const isAnyActionLoading = isDeleting || isDuplicating;
-
   return (
-    <Card className="w-full border border-gray-200 rounded-lg bg-white shadow-none py-0">
-      <CardContent className="p-0">
-        {/* 3-Column Layout with Full-Height Separators */}
-        <div className="flex flex-col lg:flex-row min-h-[127px]">
-          {/* Column 1: Title, Course, Instructor */}
-          <div className="flex-1 p-6 space-y-4 border-r border-gray-200">
-            <div className="flex justify-between items-start">
-              <h3 className="text-sm font-semibold text-gray-900 mb-1">
-                {exam.title}
-              </h3>
-              <ExamStatusBadge status={exam.status} />
+    <Card className="shadow-none p-0 rounded-lg gap-0">
+      <CardHeader className="bg-gradient-faded text-foreground rounded-t-lg py-2 gap-0">
+        <CardTitle className="capitalize text-base">{courseTitle}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-6">
+          <div className="col-span-4 pr-4 border-r-2 border-dotted py-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h5 className="text-lg font-medium">{examTitle}</h5>
+              <Button variant="outline">
+                <GoogleCalendar />
+                Add to calendar
+              </Button>
             </div>
-            <p className="text-xs text-gray-500 mb-2">
-              {exam.course.name} ({exam.course.code})
-            </p>
-            <div className="text-xs">
-              <span className="font-medium text-gray-900">Instructor:</span>{" "}
-              <span className="text-gray-500">{exam.instructor.name}</span>
+            <div className="space-y-1">
+              <p className="text-sm text-foreground">Questions</p>
+              <p className="text-xs text-muted-foreground">
+                Total {questions} questions
+              </p>
             </div>
-            {/* Bottom row with time, submissions, and date */}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-              <div className="flex items-center gap-1">
-                <Clock className="h-4 w-4 flex-shrink-0" />
-                <span>{formatDuration(exam.duration)}</span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <Users className="h-4 w-4 flex-shrink-0" />
-                <span>
-                  {exam.submissions.submitted}/{exam.submissions.total}{" "}
-                  Submitted
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <Calendar className="h-4 w-4 flex-shrink-0" />
-                <span className="whitespace-nowrap">
-                  {format(exam.scheduledAt, "dd-MM-yyyy 'at' hh:mm a")}
-                </span>
-              </div>
+            <div className="space-y-1">
+              <p>{instructions}</p>
+              <ul className="list-disc list-inside text-xs text-muted-foreground pl-4">
+                {instructions.map((instruction) => (
+                  <li key={instruction}>{instruction}</li>
+                ))}
+              </ul>
             </div>
           </div>
-
-          {/* Column 2: Statistics */}
-          <div className="flex-1 p-6 border-r border-gray-200 flex items-center">
-            <div className="grid grid-cols-2 gap-x-2 gap-y-3 text-xs w-full">
-              <div>
-                <span className="text-gray-500">Total marks:</span>{" "}
-                <span className="font-medium text-gray-900">
-                  {exam.totalMarks}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-500">Passing Marks:</span>{" "}
-                <span className="font-medium text-gray-900">
-                  {exam.passingMarks}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-500">Type:</span>{" "}
-                <span className="font-medium text-gray-900">{exam.type}</span>
-              </div>
-              <div>
-                <span className="text-gray-500">Questions:</span>{" "}
-                <span className="font-medium text-gray-900">
-                  {exam.questions}
-                </span>
-              </div>
+          <div className="col-span-2 flex flex-col justify-center items-center gap-4">
+            <div className="text-center">
+              <p className="text-lg">{date}</p>
+              <p className="text-lg font-medium">{time}</p>
+              <p className="text-sm text-muted-foreground text-xs">
+                Be online 15 minutes before start time
+              </p>
             </div>
-          </div>
-
-          {/* Column 3: Edit Button and Action Buttons */}
-          <div className="flex-1 p-6 flex flex-col justify-between">
-            <div className="flex justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onEdit?.(exam)}
-                className="text-gray-600 hover:text-gray-900 h-8 px-2"
-                disabled={isAnyActionLoading}
+            <div className="flex items-center justify-center gap-2">
+              <Button variant="outline">Cancel</Button>
+              <ScheduleExamDialog
+                title="Reschedule Exam"
+                timeSlots={[
+                  { label: "13 June | 09:00 AM", value: "13 June | 09:00 AM" },
+                  { label: "14 June | 10:00 AM", value: "14 June | 10:00 AM" },
+                  { label: "15 June | 11:00 AM", value: "15 June | 11:00 AM" },
+                ]}
+                courses={[{ label: "Math", value: "Math" }]}
+                defaultSelectedCourse="Math"
               >
-                <Edit className="h-3 w-3 mr-1" />
-                <span className="text-xs">Edit</span>
-              </Button>
-            </div>
-
-            <div className="flex gap-2 mt-4 lg:mt-0">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onDuplicate?.(exam)}
-                className="px-4 flex-1"
-                disabled={isAnyActionLoading}
-              >
-                {isDuplicating ? (
-                  <>
-                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    <span className="text-xs">Duplicating...</span>
-                  </>
-                ) : (
-                  <span className="text-xs">Duplicate</span>
-                )}
-              </Button>
-
-              <Button
-                size="sm"
-                onClick={() => onDelete?.(exam)}
-                className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex-1"
-                disabled={isAnyActionLoading}
-              >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    <span className="text-xs">Deleting...</span>
-                  </>
-                ) : (
-                  <span className="text-xs">Delete</span>
-                )}
-              </Button>
+                <Button variant="secondary">Reschedule</Button>
+              </ScheduleExamDialog>
+              <StartExamButton examId="advance-python" />
             </div>
           </div>
         </div>

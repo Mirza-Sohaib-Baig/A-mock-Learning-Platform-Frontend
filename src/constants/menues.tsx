@@ -4,8 +4,6 @@ import {
   Bookmark,
   FileText,
   Users,
-  User,
-  BarChart3,
 } from "lucide-react";
 import { Menu } from "@/types/menues";
 
@@ -22,33 +20,28 @@ export const adminMenues: Menu[] = [
     children: [
       {
         name: "Manage Users",
-        path: "/users",
+        path: "/admin/users",
       },
       {
         name: "Roles & Permissions",
-        path: "/users/roles-permissions",
+        path: "/admin/users/roles-permissions",
       },
     ],
   },
   {
     name: "Courses",
     icon: <Book className="size-4" />,
-    path: "/courses",
-  },
-  {
-    name: "User Courses",
-    icon: <Book className="size-4" />,
-    path: "/usercourses",
+    path: "/admin/courses",
   },
   {
     name: "Exams",
     icon: <FileText className="size-4" />,
-    path: "/exams",
+    path: "/admin/exams",
   },
   {
     name: "Resources",
     icon: <Bookmark className="size-4" />,
-    path: "/resources",
+    path: "/admin/resources",
   },
   // Report & Analytics removed - hidden for now
 ];
@@ -63,11 +56,6 @@ export const userMenues = [
     name: "Courses",
     icon: <Book className="size-4" />,
     path: "/courses",
-  },
-  {
-    name: "User Courses",
-    icon: <Book className="size-4" />,
-    path: "/usercourses",
   },
   {
     name: "Resources",

@@ -2,15 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { ChevronLeft, Settings, LogOut } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { MenueItem } from "./menue-item";
-import { adminMenues } from "@/constants/menues";
+import { cn } from "@/lib/utils";
+import { ChevronLeft, LogOut } from "lucide-react";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { MenueItem } from "./menue-item";
 // import { useUser } from "@/hooks/use-user";
 
 export function Sidebar() {
@@ -18,12 +16,6 @@ export function Sidebar() {
   // const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
-
-  // Set admin menus on component mount
-  useEffect(() => {
-    // console.log(user);
-    setMenues(adminMenues);
-  }, [setMenues]);
 
   // Auto-collapse sidebar on mobile screens
   useEffect(() => {
@@ -44,10 +36,10 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 flex-shrink-0",
+        "w-[230px] h-screen bg-accent transition-all duration-300 ease-in-out text-foreground border-r border-input flex-shrink-0",
         {
           "w-15": isCollapsed,
-        },
+        }
       )}
     >
       <div className="flex justify-center items-center">
@@ -70,7 +62,7 @@ export function Sidebar() {
         <button
           className={cn(
             "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
-            { "rotate-180": isCollapsed },
+            { "rotate-180": isCollapsed }
           )}
           onClick={toggleSidebar}
         >

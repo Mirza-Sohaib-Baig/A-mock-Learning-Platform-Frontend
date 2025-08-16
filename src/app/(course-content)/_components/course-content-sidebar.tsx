@@ -1,11 +1,18 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { LogOut, MoveLeft, ChevronDown, ChevronRight, Lock } from "lucide-react";
-import { CheckCircle2, FileEdit } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import { useUser } from "@/hooks/use-user";
+import { cn } from "@/lib/utils";
+import {
+  CheckCircle2,
+  ChevronDown,
+  FileEdit,
+  Lock,
+  LogOut,
+  MoveLeft,
+} from "lucide-react";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 
 const sidebarData = {
   courseTitle: "Course Content",
@@ -90,11 +97,17 @@ const sidebarData = {
 export function CourseContentSidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  const user = useUser((state) => state.user);
 
   const logOut = () => {
     localStorage.removeItem("access_token");
     router.replace("/signin");
   };
+
+  // Determine the courses link based on user role
+  const coursesLink = user?.roles.includes("admin")
+    ? "/admin/courses"
+    : "/courses";
 
   const handleContentClick = (content: any) => {
     if (content.href) {
@@ -127,6 +140,7 @@ export function CourseContentSidebar() {
         <Button
           variant="ghost"
           className="w-full justify-start h-7 text-xs text-gray-500 bg-[#F4F6F8] rounded-md px-3"
+          onClick={() => router.push(coursesLink)}
         >
           <MoveLeft className="w-4 h-3 mr-2" />
           Back to Courses
@@ -145,7 +159,9 @@ export function CourseContentSidebar() {
             <div key={module.id}>
               {/* Module Header */}
               <div className="h-7 flex items-center justify-between bg-[#F4F6F8] rounded-md px-2.5">
-                <span className="text-xs text-gray-500 font-normal">{module.title}</span>
+                <span className="text-xs text-gray-500 font-normal">
+                  {module.title}
+                </span>
                 <ChevronDown
                   className={cn("w-5 h-5 text-gray-400 transition-transform", {
                     "-rotate-90": !module.isExpanded,
@@ -162,17 +178,13 @@ export function CourseContentSidebar() {
                       <div
                         className={cn(
                           "h-7 flex items-center justify-between rounded-md px-2.5",
-                          lesson.isActive
-                            ? "bg-[#232731]"
-                            : "bg-[#F4F6F8]"
+                          lesson.isActive ? "bg-[#232731]" : "bg-[#F4F6F8]"
                         )}
                       >
                         <span
                           className={cn(
                             "text-xs font-normal",
-                            lesson.isActive
-                              ? "text-white"
-                              : "text-gray-500"
+                            lesson.isActive ? "text-white" : "text-gray-500"
                           )}
                         >
                           {lesson.title}
@@ -180,9 +192,7 @@ export function CourseContentSidebar() {
                         <ChevronDown
                           className={cn(
                             "w-5 h-5 transition-transform",
-                            lesson.isActive
-                              ? "text-white"
-                              : "text-gray-400",
+                            lesson.isActive ? "text-white" : "text-gray-400",
                             !lesson.isExpanded && "-rotate-90"
                           )}
                         />
