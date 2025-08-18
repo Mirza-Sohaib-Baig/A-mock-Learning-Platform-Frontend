@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { VideoContent } from "./video-content";
-import { BriefHistoryContent } from "../../../../(course-content)/_components/brief-history-content";
+import { BriefHistoryContent } from "./brief-history-content";
 import { CourseOverviewContent } from "./course-overview-content";
 import { PracticeAssignmentOverview } from "./practice-assignment-overview";
+import { VideoContent } from "./video-content";
 
 interface ContentItem {
   id: string;
@@ -94,6 +94,21 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
       }: ${content.title}`
     : defaultContent.title;
 
+  const getContentTypeLabel = (type: string | undefined) => {
+    switch (type) {
+      case "reading":
+        return "Reading";
+      case "video":
+        return "Video Content";
+      case "assignment":
+        return "Practice Assignment";
+      case "exam":
+        return "Exam";
+      default:
+        return "Introduction";
+    }
+  };
+
   // Show video content for video type
   if (content?.type === "video") {
     return (
@@ -168,17 +183,7 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
             <h3 className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]">
               {isWhyPythonContent
                 ? defaultContent.sections[0].title
-                : `🌟 ${
-                    content?.type === "reading"
-                      ? "Reading"
-                      : content?.type === "video"
-                      ? "Video Content"
-                      : content?.type === "assignment"
-                      ? "Practice Assignment"
-                      : content?.type === "exam"
-                      ? "Exam"
-                      : "Introduction"
-                  }`}
+                : `🌟 ${getContentTypeLabel(content?.type)}`}
             </h3>
             <div className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
               {isWhyPythonContent
@@ -194,7 +199,7 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
                 {/* Left Column - Categories */}
                 <div className="w-[230px] bg-[#F4F6F8] rounded-[10px] p-5 space-y-6">
                   {defaultContent.sections[1].categories
-                    .slice(0, 6)
+                    ?.slice(0, 6)
                     .map((category, index) => (
                       <div
                         key={index}
@@ -208,7 +213,7 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
                 {/* Right Column - Descriptions */}
                 <div className="flex-1 bg-[#F4F6F8] rounded-[10px] p-5 space-y-6">
                   {defaultContent.sections[1].categories
-                    .slice(0, 5)
+                    ?.slice(0, 5)
                     .map((category, index) => (
                       <div
                         key={index}

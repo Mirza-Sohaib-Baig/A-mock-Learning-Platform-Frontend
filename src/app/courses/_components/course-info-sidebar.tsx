@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronRight, BookOpen, Flame, Moon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BookOpen, ChevronRight, CircleDot, Flame } from "lucide-react";
 import Image from "next/image";
 
 interface LearningGoalOption {
@@ -32,19 +31,13 @@ export function CourseInfoSidebar() {
       id: "regular",
       label: "Regular",
       hours: "7h",
-      icon: <div className="w-[21px] h-[21px] flex items-center justify-center">
-        <div className="w-[21px] h-[21px] border-2 border-black rounded-full">
-          <div className="w-[15px] h-[15px] border border-black rounded-full m-[2px]">
-            <div className="w-[7px] h-[7px] bg-black rounded-full m-[3px]"></div>
-          </div>
-        </div>
-      </div>,
+      icon: <CircleDot className="w-4 h-4 text-foreground" />,
     },
     {
       id: "intense",
       label: "Intense",
       hours: "10h",
-      icon: <Flame className="w-[17px] h-[21px] text-black" />,
+      icon: <Flame className="w-4 h-4 text-foreground" />,
     },
   ];
 
@@ -52,26 +45,34 @@ export function CourseInfoSidebar() {
     {
       id: "1",
       title: "Computer Vision Tutorial..",
-      description: "This GeeksforGeeks tutorial introduces the basics of computer.",
-      imageUrl: "https://api.builder.io/api/v1/image/assets/TEMP/9a33fb06e64bd89c9d1c728594eb486b80a0bc27?width=193"
+      description:
+        "This GeeksforGeeks tutorial introduces the basics of computer.",
+      imageUrl:
+        "https://api.builder.io/api/v1/image/assets/TEMP/9a33fb06e64bd89c9d1c728594eb486b80a0bc27?width=193",
     },
     {
       id: "2",
       title: "Networking Tips to Expand..",
-      description: "Nine practical tips to create a network that supports your career.",
-      imageUrl: "https://api.builder.io/api/v1/image/assets/TEMP/2eadcb498fa3d5f2a8c5437411c9e050ed4fb903?width=193"
+      description:
+        "Nine practical tips to create a network that supports your career.",
+      imageUrl:
+        "https://api.builder.io/api/v1/image/assets/TEMP/2eadcb498fa3d5f2a8c5437411c9e050ed4fb903?width=193",
     },
     {
       id: "3",
       title: "HTML Responsive Web Design",
-      description: "An introductory tutorial on creating web pages that look good.",
-      imageUrl: "https://api.builder.io/api/v1/image/assets/TEMP/f1ee739298e0f5085b1d553f4e53e75b27aa7b97?width=173"
+      description:
+        "An introductory tutorial on creating web pages that look good.",
+      imageUrl:
+        "https://api.builder.io/api/v1/image/assets/TEMP/f1ee739298e0f5085b1d553f4e53e75b27aa7b97?width=173",
     },
     {
       id: "4",
       title: "Goal Setting Templates..",
-      description: "Templates and worksheets to facilitate structured goal-setting.",
-      imageUrl: "https://api.builder.io/api/v1/image/assets/TEMP/9570eeef073bcc314427cb130a9a98bee039b2ae?width=193"
+      description:
+        "Templates and worksheets to facilitate structured goal-setting.",
+      imageUrl:
+        "https://api.builder.io/api/v1/image/assets/TEMP/9570eeef073bcc314427cb130a9a98bee039b2ae?width=193",
     },
   ];
 
@@ -79,9 +80,12 @@ export function CourseInfoSidebar() {
     <aside className="w-[386px] h-[741px] bg-white border-l border-[#E4E4E4] flex flex-col p-6">
       {/* Learning Goals Section */}
       <div className="mb-8">
-        <h3 className="text-sm font-bold text-black mb-3">Set a weekly learning goal</h3>
+        <h3 className="text-sm font-bold text-black mb-3">
+          Set a weekly learning goal
+        </h3>
         <p className="text-xs font-medium text-[#666666] leading-normal mb-8">
-          Setting a goal gives you direction and helps you stay on track — and you can update it anytime.
+          Setting a goal gives you direction and helps you stay on track — and
+          you can update it anytime.
         </p>
 
         {/* Goal Options */}
@@ -95,13 +99,19 @@ export function CourseInfoSidebar() {
                   : "bg-gradient-to-r from-[#155BE9] to-[#BD23EF] opacity-10"
               }`}
             >
-              <div className="mb-2">
-                {goal.icon}
-              </div>
-              <span className={`text-xs font-medium mb-1 ${goal.isSelected ? "text-white" : "text-[#333333]"}`}>
+              <div className="mb-2">{goal.icon}</div>
+              <span
+                className={`text-xs font-medium mb-1 ${
+                  goal.isSelected ? "text-white" : "text-[#333333]"
+                }`}
+              >
                 {goal.label}
               </span>
-              <span className={`text-[10px] font-medium ${goal.isSelected ? "text-white" : "text-[#A1A1A1]"}`}>
+              <span
+                className={`text-[10px] font-medium ${
+                  goal.isSelected ? "text-white" : "text-[#A1A1A1]"
+                }`}
+              >
                 {goal.hours}
               </span>
             </div>
@@ -110,9 +120,15 @@ export function CourseInfoSidebar() {
 
         {/* Current Goal Display */}
         <div className="w-full h-[74px] bg-[#F4F6F8] rounded-[10px] flex flex-col items-center justify-center">
-          <span className="text-[10px] font-medium text-[#A1A1A1] mb-1">Current Goal</span>
-          <span className="text-xs font-medium text-[#333333] mb-1">Casual Learner</span>
-          <span className="text-[10px] font-medium text-[#A1A1A1]">3h / Week</span>
+          <span className="text-[10px] font-medium text-[#A1A1A1] mb-1">
+            Current Goal
+          </span>
+          <span className="text-xs font-medium text-[#333333] mb-1">
+            Casual Learner
+          </span>
+          <span className="text-[10px] font-medium text-[#A1A1A1]">
+            3h / Week
+          </span>
         </div>
       </div>
 
@@ -122,11 +138,11 @@ export function CourseInfoSidebar() {
           <span className="text-xs font-medium text-[#333333]">Progress</span>
           <span className="text-xs font-medium text-black">30%</span>
         </div>
-        
+
         <div className="w-full h-[6px] bg-[#F1F5F9] rounded-[5px] mb-3">
           <div className="w-[85px] h-[6px] bg-[#232731] rounded-[5px]"></div>
         </div>
-        
+
         <div className="flex justify-between">
           <span className="text-xs font-medium text-[#A1A1A1]">1/3h</span>
           <span className="text-xs font-medium text-[#A1A1A1]">1w</span>
@@ -136,7 +152,7 @@ export function CourseInfoSidebar() {
       {/* Related Resources Section */}
       <div className="flex-1">
         <h3 className="text-sm font-bold text-black mb-4">Related Resources</h3>
-        
+
         <div className="space-y-4">
           {relatedResources.map((resource) => (
             <div
@@ -152,7 +168,7 @@ export function CourseInfoSidebar() {
                   className="w-full h-full object-cover"
                 />
               </div>
-              
+
               <div className="flex-1 min-w-0">
                 <h4 className="text-xs font-bold text-black mb-1 truncate">
                   {resource.title}
@@ -161,7 +177,7 @@ export function CourseInfoSidebar() {
                   {resource.description}
                 </p>
               </div>
-              
+
               <ChevronRight className="w-[6px] h-[12px] text-[#333333] flex-shrink-0" />
             </div>
           ))}

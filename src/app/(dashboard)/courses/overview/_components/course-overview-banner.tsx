@@ -51,7 +51,7 @@ export function CourseOverviewBanner({
             {/* cta buttons */}
             <div className="flex gap-2 mt-4 items-center flex-wrap">
               <Button size="lg" asChild>
-                <Link href={`/courses/content/${courseId}`}>Get Started</Link>
+                <Link href={`/course-content/${courseId}`}>Get Started</Link>
               </Button>
               <Button
                 size="icon"
