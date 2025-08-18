@@ -1,11 +1,10 @@
 "use client";
 
-import { use } from "react";
-import { CourseContentSidebar } from "../[id]/_components/course-content-sidebar";
-import { CourseContentMain } from "../[id]/_components/course-content-main";
-import { CourseInfoSidebar } from "../[id]/_components/course-info-sidebar";
-import { CourseHeader } from "../[id]/_components/course-header";
-import { useCourseNavigation } from "../[id]/_hooks/use-course-navigation";
+import { CourseContentMain } from "../../_components/course-content-main";
+import { CourseContentSidebar } from "../../_components/course-content-sidebar";
+import { CourseHeader } from "../../_components/course-header";
+import { CourseInfoSidebar } from "../../_components/course-info-sidebar";
+import { useCourseNavigation } from "../../_hooks/use-course-navigation";
 
 export default function VideoDemoPage() {
   const {
@@ -15,7 +14,7 @@ export default function VideoDemoPage() {
     goToNextContent,
     goToPreviousContent,
     canGoToNext,
-    canGoToPrevious
+    canGoToPrevious,
   } = useCourseNavigation("fundamentals-of-python");
 
   // Force video content for demo
@@ -27,7 +26,7 @@ export default function VideoDemoPage() {
     completed: false,
     locked: false,
     active: true,
-    content: "This is a video introduction to Python programming concepts."
+    content: "This is a video introduction to Python programming concepts.",
   };
 
   if (!courseData) {

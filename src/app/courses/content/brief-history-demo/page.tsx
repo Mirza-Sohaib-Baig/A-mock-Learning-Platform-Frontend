@@ -1,11 +1,10 @@
 "use client";
 
-import { use } from "react";
-import { CourseContentSidebar } from "../[id]/_components/course-content-sidebar";
-import { CourseContentMain } from "../[id]/_components/course-content-main";
-import { CourseInfoSidebar } from "../[id]/_components/course-info-sidebar";
-import { CourseHeader } from "../[id]/_components/course-header";
-import { useCourseNavigation } from "../[id]/_hooks/use-course-navigation";
+import { CourseContentMain } from "../../_components/course-content-main";
+import { CourseContentSidebar } from "../../_components/course-content-sidebar";
+import { CourseHeader } from "../../_components/course-header";
+import { CourseInfoSidebar } from "../../_components/course-info-sidebar";
+import { useCourseNavigation } from "../../_hooks/use-course-navigation";
 
 export default function BriefHistoryDemoPage() {
   const {
@@ -15,7 +14,7 @@ export default function BriefHistoryDemoPage() {
     goToNextContent,
     goToPreviousContent,
     canGoToNext,
-    canGoToPrevious
+    canGoToPrevious,
   } = useCourseNavigation("fundamentals-of-python");
 
   // Force brief history content for demo
@@ -52,7 +51,7 @@ Python enhances productivity by automating repetitive tasks and streamlining wor
 APIs and Microservices
 Python is key in developing robust APIs and microservices, which are vital for modern software interconnectivity.
 
-Python's Advantages Over Other Languages`
+Python's Advantages Over Other Languages`,
   };
 
   if (!courseData) {
