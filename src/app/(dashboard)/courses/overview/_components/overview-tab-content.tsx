@@ -12,7 +12,7 @@ export function OverviewTabContent() {
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Set up a modern development environment: Master Git, GitHub, and
@@ -21,7 +21,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Develop core JavaScript skills: Build a strong foundation in
@@ -30,7 +30,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Explore advanced JavaScript concepts: Learn higher-order
@@ -41,7 +41,7 @@ export function OverviewTabContent() {
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Create React applications: Use state, props, and React Router to
@@ -50,7 +50,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Build full-stack projects: Connect your front end to a Postgres
@@ -59,7 +59,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Complete real-world capstone projects: Showcase your skills with
@@ -90,7 +90,7 @@ export function OverviewTabContent() {
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Understand the Git workflow and collaborate effectively with
@@ -99,7 +99,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Master the fundamentals of JavaScript, HTML, and CSS, then dive
@@ -108,7 +108,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Learn the React framework to create dynamic, single-page
@@ -119,7 +119,7 @@ export function OverviewTabContent() {
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Explore SQL databases and build APIs with Express for full-stack
@@ -128,7 +128,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Deploy your applications to AWS services, understanding cloud
@@ -137,7 +137,7 @@ export function OverviewTabContent() {
             </div>
             <div className="flex items-start gap-3">
               <div className="size-5">
-                <Check className="size-5 text-purple-600" />
+                <Check className="size-5 text-primary" />
               </div>
               <p>
                 Work on a capstone project that demonstrates your end-to-end

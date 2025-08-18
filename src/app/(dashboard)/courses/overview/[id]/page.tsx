@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams } from "next/navigation";
 import React from "react";
 import { CourseOverviewBanner } from "../_components/course-overview-banner";
+import { CurriculumTabContent } from "../_components/curriculum-tab-content";
 import { OverviewTabContent } from "../_components/overview-tab-content";
 
 export default function CourseOverviewPage() {
@@ -49,7 +50,9 @@ export default function CourseOverviewPage() {
               <TabsContent value="overview">
                 <OverviewTabContent />
               </TabsContent>
-              <TabsContent value="curriculum">Curriculum</TabsContent>
+              <TabsContent value="curriculum">
+                <CurriculumTabContent />
+              </TabsContent>
               <TabsContent value="faq">FAQ</TabsContent>
               <TabsContent value="comments">Comments</TabsContent>
             </Tabs>
