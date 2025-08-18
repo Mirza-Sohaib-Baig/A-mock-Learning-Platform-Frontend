@@ -31,9 +31,9 @@ export function CourseOverviewBanner({
   const [like, setLike] = useState(false);
 
   return (
-    <div className="bg-linear-to-t from-indigo-600 to-blue-500 min-h-[430px] flex items-center justify-center px-6 py-10">
-      <Card className="w-full h-full rounded-3xl">
-        <CardContent className="grid grid-cols-5 h-full px-10 py-4 gap-y-4">
+    <div className="bg-linear-to-t from-indigo-600 to-blue-500 min-h-[430px] px-6 py-10 flex flex-col">
+      <Card className="w-full h-full rounded-3xl flex-1">
+        <CardContent className="grid grid-cols-5 h-full flex-1 px-10 py-4 gap-y-4">
           <div className="flex flex-col gap-2 justify-center h-full lg:col-span-3 col-span-5">
             <p className="text-base font-medium text-muted-foreground">
               {author}
