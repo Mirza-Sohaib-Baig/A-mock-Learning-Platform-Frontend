@@ -1,8 +1,10 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams } from "next/navigation";
 import React from "react";
+import { CourseOverviewBanner } from "../_components/course-overview-banner";
 
 export default function CourseOverviewPage() {
   const { id } = useParams();
@@ -12,7 +14,46 @@ export default function CourseOverviewPage() {
       <Header>
         <HeaderTitle>Course</HeaderTitle>
       </Header>
-      <div className="px-6">CourseOverviewPage {id}</div>
+      <div className="grid grid-cols-7 h-full">
+        <div className="col-span-5">
+          <CourseOverviewBanner />
+          <div className="px-6 py-4">
+            <Tabs defaultValue="overview">
+              <TabsList className="h-12 rounded">
+                <TabsTrigger
+                  className="rounded data-[state=active]:shadow-none px-5"
+                  value="overview"
+                >
+                  Overview
+                </TabsTrigger>
+                <TabsTrigger
+                  className="rounded data-[state=active]:shadow-none px-5"
+                  value="curriculum"
+                >
+                  Course Curriculum
+                </TabsTrigger>
+                <TabsTrigger
+                  className="rounded data-[state=active]:shadow-none px-5"
+                  value="faq"
+                >
+                  FAQ
+                </TabsTrigger>
+                <TabsTrigger
+                  className="rounded data-[state=active]:shadow-none px-5"
+                  value="comments"
+                >
+                  Comments
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="overview">Overview</TabsContent>
+              <TabsContent value="curriculum">Curriculum</TabsContent>
+              <TabsContent value="faq">FAQ</TabsContent>
+              <TabsContent value="comments">Comments</TabsContent>
+            </Tabs>
+          </div>
+        </div>
+        <div className="col-span-2 border-l"></div>
+      </div>
     </React.Fragment>
   );
 }
