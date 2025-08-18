@@ -6,9 +6,11 @@ import { useParams } from "next/navigation";
 import React from "react";
 import { CommentsTabContent } from "../_components/comments-tab-content";
 import { CourseOverviewBanner } from "../_components/course-overview-banner";
+import { CourseRequirements } from "../_components/course-requirements";
 import { CurriculumTabContent } from "../_components/curriculum-tab-content";
 import { FaqTabContent } from "../_components/faq-tab-content";
 import { OverviewTabContent } from "../_components/overview-tab-content";
+import { Recommendation } from "../_components/recommendation";
 
 export default function CourseOverviewPage() {
   const { id } = useParams();
@@ -64,7 +66,10 @@ export default function CourseOverviewPage() {
             </Tabs>
           </div>
         </div>
-        <div className="col-span-2 border-l"></div>
+        <div className="col-span-2 border-l">
+          <CourseRequirements />
+          <Recommendation />
+        </div>
       </div>
     </React.Fragment>
   );
