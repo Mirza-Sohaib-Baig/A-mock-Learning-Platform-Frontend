@@ -1,0 +1,288 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  BookOpen,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  LogOut,
+  PenTool,
+  PlayCircle,
+} from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+
+interface ContentItem {
+  id: string;
+  type: "reading" | "video" | "assignment" | "exam";
+  title: string;
+  duration: string;
+  completed: boolean;
+  locked: boolean;
+  active: boolean;
+}
+
+interface Lesson {
+  id: string;
+  title: string;
+  items: ContentItem[];
+  expanded: boolean;
+}
+
+interface Module {
+  id: string;
+  title: string;
+  lessons: Lesson[];
+  expanded: boolean;
+}
+
+interface CourseContentSidebarProps {
+  courseContent: Module[];
+  onContentSelect: (content: ContentItem) => void;
+}
+
+export function CourseContentSidebar({
+  courseContent,
+  onContentSelect,
+}: CourseContentSidebarProps) {
+  const [modules, setModules] = useState<Module[]>(courseContent);
+
+  // Update modules when courseContent changes (e.g., progress updates)
+  useEffect(() => {
+    setModules(courseContent);
+  }, [courseContent]);
+
+  const toggleModule = (moduleId: string) => {
+    setModules((prev) =>
+      prev.map((module) =>
+        module.id === moduleId
+          ? { ...module, expanded: !module.expanded }
+          : module
+      )
+    );
+  };
+
+  const toggleLesson = (moduleId: string, lessonId: string) => {
+    setModules((prev) =>
+      prev.map((module) =>
+        module.id === moduleId
+          ? {
+              ...module,
+              lessons: module.lessons.map((lesson) =>
+                lesson.id === lessonId
+                  ? { ...lesson, expanded: !lesson.expanded }
+                  : lesson
+              ),
+            }
+          : module
+      )
+    );
+  };
+
+  const getContentIcon = (type: string, completed: boolean) => {
+    const iconClass = "h-[14px] w-[14px]";
+    const completedClass = completed ? "text-[#1CD00C]" : "text-[#666666]";
+
+    switch (type) {
+      case "reading":
+        return <BookOpen className={cn(iconClass, completedClass)} />;
+      case "video":
+        return <PlayCircle className={cn(iconClass, completedClass)} />;
+      case "assignment":
+      case "exam":
+        return <PenTool className={cn(iconClass, completedClass)} />;
+      default:
+        return <BookOpen className={cn(iconClass, completedClass)} />;
+    }
+  };
+
+  return (
+    <aside className="w-[280px] h-full bg-[#F4F6F8] rounded-r-[20px] flex flex-col min-w-0">
+      {/* Logo */}
+      <div className="px-6 py-5">
+        <Image
+          src="https://api.builder.io/api/v1/image/assets/TEMP/ca16e5a9f5b6aa4319fec237290d7c0cca34ebe3?width=268"
+          alt="Stellar"
+          width={134}
+          height={27}
+        />
+      </div>
+
+      {/* Back to Courses */}
+      <div className="px-3 mb-4">
+        <Button
+          variant="ghost"
+          className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-start gap-2 text-xs font-medium text-[#7D7D7D] p-0 pl-4"
+        >
+          <ChevronLeft className="h-3 w-4 text-[#7D7D7D]" />
+          Back to Courses
+        </Button>
+      </div>
+
+      {/* Course Content Label */}
+      <div className="px-3 mb-2">
+        <span className="text-sm font-normal text-black">Course Content</span>
+      </div>
+
+      {/* Content Navigation */}
+      <div className="flex-1 px-3 space-y-1 overflow-y-auto">
+        {modules.map((module) => (
+          <div key={module.id}>
+            {/* Module Header */}
+            <button
+              onClick={() => toggleModule(module.id)}
+              className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-between px-3 text-xs font-medium text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
+            >
+              <span className="truncate flex-1 text-left">{module.title}</span>
+              <ChevronRight
+                className={cn(
+                  "h-5 w-5 transition-transform flex-shrink-0 ml-2",
+                  module.expanded ? "-rotate-90" : ""
+                )}
+              />
+            </button>
+
+            {/* Module Content */}
+            {module.expanded && (
+              <div className="ml-3 space-y-1 mt-1">
+                {module.lessons.map((lesson) => (
+                  <div key={lesson.id}>
+                    {/* Lesson Header */}
+                    <button
+                      onClick={() => toggleLesson(module.id, lesson.id)}
+                      className={cn(
+                        "w-full h-7 rounded-[5px] flex items-center justify-between px-4 text-xs font-medium",
+                        lesson.id === "lesson-intro"
+                          ? "bg-[#232731] text-white"
+                          : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
+                      )}
+                    >
+                      <ChevronRight
+                        className={cn(
+                          "h-5 w-5 transition-transform flex-shrink-0",
+                          lesson.expanded ? "-rotate-90" : ""
+                        )}
+                      />
+                      <span className="truncate flex-1 text-left ml-2">
+                        {lesson.title}
+                      </span>
+                    </button>
+
+                    {/* Lesson Items */}
+                    {lesson.expanded && (
+                      <div className="ml-4 space-y-1 mt-1">
+                        {lesson.items.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() =>
+                              !item.locked && onContentSelect(item)
+                            }
+                            disabled={item.locked}
+                            className={cn(
+                              "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
+                              item.active
+                                ? "bg-white border-b-[3px] border-[#155BE9]"
+                                : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
+                              item.locked && "opacity-60 cursor-not-allowed"
+                            )}
+                          >
+                            {/* Lock icon for locked content */}
+                            {item.locked && (
+                              <Lock className="absolute top-3 right-3 h-[10px] w-[12px] text-[#666666]" />
+                            )}
+
+                            <div className="flex items-start gap-3">
+                              <div className="mt-0.5 flex-shrink-0">
+                                {item.completed ? (
+                                  <CheckCircle className="h-[14px] w-[14px] text-[#1CD00C]" />
+                                ) : (
+                                  getContentIcon(item.type, item.completed)
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-w-0">
+                                <div
+                                  className={cn(
+                                    "text-xs font-medium leading-[15px] mb-1 break-words",
+                                    item.active
+                                      ? "text-black"
+                                      : item.locked
+                                      ? "text-[#7D7D7D]"
+                                      : "text-black"
+                                  )}
+                                >
+                                  {item.type === "exam" ? (
+                                    <span
+                                      className={
+                                        item.active
+                                          ? "text-black"
+                                          : item.locked
+                                          ? "text-black"
+                                          : "text-black"
+                                      }
+                                    >
+                                      Final Exam
+                                    </span>
+                                  ) : (
+                                    <>
+                                      <span
+                                        className={
+                                          item.active
+                                            ? "text-black"
+                                            : item.locked
+                                            ? "text-black"
+                                            : "text-black"
+                                        }
+                                      >
+                                        {item.type === "reading" && "Reading: "}
+                                        {item.type === "video" && "Video: "}
+                                        {item.type === "assignment" &&
+                                          "Practice Assignment: "}
+                                      </span>
+                                      <span
+                                        className={
+                                          item.active
+                                            ? "text-black"
+                                            : item.locked
+                                            ? "text-[#7D7D7D]"
+                                            : "text-black"
+                                        }
+                                      >
+                                        {item.title}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                                <div className="text-xs font-normal text-[#7D7D7D]">
+                                  {item.duration}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Logout */}
+      <div className="p-6">
+        <Button
+          variant="ghost"
+          className="w-full justify-start text-xs font-medium text-[#7D7D7D] p-0"
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          Log Out
+        </Button>
+      </div>
+    </aside>
+  );
+}

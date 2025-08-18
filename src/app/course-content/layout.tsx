@@ -1,7 +1,9 @@
+import { CourseContentPageWrapper } from "./_components/course-content-page-wrapper";
+
 export default function CourseContentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="h-screen">{children}</div>;
+  return <CourseContentPageWrapper>{children}</CourseContentPageWrapper>;
 }
