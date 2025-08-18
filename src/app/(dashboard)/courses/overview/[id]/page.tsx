@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams } from "next/navigation";
 import React from "react";
 import { CourseOverviewBanner } from "../_components/course-overview-banner";
+import { OverviewTabContent } from "../_components/overview-tab-content";
 
 export default function CourseOverviewPage() {
   const { id } = useParams();
@@ -12,7 +13,7 @@ export default function CourseOverviewPage() {
   return (
     <React.Fragment>
       <Header>
-        <HeaderTitle>Course</HeaderTitle>
+        <HeaderTitle>Courses</HeaderTitle>
       </Header>
       <div className="grid grid-cols-7 h-full">
         <div className="col-span-5">
@@ -21,31 +22,33 @@ export default function CourseOverviewPage() {
             <Tabs defaultValue="overview">
               <TabsList className="h-12 rounded">
                 <TabsTrigger
-                  className="rounded data-[state=active]:shadow-none px-5"
+                  className="rounded data-[state=active]:shadow-none border-none px-5"
                   value="overview"
                 >
                   Overview
                 </TabsTrigger>
                 <TabsTrigger
-                  className="rounded data-[state=active]:shadow-none px-5"
+                  className="rounded data-[state=active]:shadow-none border-none px-5"
                   value="curriculum"
                 >
                   Course Curriculum
                 </TabsTrigger>
                 <TabsTrigger
-                  className="rounded data-[state=active]:shadow-none px-5"
+                  className="rounded data-[state=active]:shadow-none border-none px-5"
                   value="faq"
                 >
                   FAQ
                 </TabsTrigger>
                 <TabsTrigger
-                  className="rounded data-[state=active]:shadow-none px-5"
+                  className="rounded data-[state=active]:shadow-none border-none px-5"
                   value="comments"
                 >
                   Comments
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="overview">Overview</TabsContent>
+              <TabsContent value="overview">
+                <OverviewTabContent />
+              </TabsContent>
               <TabsContent value="curriculum">Curriculum</TabsContent>
               <TabsContent value="faq">FAQ</TabsContent>
               <TabsContent value="comments">Comments</TabsContent>
