@@ -31,10 +31,10 @@ export function CourseOverviewBanner({
   const [like, setLike] = useState(false);
 
   return (
-    <div className="bg-linear-to-t from-indigo-600 to-blue-500 h-[430px] flex items-center justify-center px-6 py-10">
+    <div className="bg-linear-to-t from-indigo-600 to-blue-500 min-h-[430px] flex items-center justify-center px-6 py-10">
       <Card className="w-full h-full rounded-3xl">
-        <CardContent className="grid grid-cols-5 h-full px-10 py-4">
-          <div className="flex flex-col gap-2 justify-center h-full col-span-3">
+        <CardContent className="grid grid-cols-5 h-full px-10 py-4 gap-y-4">
+          <div className="flex flex-col gap-2 justify-center h-full lg:col-span-3 col-span-5">
             <p className="text-base font-medium text-muted-foreground">
               {author}
             </p>
@@ -49,7 +49,7 @@ export function CourseOverviewBanner({
               </p>
             </div>
             {/* cta buttons */}
-            <div className="flex gap-2 mt-4 items-center">
+            <div className="flex gap-2 mt-4 items-center flex-wrap">
               <Button size="lg" asChild>
                 <Link href={`/courses/content/${courseId}`}>Get Started</Link>
               </Button>
@@ -75,7 +75,7 @@ export function CourseOverviewBanner({
               </Button>
             </div>
           </div>
-          <div className="relative h-full w-full col-span-2">
+          <div className="relative h-full min-h-[200px] w-full lg:col-span-2 col-span-5">
             <Image
               src={image}
               alt="Course Overview Banner"

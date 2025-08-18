@@ -37,7 +37,7 @@ export function Recommendation() {
               height={60}
               className="rounded-lg"
             />
-            <div className="flex flex-col">
+            <div className="flex flex-col flex-1">
               <p className="text-sm font-medium">{recommendation.title}</p>
               <p className="text-xs text-gray-500">
                 {recommendation.description}

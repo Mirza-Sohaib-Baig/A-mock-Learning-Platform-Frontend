@@ -21,7 +21,7 @@ export default function CourseOverviewPage() {
         <HeaderTitle>Courses</HeaderTitle>
       </Header>
       <div className="grid grid-cols-7 h-full">
-        <div className="col-span-5">
+        <div className="lg:col-span-5 col-span-7">
           <CourseOverviewBanner
             title="Fundamentals of Python"
             author="John Williams - Development"
@@ -75,7 +75,7 @@ export default function CourseOverviewPage() {
             </Tabs>
           </div>
         </div>
-        <div className="col-span-2 border-l">
+        <div className="lg:col-span-2 col-span-7 border-l">
           <CourseRequirements />
           <Recommendation />
         </div>
