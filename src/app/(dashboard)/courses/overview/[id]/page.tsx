@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import React from "react";
 import { CourseOverviewBanner } from "../_components/course-overview-banner";
 import { CurriculumTabContent } from "../_components/curriculum-tab-content";
+import { FaqTabContent } from "../_components/faq-tab-content";
 import { OverviewTabContent } from "../_components/overview-tab-content";
 
 export default function CourseOverviewPage() {
@@ -53,7 +54,9 @@ export default function CourseOverviewPage() {
               <TabsContent value="curriculum">
                 <CurriculumTabContent />
               </TabsContent>
-              <TabsContent value="faq">FAQ</TabsContent>
+              <TabsContent value="faq">
+                <FaqTabContent />
+              </TabsContent>
               <TabsContent value="comments">Comments</TabsContent>
             </Tabs>
           </div>
