@@ -18,6 +18,7 @@ import { ExamQuestionsSection } from "../_components/exam-questions-section";
 import Preview from "../_components/preview";
 import { QuestionLibraryBrowser } from "../_components/question-library-browser";
 import { QuestionsHeader } from "../_components/questions-header";
+import { TimeslotsSection } from "../_components/timeslots-section";
 
 export default function ProctoredExamPage() {
   const router = useRouter();
@@ -291,6 +292,10 @@ export default function ProctoredExamPage() {
                 </>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">
