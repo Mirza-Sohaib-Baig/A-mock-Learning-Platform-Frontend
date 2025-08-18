@@ -1,0 +1,42 @@
+export interface UpcomingExam {
+  bookingId: string;
+  status: "booked" | "cancelled" | "completed";
+  bookingDate: string;
+  course: {
+    courseId: string;
+    title: string;
+    imageUrl?: string;
+  };
+  exam: {
+    examId: string;
+    title: string;
+    description: string;
+    examType: "proctored" | "practice_assignment" | "practicum";
+    examCategory:
+      | "quiz"
+      | "assignment"
+      | "midterm"
+      | "final"
+      | "practical"
+      | "project"
+      | "homework";
+    duration: number;
+    maxAttempts: number;
+    instructions: string;
+    passingScore: number;
+  };
+  timeslot: {
+    timeslotId: string;
+    startTime: string;
+    endTime: string;
+    status: "available" | "booked" | "full";
+  };
+  computed: {
+    questionCount: number;
+    canStart: boolean;
+    canCancel: boolean;
+    canReschedule: boolean;
+    daysUntilExam: number;
+    requiresOnlinePresence: boolean;
+  };
+}

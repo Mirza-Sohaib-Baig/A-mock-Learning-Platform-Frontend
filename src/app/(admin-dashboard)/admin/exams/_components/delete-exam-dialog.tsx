@@ -10,8 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AlertTriangle } from "lucide-react";
 import { Exam } from "@/types/exam";
+import { AlertTriangle } from "lucide-react";
 
 interface DeleteExamDialogProps {
   exam: Exam | null;
@@ -45,21 +45,22 @@ export function DeleteExamDialog({
                 Delete Exam
               </AlertDialogTitle>
               <AlertDialogDescription className="text-gray-600">
-                Are you sure you want to delete <span className="font-medium text-gray-900">
-                  {exam.title}
-                </span>? This action cannot be undone and will permanently remove the exam from the system.
+                Are you sure you want to delete{" "}
+                <span className="font-medium text-gray-900">{exam.title}</span>?
+                This action cannot be undone and will permanently remove the
+                exam from the system.
               </AlertDialogDescription>
             </div>
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3">
-          <AlertDialogCancel 
+          <AlertDialogCancel
             className="border-gray-300 text-gray-700 hover:bg-gray-50"
             disabled={isLoading}
           >
             Cancel
           </AlertDialogCancel>
-          <AlertDialogAction 
+          <AlertDialogAction
             onClick={onConfirm}
             className="bg-red-600 hover:bg-red-700 text-white"
             disabled={isLoading}
@@ -77,4 +78,4 @@ export function DeleteExamDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
-} 
+}

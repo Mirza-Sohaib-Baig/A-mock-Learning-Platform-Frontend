@@ -22,12 +22,17 @@ import { QuestionsHeader } from "../_components/questions-header";
 export default function ProctoredExamPage() {
   const router = useRouter();
   const type = ExamType.PROCTORED;
-  
+
   // State management
-  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: "exam-details" });
+  const [activeTab, setActiveTab] = useQueryState("tab", {
+    defaultValue: "exam-details",
+  });
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
-  const [courseInfo, setCourseInfo] = React.useState<{ name: string; id: string } | null>(null);
+  const [courseInfo, setCourseInfo] = React.useState<{
+    name: string;
+    id: string;
+  } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -58,34 +63,44 @@ export default function ProctoredExamPage() {
   const { refetchQuestions } = useQuestionLibrary();
 
   // Tab navigation logic
-  const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+  const currentTabIndex = examTabs[type].findIndex(
+    (tab) => tab.value === activeTab
+  );
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-    const targetTabIndex = examTabs[type].findIndex(tab => tab.value === value);
-    
+    const currentTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
+    const targetTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === value
+    );
+
     if (targetTabIndex <= currentTabIndex + 1) {
       setActiveTab(value);
     }
   };
 
   const handleNext = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex < examTabs[type].length - 1) {
       setActiveTab(examTabs[type][currentIndex + 1].value);
     }
   };
 
   const handleBack = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex > 0) {
       setActiveTab(examTabs[type][currentIndex - 1].value);
     }
   };
 
   // Handle exam creation and updates
-  const handleCreateProctoredExam = (formData: {
+  const handleCreateProctoredExam = async (formData: {
     examTitle: string;
     examType: string;
     noOfAttempt: string;
@@ -97,19 +112,30 @@ export default function ProctoredExamPage() {
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreateProctoredExam called", { isExamCreated, examId, formData });
-    
+    console.log("handleCreateProctoredExam called", {
+      isExamCreated,
+      examId,
+      formData,
+    });
+
     // Store course information for AI help
-    const courseInfo = getCourseInfo(formData.course);
+    const courseInfo = await getCourseInfo(formData.course);
     setCourseInfo(courseInfo);
-    
+
     if (!isExamCreated) {
       const initialData = {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
         examType: type as "proctored" | "practice_assignment",
-        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examCategory: formData.examType as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework",
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
         maxAttempts: parseInt(formData.noOfAttempt) || -1,
@@ -119,7 +145,7 @@ export default function ProctoredExamPage() {
       };
 
       console.log("Creating proctored exam with data:", initialData);
-      
+
       createExam.mutate(initialData, {
         onSuccess: (data: any) => {
           console.log("Proctored exam created successfully:", data);
@@ -127,9 +153,11 @@ export default function ProctoredExamPage() {
           console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
-          
+
           // Move to next tab after successful creation
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
@@ -137,7 +165,7 @@ export default function ProctoredExamPage() {
         onError: (error: any) => {
           console.error("Failed to create proctored exam:", error);
           toast.error("Failed to create exam");
-        }
+        },
       });
     }
   };
@@ -149,22 +177,25 @@ export default function ProctoredExamPage() {
       return;
     }
 
-    publishExam.mutate({
-      examId,
-      data: {
-        status: "published",
-        isActive: true
-      }
-    }, {
-      onSuccess: () => {
-        toast.success("Proctored exam published successfully!");
-        router.push("/admin/exams");
+    publishExam.mutate(
+      {
+        examId,
+        data: {
+          status: "published",
+          isActive: true,
+        },
       },
-      onError: (error: any) => {
-        console.error("Failed to publish proctored exam:", error);
-        toast.error("Failed to publish exam");
+      {
+        onSuccess: () => {
+          toast.success("Proctored exam published successfully!");
+          router.push("/admin/exams");
+        },
+        onError: (error: any) => {
+          console.error("Failed to publish proctored exam:", error);
+          toast.error("Failed to publish exam");
+        },
       }
-    });
+    );
   };
 
   return (
@@ -180,7 +211,7 @@ export default function ProctoredExamPage() {
                 key={tab.value}
                 value={tab.value}
                 className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? 'text-blue-600' : ''
+                  index <= currentTabIndex ? "text-blue-600" : ""
                 }`}
                 disabled={index > currentTabIndex + 1}
               >
@@ -188,21 +219,25 @@ export default function ProctoredExamPage() {
               </TabsTrigger>
             ))}
           </TabsList>
-          
+
           <TabsContent value="exam-details" className="h-full max-w-5xl">
-            <DetailForm 
-              key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
+            <DetailForm
+              key={`details-${examId}-${exam?.title || ""}-${
+                exam?.examType || ""
+              }`}
               onSubmit={handleCreateProctoredExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
             />
           </TabsContent>
-          
+
           <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
-              <QuestionsHeader 
-                onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
+              <QuestionsHeader
+                onCreateQuestion={(data) =>
+                  createQuestion.mutate({ examId: examId!, data })
+                }
                 isLoading={isCreatingQuestion}
                 examId={examId}
                 categories={categories}
@@ -214,7 +249,7 @@ export default function ProctoredExamPage() {
                 courseName={courseInfo?.name}
                 courseId={courseInfo?.id}
               />
-              
+
               {!examId ? (
                 <div className="text-center py-12">
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
@@ -222,9 +257,10 @@ export default function ProctoredExamPage() {
                       Exam Not Created Yet
                     </h3>
                     <p className="text-blue-700 mb-4">
-                      Please complete the exam details in the first tab and click "Next" to create the exam before adding questions.
+                      Please complete the exam details in the first tab and
+                      click "Next" to create the exam before adding questions.
                     </p>
-                    <Button 
+                    <Button
                       onClick={() => setActiveTab("exam-details")}
                       variant="outline"
                       className="bg-white"
@@ -236,15 +272,15 @@ export default function ProctoredExamPage() {
               ) : (
                 <>
                   {/* Exam Questions Section */}
-                  <ExamQuestionsSection 
+                  <ExamQuestionsSection
                     questions={questions || []}
                     isLoading={isLoadingQuestions}
                     onDeleteQuestion={deleteQuestion.mutate}
                     title="Current Exam Questions"
                   />
-                  
+
                   {/* Question Library Browser */}
-                  <QuestionLibraryBrowser 
+                  <QuestionLibraryBrowser
                     examId={examId}
                     isAddingQuestions={false}
                     onQuestionsAdded={() => {
@@ -256,7 +292,7 @@ export default function ProctoredExamPage() {
               )}
             </div>
           </TabsContent>
-          
+
           <TabsContent value="preview-publish" className="space-y-6">
             <div>
               {isLoadingPreview ? (
@@ -266,39 +302,43 @@ export default function ProctoredExamPage() {
                   <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ) : (
-                <Preview 
-                  exam={exam}
-                  questions={questions}
-                  preview={preview}
-                />
+                <Preview exam={exam} questions={questions} preview={preview} />
               )}
             </div>
           </TabsContent>
         </Tabs>
       </div>
       <div className="px-6 py-4 bg-gray-50 sticky bottom-0 left-0 right-0">
-        <ActionButtons 
+        <ActionButtons
           submitLabel={isLastTab ? "Publish" : "Next"}
           onBack={handleBack}
-          onSubmit={isLastTab ? handlePublishProctoredExam : () => {
-            // Handle different tabs
-            const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-            if (currentIndex === 0) {
-              // First tab - trigger form submission
-              console.log("Triggering form submission for first tab");
-              if (formRef.current) {
-                formRef.current.submit();
-              } else {
-                console.log("formRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex > 0) {
-              handleNext();
-            }
-          }}
+          onSubmit={
+            isLastTab
+              ? handlePublishProctoredExam
+              : () => {
+                  // Handle different tabs
+                  const currentIndex = examTabs[type].findIndex(
+                    (tab) => tab.value === activeTab
+                  );
+                  if (currentIndex === 0) {
+                    // First tab - trigger form submission
+                    console.log("Triggering form submission for first tab");
+                    if (formRef.current) {
+                      formRef.current.submit();
+                    } else {
+                      console.log(
+                        "formRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex > 0) {
+                    handleNext();
+                  }
+                }
+          }
           isSubmitDisabled={isCreating || isUpdatingDetails || isPublishing}
         />
       </div>
     </div>
   );
-} 
+}

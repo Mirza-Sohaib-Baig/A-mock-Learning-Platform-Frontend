@@ -11,6 +11,7 @@ export interface AIQuestionSuggestionRequest {
 
 export interface AIQuestionSuggestion {
   question: string;
+  questionType?: string;
   options?: {
     A: string;
     B: string;
@@ -34,31 +35,37 @@ export class AIService {
   ): Promise<AIQuestionSuggestionResponse> {
     try {
       const response = await httpClient.post("/ai/generate-questions", request);
-      
+
       // Handle the backend response structure
       if (response.data && response.data.data) {
         return {
           suggestions: response.data.data.suggestions || [],
-          totalGenerated: response.data.data.totalGenerated || 0
+          totalGenerated: response.data.data.totalGenerated || 0,
         };
       }
-      
+
       return {
         suggestions: [],
-        totalGenerated: 0
+        totalGenerated: 0,
       };
     } catch (error) {
       console.error("AI Service Error:", error);
-      
+
       // Check for specific error types
       if (error.response?.status === 401) {
         throw new Error("Authentication required. Please log in again.");
       } else if (error.response?.status === 429) {
-        throw new Error("Rate limit exceeded. Please wait a moment before trying again.");
+        throw new Error(
+          "Rate limit exceeded. Please wait a moment before trying again."
+        );
       } else if (error.response?.status === 500) {
-        throw new Error("AI service is temporarily unavailable. Please try again later.");
+        throw new Error(
+          "AI service is temporarily unavailable. Please try again later."
+        );
       } else {
-        throw new Error("Failed to generate question suggestions. Please try again.");
+        throw new Error(
+          "Failed to generate question suggestions. Please try again."
+        );
       }
     }
   }
@@ -73,4 +80,4 @@ export class AIService {
       return false;
     }
   }
-} 
+}

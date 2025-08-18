@@ -2,76 +2,43 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { useExamState } from "@/hooks/use-exam-state";
-import { CircleCheckBig, Home, MessageSquare, RefreshCw } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useExamResults } from "@/hooks/use-exam-attempt";
+import {
+  AlertCircle,
+  Award,
+  CheckCircle,
+  Clock,
+  Target,
+  XCircle,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 
-export default function ResultPage() {
+interface ExamResultPageProps {
+  params: Promise<{ examId: string }>;
+}
+
+export default function ExamResultPage({ params }: ExamResultPageProps) {
   const router = useRouter();
-  const {
-    questions,
-    courseName,
-    examId,
-    startTime,
-    endTime,
-    examCompleted,
-    resetExam,
-  } = useExamState();
+  const [instanceId, setInstanceId] = useState<string>("");
 
-  // Calculate results
-  const results = useMemo(() => {
-    if (!questions.length) return null;
-
-    const totalQuestions = questions.length;
-    const answeredQuestions = questions.filter((q) => q.isAnswered);
-
-    // For now, we'll use mock scoring since we don't have backend validation
-    // In production, this would come from the backend
-    const correctAnswers = answeredQuestions.filter((q) => {
-      if (q.type === "multiple-choice") {
-        // Mock correct answers for multiple choice
-        const correctAnswersMap: Record<string, string> = {
-          a1: "list = [1, 2, 3]",
-          a3: "8",
-        };
-        return q.answer === correctAnswersMap[q.id];
-      } else if (q.type === "text" || q.type === "essay" || q.type === "code") {
-        // For text-based questions, consider them correct if they have content
-        // In production, this would be evaluated by teachers or AI
-        return q.answer && q.answer.toString().length > 10;
-      }
-      return false;
+  // Resolve params
+  useEffect(() => {
+    params.then((resolvedParams) => {
+      setInstanceId(resolvedParams.examId); // This is actually the instance ID
     });
+  }, [params]);
 
-    const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
-    const earnedMarks = correctAnswers.reduce((sum, q) => sum + q.marks, 0);
-    const score = totalMarks > 0 ? (earnedMarks / totalMarks) * 100 : 0;
-    const isPassed = score >= 70;
+  const {
+    data: examResults,
+    isLoading,
+    error,
+    refetch,
+  } = useExamResults(instanceId);
 
-    return {
-      totalQuestions,
-      answeredQuestions: answeredQuestions.length,
-      correctAnswers: correctAnswers.length,
-      totalMarks,
-      earnedMarks,
-      score: Math.round(score),
-      isPassed,
-      accuracy:
-        totalQuestions > 0
-          ? Math.round((correctAnswers.length / totalQuestions) * 100)
-          : 0,
-    };
-  }, [questions, startTime, endTime]);
-
-  // Redirect if exam is not completed
-  if (!examCompleted) {
-    router.push("/exam");
-    return null;
-  }
-
-  if (!results) {
+  if (!instanceId) {
     return (
       <div className="flex items-center justify-center h-64">
         <p className="text-muted-foreground">Loading results...</p>
@@ -79,96 +46,224 @@ export default function ResultPage() {
     );
   }
 
-  const handleRetakeExam = () => {
-    // Reset exam state
-    resetExam();
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto p-6 space-y-6">
+        <div className="text-center space-y-4">
+          <Skeleton className="h-12 w-64 mx-auto" />
+          <Skeleton className="h-6 w-48 mx-auto" />
+        </div>
 
-    // Redirect back to exam
-    router.push(`/exam/${examId}`);
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-6 w-24" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-16" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-32" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex justify-between">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error || !examResults) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 max-w-md mx-auto text-center">
+        <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 mb-2">
+          Failed to load results
+        </h3>
+        <p className="text-sm text-gray-500 mb-4">
+          {error?.message || "Unable to load the exam results"}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => router.push("/exams")}>
+            Back to Exams
+          </Button>
+          <Button onClick={() => refetch()}>Try Again</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const {
+    instanceId: resultInstanceId,
+    exam,
+    result,
+    nextActions,
+  } = examResults;
+
+  const {
+    score,
+    percentage,
+    passed,
+    totalQuestions,
+    correctAnswers,
+    timeSpent,
+    submittedAt,
+    feedback,
+  } = result;
+
+  const formatTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
   };
 
-  const handleGoHome = () => {
-    // Reset exam state when going home
-    resetExam();
-    router.push("/dashboard");
+  const getPassStatus = () => {
+    if (passed) {
+      return {
+        icon: <CheckCircle className="h-8 w-8 text-green-600" />,
+        title: "Congratulations! You Passed",
+        subtitle: "Well done on completing your exam successfully",
+        bgColor: "bg-green-50",
+        borderColor: "border-green-200",
+        textColor: "text-green-800",
+      };
+    } else {
+      return {
+        icon: <XCircle className="h-8 w-8 text-red-600" />,
+        title: "Exam Not Passed",
+        subtitle: "Don't worry, you can try again when available",
+        bgColor: "bg-red-50",
+        borderColor: "border-red-200",
+        textColor: "text-red-800",
+      };
+    }
   };
+
+  const status = getPassStatus();
 
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
-      {/* result card */}
-      <Card className="shadow-none bg-green-50 border-green-100">
-        <CardContent className="flex flex-col items-center justify-center gap-4">
-          <CircleCheckBig size={50} className="text-green-500" />
-          <h4 className="text-2xl font-semibold">
-            You have Successfully Passed!
-          </h4>
-          <div className="flex justify-between items-center max-w-sm w-full">
-            <div className="flex flex-col items-center justify-center">
-              <p className="text-xs text-muted-foreground">Submitted</p>
-              <h5 className="text-xs font-medium">Jun 12, 10:55 AM PDT</h5>
-            </div>
-            <div className="flex flex-col items-center justify-center">
-              <p className="text-xs text-muted-foreground">Attempts</p>
-              <h5 className="text-xs font-medium">Unlimited</h5>
-            </div>
-          </div>
-          <h3 className="text-5xl font-semibold text-green-600">
-            {results.score}%
-          </h3>
-          <p className="text-sm text-muted-foreground text-center">
-            To pass you need at least 70%. We keep your highest score.
-          </p>
-          <div className="flex lg:flex-row flex-col gap-3">
-            <Button onClick={handleRetakeExam} variant="outline">
-              <RefreshCw className="w-4 h-4" />
-              Retake
-            </Button>
-            <Button variant="outline">
-              <MessageSquare className="w-4 h-4" />
-              View feedback
-            </Button>
-            <Button>Share Achievement</Button>
-          </div>
-        </CardContent>
-      </Card>
-      {/* Summary Card */}
-      <Card className="shadow-none">
-        <CardContent className="space-y-4">
-          <h4 className="text-2xl font-semibold">Exam Summary</h4>
-          <div className="grid grid-cols-4 border-b gap-4 pb-4">
-            {/* first row */}
-            <p className="text-sm text-muted-foreground">Total Questions:</p>
-            <p className="text-sm font-medium">{results.totalQuestions}</p>
-            <p className="text-sm text-muted-foreground">Percentage:</p>
-            <p className="text-sm font-medium text-right">{results.score}%</p>
-            {/* second row */}
-            <p className="text-sm text-muted-foreground">Correct Answers:</p>
-            <p className="text-sm font-medium">{results.correctAnswers}</p>
-            <p className="text-sm text-muted-foreground">Result:</p>
-            <p className="text-sm font-medium text-right">
-              <Badge className="bg-green-500 text-white rounded-full">
-                Passed
-              </Badge>
+      {/* Header */}
+      <div
+        className={`text-center p-6 rounded-lg border ${status.bgColor} ${status.borderColor}`}
+      >
+        <div className="flex justify-center mb-4">{status.icon}</div>
+        <h1 className={`text-2xl font-bold mb-2 ${status.textColor}`}>
+          {status.title}
+        </h1>
+        <p className="text-gray-600">{status.subtitle}</p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Final Score</CardTitle>
+            <Target className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{percentage.toFixed(1)}%</div>
+            <p className="text-xs text-muted-foreground">
+              {score} out of {totalQuestions} points
             </p>
-            {/* third row */}
-            <p className="text-sm text-muted-foreground">Total Marks:</p>
-            <p className="text-sm font-medium">{results.totalMarks}</p>
-            <p className="text-sm text-muted-foreground">Passing Score:</p>
-            <p className="text-sm font-medium text-right">70%</p>
-            {/* fourth row */}
-            <p className="text-sm text-muted-foreground">Obtained Marks:</p>
-            <p className="text-sm font-medium">{results.earnedMarks}</p>
-            <p className="text-sm text-muted-foreground">Attempts left:</p>
-            <p className="text-sm font-medium text-right">Unlimited</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Questions Correct
+            </CardTitle>
+            <Award className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{correctAnswers}</div>
+            <p className="text-xs text-muted-foreground">
+              out of {totalQuestions} questions
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Time Spent</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatTime(timeSpent)}</div>
+            <p className="text-xs text-muted-foreground">
+              Submitted on {new Date(submittedAt).toLocaleDateString()}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Feedback Section */}
+      {feedback && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Feedback
+              <Badge variant={passed ? "default" : "destructive"}>
+                {passed ? "Passed" : "Failed"}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-gray-700">{feedback}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Next Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Next Steps</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span>Can View Answers:</span>
+            <Badge
+              variant={nextActions.canViewAnswers ? "default" : "secondary"}
+            >
+              {nextActions.canViewAnswers ? "Yes" : "No"}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Can Retake:</span>
+            <Badge variant={nextActions.canRetake ? "default" : "secondary"}>
+              {nextActions.canRetake ? "Yes" : "No"}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Remaining Attempts:</span>
+            <Badge variant="outline">{nextActions.remainingAttempts}</Badge>
           </div>
         </CardContent>
-        <CardFooter className="flex justify-center">
-          <Button size="lg" variant="outline" onClick={handleGoHome}>
-            <Home />
-            Go to Dashboard
-          </Button>
-        </CardFooter>
       </Card>
+
+      {/* Actions */}
+      <div className="flex justify-center gap-4">
+        <Button variant="outline" onClick={() => router.push("/exams")}>
+          Back to Exams
+        </Button>
+        <Button onClick={() => window.print()}>Print Results</Button>
+      </div>
     </div>
   );
 }

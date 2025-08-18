@@ -53,7 +53,14 @@ interface CreateQuestionDialogProps {
   onCreateQuestion?: (data: any) => void;
   isLoading?: boolean;
   examId?: string;
-  categories?: Array<{ key: string; value: string; label: string }>;
+  categories?: Array<{
+    key?: string;
+    value?: string;
+    label?: string;
+    id?: string;
+    text?: string;
+    name?: string;
+  }>;
   isLoadingCategories?: boolean;
   onSuccess?: () => void;
   courseName?: string;
@@ -169,14 +176,49 @@ export function CreateQuestionDialog({
     form.reset();
   };
 
+  // Helper function to detect question type based on the backend response
+  const detectQuestionType = (question: AIQuestionSuggestion): string => {
+    // If the AI service provides the question type, use it
+    if (question.questionType) {
+      return question.questionType.toLowerCase();
+    }
+
+    // If not provided, detect based on options as fallback ONLY for explicit patterns
+    if (question.options) {
+      // Filter out empty/undefined options first
+      const nonEmptyOptions = Object.values(question.options)
+        .filter((v) => v && v.trim().length > 0)
+        .map((v) => v.toLowerCase().trim());
+
+      // Only detect true/false if we have exactly 2 non-empty options with explicit true/false patterns
+      if (nonEmptyOptions.length === 2) {
+        // Check for explicit true/false patterns only
+        if (
+          (nonEmptyOptions.includes("true") &&
+            nonEmptyOptions.includes("false")) ||
+          (nonEmptyOptions.includes("yes") && nonEmptyOptions.includes("no")) ||
+          (nonEmptyOptions.includes("correct") &&
+            nonEmptyOptions.includes("incorrect"))
+        ) {
+          return "true_false";
+        }
+      }
+    }
+
+    // Default to multiple choice for everything else (including 2 options that aren't true/false)
+    return "multiple_choice";
+  };
+
   const handleAIQuestionSelect = (question: AIQuestionSuggestion) => {
+    const detectedType = detectQuestionType(question);
+
     // If this is a single question selection, populate the form
     if (form.getValues("question") === "") {
       // Form is empty, populate it
       form.setValue("question", question.question);
       form.setValue("difficulty", question.difficulty);
       form.setValue("category", question.category);
-      form.setValue("questionType", "multiple_choice");
+      form.setValue("questionType", detectedType);
       if (question.options) {
         form.setValue("choiceA", question.options.A);
         form.setValue("choiceB", question.options.B);
@@ -198,7 +240,7 @@ export function CreateQuestionDialog({
         form.setValue("question", question.question);
         form.setValue("difficulty", question.difficulty);
         form.setValue("category", question.category);
-        form.setValue("questionType", "multiple_choice");
+        form.setValue("questionType", detectedType);
         if (question.options) {
           form.setValue("choiceA", question.options.A);
           form.setValue("choiceB", question.options.B);
@@ -227,7 +269,15 @@ export function CreateQuestionDialog({
               <h2 className="text-black text-[16px] font-bold leading-[21px]">
                 Create New Question
               </h2>
-              {courseName && courseId && isAIServiceAvailable && (
+              {(() => {
+                console.log("AI Help button conditions:", {
+                  courseName,
+                  courseId,
+                  isAIServiceAvailable,
+                  shouldShow: courseName && courseId && isAIServiceAvailable,
+                });
+                return courseName && courseId && isAIServiceAvailable;
+              })() && (
                 <AIHelpDialog
                   courseName={courseName}
                   courseId={courseId}

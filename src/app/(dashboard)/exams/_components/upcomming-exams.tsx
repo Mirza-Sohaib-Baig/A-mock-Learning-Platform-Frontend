@@ -1,33 +1,159 @@
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useUpcomingExams } from "@/hooks/use-upcoming-exams";
+import { AlertCircle } from "lucide-react";
 import { ExamCard } from "./exam-card";
 import { TabContentWrapper } from "./tab-content-wrapper";
 
 export function UpcomingExams() {
+  const {
+    data: upcomingExams = [],
+    isLoading,
+    error,
+    refetch,
+  } = useUpcomingExams();
+
+  if (error) {
+    return (
+      <TabContentWrapper tabName="Upcoming">
+        <div className="flex flex-col items-center justify-center py-12">
+          <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            Failed to load upcoming exams
+          </h3>
+          <p className="text-sm text-gray-500 mb-4 text-center max-w-sm">
+            {error?.message ||
+              "An error occurred while loading your upcoming exams"}
+          </p>
+          <Button onClick={() => refetch()}>Try Again</Button>
+        </div>
+      </TabContentWrapper>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <TabContentWrapper tabName="Upcoming">
+        <div className="space-y-4">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div key={index} className="bg-white rounded-lg shadow-sm border">
+              <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-t-lg">
+                <Skeleton className="h-6 w-3/4" />
+              </div>
+              <div className="p-6">
+                <div className="grid grid-cols-6 gap-4">
+                  <div className="col-span-4 space-y-4">
+                    <div className="flex justify-between">
+                      <Skeleton className="h-6 w-1/2" />
+                      <Skeleton className="h-9 w-32" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-3 w-32" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-3/4" />
+                    </div>
+                  </div>
+                  <div className="col-span-2 flex flex-col items-center gap-4">
+                    <div className="text-center space-y-1">
+                      <Skeleton className="h-6 w-24 mx-auto" />
+                      <Skeleton className="h-6 w-20 mx-auto" />
+                      <Skeleton className="h-3 w-32 mx-auto" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton className="h-9 w-16" />
+                      <Skeleton className="h-9 w-20" />
+                      <Skeleton className="h-9 w-20" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </TabContentWrapper>
+    );
+  }
+
+  if (upcomingExams.length === 0) {
+    return (
+      <TabContentWrapper tabName="Upcoming">
+        <div className="flex flex-col items-center justify-center py-12">
+          <div className="text-gray-400 mb-4">
+            <svg
+              className="w-16 h-16"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            No upcoming exams
+          </h3>
+          <p className="text-sm text-gray-500 text-center max-w-sm">
+            You don't have any exams scheduled. Check back later or schedule a
+            new exam.
+          </p>
+        </div>
+      </TabContentWrapper>
+    );
+  }
+
   return (
     <TabContentWrapper tabName="Upcoming">
-      <ExamCard
-        courseTitle="Database design principles"
-        examTitle="Entity relationship diagram"
-        date="May 15, 2024"
-        time="10:10 AM"
-        questions={50}
-        instructions={[
-          "Valid photo ID",
-          "Webcam",
-          "1 Monitor (Disconnect additional)",
-        ]}
-      />
-      <ExamCard
-        courseTitle="Database design principles"
-        examTitle="Entity relationship diagram"
-        date="May 15, 2024"
-        time="10:10 AM"
-        questions={50}
-        instructions={[
-          "Valid photo ID",
-          "Webcam",
-          "1 Monitor (Disconnect additional)",
-        ]}
-      />
+      <div className="space-y-4">
+        {upcomingExams.map((examBooking) => (
+          <ExamCard
+            key={examBooking.bookingId}
+            bookingId={examBooking.bookingId}
+            courseTitle={examBooking.course.title}
+            courseId={examBooking.course.courseId}
+            examTitle={examBooking.exam.title}
+            examId={examBooking.exam.examId}
+            date={new Date(examBooking.timeslot.startTime).toLocaleDateString(
+              "en-US",
+              {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              }
+            )}
+            time={new Date(examBooking.timeslot.startTime).toLocaleTimeString(
+              "en-US",
+              {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+              }
+            )}
+            questions={examBooking.computed.questionCount}
+            duration={examBooking.exam.duration}
+            examType={examBooking.exam.examType}
+            instructions={
+              typeof examBooking.exam.instructions === "string"
+                ? examBooking.exam.instructions
+                : typeof examBooking.exam.instructions === "object"
+                ? JSON.stringify(examBooking.exam.instructions)
+                : "No instructions available"
+            }
+            canStart={examBooking.computed.canStart}
+            canCancel={examBooking.computed.canCancel}
+            canReschedule={examBooking.computed.canReschedule}
+            daysUntilExam={examBooking.computed.daysUntilExam}
+            requiresOnlinePresence={examBooking.computed.requiresOnlinePresence}
+          />
+        ))}
+      </div>
     </TabContentWrapper>
   );
 }

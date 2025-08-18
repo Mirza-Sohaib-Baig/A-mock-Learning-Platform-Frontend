@@ -24,6 +24,7 @@ interface QuizCardProps {
   disablePrevious?: boolean;
   isLastQuestion?: boolean;
   questionNumber?: number;
+  isSubmitting?: boolean;
 }
 
 export const QuizCard = memo<QuizCardProps>(
@@ -37,6 +38,7 @@ export const QuizCard = memo<QuizCardProps>(
     disablePrevious,
     isLastQuestion,
     questionNumber,
+    isSubmitting,
   }) => {
     const handleFlagToggle = useCallback(() => {
       onFlag();

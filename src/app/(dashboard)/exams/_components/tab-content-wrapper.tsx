@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLearnerCourses } from "@/hooks/use-learner-courses";
 import ScheduleExamDialog from "./schedule-exam-dialog";
 
 export function TabContentWrapper({
@@ -16,6 +18,19 @@ export function TabContentWrapper({
   children: React.ReactNode;
   tabName: string;
 }) {
+  // Fetch learner's enrolled courses for the filter dropdown
+  const {
+    data: coursesData = [],
+    isLoading: isLoadingCourses,
+    error: coursesError,
+  } = useLearnerCourses();
+
+  // Transform courses data for dropdown
+  const courses = coursesData.map((course) => ({
+    value: course.courseId,
+    label: course.title,
+  }));
+
   return (
     <div className="flex flex-col gap-3 mt-3">
       <div className="flex items-center justify-between">
@@ -26,29 +41,37 @@ export function TabContentWrapper({
         />
 
         <div className="flex items-center gap-2">
-          <Select>
-            <SelectTrigger className="min-w-50">
-              <SelectValue placeholder="Course" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Math">Math</SelectItem>
-              <SelectItem value="Science">Science</SelectItem>
-              <SelectItem value="History">History</SelectItem>
-              <SelectItem value="English">English</SelectItem>
-              <SelectItem value="Social Studies">Social Studies</SelectItem>
-            </SelectContent>
-          </Select>
+          {isLoadingCourses ? (
+            <Skeleton className="h-10 min-w-50" />
+          ) : coursesError ? (
+            <div className="text-xs text-red-500 min-w-50">
+              Failed to load courses
+            </div>
+          ) : (
+            <Select>
+              <SelectTrigger className="min-w-50">
+                <SelectValue placeholder="Course" />
+              </SelectTrigger>
+              <SelectContent>
+                {courses.length === 0 ? (
+                  <SelectItem value="no-courses" disabled>
+                    No courses found
+                  </SelectItem>
+                ) : (
+                  courses.map((course) => (
+                    <SelectItem key={course.value} value={course.value}>
+                      {course.label}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          )}
 
           {tabName === "Upcoming" ? (
             <ScheduleExamDialog
               title="Schedule Exam"
               description="Reschedule an exam for your course"
-              timeSlots={[
-                { label: "13 June | 09:00 AM", value: "13 June | 09:00 AM" },
-                { label: "14 June | 10:00 AM", value: "14 June | 10:00 AM" },
-                { label: "15 June | 11:00 AM", value: "15 June | 11:00 AM" },
-              ]}
-              courses={[{ label: "Math", value: "Math" }]}
               showPaymentNotice
             >
               <Button>Schedule Exam</Button>
