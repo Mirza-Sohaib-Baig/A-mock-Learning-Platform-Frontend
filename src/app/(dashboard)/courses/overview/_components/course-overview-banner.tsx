@@ -7,7 +7,7 @@ export function CourseOverviewBanner() {
   return (
     <div className="bg-linear-to-t from-indigo-600 to-blue-500 h-[430px] flex items-center justify-center px-6 py-10">
       <Card className="w-full h-full rounded-3xl">
-        <CardContent className="grid grid-cols-5 h-full">
+        <CardContent className="grid grid-cols-5 h-full px-10 py-4">
           <div className="flex flex-col gap-2 justify-center h-full col-span-3">
             <p className="text-base font-medium text-muted-foreground">
               John Williams - Development

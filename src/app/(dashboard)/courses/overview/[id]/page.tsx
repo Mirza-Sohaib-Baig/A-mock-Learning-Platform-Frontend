@@ -4,6 +4,7 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams } from "next/navigation";
 import React from "react";
+import { CommentsTabContent } from "../_components/comments-tab-content";
 import { CourseOverviewBanner } from "../_components/course-overview-banner";
 import { CurriculumTabContent } from "../_components/curriculum-tab-content";
 import { FaqTabContent } from "../_components/faq-tab-content";
@@ -57,7 +58,9 @@ export default function CourseOverviewPage() {
               <TabsContent value="faq">
                 <FaqTabContent />
               </TabsContent>
-              <TabsContent value="comments">Comments</TabsContent>
+              <TabsContent value="comments">
+                <CommentsTabContent />
+              </TabsContent>
             </Tabs>
           </div>
         </div>
