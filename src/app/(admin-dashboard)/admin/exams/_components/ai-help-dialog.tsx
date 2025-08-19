@@ -41,7 +41,14 @@ interface AIHelpDialogProps {
   onQuestionSelect?: (question: AIQuestionSuggestion) => void;
   onCreateQuestion?: (data: any) => void;
   onCloseCreateDialog?: () => void;
-  categories?: Array<{ key: string; value: string; label: string }>;
+  categories?: Array<{
+    key?: string;
+    value?: string;
+    label?: string;
+    id?: string;
+    text?: string;
+    name?: string;
+  }>;
 }
 
 export function AIHelpDialog({
@@ -59,7 +66,13 @@ export function AIHelpDialog({
   const [filters, setFilters] = useState({
     questionType: "multiple_choice",
     difficulty: "medium",
-    category: categories.length > 0 ? categories[0].value : "general",
+    category:
+      categories.length > 0
+        ? categories[0].value ||
+          categories[0].id ||
+          categories[0].key ||
+          "general"
+        : "general",
     numberOfQuestions: 3,
   });
   const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
@@ -71,9 +84,18 @@ export function AIHelpDialog({
   useEffect(() => {
     if (
       categories.length > 0 &&
-      !categories.find((cat) => cat.value === filters.category)
+      !categories.find(
+        (cat) => (cat.value || cat.id || cat.key) === filters.category
+      )
     ) {
-      setFilters((prev) => ({ ...prev, category: categories[0].value }));
+      setFilters((prev) => ({
+        ...prev,
+        category:
+          categories[0].value ||
+          categories[0].id ||
+          categories[0].key ||
+          "general",
+      }));
     }
   }, [categories, filters.category]);
 
@@ -135,12 +157,34 @@ Category: ${question.category}
     }
   };
 
+  // Helper function to detect question type based on the request and options
+  const detectQuestionType = (
+    question: AIQuestionSuggestion,
+    requestedType?: string
+  ): string => {
+    // If the AI service provides the question type, use it
+    if (question.questionType) {
+      return question.questionType.toLowerCase();
+    }
+
+    // IMPORTANT: Since backend doesn't return questionType, use the requested type from the generation request
+    // If we specifically requested true_false questions, they should be true_false
+    if (requestedType === "true_false") {
+      return "true_false";
+    }
+
+    // Default to multiple choice for everything else
+    return "multiple_choice";
+  };
+
   const selectedQuestion = (question: AIQuestionSuggestion) => {
     if (onCreateQuestion) {
+      const detectedType = detectQuestionType(question, filters.questionType);
+
       // Add question directly to exam using the same payload structure as Create Question
       const questionData = {
         questionText: question.question,
-        questionType: "multiple_choice",
+        questionType: detectedType,
         difficultyLevel: question.difficulty,
         category: question.category,
         order: 1,
@@ -166,8 +210,10 @@ Category: ${question.category}
       }
       toast.success("Question added to exam");
     } else if (onQuestionSelect) {
-      // Fallback to form population
-      onQuestionSelect(question);
+      // Fallback to form population - pass the question with detected type
+      const detectedType = detectQuestionType(question, filters.questionType);
+      const questionWithType = { ...question, questionType: detectedType };
+      onQuestionSelect(questionWithType);
       setOpen(false);
       toast.success("Question selected and added to form");
     }
@@ -196,9 +242,10 @@ Category: ${question.category}
     // Add all selected questions directly to the exam using the same payload structure
     if (onCreateQuestion) {
       selectedQuestionsList.forEach((question) => {
+        const detectedType = detectQuestionType(question, filters.questionType);
         const questionData = {
           questionText: question.question,
-          questionType: "multiple_choice",
+          questionType: detectedType,
           difficultyLevel: question.difficulty,
           category: question.category,
           order: 1,
@@ -352,11 +399,21 @@ Category: ${question.category}
                   </SelectTrigger>
                   <SelectContent>
                     {categories.length > 0 ? (
-                      categories.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))
+                      categories.map((category) => {
+                        // Handle both {key, value, label} and {id, text} structures
+                        const key =
+                          category.value || category.id || category.key;
+                        const label =
+                          category.label || category.text || category.name;
+                        return (
+                          <SelectItem
+                            key={key || Date.now().toString()}
+                            value={key || Date.now().toString()}
+                          >
+                            {label}
+                          </SelectItem>
+                        );
+                      })
                     ) : (
                       <>
                         <SelectItem value="general">General</SelectItem>

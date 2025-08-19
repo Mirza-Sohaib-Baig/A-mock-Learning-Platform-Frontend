@@ -1,10 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import React from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Form,
   FormControl,
@@ -14,7 +15,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -22,12 +22,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { useCourses } from "@/hooks/use-courses";
 
 // Validation schema
 const examDetailSchema = z.object({
   examTitle: z.string().min(1, "Exam title is required"),
-  examType: z.enum(["final", "midterm", "quiz", "assignment", "practical", "project", "homework"]),
+  examType: z.enum([
+    "final",
+    "midterm",
+    "quiz",
+    "assignment",
+    "practical",
+    "project",
+    "homework",
+  ]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
   passingScore: z.string().min(1, "Passing score is required"),
@@ -51,13 +61,6 @@ const examTypes = [
   { value: "homework", label: "Homework" },
 ];
 
-const courses = [
-  { value: "550e8400-e29b-41d4-a716-446655440000", label: "CS101 - Introduction to Computer Science" },
-  { value: "550e8400-e29b-41d4-a716-446655440001", label: "CS201 - Data Structures" },
-  { value: "550e8400-e29b-41d4-a716-446655440002", label: "CS301 - Algorithms" },
-  { value: "550e8400-e29b-41d4-a716-446655440003", label: "CS401 - Software Engineering" },
-];
-
 interface DetailFormProps {
   onSubmit?: (data: any) => void;
   isLoading?: boolean;
@@ -77,25 +80,56 @@ interface DetailFormProps {
   };
 }
 
-export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: DetailFormProps) {
+export function DetailForm({
+  onSubmit,
+  isLoading,
+  formRef,
+  savedExamData,
+}: DetailFormProps) {
+  // Fetch courses data
+  const {
+    data: coursesData = [],
+    isLoading: isLoadingCourses,
+    error: coursesError,
+  } = useCourses();
+
   const form = useForm({
     resolver: zodResolver(examDetailSchema),
     defaultValues: {
       examTitle: savedExamData?.title || "",
-      examType: (savedExamData?.examCategory || "final") as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+      examType: (savedExamData?.examCategory || "final") as
+        | "final"
+        | "midterm"
+        | "quiz"
+        | "assignment"
+        | "practical"
+        | "project"
+        | "homework",
       noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
       course: savedExamData?.courseId || "",
       passingScore: savedExamData?.passingScore?.toString() || "",
       examScore: savedExamData?.examScore?.toString() || "",
       examInstructions: savedExamData?.instructions || "",
       duration: savedExamData?.duration?.toString() || "",
-      date: savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date(),
+      date: savedExamData?.examDate
+        ? new Date(savedExamData.examDate)
+        : new Date(),
       description: savedExamData?.description || "",
     },
   });
 
+  // Transform courses data for dropdown
+  const courses = coursesData.map((course) => ({
+    value: course.courseId,
+    label: course.title,
+  }));
+
   const handleSubmit = (data: any) => {
-    console.log("DetailForm handleSubmit called", { data, isLoading, onSubmit: !!onSubmit });
+    console.log("DetailForm handleSubmit called", {
+      data,
+      isLoading,
+      onSubmit: !!onSubmit,
+    });
     if (onSubmit && !isLoading) {
       console.log("Calling onSubmit with data:", data);
       onSubmit(data);
@@ -111,7 +145,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
 
   // Expose submit method via ref
   React.useImperativeHandle(formRef, () => ({
-    submit: () => form.handleSubmit(submitHandler)()
+    submit: () => form.handleSubmit(submitHandler)(),
   }));
 
   return (
@@ -142,23 +176,40 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs">Course</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Course" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {courses.map((course) => (
-                          <SelectItem key={course.value} value={course.value}>
-                            {course.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {isLoadingCourses ? (
+                      <Skeleton className="h-10 w-full" />
+                    ) : coursesError ? (
+                      <div className="text-sm text-red-500">
+                        Failed to load courses. Please try again.
+                      </div>
+                    ) : (
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Course" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {courses.length === 0 ? (
+                            <SelectItem value="" disabled>
+                              No courses available
+                            </SelectItem>
+                          ) : (
+                            courses.map((course) => (
+                              <SelectItem
+                                key={course.value}
+                                value={course.value}
+                              >
+                                {course.label}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -173,11 +224,11 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                   <FormItem>
                     <FormLabel className="text-xs">Duration</FormLabel>
                     <FormControl>
-                      <Input 
+                      <Input
                         type="number"
                         min="1"
-                        placeholder="Enter Duration in minutes" 
-                        {...field} 
+                        placeholder="Enter Duration in minutes"
+                        {...field}
                       />
                     </FormControl>
                     <FormMessage />
@@ -300,7 +351,7 @@ export function DetailForm({ onSubmit, isLoading, formRef, savedExamData }: Deta
                 )}
               />
             </div>
-            
+
             <div></div>
 
             <div>

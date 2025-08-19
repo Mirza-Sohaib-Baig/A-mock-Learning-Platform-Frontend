@@ -151,4 +151,4 @@ export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
     // Favorite status - use backend flag if available, otherwise default to false
     isFavorite: apiCourse.isFavorited ?? false,
   };
-} 
+}

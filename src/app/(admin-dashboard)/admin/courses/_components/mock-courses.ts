@@ -2,7 +2,16 @@ import { Course } from "@/types/course";
 
 export const mockCourses: Course[] = [
   {
-    id: "1",
+    courseId: "python-fundamentals",
+    name: "Fundamentals of Python",
+    description:
+      "Master Python programming fundamentals with hands-on exercises and real-world examples.",
+    instructor: "Dr. Sarah Johnson",
+    enrolledUsers: 15,
+    pendingComments: 2,
+  },
+  {
+    courseId: "1",
     name: "Python Data Analysis",
     description:
       "Learn Python for Data Analysis. Learn Pandas, NumPy, and Matplotlib.",
@@ -11,7 +20,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "2",
+    courseId: "2",
     name: "Responsive Design",
     description:
       "Learn to build responsive, accessible websites that adapt seamlessly",
@@ -20,7 +29,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "3",
+    courseId: "3",
     name: "Software Engineering",
     description: "Full Stack Software Engineering Course.",
     instructor: "Daniel Martinez",
@@ -28,7 +37,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "4",
+    courseId: "4",
     name: "Test Curriculum",
     description: "This is a test curriculum course for demonstration purposes.",
     instructor: "James Smith",
@@ -36,7 +45,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "5",
+    courseId: "5",
     name: "WCTD Hackathon",
     description: "WCTD Hackathon. Learn HTML, CSS and JavaScript",
     instructor: "Michael Brown",
@@ -44,7 +53,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "6",
+    courseId: "6",
     name: "Python Data Analysis",
     description:
       "Learn Python for Data Analysis. Learn Pandas, NumPy, and Matplotlib.",
@@ -53,7 +62,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "7",
+    courseId: "7",
     name: "Responsive Design",
     description:
       "Learn to build responsive, accessible websites that adapt seamlessly",
@@ -62,7 +71,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "8",
+    courseId: "8",
     name: "Software Engineering",
     description: "Full Stack Software Engineering Course.",
     instructor: "Alex Johnson",
@@ -70,7 +79,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "9",
+    courseId: "9",
     name: "Test Curriculum",
     description: "This is a test curriculum course for demonstration purposes.",
     instructor: "Emily Davis",
@@ -78,7 +87,7 @@ export const mockCourses: Course[] = [
     pendingComments: 0,
   },
   {
-    id: "10",
+    courseId: "10",
     name: "WCTD Hackathon",
     description: "WCTD Hackathon. Learn HTML, CSS and JavaScript",
     instructor: "Sarah Wilson",

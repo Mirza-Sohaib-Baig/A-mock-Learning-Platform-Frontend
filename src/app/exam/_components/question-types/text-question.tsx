@@ -72,8 +72,10 @@ export const TextQuestionComponent = memo<TextQuestionComponentProps>(
           />
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>
-              {question.answer ? question.answer.length : 0} / {getMaxLength()}{" "}
-              characters
+              {question.answer && typeof question.answer === "string"
+                ? question.answer.length
+                : 0}{" "}
+              / {getMaxLength()} characters
             </span>
             {isCode && getLanguage() && (
               <span className="text-blue-600">Language: {getLanguage()}</span>

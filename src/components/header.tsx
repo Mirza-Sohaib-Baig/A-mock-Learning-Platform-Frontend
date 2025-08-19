@@ -38,7 +38,7 @@ export function HeaderTitle({
   className?: string;
 }) {
   return (
-    <h1 className={cn("text-lg font-semibold text-gray-900", className)}>
+    <h1 className={cn("text-lg font-semibold text-foreground", className)}>
       {children}
     </h1>
   );

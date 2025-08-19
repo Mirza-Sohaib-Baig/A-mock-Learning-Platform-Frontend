@@ -109,4 +109,4 @@ export const learnerCoursesApi = {
       throw error;
     }
   },
-}; 
+};

@@ -19,6 +19,8 @@ const eslintConfig = [
       "@typescript-eslint/no-unused-vars": "warn",
       // Allow unescaped entities like apostrophes
       "react/no-unescaped-entities": "warn",
+      // allow empty object type
+      "@typescript-eslint/no-empty-object-type": "warn",
     },
   },
 ];

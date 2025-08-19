@@ -1,6 +1,14 @@
 import { Question } from "@/hooks/use-exam-state";
 import { memo } from "react";
-import { MultipleChoiceQuestion, TextQuestion } from "./question-types";
+import {
+  FillInTheBlankQuestion,
+  MatchingQuestion,
+  MultipleChoiceQuestion,
+  NumericalQuestion,
+  ShortAnswerQuestion,
+  TextQuestion,
+  TrueFalseQuestion,
+} from "./question-types";
 
 interface QuestionRendererProps {
   question: Question;
@@ -15,7 +23,7 @@ const renderQuestionByType = (
   onFlag: () => void
 ) => {
   switch (question.type) {
-    case "multiple-choice":
+    case "multiple_choice":
       return (
         <MultipleChoiceQuestion
           question={question}
@@ -24,9 +32,13 @@ const renderQuestionByType = (
         />
       );
 
-    case "text":
+    case "true_false":
       return (
-        <TextQuestion question={question} onAnswer={onAnswer} onFlag={onFlag} />
+        <TrueFalseQuestion
+          question={question}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
       );
 
     case "essay":
@@ -39,6 +51,47 @@ const renderQuestionByType = (
         />
       );
 
+    case "short_answer":
+      return (
+        <ShortAnswerQuestion
+          question={question}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
+      );
+
+    case "numerical":
+      return (
+        <NumericalQuestion
+          question={question}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
+      );
+
+    case "matching":
+      return (
+        <MatchingQuestion
+          question={question}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
+      );
+
+    case "fill_in_the_blank":
+      return (
+        <FillInTheBlankQuestion
+          question={question}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
+      );
+
+    case "text":
+      return (
+        <TextQuestion question={question} onAnswer={onAnswer} onFlag={onFlag} />
+      );
+
     case "code":
       return (
         <TextQuestion
@@ -49,7 +102,7 @@ const renderQuestionByType = (
         />
       );
 
-    case "file-upload":
+    case "file_upload":
       // TODO: Implement file upload question component
       return (
         <div className="p-4 border rounded-lg bg-muted">
@@ -63,7 +116,7 @@ const renderQuestionByType = (
       return (
         <div className="p-4 border rounded-lg bg-muted">
           <p className="text-muted-foreground">
-            Unknown question type: {(question as any).type}
+            Unknown question type: {(question as Question).type}
           </p>
         </div>
       );

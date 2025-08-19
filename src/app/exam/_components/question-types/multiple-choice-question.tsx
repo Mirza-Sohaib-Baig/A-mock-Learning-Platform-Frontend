@@ -11,23 +11,38 @@ interface MultipleChoiceQuestionProps {
 
 export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
   ({ question, onAnswer, onFlag }) => {
+    // The answer should now be properly formatted by the ExamPage transformation
+    // It converts userAnswer object to the display text format
+    const actualAnswer = question.answer;
+
     const handleAnswerChange = useCallback(
       (value: string) => {
+        console.log("Multiple choice answer changed:", value);
+        console.log("Current actualAnswer before change:", actualAnswer);
         onAnswer(value);
       },
-      [onAnswer]
+      [onAnswer, actualAnswer]
     );
+
+    // Debug: Uncomment to verify transformation
+    // console.log("Multiple Choice - Answer:", actualAnswer, "Options:", question.options);
 
     return (
       <div className="space-y-4">
         <p className="mb-4">{question.question}</p>
         <RadioGroup
-          value={question.answer || ""}
+          value={actualAnswer || ""}
           onValueChange={handleAnswerChange}
+          className="space-y-3"
         >
-          {question.options.map((option) => (
-            <RadioOption key={option} label={option} value={option} />
-          ))}
+          {question.options?.map((option) => (
+            <RadioOption
+              key={option}
+              label={option}
+              value={option}
+              isSelected={actualAnswer === option}
+            />
+          )) || []}
         </RadioGroup>
       </div>
     );

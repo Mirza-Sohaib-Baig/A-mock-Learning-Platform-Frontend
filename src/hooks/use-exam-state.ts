@@ -2,8 +2,18 @@ import { create } from "zustand";
 import { devtools, subscribeWithSelector } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
-// Question type definitions
-export type QuestionType = 'multiple-choice' | 'text' | 'essay' | 'code' | 'file-upload';
+// Question type definitions - matching backend enum
+export type QuestionType =
+  | "multiple_choice"
+  | "true_false"
+  | "essay"
+  | "short_answer"
+  | "numerical"
+  | "matching"
+  | "fill_in_the_blank"
+  | "text"
+  | "code"
+  | "file_upload";
 
 export interface BaseQuestion {
   id: string;
@@ -16,34 +26,68 @@ export interface BaseQuestion {
 }
 
 export interface MultipleChoiceQuestion extends BaseQuestion {
-  type: 'multiple-choice';
+  type: "multiple_choice";
   options: string[];
   answer?: string;
 }
 
+export interface TrueFalseQuestion extends BaseQuestion {
+  type: "true_false";
+  options: string[];
+  answer?: string;
+}
+
+export interface ShortAnswerQuestion extends BaseQuestion {
+  type: "short_answer";
+  answer?: string;
+  maxLength?: number;
+  placeholder?: string;
+}
+
+export interface NumericalQuestion extends BaseQuestion {
+  type: "numerical";
+  answer?: string | number;
+  placeholder?: string;
+}
+
+export interface MatchingQuestion extends BaseQuestion {
+  type: "matching";
+  options: {
+    left: Array<{ id: string; text: string }>;
+    right: Array<{ id: string; text: string }>;
+  };
+  answer?: Record<string, string>;
+}
+
+export interface FillInTheBlankQuestion extends BaseQuestion {
+  type: "fill_in_the_blank";
+  answer?: string[];
+  blanks?: number;
+}
+
 export interface TextQuestion extends BaseQuestion {
-  type: 'text';
+  type: "text";
   answer?: string;
   maxLength?: number;
   placeholder?: string;
 }
 
 export interface EssayQuestion extends BaseQuestion {
-  type: 'essay';
+  type: "essay";
   answer?: string;
   maxLength?: number;
   placeholder?: string;
 }
 
 export interface CodeQuestion extends BaseQuestion {
-  type: 'code';
+  type: "code";
   answer?: string;
   language?: string;
   maxLength?: number;
 }
 
 export interface FileUploadQuestion extends BaseQuestion {
-  type: 'file-upload';
+  type: "file_upload";
   answer?: File[];
   allowedTypes?: string[];
   maxSize?: number;
@@ -52,6 +96,11 @@ export interface FileUploadQuestion extends BaseQuestion {
 // Union type for all question types
 export type Question =
   | MultipleChoiceQuestion
+  | TrueFalseQuestion
+  | ShortAnswerQuestion
+  | NumericalQuestion
+  | MatchingQuestion
+  | FillInTheBlankQuestion
   | TextQuestion
   | EssayQuestion
   | CodeQuestion
@@ -131,7 +180,7 @@ export const useExamState = create<ExamState>()(
         answerQuestion: (questionId: string, answer: string | File[]) =>
           set((state) => {
             const question = state.questions.find(
-              (q: Question) => q.id === questionId,
+              (q: Question) => q.id === questionId
             );
             if (question) {
               question.answer = answer;
@@ -142,7 +191,7 @@ export const useExamState = create<ExamState>()(
         flagQuestion: (questionId: string) =>
           set((state) => {
             const question = state.questions.find(
-              (q: Question) => q.id === questionId,
+              (q: Question) => q.id === questionId
             );
             if (question) {
               question.isFlagged = !question.isFlagged;
@@ -187,12 +236,12 @@ export const useExamState = create<ExamState>()(
           const state = get();
           return state.questions.find((q) => q.id === id) || null;
         },
-      })),
+      }))
     ),
     {
       name: "exam-state",
-    },
-  ),
+    }
+  )
 );
 
 // Selector hooks for better performance
@@ -202,7 +251,10 @@ export const useQuestions = () => useExamState((state) => state.questions);
 export const useCurrentQuestionIndex = () =>
   useExamState((state) => state.currentQuestionIndex);
 export const useExamStarted = () => useExamState((state) => state.examStarted);
-export const useExamCompleted = () => useExamState((state) => state.examCompleted);
-export const useAnsweredCount = () => useExamState((state) => state.getAnsweredCount());
+export const useExamCompleted = () =>
+  useExamState((state) => state.examCompleted);
+export const useAnsweredCount = () =>
+  useExamState((state) => state.getAnsweredCount());
 export const useProgress = () => useExamState((state) => state.getProgress());
-export const useCurrentQuestion = () => useExamState((state) => state.getCurrentQuestion());
+export const useCurrentQuestion = () =>
+  useExamState((state) => state.getCurrentQuestion());

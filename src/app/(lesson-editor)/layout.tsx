@@ -1,6 +1,6 @@
 import { CourseContentSidebar } from "./_components/course-content-sidebar";
 
-export default function CourseContentLayout({
+export default function LessonEditorLayout({
   children,
 }: {
   children: React.ReactNode;

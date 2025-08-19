@@ -18,16 +18,22 @@ import { ExamQuestionsSection } from "../_components/exam-questions-section";
 import Preview from "../_components/preview";
 import { QuestionLibraryBrowser } from "../_components/question-library-browser";
 import { QuestionsHeader } from "../_components/questions-header";
+import { TimeslotsSection } from "../_components/timeslots-section";
 
 export default function PracticeAssignmentPage() {
   const router = useRouter();
   const type = ExamType.PRACTICE_ASSIGNMENT;
-  
+
   // State management
-  const [activeTab, setActiveTab] = useQueryState("tab", { defaultValue: "exam-details" });
+  const [activeTab, setActiveTab] = useQueryState("tab", {
+    defaultValue: "exam-details",
+  });
   const [examId, setExamId] = React.useState<string | undefined>(undefined);
   const [isExamCreated, setIsExamCreated] = React.useState(false);
-  const [courseInfo, setCourseInfo] = React.useState<{ name: string; id: string } | null>(null);
+  const [courseInfo, setCourseInfo] = React.useState<{
+    name: string;
+    id: string;
+  } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -58,34 +64,44 @@ export default function PracticeAssignmentPage() {
   const { refetchQuestions } = useQuestionLibrary();
 
   // Tab navigation logic
-  const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+  const currentTabIndex = examTabs[type].findIndex(
+    (tab) => tab.value === activeTab
+  );
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-    const targetTabIndex = examTabs[type].findIndex(tab => tab.value === value);
-    
+    const currentTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
+    const targetTabIndex = examTabs[type].findIndex(
+      (tab) => tab.value === value
+    );
+
     if (targetTabIndex <= currentTabIndex + 1) {
       setActiveTab(value);
     }
   };
 
   const handleNext = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex < examTabs[type].length - 1) {
       setActiveTab(examTabs[type][currentIndex + 1].value);
     }
   };
 
   const handleBack = () => {
-    const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+    const currentIndex = examTabs[type].findIndex(
+      (tab) => tab.value === activeTab
+    );
     if (currentIndex > 0) {
       setActiveTab(examTabs[type][currentIndex - 1].value);
     }
   };
 
   // Handle exam creation and updates
-  const handleCreatePracticeAssignment = (formData: {
+  const handleCreatePracticeAssignment = async (formData: {
     examTitle: string;
     examType: string;
     noOfAttempt: string;
@@ -97,19 +113,30 @@ export default function PracticeAssignmentPage() {
     date: Date;
     description: string;
   }) => {
-    console.log("handleCreatePracticeAssignment called", { isExamCreated, examId, formData });
-    
+    console.log("handleCreatePracticeAssignment called", {
+      isExamCreated,
+      examId,
+      formData,
+    });
+
     // Store course information for AI help
-    const courseInfo = getCourseInfo(formData.course);
+    const courseInfo = await getCourseInfo(formData.course);
     setCourseInfo(courseInfo);
-    
+
     if (!isExamCreated) {
       const initialData = {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
         examType: type as "practice_assignment",
-        examCategory: formData.examType as "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework",
+        examCategory: formData.examType as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework",
         examScore: parseInt(formData.examScore) || 100,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -119,7 +146,7 @@ export default function PracticeAssignmentPage() {
       };
 
       console.log("Creating practice assignment exam with data:", initialData);
-      
+
       createExam.mutate(initialData, {
         onSuccess: (data: any) => {
           console.log("Practice assignment exam created successfully:", data);
@@ -127,9 +154,11 @@ export default function PracticeAssignmentPage() {
           console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
-          
+
           // Move to next tab after successful creation
-          const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
+          const currentIndex = examTabs[type].findIndex(
+            (tab) => tab.value === activeTab
+          );
           if (currentIndex < examTabs[type].length - 1) {
             setActiveTab(examTabs[type][currentIndex + 1].value);
           }
@@ -137,7 +166,7 @@ export default function PracticeAssignmentPage() {
         onError: (error: any) => {
           console.error("Failed to create practice assignment exam:", error);
           toast.error("Failed to create exam");
-        }
+        },
       });
     }
   };
@@ -149,22 +178,25 @@ export default function PracticeAssignmentPage() {
       return;
     }
 
-    publishExam.mutate({
-      examId,
-      data: {
-        status: "published",
-        isActive: true
-      }
-    }, {
-      onSuccess: () => {
-        toast.success("Practice assignment exam published successfully!");
-        router.push("/admin/exams");
+    publishExam.mutate(
+      {
+        examId,
+        data: {
+          status: "published",
+          isActive: true,
+        },
       },
-      onError: (error: any) => {
-        console.error("Failed to publish practice assignment exam:", error);
-        toast.error("Failed to publish exam");
+      {
+        onSuccess: () => {
+          toast.success("Practice assignment exam published successfully!");
+          router.push("/admin/exams");
+        },
+        onError: (error: any) => {
+          console.error("Failed to publish practice assignment exam:", error);
+          toast.error("Failed to publish exam");
+        },
       }
-    });
+    );
   };
 
   return (
@@ -180,7 +212,7 @@ export default function PracticeAssignmentPage() {
                 key={tab.value}
                 value={tab.value}
                 className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? 'text-blue-600' : ''
+                  index <= currentTabIndex ? "text-blue-600" : ""
                 }`}
                 disabled={index > currentTabIndex + 1}
               >
@@ -188,21 +220,25 @@ export default function PracticeAssignmentPage() {
               </TabsTrigger>
             ))}
           </TabsList>
-          
+
           <TabsContent value="exam-details" className="h-full max-w-5xl">
-            <DetailForm 
-              key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
+            <DetailForm
+              key={`details-${examId}-${exam?.title || ""}-${
+                exam?.examType || ""
+              }`}
               onSubmit={handleCreatePracticeAssignment}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
             />
           </TabsContent>
-          
+
           <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
-              <QuestionsHeader 
-                onCreateQuestion={(data) => createQuestion.mutate({ examId: examId!, data })}
+              <QuestionsHeader
+                onCreateQuestion={(data) =>
+                  createQuestion.mutate({ examId: examId!, data })
+                }
                 isLoading={isCreatingQuestion}
                 examId={examId}
                 categories={categories}
@@ -214,7 +250,7 @@ export default function PracticeAssignmentPage() {
                 courseName={courseInfo?.name}
                 courseId={courseInfo?.id}
               />
-              
+
               {!examId ? (
                 <div className="text-center py-12">
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
@@ -222,9 +258,10 @@ export default function PracticeAssignmentPage() {
                       Exam Not Created Yet
                     </h3>
                     <p className="text-blue-700 mb-4">
-                      Please complete the exam details in the first tab and click "Next" to create the exam before adding questions.
+                      Please complete the exam details in the first tab and
+                      click "Next" to create the exam before adding questions.
                     </p>
-                    <Button 
+                    <Button
                       onClick={() => setActiveTab("exam-details")}
                       variant="outline"
                       className="bg-white"
@@ -236,15 +273,15 @@ export default function PracticeAssignmentPage() {
               ) : (
                 <>
                   {/* Exam Questions Section */}
-                  <ExamQuestionsSection 
+                  <ExamQuestionsSection
                     questions={questions || []}
                     isLoading={isLoadingQuestions}
                     onDeleteQuestion={deleteQuestion.mutate}
                     title="Current Exam Questions"
                   />
-                  
+
                   {/* Question Library Browser */}
-                  <QuestionLibraryBrowser 
+                  <QuestionLibraryBrowser
                     examId={examId}
                     isAddingQuestions={false}
                     onQuestionsAdded={() => {
@@ -256,7 +293,11 @@ export default function PracticeAssignmentPage() {
               )}
             </div>
           </TabsContent>
-          
+
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
+          </TabsContent>
+
           <TabsContent value="preview-publish" className="space-y-6">
             <div>
               {isLoadingPreview ? (
@@ -266,39 +307,43 @@ export default function PracticeAssignmentPage() {
                   <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ) : (
-                <Preview 
-                  exam={exam}
-                  questions={questions}
-                  preview={preview}
-                />
+                <Preview exam={exam} questions={questions} preview={preview} />
               )}
             </div>
           </TabsContent>
         </Tabs>
       </div>
       <div className="px-6 py-4 bg-gray-50 sticky bottom-0 left-0 right-0">
-        <ActionButtons 
+        <ActionButtons
           submitLabel={isLastTab ? "Publish" : "Next"}
           onBack={handleBack}
-          onSubmit={isLastTab ? handlePublishProctoredExam : () => {
-            // Handle different tabs
-            const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
-            if (currentIndex === 0) {
-              // First tab - trigger form submission
-              console.log("Triggering form submission for first tab");
-              if (formRef.current) {
-                formRef.current.submit();
-              } else {
-                console.log("formRef.current is null, moving to next tab");
-                handleNext();
-              }
-            } else if (currentIndex > 0) {
-              handleNext();
-            }
-          }}
+          onSubmit={
+            isLastTab
+              ? handlePublishProctoredExam
+              : () => {
+                  // Handle different tabs
+                  const currentIndex = examTabs[type].findIndex(
+                    (tab) => tab.value === activeTab
+                  );
+                  if (currentIndex === 0) {
+                    // First tab - trigger form submission
+                    console.log("Triggering form submission for first tab");
+                    if (formRef.current) {
+                      formRef.current.submit();
+                    } else {
+                      console.log(
+                        "formRef.current is null, moving to next tab"
+                      );
+                      handleNext();
+                    }
+                  } else if (currentIndex > 0) {
+                    handleNext();
+                  }
+                }
+          }
           isSubmitDisabled={isCreating || isUpdatingDetails || isPublishing}
         />
       </div>
     </div>
   );
-} 
+}

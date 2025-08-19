@@ -1,7 +1,7 @@
 import { httpClient } from "@/config/http-client";
 import { adminMenues, userMenues } from "@/constants/menues";
 import { Session as UserSession } from "@/types/session";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSidebar } from "./use-sidebar";
@@ -14,13 +14,14 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-const authPages = ['/signin', '/signup', '/'];
+const authPages = ['/signin', '/signup', '/',];
 
 export function useAuth() {
   const router = useRouter();
   const setUser = useUser(state => state.setUser);
   const clearUser = useUser(state => state.clearUser);
   const setMenues = useSidebar(state => state.setMenues);
+  const pathname = usePathname();
 
   const [authState, setAuthState] = useState<AuthState>({
     user: null,
@@ -104,7 +105,8 @@ export function useAuth() {
 
     const token = localStorage.getItem("access_token");
 
-    if (!token && !authPages.includes(window.location.pathname)) {
+    console.log('pathname', pathname);
+    if (!token && !authPages.includes(pathname)) {
       router.push('/signin');
       return;
     }

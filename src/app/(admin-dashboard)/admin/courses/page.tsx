@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { Header } from "@/components/header";
-import { CoursesFilters } from "./_components/courses-filters";
-import { CoursesTable } from "./_components/courses-table";
-import { CoursesPagination } from "./_components/courses-pagination";
-import { mockCourses } from "./_components/mock-courses";
 import { CourseFilters } from "@/types/course";
 import { PaginationInfo } from "@/types/user";
+import { useState } from "react";
+import { CoursesFilters } from "./_components/courses-filters";
+import { CoursesPagination } from "./_components/courses-pagination";
+import { CoursesTable } from "./_components/courses-table";
+import { mockCourses } from "./_components/mock-courses";
 
 export default function Courses() {
   const [filters, setFilters] = useState<CourseFilters>({
@@ -30,13 +30,13 @@ export default function Courses() {
     setSelectedCourses((prev) =>
       prev.includes(courseId)
         ? prev.filter((id) => id !== courseId)
-        : [...prev, courseId],
+        : [...prev, courseId]
     );
   };
 
   const handleSelectAll = (selected: boolean) => {
     setSelectedCourses(
-      selected ? currentCourses.map((course) => course.id) : [],
+      selected ? currentCourses.map((course) => course.courseId) : []
     );
   };
 
