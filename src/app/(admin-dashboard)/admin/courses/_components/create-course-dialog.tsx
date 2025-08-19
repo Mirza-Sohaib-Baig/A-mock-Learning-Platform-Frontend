@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,19 +11,25 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCreateCourse } from "@/hooks/use-courses";
+import { Loader2 } from "lucide-react";
 
 interface CreateCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCreated?: () => void;
 }
 
 export function CreateCourseDialog({
   open,
   onOpenChange,
+  onCreated,
 }: CreateCourseDialogProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const router = useRouter();
+  const createCourseMutation = useCreateCourse();
 
   const handleCancel = () => {
     setTitle("");
@@ -29,12 +37,37 @@ export function CreateCourseDialog({
     onOpenChange(false);
   };
 
-  const handleProceed = () => {
-    // Handle course creation logic here
-    console.log("Creating course:", { title, description });
-    setTitle("");
-    setDescription("");
-    onOpenChange(false);
+  const handleProceed = async () => {
+    if (!title.trim()) return;
+    
+    // Create simple initial manifest
+    // TODO: Replace with empty manifest
+    const initialManifest = {
+      title: title.trim(),
+      modules: [
+        
+      ]
+    };
+
+    try {
+      const response = await createCourseMutation.mutateAsync({
+        title: title.trim(),
+        description: description.trim(),
+        manifest: initialManifest
+      });
+
+      onOpenChange(false);
+      
+      // Navigate directly to course using course ID
+      const courseId = response.data.courseId;
+      router.push(`/admin/courses/${courseId}`);
+      
+      if (onCreated) {
+        onCreated();
+      }
+    } catch (error) {
+      console.error('Error creating course:', error);
+    }
   };
 
   return (
@@ -65,19 +98,30 @@ export function CreateCourseDialog({
           </div>
         </div>
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={handleCancel}>
+          <Button variant="outline" onClick={handleCancel} disabled={createCourseMutation.isPending}>
             Cancel
           </Button>
-          <Link href={`/admin/courses/${encodeURIComponent(title)}`}>
-            <Button
-              onClick={handleProceed}
-              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
-            >
-              Proceed
-            </Button>
-          </Link>
+          <Button
+            onClick={handleProceed}
+            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
+            disabled={!title.trim() || createCourseMutation.isPending}
+          >
+            {createCourseMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creating course...
+              </>
+            ) : (
+              "Proceed"
+            )}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+// Helper function to generate unique course ID
+function generateCourseId(): string {
+  return `course_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }

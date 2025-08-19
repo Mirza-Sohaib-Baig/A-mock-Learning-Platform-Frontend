@@ -7,12 +7,13 @@ import { ContentDisplay } from "./_components/content-display";
 import { ChatInterface } from "./_components/chat-interface";
 import { Message, StructuredContent } from "./_models";
 import { defaultContent } from "./content";
-import { Header } from "@/components/header";
+import { Header } from "@/app/(dashboard)/_components/header";
+import { useCourseById } from "@/hooks/use-courses";
 
 export default function CourseBuilder({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ id: string }>;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -20,13 +21,10 @@ export default function CourseBuilder({
   const [isLoading, setIsLoading] = useState(false);
 
   // Unwrap params using React.use()
-  const { slug } = use(params);
+  const { id: courseId } = use(params);
 
-  // Decode and convert slug to readable course title
-  const courseTitle = decodeURIComponent(slug)
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  // Load the specific course by ID
+  const { course, loading } = useCourseById(courseId);
 
   const handleSendMessage = async (message: string) => {
     const userMessage: Message = {
@@ -119,13 +117,13 @@ export default function CourseBuilder({
 
   const handleSaveAndExit = () => {
     // Save course content and navigate back
-    router.push("/admin/courses");
+    router.push("admin/courses");
   };
 
   const handleProceed = () => {
     // Proceed to next step
     console.log("Proceeding to next step");
-    router.push("/admin/lesson-editor");
+    router.push(`/lesson-editor/${courseId}`);
   };
 
   const handleBack = () => {
@@ -137,14 +135,14 @@ export default function CourseBuilder({
       {/* Header */}
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">{courseTitle}</h5>
+          <h5 className="font-semibold text-base text-black">{course?.title || 'Course Builder'}</h5>
         </div>
       </Header>
       <div className="flex-shrink-0 border-gray-200">
         <CourseBuilderHeader
           onSaveAndExit={handleSaveAndExit}
           onProceed={handleProceed}
-          courseTitle={courseTitle}
+          courseTitle={course?.title || 'Course Builder'}
         />
       </div>
 

@@ -1,7 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CreateUserRequest, UpdateUserRequest, UsersApiService } from "@/services/users-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UsersApiService, CreateUserRequest, UpdateUserRequest, UpdateUserStatusRequest } from "@/services/users-api";
-import { User } from "@/types/user";
 
 interface UseUsersOptions {
   page?: number;
@@ -134,8 +133,6 @@ export function useUsers(options: UseUsersOptions = {}) {
 }
 
 export function useUserById(id: string) {
-  const queryClient = useQueryClient();
-
   const {
     data: user,
     isLoading: loading,
@@ -144,12 +141,21 @@ export function useUserById(id: string) {
     queryKey: ["user", id],
     queryFn: () => UsersApiService.getUserById(id),
     enabled: !!id,
-    staleTime: 0, // Disable caching to ensure fresh data
+    staleTime: 0,
+  });
+  return { user, loading, error };
+}
+
+export function useInstructors() {
+  const {
+    data: usersData,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["instructors"],
+    queryFn: () => UsersApiService.getUsers({ role: "Instructor" }),
+    staleTime: 5 * 60 * 1000,
   });
 
-  return {
-    user,
-    loading,
-    error,
-  };
+  return { instructors: usersData?.items || [], loading, error };
 } 
