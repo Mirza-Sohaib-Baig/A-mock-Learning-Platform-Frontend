@@ -1,0 +1,1 @@
+export type CourseFileType = "video" | "reading" | "assignment" | "exam";
