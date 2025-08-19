@@ -1,4 +1,5 @@
 import { Course } from "@/types/course";
+import { useRouter } from "next/navigation";
 import CourseCard from "./course-card";
 import { EmptyState } from "./empty-state";
 import { LoadingOverlay } from "./loading-overlay";
@@ -20,6 +21,8 @@ export function CourseGrid({
   emptyStateVariant = "courses",
   className = "",
 }: CourseGridProps) {
+  const router = useRouter();
+
   if (isLoading) {
     return (
       <div className={`relative ${className}`}>
@@ -92,6 +95,9 @@ export function CourseGrid({
           key={course.courseId}
           course={course}
           onFavoriteToggle={onFavoriteToggle}
+          onClick={(courseId) => {
+            router.push(`/courses/overview/${courseId}`);
+          }}
         />
       ))}
     </div>

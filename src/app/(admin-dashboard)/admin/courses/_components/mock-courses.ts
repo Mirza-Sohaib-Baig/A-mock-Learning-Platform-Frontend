@@ -2,6 +2,15 @@ import { Course } from "@/types/course";
 
 export const mockCourses: Course[] = [
   {
+    id: "python-fundamentals",
+    name: "Fundamentals of Python",
+    description:
+      "Master Python programming fundamentals with hands-on exercises and real-world examples.",
+    instructor: "Dr. Sarah Johnson",
+    enrolledUsers: 15,
+    pendingComments: 2,
+  },
+  {
     id: "1",
     name: "Python Data Analysis",
     description:

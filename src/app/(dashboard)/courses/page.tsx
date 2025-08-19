@@ -68,7 +68,7 @@ export default function UserCourses() {
 
       <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
         {/* Left: Filters + Courses */}
-        <div className="flex-1 min-w-0 px-4 py-8 bg-white relative">
+        <div className="flex-1 min-w-0 px-4 py-8 bg-background relative">
           <LoadingOverlay
             isLoading={isLoading}
             message={
