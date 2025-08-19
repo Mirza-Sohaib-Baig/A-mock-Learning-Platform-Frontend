@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
+import { ProfileButton } from "./profile-button";
 
 interface HeaderProps {
   children: React.ReactNode;
@@ -24,12 +24,7 @@ export function Header({
       {children}
       <div className="flex items-center gap-2">
         {showThemeToggle && <ThemeToggle />}
-        {showProfile && (
-          <Avatar>
-            <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-            <AvatarFallback>JH</AvatarFallback>
-          </Avatar>
-        )}
+        {showProfile && <ProfileButton />}
       </div>
     </header>
   );

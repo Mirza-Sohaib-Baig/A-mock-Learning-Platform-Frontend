@@ -1,14 +1,14 @@
 "use client";
 
+import { Course } from "@/types/course";
 import React from "react";
 import {
-  FaStar,
-  FaRegHeart,
-  FaHeart,
-  FaCrown,
   FaArrowRight,
+  FaCrown,
+  FaHeart,
+  FaRegHeart,
+  FaStar,
 } from "react-icons/fa";
-import { Course } from "@/types/course";
 
 interface CourseCardProps {
   course: Course;
@@ -17,7 +17,6 @@ interface CourseCardProps {
   showProgress?: boolean;
   showLastAccessed?: boolean;
   className?: string;
-  isInitiallyFavorite?: boolean;
   onFavoriteToggle?: (courseId: string, isNowFavorite: boolean) => void;
 }
 
@@ -63,14 +62,13 @@ const CourseCard: React.FC<CourseCardProps> = ({
   userAccessRank = 0,
   showProgress = true,
   className = "",
-  isInitiallyFavorite = false,
   onFavoriteToggle,
 }) => {
-  const [isFavorite, setIsFavorite] = React.useState(isInitiallyFavorite);
+  const [isFavorite, setIsFavorite] = React.useState(course.isFavorite);
   const [animateHeart, setAnimateHeart] = React.useState(false);
 
   const handleClick = () => {
-    if (onClick && course.id) onClick(course.id);
+    if (onClick && course.courseId) onClick(course.courseId);
   };
 
   // Use real data if available, otherwise fallback
@@ -93,11 +91,14 @@ const CourseCard: React.FC<CourseCardProps> = ({
     setAnimateHeart(true);
 
     try {
-      // Mock API call for now
-      setIsFavorite((fav) => !fav);
-      onFavoriteToggle?.(course.id, !isFavorite);
+      // Call the real API
+      onFavoriteToggle?.(course.courseId, !isFavorite);
+      // Optimistically update the UI
+      setIsFavorite((fav: boolean | undefined) => !fav);
     } catch (err) {
       console.error("Error updating favorite:", err);
+      // Revert the optimistic update on error
+      setIsFavorite((fav: boolean | undefined) => !fav);
     } finally {
       setTimeout(() => setAnimateHeart(false), 300);
     }
