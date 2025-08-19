@@ -153,8 +153,8 @@ export const useCourseProgress = create<CourseProgressStore>((set, get) => ({
     // Find all content items in order
     const allItems: ContentItem[] = [];
 
-    for (const module of allContent) {
-      for (const lesson of module.lessons) {
+    for (const courseModule of allContent) {
+      for (const lesson of courseModule.lessons) {
         allItems.push(...lesson.items);
       }
     }

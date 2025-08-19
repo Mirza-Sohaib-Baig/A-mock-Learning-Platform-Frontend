@@ -109,7 +109,7 @@ export const useSubmitExam = (instanceId: string) => {
       ExamAttemptApiService.submitExam(instanceId, request),
     onSuccess: (data) => {
       toast.success("Exam submitted successfully!", {
-        description: `You scored ${data.percentage}%`,
+        description: `You scored ${data.result.percentage}%`,
       });
 
       // Navigate to results page

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { mockCourseData } from "../_lib/mock-course-data";
 import { useCourseProgress } from "./use-course-progress";
 
@@ -81,8 +81,8 @@ export function useCourseNavigation(courseId: string) {
   }, [progress, courseId]);
 
   const findFirstContentId = (modules: Module[]): string | null => {
-    for (const module of modules) {
-      for (const lesson of module.lessons) {
+    for (const courseModule of modules) {
+      for (const lesson of courseModule.lessons) {
         if (lesson.items.length > 0) {
           return lesson.items[0].id;
         }
@@ -94,8 +94,8 @@ export function useCourseNavigation(courseId: string) {
   const findContentById = (modules: Module[], contentId: string | null): ContentItem | null => {
     if (!contentId) return null;
 
-    for (const module of modules) {
-      for (const lesson of module.lessons) {
+    for (const courseModule of modules) {
+      for (const lesson of courseModule.lessons) {
         for (const item of lesson.items) {
           if (item.id === contentId) {
             return item;
@@ -109,9 +109,9 @@ export function useCourseNavigation(courseId: string) {
   const applyProgressToCourseData = (data: CourseData, courseId: string): CourseData => {
     const currentContentId = progressStore.getCurrentContentId(courseId);
 
-    const updatedContent = data.content.map(module => ({
-      ...module,
-      lessons: module.lessons.map(lesson => ({
+    const updatedContent = data.content.map(courseModule => ({
+      ...courseModule,
+      lessons: courseModule.lessons.map(lesson => ({
         ...lesson,
         items: lesson.items.map(item => ({
           ...item,
@@ -136,9 +136,9 @@ export function useCourseNavigation(courseId: string) {
 
     // Update the active state in the course data
     if (courseData) {
-      const updatedContent = courseData.content.map(module => ({
-        ...module,
-        lessons: module.lessons.map(lesson => ({
+      const updatedContent = courseData.content.map(courseModule => ({
+        ...courseModule,
+        lessons: courseModule.lessons.map(lesson => ({
           ...lesson,
           items: lesson.items.map(item => ({
             ...item,
@@ -198,8 +198,8 @@ export function useCourseNavigation(courseId: string) {
 
     // Find all content items in order
     const allItems: ContentItem[] = [];
-    for (const module of courseData.content) {
-      for (const lesson of module.lessons) {
+    for (const courseModule of courseData.content) {
+      for (const lesson of courseModule.lessons) {
         allItems.push(...lesson.items);
       }
     }
@@ -219,8 +219,8 @@ export function useCourseNavigation(courseId: string) {
 
     // Find all content items in order
     const allItems: ContentItem[] = [];
-    for (const module of courseData.content) {
-      for (const lesson of module.lessons) {
+    for (const courseModule of courseData.content) {
+      for (const lesson of courseModule.lessons) {
         allItems.push(...lesson.items);
       }
     }

@@ -20,13 +20,13 @@ export function TabContentWrapper({
 }) {
   // Fetch learner's enrolled courses for the filter dropdown
   const {
-    data: coursesData = [],
+    data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
   } = useLearnerCourses();
 
   // Transform courses data for dropdown
-  const courses = coursesData.map((course) => ({
+  const courses = coursesData?.courses.map((course) => ({
     value: course.courseId,
     label: course.title,
   }));
@@ -53,12 +53,12 @@ export function TabContentWrapper({
                 <SelectValue placeholder="Course" />
               </SelectTrigger>
               <SelectContent>
-                {courses.length === 0 ? (
+                {courses?.length === 0 ? (
                   <SelectItem value="no-courses" disabled>
                     No courses found
                   </SelectItem>
                 ) : (
-                  courses.map((course) => (
+                  courses?.map((course) => (
                     <SelectItem key={course.value} value={course.value}>
                       {course.label}
                     </SelectItem>

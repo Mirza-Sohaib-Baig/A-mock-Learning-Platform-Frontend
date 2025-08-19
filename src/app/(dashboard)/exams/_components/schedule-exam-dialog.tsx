@@ -25,7 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useExamBooking } from "@/hooks/use-exam-booking";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { ExamTimeslotsApiService } from "@/services/exam-timeslots-api";
-import { LearnerCoursesApiService } from "@/services/learner-courses-api";
+import { learnerCoursesApi } from "@/services/learner-courses-api";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Calendar, Clock, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -85,12 +85,12 @@ export default function ScheduleExamDialog({
 
   // Fetch learner's enrolled courses with fresh data (no caching)
   const {
-    data: coursesData = [],
+    data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
   } = useQuery({
     queryKey: ["schedule-dialog-courses", open],
-    queryFn: () => LearnerCoursesApiService.getEnrolledCourses(),
+    queryFn: () => learnerCoursesApi.getCourses(),
     enabled: open,
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't cache data
@@ -144,24 +144,28 @@ export default function ScheduleExamDialog({
   const examBookingMutation = useExamBooking();
 
   // Transform courses data for dropdown
-  const courses = coursesData.map((course) => ({
+  const courses = coursesData?.courses.map((course: any) => ({
     value: course.courseId,
     label: course.title,
   }));
 
   // Handle defaultSelectedCourse - it might be a title instead of courseId
   useEffect(() => {
-    if (defaultSelectedCourse && coursesData.length > 0) {
+    if (
+      defaultSelectedCourse &&
+      coursesData &&
+      coursesData.courses.length > 0
+    ) {
       // Check if defaultSelectedCourse is already a courseId
-      const courseById = coursesData.find(
-        (course) => course.courseId === defaultSelectedCourse
+      const courseById = coursesData?.courses.find(
+        (course: any) => course.courseId === defaultSelectedCourse
       );
       if (courseById) {
         setSelectedCourse(defaultSelectedCourse);
       } else {
         // Try to find by title
-        const courseByTitle = coursesData.find(
-          (course) => course.title === defaultSelectedCourse
+        const courseByTitle = coursesData?.courses.find(
+          (course: any) => course.title === defaultSelectedCourse
         );
         if (courseByTitle) {
           setSelectedCourse(courseByTitle.courseId);
@@ -314,12 +318,12 @@ export default function ScheduleExamDialog({
                   <SelectValue placeholder="Select a course" />
                 </SelectTrigger>
                 <SelectContent>
-                  {courses.length === 0 ? (
+                  {courses?.length === 0 ? (
                     <SelectItem value="no-courses" disabled>
                       No enrolled courses found
                     </SelectItem>
                   ) : (
-                    courses.map((course) => (
+                    courses?.map((course: any) => (
                       <SelectItem key={course.value} value={course.value}>
                         {course.label}
                       </SelectItem>

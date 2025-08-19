@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -6,7 +7,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Course } from "@/types/course";
 import { TableRowActions } from "./table-row-actions";
 
@@ -55,13 +55,13 @@ export function CoursesTable({
         <TableBody>
           {courses.map((course) => (
             <TableRow
-              key={course.id}
+              key={course.courseId}
               className="border-b border-[#E4E4E4] last:border-b-0"
             >
               <TableCell className="pl-4">
                 <Checkbox
-                  checked={selectedCourses.includes(course.id)}
-                  onCheckedChange={() => onSelectCourse(course.id)}
+                  checked={selectedCourses.includes(course.courseId)}
+                  onCheckedChange={() => onSelectCourse(course.courseId)}
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium leading-[13px]">

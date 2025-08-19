@@ -406,7 +406,10 @@ Category: ${question.category}
                         const label =
                           category.label || category.text || category.name;
                         return (
-                          <SelectItem key={key} value={key}>
+                          <SelectItem
+                            key={key || Date.now().toString()}
+                            value={key || Date.now().toString()}
+                          >
                             {label}
                           </SelectItem>
                         );

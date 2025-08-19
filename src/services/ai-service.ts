@@ -48,7 +48,7 @@ export class AIService {
         suggestions: [],
         totalGenerated: 0,
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Service Error:", error);
 
       // Check for specific error types

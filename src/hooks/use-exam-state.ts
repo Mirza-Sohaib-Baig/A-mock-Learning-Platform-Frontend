@@ -87,7 +87,7 @@ export interface CodeQuestion extends BaseQuestion {
 }
 
 export interface FileUploadQuestion extends BaseQuestion {
-  type: "file-upload";
+  type: "file_upload";
   answer?: File[];
   allowedTypes?: string[];
   maxSize?: number;

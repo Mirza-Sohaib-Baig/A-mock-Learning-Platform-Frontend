@@ -116,7 +116,7 @@ const renderQuestionByType = (
       return (
         <div className="p-4 border rounded-lg bg-muted">
           <p className="text-muted-foreground">
-            Unknown question type: {(question as any).type}
+            Unknown question type: {(question as Question).type}
           </p>
         </div>
       );
