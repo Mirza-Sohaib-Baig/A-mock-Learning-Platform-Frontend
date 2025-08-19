@@ -1,14 +1,14 @@
 "use client";
 
+import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-    useLearnerFavorites,
-    useLearnerResourceCategories,
-    useLearnerResources
+  useLearnerFavorites,
+  useLearnerResourceCategories,
+  useLearnerResources,
 } from "@/hooks/use-learner-resources";
 import { LearnerResourcesQueryParams } from "@/services/learner-resources-api";
 import React, { useState } from "react";
-import { Header, HeaderTitle } from "../_components/header";
 import { LearnerResourcesList } from "./_components/learner-resources-list";
 import { LearnerResourcesPagination } from "./_components/learner-resources-pagination";
 import { TabContentWrapper } from "./_components/tab-content-wrapper";
@@ -23,28 +23,24 @@ export default function ResourcesPage() {
   });
 
   // Fetch categories for filtering
-  const { 
-    data: categories, 
-    isLoading: isLoadingCategories 
-  } = useLearnerResourceCategories();
+  const { data: categories, isLoading: isLoadingCategories } =
+    useLearnerResourceCategories();
 
   // Fetch data
-  const { 
-    data: resourcesData, 
-    isLoading: isLoadingResources, 
-    error: resourcesError 
+  const {
+    data: resourcesData,
+    isLoading: isLoadingResources,
+    error: resourcesError,
   } = useLearnerResources(filters);
 
-  const { 
-    data: favoritesData, 
-    isLoading: isLoadingFavorites, 
-    error: favoritesError 
+  const {
+    data: favoritesData,
+    isLoading: isLoadingFavorites,
+    error: favoritesError,
   } = useLearnerFavorites({
     page: filters.page,
     limit: filters.limit,
   });
-
-
 
   // Handle filter changes
   const handleFiltersChange = (newFilters: LearnerResourcesQueryParams) => {
@@ -53,15 +49,15 @@ export default function ResourcesPage() {
 
   // Handle pagination changes
   const handlePageChange = (page: number) => {
-    setFilters(prev => ({ ...prev, page }));
+    setFilters((prev) => ({ ...prev, page }));
   };
 
   // Handle category filter change
   const handleCategoryChange = (categoryId: string) => {
-    setFilters(prev => ({ 
-      ...prev, 
+    setFilters((prev) => ({
+      ...prev,
       categoryId: categoryId || undefined,
-      page: 1 // Reset to first page when filter changes
+      page: 1, // Reset to first page when filter changes
     }));
   };
 
@@ -85,25 +81,28 @@ export default function ResourcesPage() {
   const handleApiError = (error: any) => {
     if (error?.response?.status === 404) {
       return {
-        message: "API endpoint not found. Please check if the backend is running.",
-        type: "warning"
+        message:
+          "API endpoint not found. Please check if the backend is running.",
+        type: "warning",
       };
     }
     if (error?.response?.status === 401) {
       return {
         message: "Authentication required. Please log in again.",
-        type: "error"
+        type: "error",
       };
     }
     if (error?.response?.status >= 500) {
       return {
         message: "Server error. Please try again later.",
-        type: "error"
+        type: "error",
       };
     }
     return {
-      message: error?.response?.data?.message || "An error occurred while fetching data.",
-      type: "error"
+      message:
+        error?.response?.data?.message ||
+        "An error occurred while fetching data.",
+      type: "error",
     };
   };
 
@@ -114,7 +113,7 @@ export default function ResourcesPage() {
       <Header>
         <HeaderTitle>Resources</HeaderTitle>
       </Header>
-      
+
       <div className="flex flex-col gap-6 px-8 pt-5">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="w-full h-11 rounded-sm justify-start">

@@ -1,23 +1,23 @@
 "use client";
 
+import { Header } from "@/components/header";
 import { useRouter } from "next/navigation";
-import { Header } from "../_components/header";
-import { ResumeCourseBanner } from "./_components/resume-course-banner";
-import { OverviewCards } from "./_components/overview-cards";
 import { ActivityHoursChart } from "./_components/activity-hours-chart";
-import { EnrolledCoursesSection } from "./_components/enrolled-courses-section";
 import { AssignmentsTable } from "./_components/assignments-table";
+import { EnrolledCoursesSection } from "./_components/enrolled-courses-section";
 import { LecturesCalendar } from "./_components/lectures-calendar";
-import { UpcomingExams } from "./_components/upcoming-exams";
-import { UpcomingCoaching } from "./_components/upcoming-coaching";
 import {
-  mockEnrolledCourses,
   mockActivityData,
   mockAssignments,
-  mockLectures,
-  mockExams,
   mockCoachingSessions,
+  mockEnrolledCourses,
+  mockExams,
+  mockLectures,
 } from "./_components/mock-data";
+import { OverviewCards } from "./_components/overview-cards";
+import { ResumeCourseBanner } from "./_components/resume-course-banner";
+import { UpcomingCoaching } from "./_components/upcoming-coaching";
+import { UpcomingExams } from "./_components/upcoming-exams";
 
 export default function Home() {
   const router = useRouter();

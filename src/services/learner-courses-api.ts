@@ -1,82 +1,112 @@
 import { httpClient } from "@/config/http-client";
+import type {
+  CourseStatistics,
+  LearnerCourse,
+  LearnerCoursesQueryParams,
+  LearnerCoursesResponse
+} from "@/types/course";
 
-// Learner Course types (for enrolled courses)
-export interface LearnerCourse {
+// Favorite course interfaces
+export interface FavoriteResponse {
+  isFavorited: boolean;
+  action: 'added_to_favorites' | 'removed_from_favorites';
   courseId: string;
-  title: string;
-  imageUrl?: string | null;
+  userId: string;
+  timestamp: string;
 }
 
-// Detailed learner course (when fetching individual course)
-export interface LearnerCourseDetails extends LearnerCourse {
-  description?: string | null;
-  duration?: number | null;
-  level?: string | null;
-  language?: string | null;
+export interface FavoriteStatusResponse {
+  isFavorited: boolean;
+  courseId: string;
 }
 
-// API Response wrapper for learner courses
-export interface LearnerCoursesApiResponse {
-  code: number;
-  status: string;
-  message: string;
-  data: LearnerCourse[];
+export interface FavoriteMetadata {
+  note?: string;
+  priority?: 'low' | 'medium' | 'high';
 }
 
-export class LearnerCoursesApiService {
-  // Get enrolled courses for the learner (optimized for dropdowns)
-  static async getEnrolledCourses(
-    params: {
-      search?: string;
-    } = {}
-  ): Promise<LearnerCourse[]> {
-    const response = await httpClient.get<LearnerCoursesApiResponse>(
-      "/learner/resources/courses",
-      {
-        params,
-      }
-    );
-
-    // Handle the wrapped API response format
-    let courses: LearnerCourse[] = [];
-
-    if (response.data.data && Array.isArray(response.data.data)) {
-      courses = response.data.data;
-    } else if (Array.isArray(response.data)) {
-      // Fallback for direct array response
-      courses = response.data as any;
+// Learner Courses API Functions
+export const learnerCoursesApi = {
+  // Get all courses with filtering and pagination
+  getCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
+    try {
+      const response = await httpClient.get('/learner/courses', { params });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching courses:', error);
+      throw error;
     }
+  },
 
-    // Ensure courses have required fields and handle null titles
-    return courses.map((course) => ({
-      courseId: course.courseId,
-      title: course.title || "Untitled",
-      imageUrl: course.imageUrl || null,
-    }));
-  }
+  // Get course statistics
+  getCourseStatistics: async (): Promise<CourseStatistics> => {
+    try {
+      const response = await httpClient.get('/learner/courses/stats');
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching course statistics:', error);
+      throw error;
+    }
+  },
 
-  // Get detailed course information for a specific enrolled course
-  static async getCourseDetails(
-    courseId: string
-  ): Promise<LearnerCourseDetails> {
-    const response = await httpClient.get<{
-      code: number;
-      status: string;
-      message: string;
-      data: LearnerCourseDetails;
-    }>(`/learner/resources/courses/${courseId}`);
+  // Get a single course by ID
+  getCourse: async (courseId: string): Promise<LearnerCourse> => {
+    try {
+      const response = await httpClient.get(`/learner/courses/${courseId}`);
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching course:', error);
+      throw error;
+    }
+  },
 
-    // Handle the wrapped API response format
-    const course = response.data.data || response.data;
+  // Get courses by instructor
+  getCoursesByInstructor: async (
+    instructorId: string,
+    params: LearnerCoursesQueryParams = {}
+  ): Promise<LearnerCoursesResponse> => {
+    try {
+      const response = await httpClient.get(`/learner/courses/instructor/${instructorId}`, { params });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching instructor courses:', error);
+      throw error;
+    }
+  },
 
-    return {
-      courseId: course.courseId,
-      title: course.title || "Untitled",
-      imageUrl: course.imageUrl || null,
-      description: course.description || null,
-      duration: course.duration || null,
-      level: course.level || null,
-      language: course.language || null,
-    };
-  }
-}
+  // Toggle course favorite status
+  toggleFavorite: async (courseId: string, metadata?: FavoriteMetadata): Promise<FavoriteResponse> => {
+    try {
+      const response = await httpClient.post(`/learner/courses/${courseId}/favorite`, {
+        courseId,
+        metadata
+      });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error toggling favorite:', error);
+      throw error;
+    }
+  },
+
+  // Get course favorite status
+  getFavoriteStatus: async (courseId: string): Promise<FavoriteStatusResponse> => {
+    try {
+      const response = await httpClient.get(`/learner/courses/${courseId}/favorite/status`);
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching favorite status:', error);
+      throw error;
+    }
+  },
+
+  // Get user's favorite courses
+  getFavoriteCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
+    try {
+      const response = await httpClient.get('/learner/courses/favorites', { params });
+      return response.data.data || response.data;
+    } catch (error: any) {
+      console.error('Error fetching favorite courses:', error);
+      throw error;
+    }
+  },
+};
