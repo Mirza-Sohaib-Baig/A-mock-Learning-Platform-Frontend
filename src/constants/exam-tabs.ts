@@ -15,6 +15,10 @@ export const examTabs = {
       value: "rubrics",
     },
     {
+      label: "Time Slots",
+      value: "timeslots",
+    },
+    {
       label: "Preview & Publish",
       value: "preview-publish",
     },

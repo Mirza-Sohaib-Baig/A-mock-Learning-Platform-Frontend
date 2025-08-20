@@ -8,6 +8,7 @@ import { DetailForm } from "../../_components/detail-form";
 import { ExamQuestionsSection } from "../../_components/exam-questions-section";
 import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
 import { QuestionsHeader } from "../../_components/questions-header";
+import { TimeslotsSection } from "../../_components/timeslots-section";
 
 import { useCourses } from "@/hooks/use-courses";
 import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
@@ -332,6 +333,10 @@ export default function EditPracticeAssignmentPage({
                 }}
               />
             </div>
+          </TabsContent>
+
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">
