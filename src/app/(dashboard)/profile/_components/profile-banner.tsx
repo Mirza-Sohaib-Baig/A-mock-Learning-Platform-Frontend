@@ -7,16 +7,16 @@ import {
 } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Pencil, User, Share2 } from "lucide-react";
+import { Pencil, Share2, User } from "lucide-react";
 import Image from "next/image";
 
 export function ProfileBanner() {
   return (
     <div className="relative">
       {/* Banner Image */}
-      <div className="relative h-[150px] rounded-t-[15px] overflow-hidden">
+      <div className="relative h-[200px] rounded-t-lg overflow-hidden">
         <Image
-          src="https://api.builder.io/api/v1/image/assets/TEMP/66d978206298ad1e5a24483b0476e010f11b1921?width=1584"
+          src="/images/banner.jpg"
           alt="Profile Banner"
           className="object-cover w-full h-full"
           width={792}
@@ -34,13 +34,10 @@ export function ProfileBanner() {
       </div>
 
       {/* Profile Content */}
-      <div className="relative bg-white border border-[#E4E4E4] rounded-b-[15px] pt-12 pb-6 px-6">
+      <div className="relative bg-background rounded-b-lg pt-12 pb-6 px-6">
         {/* Profile Avatar */}
         <Avatar className="absolute -top-14 left-3 size-28 border-4 border-white">
-          <AvatarImage
-            src="https://api.builder.io/api/v1/image/assets/TEMP/profile-placeholder"
-            className="bg-gray-300"
-          />
+          <AvatarImage src="/images/profile.jpg" className="bg-gray-300" />
           <AvatarFallback className="bg-gray-300 text-gray-600">
             <User className="size-10" />
           </AvatarFallback>
@@ -48,11 +45,7 @@ export function ProfileBanner() {
 
         {/* Edit Profile Button */}
         <div className="absolute top-6 right-6">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-[#333] gap-1"
-          >
+          <Button variant="ghost" size="sm" className="text-[#333] gap-1">
             <Pencil className="size-3" />
             Edit
           </Button>
@@ -64,11 +57,11 @@ export function ProfileBanner() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-3">
             {/* Left side - Username and badge */}
             <div className="flex items-center gap-3">
-              <h1 className="text-base font-semibold text-black">
+              <h1 className="text-base font-semibold text-foreground">
                 William Sadler
               </h1>
               <div className="h-5 px-2 flex items-center justify-center rounded-[10px] border bg-gradient-faded">
-                <span className="text-[10px] font-semibold text-gradient">
+                <span className="text-[10px] font-medium text-gradient">
                   Upgrade Premium
                 </span>
               </div>
@@ -77,21 +70,23 @@ export function ProfileBanner() {
             {/* Right side - Contact Info */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
               <div className="flex items-center gap-2">
-                <EmailIcon className="w-5 h-[14px]" />
-                <span className="text-xs font-semibold text-[#666]">
+                <EmailIcon className="w-5 h-[14px] text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">
                   wlliam.Sadler@gmail.com
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <PhoneIcon className="w-4 h-4" />
-                <span className="text-xs font-semibold text-[#666]">
+                <PhoneIcon className="w-4 h-4 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">
                   (111) 1223-4567
                 </span>
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-[#989898] mb-4">#WD-22010</p>
+          <p className="text-xs text-[#989898] dark:text-gray-400 mb-4">
+            #WD-22010
+          </p>
 
           {/* Social Links and Action Buttons */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
@@ -99,35 +94,34 @@ export function ProfileBanner() {
             <div className="flex flex-wrap items-center gap-4 sm:gap-8">
               <div className="flex items-center gap-2">
                 <LinkedinIcon className="w-5 h-5" />
-                <span className="text-xs font-medium text-[#333]">Linkedin</span>
+                <span className="text-xs font-medium text-muted-forground">
+                  Linkedin
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <WebsiteIcon className="w-5 h-[18px]" />
-                <span className="text-xs font-medium text-[#333]">Website</span>
+                <span className="text-xs font-medium text-muted-forground">
+                  Website
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <PortfolioIcon className="w-5 h-[18px]" />
-                <span className="text-xs font-medium text-[#333]">Portfolio</span>
+                <span className="text-xs font-medium text-muted-forground">
+                  Portfolio
+                </span>
               </div>
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <button className="text-xs font-medium text-[#333] underline text-left sm:text-center">
+              <Button variant="link" size="sm" className="text-foreground">
                 Upload Resume
-              </button>
+              </Button>
               <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-[30px] px-4 text-xs border-[#EAECEF] text-[#6B7987]"
-                >
+                <Button variant="outline" size="sm">
                   View as Public
                 </Button>
-                <Button
-                  size="sm"
-                  className="h-[30px] px-4 text-xs bg-[#0C5FED] gap-1"
-                >
+                <Button size="sm">
                   <Share2 className="w-3 h-3" />
                   Share Profile
                 </Button>
@@ -137,10 +131,12 @@ export function ProfileBanner() {
 
           {/* Profile Progress */}
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#333]">
+            <span className="text-xs font-medium text-[#333] dark:text-gray-300">
               Profile completed
             </span>
-            <span className="text-xs font-semibold text-[#333]">89%</span>
+            <span className="text-xs font-semibold text-[#333] dark:text-gray-300">
+              89%
+            </span>
           </div>
           <div className="relative w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
             <div

@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Pencil, Check, X } from "lucide-react";
+import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
 
 export function Bio() {
@@ -31,14 +31,11 @@ export function Bio() {
     <div className="space-y-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-black">Bio</h3>
+        <h3 className="text-sm font-semibold text-black dark:text-white">
+          Bio
+        </h3>
         {!isEditing ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-[#333] gap-1"
-            onClick={handleEdit}
-          >
+          <Button variant="ghost" size="sm" onClick={handleEdit}>
             <Pencil className="size-3" />
             Edit
           </Button>
@@ -67,17 +64,14 @@ export function Bio() {
       </div>
 
       {/* Bio Content */}
-      <div className="border border-[#E4E4E4] rounded-[10px] bg-white p-5">
+      <div className="border border-input rounded-lg bg-card p-5">
         {!isEditing ? (
-          <p className="text-xs text-[#666] leading-[19px]">
-            {bioText}
-          </p>
+          <p className="text-sm text-muted-foreground">{bioText}</p>
         ) : (
           <Textarea
             value={editingText}
             onChange={(e) => setEditingText(e.target.value)}
-            className="text-xs text-[#666] leading-[19px] border-0 p-0 resize-none focus-visible:ring-0 focus-visible:ring-offset-0"
-            rows={4}
+            className="text-xs text-muted-foreground resize-none focus-visible:ring-0 focus-visible:ring-offset-0 border-0 p-0 dark:bg-transparent"
             placeholder="Tell us about yourself..."
           />
         )}

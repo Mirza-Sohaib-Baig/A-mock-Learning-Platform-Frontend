@@ -35,26 +35,26 @@ export function LearningGoals() {
   return (
     <div className="space-y-2">
       {/* Header */}
-      <h3 className="text-sm font-semibold text-black">Learning Goals</h3>
+      <h3 className="text-sm font-semibold text-black dark:text-white">Learning Goals</h3>
 
       {/* Course Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {courses.map((course, index) => (
           <div
             key={index}
-            className="relative border border-[#E4E4E4] rounded-[10px] bg-gradient-faded p-5"
+            className="relative border border-[#E4E4E4] dark:border-gray-700 rounded-[10px] bg-gradient-faded dark:bg-gray-800 p-5"
           >
             {/* Course Icon */}
-            <div className="w-10 h-10 bg-white rounded-[5px] mb-4 flex items-center justify-center">
+            <div className="w-10 h-10 bg-white dark:bg-gray-700 rounded-[5px] mb-4 flex items-center justify-center">
               <course.icon className="w-6 h-6" />
             </div>
             
             {/* Course Title and Category */}
             <div className="mb-3">
-              <h4 className="text-xs font-semibold text-black mb-1 leading-[14px]">
+              <h4 className="text-xs font-semibold text-black dark:text-white mb-1 leading-[14px]">
                 {course.title}
               </h4>
-              <p className="text-xs font-medium text-[#989898]">{course.category}</p>
+              <p className="text-xs font-medium text-[#989898] dark:text-gray-400">{course.category}</p>
             </div>
 
             {/* Progress Bar */}
@@ -66,7 +66,7 @@ export function LearningGoals() {
             </div>
 
             {/* Course Stats */}
-            <div className="flex justify-between items-center text-[11px] font-medium text-[#989898] mb-3">
+            <div className="flex justify-between items-center text-[11px] font-medium text-[#989898] dark:text-gray-400 mb-3">
               <span>{course.lessons}</span>
               <span>{course.hours}</span>
             </div>

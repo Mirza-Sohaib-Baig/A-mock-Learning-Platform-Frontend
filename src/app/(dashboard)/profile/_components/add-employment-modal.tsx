@@ -69,7 +69,7 @@ export function AddEmploymentModal({ open, onOpenChange }: AddEmploymentModalPro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md sm:max-w-lg lg:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Add employment history</DialogTitle>
+          <DialogTitle className="text-lg font-semibold text-black dark:text-white">Add employment history</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
