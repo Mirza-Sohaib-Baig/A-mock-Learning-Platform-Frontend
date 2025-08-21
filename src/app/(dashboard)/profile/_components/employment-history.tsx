@@ -1,5 +1,9 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Pencil, CirclePlus } from "lucide-react";
+import { AddEmploymentModal } from "./add-employment-modal";
+import { useState } from "react";
 
 const employmentHistory = [
   {
@@ -19,6 +23,12 @@ const employmentHistory = [
 ];
 
 export function EmploymentHistory() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleAddEmployment = () => {
+    setIsModalOpen(true);
+  };
+
   return (
     <div className="space-y-2">
       {/* Header */}
@@ -66,12 +76,19 @@ export function EmploymentHistory() {
           <Button
             variant="outline"
             className="border-dashed border-[#CFD6DD] bg-[#FAFDFF] p-6 h-auto flex-col gap-2 text-black hover:bg-[#F0F8FF]"
+            onClick={handleAddEmployment}
           >
             <CirclePlus className="size-5 text-primary" />
             <span className="text-xs font-semibold">Add Employment History</span>
           </Button>
         </div>
       </div>
+
+      {/* Add Employment Modal */}
+      <AddEmploymentModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+      />
     </div>
   );
 }
