@@ -131,6 +131,8 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   const createForm = useForm<CreateTimeslotForm>({
     resolver: zodResolver(createTimeslotSchema),
     defaultValues: {
+      startTime: "",
+      endTime: "",
       maxCapacity: 30,
       status: "available",
     },
@@ -139,6 +141,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   const generateForm = useForm<GenerateTimeslotsForm>({
     resolver: zodResolver(generateTimeslotsSchema),
     defaultValues: {
+      startDate: "",
+      endDate: "",
+      startTime: "",
+      endTime: "",
       slotDuration: 60,
       breakTime: 15,
       maxCapacity: 30,
@@ -148,6 +154,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
   const editForm = useForm<CreateTimeslotForm>({
     resolver: zodResolver(createTimeslotSchema),
+    defaultValues: {
+      startTime: "",
+      endTime: "",
+      maxCapacity: 30,
+      status: "available",
+    },
   });
 
   // Handlers
