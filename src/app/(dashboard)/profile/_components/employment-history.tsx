@@ -67,12 +67,13 @@ export function EmploymentHistory() {
                   <p>Salary: {job.salary}</p>
                 </div>
 
-                <a
-                  href="#"
-                  className="text-xs font-medium text-[#155BE9] underline hover:text-[#0d4bc4]"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="hover:bg-background "
                 >
                   See Detail
-                </a>
+                </Button>
               </div>
             </div>
           ))}
@@ -80,7 +81,7 @@ export function EmploymentHistory() {
           {/* Add Employment History Button - Last item in grid */}
           <Button
             variant="outline"
-            className="border-2 border-dashed border-input bg-card p-6 h-auto flex-col gap-2 text-black hover:bg-accent"
+            className="border-2 border-dashed border-input bg-card p-6 h-auto flex-col gap-2 hover:bg-accent"
             onClick={handleAddEmployment}
           >
             <CirclePlus className="size-5 text-primary" />
