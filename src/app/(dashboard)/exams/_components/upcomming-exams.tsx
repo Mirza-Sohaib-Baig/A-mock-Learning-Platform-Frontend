@@ -120,7 +120,7 @@ export function UpcomingExams() {
             courseId={examBooking.course.courseId}
             examTitle={examBooking.exam.title}
             examId={examBooking.exam.examId}
-            date={new Date(examBooking.timeslot.startTime).toLocaleDateString(
+            date={new Date(examBooking.bookingDate).toLocaleDateString(
               "en-US",
               {
                 year: "numeric",
@@ -128,7 +128,7 @@ export function UpcomingExams() {
                 day: "numeric",
               }
             )}
-            time={new Date(examBooking.timeslot.startTime).toLocaleTimeString(
+            time={new Date(`2000-01-01T${examBooking.timeslot.startTime}`).toLocaleTimeString(
               "en-US",
               {
                 hour: "2-digit",

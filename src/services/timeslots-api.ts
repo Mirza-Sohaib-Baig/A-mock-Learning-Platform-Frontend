@@ -3,6 +3,7 @@ import {
     CreateMultipleTimeslotsRequest,
     CreateTimeslotRequest,
     GenerateTimeslotsRequest,
+    PaginatedTimeslotsResponse,
     Timeslot,
     TimeslotResponse,
     UpdateTimeslotRequest
@@ -125,23 +126,93 @@ export class TimeslotsApiService {
     }
   }
 
-  // Get timeslots by course
-  static async getTimeslotsByCourse(courseId: string): Promise<Timeslot[]> {
+  // Get timeslots by course with pagination support
+  static async getTimeslotsByCourse(courseId: string, fetchAll: boolean = true): Promise<Timeslot[]> {
     try {
-      const response = await httpClient.get<TimeslotResponse>(
-        `/exams/timeslots/course/${courseId}`
-      );
+      console.log("🚀 API: Getting timeslots for course:", courseId, "fetchAll:", fetchAll);
       
-      if (response.data?.data) {
-        return Array.isArray(response.data.data) 
-          ? response.data.data 
-          : [];
+      if (fetchAll) {
+        // Fetch all timeslots by making multiple API calls
+        let allTimeslots: Timeslot[] = [];
+        let currentPage = 1;
+        let hasNextPage = true;
+        const limit = 50; // Use larger limit to reduce API calls
+        
+        while (hasNextPage) {
+          console.log(`🚀 API: Fetching page ${currentPage}...`);
+          
+          const response = await httpClient.get<PaginatedTimeslotsResponse>(
+            `/exams/timeslots/course/${courseId}?page=${currentPage}&limit=${limit}`
+          );
+          
+          console.log(`🚀 API: Page ${currentPage} response:`, response.data);
+          
+          let pageTimeslots: Timeslot[] = [];
+          
+          // Handle the nested data structure: response.data.data.data
+          if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
+            pageTimeslots = response.data.data.data;
+            console.log(`🚀 API: Page ${currentPage} using response.data.data.data (nested format)`);
+          } else if (response.data?.data && Array.isArray(response.data.data)) {
+            pageTimeslots = response.data.data;
+            console.log(`🚀 API: Page ${currentPage} using response.data.data (direct array format)`);
+          } else if (Array.isArray(response.data)) {
+            pageTimeslots = response.data;
+            console.log(`🚀 API: Page ${currentPage} using response.data (direct array format)`);
+          }
+          
+          allTimeslots.push(...pageTimeslots);
+          
+          // Check if there are more pages
+          hasNextPage = response.data?.data?.hasNextPage || false;
+          currentPage++;
+          
+          console.log(`🚀 API: Page ${currentPage - 1} completed. Total timeslots so far: ${allTimeslots.length}`);
+        }
+        
+        console.log("🚀 API: All pages fetched. Final timeslots:", allTimeslots);
+        console.log("🚀 API: Total timeslots count:", allTimeslots.length);
+        
+        return allTimeslots;
+      } else {
+        // Fetch only first page (for backward compatibility)
+        const response = await httpClient.get<PaginatedTimeslotsResponse>(
+          `/exams/timeslots/course/${courseId}`
+        );
+        
+        console.log("🚀 API: Raw response (first page only):", response.data);
+        
+        let timeslots: Timeslot[] = [];
+        
+        // Handle the nested data structure: response.data.data.data
+        if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
+          timeslots = response.data.data.data;
+          console.log("🚀 API: Using response.data.data.data (nested format)");
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          timeslots = response.data.data;
+          console.log("🚀 API: Using response.data.data (direct array format)");
+        } else if (Array.isArray(response.data)) {
+          timeslots = response.data;
+          console.log("🚀 API: Using response.data (direct array format)");
+        } else {
+          console.log("🚀 API: No valid data found in response");
+        }
+
+        console.log("🚀 API: Final timeslots (first page):", timeslots);
+        console.log("🚀 API: Timeslots count (first page):", timeslots.length);
+
+        return timeslots;
       }
-      
-      return [];
     } catch (error: any) {
-      console.error("Failed to fetch timeslots by course:", error);
-      throw new Error(error.response?.data?.message || "Failed to fetch timeslots by course");
+      console.error("🚀 API: Error fetching timeslots:", {
+        courseId,
+        fetchAll,
+        error: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url
+      });
+      throw error;
     }
   }
 
@@ -166,3 +237,4 @@ export class TimeslotsApiService {
     }
   }
 }
+

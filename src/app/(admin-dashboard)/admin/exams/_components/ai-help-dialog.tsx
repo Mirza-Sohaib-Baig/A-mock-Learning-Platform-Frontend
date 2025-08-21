@@ -399,7 +399,7 @@ Category: ${question.category}
                   </SelectTrigger>
                   <SelectContent>
                     {categories.length > 0 ? (
-                      categories.map((category) => {
+                      categories.map((category, index) => {
                         // Handle both {key, value, label} and {id, text} structures
                         const key =
                           category.value || category.id || category.key;
@@ -407,8 +407,8 @@ Category: ${question.category}
                           category.label || category.text || category.name;
                         return (
                           <SelectItem
-                            key={key || Date.now().toString()}
-                            value={key || Date.now().toString()}
+                            key={key || `category-${index}`}
+                            value={key || `category-${index}`}
                           >
                             {label}
                           </SelectItem>

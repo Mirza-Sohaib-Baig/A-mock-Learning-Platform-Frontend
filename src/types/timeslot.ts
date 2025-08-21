@@ -1,8 +1,9 @@
 export interface Timeslot {
   timeslotId: string;
   examId: string;
-  startTime: string; // ISO date string
-  endTime: string; // ISO date string
+  date: string; // Date field (YYYY-MM-DD)
+  startTime: string; // Time field (HH:MM:SS)
+  endTime: string; // Time field (HH:MM:SS)
   maxCapacity: number;
   currentBookings: number;
   status: TimeslotStatus;
@@ -13,8 +14,9 @@ export interface Timeslot {
 export type TimeslotStatus = 'available' | 'booked' | 'cancelled' | 'completed';
 
 export interface CreateTimeslotRequest {
-  startTime: string; // ISO date string
-  endTime: string; // ISO date string
+  date: string; // Date field (YYYY-MM-DD)
+  startTime: string; // Time field (HH:MM)
+  endTime: string; // Time field (HH:MM)
   maxCapacity: number;
   status?: TimeslotStatus;
 }
@@ -35,8 +37,9 @@ export interface GenerateTimeslotsRequest {
 }
 
 export interface UpdateTimeslotRequest {
-  startTime?: string;
-  endTime?: string;
+  date?: string; // Date field (YYYY-MM-DD)
+  startTime?: string; // Time field (HH:MM)
+  endTime?: string; // Time field (HH:MM)
   maxCapacity?: number;
   status?: TimeslotStatus;
 }
@@ -54,11 +57,43 @@ export interface TimeslotResponse {
   code: number;
   status: string;
   message: string;
-  data: Timeslot | Timeslot[] | {
+  data: {
+    data: Timeslot[];
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    nextPage: number | null;
+    prevPage: number | null;
+    startItem: number;
+    endItem: number;
+  } | Timeslot | Timeslot[] | {
     items: Timeslot[];
     total: number;
     page: number;
     limit: number;
+  };
+}
+
+// Specific type for paginated timeslots response
+export interface PaginatedTimeslotsResponse {
+  code: number;
+  status: string;
+  message: string;
+  data: {
+    data: Timeslot[];
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    nextPage: number | null;
+    prevPage: number | null;
+    startItem: number;
+    endItem: number;
   };
 }
 
@@ -87,3 +122,4 @@ export interface DaySchedule {
   slots: TimeSlotTemplate[];
   isEnabled: boolean;
 }
+

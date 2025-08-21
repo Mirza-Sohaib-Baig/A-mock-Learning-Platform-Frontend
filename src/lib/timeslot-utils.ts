@@ -1,15 +1,16 @@
 import { DaySchedule, Timeslot, TimeslotDisplay, TimeSlotTemplate } from "@/types/timeslot";
-import { addMinutes, endOfDay, format, isAfter, isBefore, parseISO, startOfDay } from "date-fns";
+import { addMinutes, endOfDay, format, isAfter, isBefore, startOfDay } from "date-fns";
 
 // Format timeslot for display
 export function formatTimeslotDisplay(timeslot: Timeslot): TimeslotDisplay {
-  const startDate = parseISO(timeslot.startTime);
-  const endDate = parseISO(timeslot.endTime);
+  // Parse the date and combine with time for display
+  const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
+  const endDateTime = new Date(`${timeslot.date}T${timeslot.endTime}`);
   
   return {
     id: timeslot.timeslotId,
-    time: `${format(startDate, "hh:mm a")} - ${format(endDate, "hh:mm a")}`,
-    date: format(startDate, "dd MMM yyyy"),
+    time: `${format(startDateTime, "hh:mm a")} - ${format(endDateTime, "hh:mm a")}`,
+    date: format(startDateTime, "dd MMM yyyy"),
     capacity: `${timeslot.currentBookings}/${timeslot.maxCapacity}`,
     status: timeslot.status,
     isBooked: timeslot.currentBookings > 0,
@@ -161,7 +162,7 @@ export function getAvailableTimeSlots(
   
   // Filter timeslots for the specific date
   const dayTimeslots = timeslots.filter(timeslot => {
-    const timeslotDate = parseISO(timeslot.startTime);
+    const timeslotDate = new Date(timeslot.date);
     return timeslotDate >= dayStart && timeslotDate <= dayEnd;
   });
   
@@ -171,8 +172,8 @@ export function getAvailableTimeSlots(
   // Filter out slots that conflict with existing timeslots
   return allSlots.filter(slot => {
     return !dayTimeslots.some(existingSlot => {
-      const existingStart = parseISO(existingSlot.startTime);
-      const existingEnd = parseISO(existingSlot.endTime);
+      const existingStart = parseTimeString(existingSlot.startTime, new Date(existingSlot.date));
+      const existingEnd = parseTimeString(existingSlot.endTime, new Date(existingSlot.date));
       const slotStart = parseTimeString(slot.startTime, date);
       const slotEnd = parseTimeString(slot.endTime, date);
       
@@ -233,3 +234,4 @@ export function getTimeslotStatusIcon(status: string): string {
       return '?';
   }
 }
+

@@ -28,6 +28,8 @@ export default function EditProctoredExamPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: examId } = use(params);
+  
+  console.log("EditProctoredExamPage - params:", params, "examId:", examId);
   const [activeTab, setActiveTab] = useQueryState("tab", {
     defaultValue: examTabs[ExamType.PROCTORED][0].value,
   });
