@@ -67,14 +67,14 @@ export function AddEmploymentModal({ open, onOpenChange }: AddEmploymentModalPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md sm:max-w-lg lg:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Add employment history</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Quick Add Buttons */}
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button variant="outline" className="flex-1 gap-2">
               <LinkedinIcon className="w-4 h-4" />
               Add from LinkedIn
@@ -86,7 +86,7 @@ export function AddEmploymentModal({ open, onOpenChange }: AddEmploymentModalPro
           </div>
 
           {/* Form Fields */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Job Title */}
             <div className="space-y-2">
               <Label htmlFor="jobTitle">Job Title</Label>
@@ -185,7 +185,7 @@ export function AddEmploymentModal({ open, onOpenChange }: AddEmploymentModalPro
             </div>
 
             {/* Specialization - Spans both columns */}
-            <div className="col-span-2 space-y-2">
+            <div className="col-span-1 sm:col-span-2 space-y-2">
               <Label htmlFor="specialization">Specialization</Label>
               <Input
                 id="specialization"

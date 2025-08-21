@@ -24,7 +24,7 @@ const certificates = [
 
 export function ProfileSidebar() {
   return (
-    <div className="p-5 space-y-5">
+    <div className="p-4 sm:p-5 space-y-5">
       {/* Career Path Objective */}
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-black">Career Path Objective</h3>
@@ -124,7 +124,7 @@ export function ProfileSidebar() {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-black">Certificate</h3>
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {certificates.map((cert, index) => (
             <div
               key={index}

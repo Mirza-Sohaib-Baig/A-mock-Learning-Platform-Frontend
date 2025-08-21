@@ -43,7 +43,7 @@ export function EmploymentHistory() {
       {/* Employment Content */}
       <div className="border border-[#E4E4E4] rounded-[10px] bg-white p-3">
         {/* Employment Grid */}
-        <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Employment Cards */}
           {employmentHistory.map((job, index) => (
             <div

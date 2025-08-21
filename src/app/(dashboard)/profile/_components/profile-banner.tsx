@@ -61,7 +61,7 @@ export function ProfileBanner() {
         {/* User Info */}
         <div className="mt-4">
           {/* Username and Contact Info Row */}
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-3">
             {/* Left side - Username and badge */}
             <div className="flex items-center gap-3">
               <h1 className="text-base font-semibold text-black">
@@ -75,7 +75,7 @@ export function ProfileBanner() {
             </div>
 
             {/* Right side - Contact Info */}
-            <div className="flex items-center gap-8">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
               <div className="flex items-center gap-2">
                 <EmailIcon className="w-5 h-[14px]" />
                 <span className="text-xs font-semibold text-[#666]">
@@ -93,44 +93,45 @@ export function ProfileBanner() {
 
           <p className="text-xs text-[#989898] mb-4">#WD-22010</p>
 
-          {/* Social Links */}
-          <div className="flex items-center gap-8 mb-6">
-            <div className="flex items-center gap-2">
-              <LinkedinIcon className="w-5 h-5" />
-              <span className="text-xs font-medium text-[#333]">Linkedin</span>
+          {/* Social Links and Action Buttons */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
+            {/* Social Links */}
+            <div className="flex flex-wrap items-center gap-4 sm:gap-8">
+              <div className="flex items-center gap-2">
+                <LinkedinIcon className="w-5 h-5" />
+                <span className="text-xs font-medium text-[#333]">Linkedin</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <WebsiteIcon className="w-5 h-[18px]" />
+                <span className="text-xs font-medium text-[#333]">Website</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <PortfolioIcon className="w-5 h-[18px]" />
+                <span className="text-xs font-medium text-[#333]">Portfolio</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <WebsiteIcon className="w-5 h-[18px]" />
-              <span className="text-xs font-medium text-[#333]">Website</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <PortfolioIcon className="w-5 h-[18px]" />
-              <span className="text-xs font-medium text-[#333]">Portfolio</span>
-            </div>
-          </div>
 
-          {/* Resume Upload and Action Buttons */}
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <button className="text-xs font-medium text-[#333] underline">
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button className="text-xs font-medium text-[#333] underline text-left sm:text-center">
                 Upload Resume
               </button>
-            </div>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-[30px] px-4 text-xs border-[#EAECEF] text-[#6B7987]"
-              >
-                View as Public
-              </Button>
-              <Button
-                size="sm"
-                className="h-[30px] px-4 text-xs bg-[#0C5FED] gap-1"
-              >
-                <Share2 className="w-3 h-3" />
-                Share Profile
-              </Button>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-[30px] px-4 text-xs border-[#EAECEF] text-[#6B7987]"
+                >
+                  View as Public
+                </Button>
+                <Button
+                  size="sm"
+                  className="h-[30px] px-4 text-xs bg-[#0C5FED] gap-1"
+                >
+                  <Share2 className="w-3 h-3" />
+                  Share Profile
+                </Button>
+              </div>
             </div>
           </div>
 
