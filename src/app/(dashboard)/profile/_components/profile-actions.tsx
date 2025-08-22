@@ -29,7 +29,7 @@ export function ProfileActions({
     if (resume?.downloadUrl) {
       // Open download URL in new tab
       window.open(
-        `${process.env.NEXT_PUBLIC_API_URL}/${resume.downloadUrl}`,
+        `${process.env.NEXT_PUBLIC_API_URL}${resume.downloadUrl}`,
         "_blank"
       );
     }
