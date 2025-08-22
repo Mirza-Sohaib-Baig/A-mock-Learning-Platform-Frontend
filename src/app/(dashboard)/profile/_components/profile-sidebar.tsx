@@ -374,7 +374,7 @@ export function ProfileSidebar() {
           </p>
 
           <div className="flex gap-2">
-            <Button className="bg-[#4000FF] text-white h-[30px] px-4 text-xs gap-1">
+            <Button className="text-white h-[30px] px-4 text-xs gap-1">
               <Share2 className="w-3 h-3" />
               Share
             </Button>
