@@ -1,7 +1,7 @@
 import {
-  ExamBookingApiService,
-  ExamBookingRequest,
-  ExamBookingResponse,
+    ExamBookingApiService,
+    ExamBookingRequest,
+    ExamBookingResponse,
 } from "@/services/exam-booking-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -78,5 +78,57 @@ export const useCancelBooking = () => {
           error.message || "Failed to cancel booking. Please try again.",
       });
     },
+  });
+};
+
+export const useRescheduleExam = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      bookingId,
+      newTimeslotId,
+      rescheduleDetails,
+    }: {
+      bookingId: string;
+      newTimeslotId: string;
+      rescheduleDetails?: {
+        reason?: string;
+        notes?: string;
+      };
+    }) => {
+      return ExamBookingApiService.rescheduleExam(
+        bookingId,
+        newTimeslotId,
+        rescheduleDetails
+      );
+    },
+    onSuccess: (data, variables) => {
+      toast.success("Exam rescheduled successfully!", {
+        description: "Your exam has been rescheduled to the new time slot.",
+      });
+
+      // Invalidate and refetch relevant queries
+      queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
+      queryClient.invalidateQueries({ queryKey: ["past-exams"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-bookings"] });
+    },
+    onError: (error: any) => {
+      console.error("Reschedule exam error:", error);
+      
+      toast.error("Failed to reschedule exam", {
+        description: error.message || "An error occurred while rescheduling your exam.",
+      });
+    },
+  });
+};
+
+export const useAvailableTimeslots = (bookingId: string, enabled: boolean = false) => {
+  return useQuery({
+    queryKey: ["available-timeslots", bookingId],
+    queryFn: () => ExamBookingApiService.getAvailableRescheduleTimeslots(bookingId),
+    enabled: enabled && !!bookingId,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 5 * 60 * 1000, // 5 minutes
   });
 };

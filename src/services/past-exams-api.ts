@@ -29,6 +29,7 @@ export interface PastExamBooking {
   };
   timeslot: {
     timeslotId: string;
+    date: string;
     startTime: string;
     endTime: string;
     status: "available" | "booked" | "full";

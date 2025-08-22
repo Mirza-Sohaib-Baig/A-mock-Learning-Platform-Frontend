@@ -90,7 +90,7 @@ export function TabContentWrapper({
           {tabName === "Upcoming" ? (
             <ScheduleExamDialog
               title="Schedule Exam"
-              description="Reschedule an exam for your course"
+              description="Schedule a new exam for your course"
               showPaymentNotice
             >
               <Button>Schedule Exam</Button>

@@ -22,7 +22,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useExamBooking } from "@/hooks/use-exam-booking";
+import { useAvailableTimeslots, useExamBooking, useRescheduleExam } from "@/hooks/use-exam-booking";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { learnerCoursesApi } from "@/services/learner-courses-api";
 import { TimeslotsApiService } from "@/services/timeslots-api";
@@ -52,6 +52,9 @@ interface ScheduleExamDialogProps {
   showPaymentNotice?: boolean;
   children: React.ReactNode;
   defaultSelectedCourse?: string;
+  defaultSelectedExam?: string; // For rescheduling: this is the examId to show details
+  defaultSelectedBookingId?: string; // For rescheduling: this is the bookingId to call API
+  isReschedule?: boolean; // New prop to indicate if this is a reschedule
 }
 
 export default function ScheduleExamDialog({
@@ -60,13 +63,19 @@ export default function ScheduleExamDialog({
   showPaymentNotice,
   children,
   defaultSelectedCourse,
+  defaultSelectedExam,
+  defaultSelectedBookingId,
+  isReschedule,
 }: ScheduleExamDialogProps) {
   const [selectedCourse, setSelectedCourse] = useState<string>(
     defaultSelectedCourse || ""
   );
-  const [selectedExam, setSelectedExam] = useState<string>("");
+  const [selectedExam, setSelectedExam] = useState<string>(
+    defaultSelectedExam || ""
+  );
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>("");
   const [open, setOpen] = useState(false);
+  const [rescheduleReason, setRescheduleReason] = useState<string>("");
   const [validationErrors, setValidationErrors] = useState<{
     course?: string;
     exam?: string;
@@ -77,11 +86,12 @@ export default function ScheduleExamDialog({
   useEffect(() => {
     if (!open) {
       setSelectedCourse(defaultSelectedCourse || "");
-      setSelectedExam("");
+      setSelectedExam(defaultSelectedExam || "");
       setSelectedTimeSlot("");
+      setRescheduleReason("");
       setValidationErrors({});
     }
-  }, [open, defaultSelectedCourse]);
+  }, [open, defaultSelectedCourse, defaultSelectedExam]);
 
   // Fetch learner's enrolled courses with fresh data (no caching)
   const {
@@ -194,15 +204,103 @@ export default function ScheduleExamDialog({
         throw error;
       }
     },
-    enabled: open && !!selectedCourse,
+    enabled: open && !!selectedCourse && !isReschedule, // Only fetch course timeslots for new bookings
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't cache data
   });
 
-  // Filter timeslots for the selected exam
-  const timeslots = selectedExam
+  // Fetch available timeslots when rescheduling
+  const {
+    data: availableTimeslotsData,
+    isLoading: isLoadingAvailableTimeslots,
+    error: availableTimeslotsError,
+  } = useAvailableTimeslots(
+    defaultSelectedBookingId || "",
+    open && isReschedule && !!defaultSelectedBookingId
+  );
+
+  // Debug logging for reschedule timeslots
+  console.log("🔍 Debug reschedule timeslots:", {
+    isReschedule,
+    defaultSelectedBookingId,
+    availableTimeslotsData,
+    availableTimeslotsDataType: typeof availableTimeslotsData,
+    hasData: !!availableTimeslotsData,
+    hasAvailableTimeslots: !!availableTimeslotsData?.availableTimeslots,
+    availableTimeslotsCount: availableTimeslotsData?.availableTimeslots?.length || 0,
+    isLoadingAvailableTimeslots,
+    availableTimeslotsError,
+  });
+
+  // Filter timeslots for the selected exam (only for new bookings)
+  const timeslots = selectedExam && !isReschedule
     ? allTimeslots.filter((slot: any) => slot.examId === selectedExam)
     : [];
+
+  // For rescheduling, use the reschedule timeslots data (already filtered by API)
+  const rescheduleTimeslots = availableTimeslotsData?.availableTimeslots || [];
+  
+  // Format reschedule timeslots to match the expected structure
+  const formattedRescheduleTimeslots = rescheduleTimeslots.map((slot: any) => {
+    const startDateTime = new Date(`${slot.date}T${slot.startTime}`);
+    
+    // Format date as "20 August"
+    const formattedDate = startDateTime.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "long",
+    });
+
+    // Format time as "09:07 PM"
+    const formattedTime = startDateTime.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    const label = `${formattedDate} | ${formattedTime}`;
+    const value = slot.timeslotId; // For rescheduling, use timeslotId directly
+
+    return {
+      label,
+      value,
+      examId: selectedExam, // Use the selected exam ID
+      timeslotId: slot.timeslotId,
+      isAvailable: slot.availableSpots > 0,
+      startDateTime, // Keep the date object for sorting
+      availableSpots: slot.availableSpots,
+      maxCapacity: slot.maxCapacity,
+      currentBookings: slot.currentBookings,
+    };
+  });
+  
+  // Sort reschedule timeslots by date and time (earliest first)
+  formattedRescheduleTimeslots.sort((a: any, b: any) => a.startDateTime.getTime() - b.startDateTime.getTime());
+  
+  // Remove the startDateTime from the final result to keep it clean
+  const cleanFormattedRescheduleTimeslots = formattedRescheduleTimeslots.map(({ startDateTime, ...slot }: any) => slot);
+  
+  // Debug logging for formatted timeslots
+  console.log("🔍 Debug formatted reschedule timeslots:", {
+    rescheduleTimeslotsCount: rescheduleTimeslots.length,
+    formattedRescheduleTimeslotsCount: formattedRescheduleTimeslots.length,
+    cleanFormattedRescheduleTimeslotsCount: cleanFormattedRescheduleTimeslots.length,
+    sampleFormattedSlot: cleanFormattedRescheduleTimeslots[0],
+    allFormattedSlots: cleanFormattedRescheduleTimeslots,
+  });
+  
+  // Determine which timeslots to show based on operation type
+  const displayTimeslots = isReschedule ? cleanFormattedRescheduleTimeslots : timeslots;
+  const isLoadingDisplayTimeslots = isReschedule ? isLoadingAvailableTimeslots : isLoadingTimeslots;
+  const displayTimeslotsError = isReschedule ? availableTimeslotsError : timeslotsError;
+
+  // Debug logging for final display timeslots
+  console.log("🔍 Debug final display timeslots:", {
+    isReschedule,
+    displayTimeslotsCount: displayTimeslots.length,
+    displayTimeslots: displayTimeslots,
+    isLoadingDisplayTimeslots,
+    displayTimeslotsError,
+  });
 
   console.log("🔍 Debug timeslots filtering:", {
     selectedExam,
@@ -221,6 +319,9 @@ export default function ScheduleExamDialog({
 
   // Exam booking mutation
   const examBookingMutation = useExamBooking();
+  
+  // Exam reschedule mutation
+  const examRescheduleMutation = useRescheduleExam();
 
   // Transform courses data for dropdown
   const courses = coursesData?.courses.map((course: any) => ({
@@ -261,11 +362,49 @@ export default function ScheduleExamDialog({
     }
   }, [defaultSelectedCourse, coursesData]);
 
+  // Handle defaultSelectedExam for rescheduling
+  useEffect(() => {
+    if (
+      defaultSelectedExam &&
+      availableExams.length > 0 &&
+      selectedCourse
+    ) {
+      // Check if the exam exists in available exams for the selected course
+      const examExists = availableExams.find(
+        (exam: any) => exam.examId === defaultSelectedExam
+      );
+      if (examExists) {
+        setSelectedExam(defaultSelectedExam);
+      }
+    }
+  }, [defaultSelectedExam, availableExams, selectedCourse]);
+
+  // For rescheduling, automatically set the exam when timeslots data is available
+  useEffect(() => {
+    if (isReschedule && availableTimeslotsData?.currentTimeslot && !selectedExam) {
+      // When rescheduling, we need to set the exam ID
+      // Since we don't have the examId in the current timeslot, we'll use a fallback
+      // This might need to be passed from the ExamCard component
+      console.log("🔍 Auto-setting exam for rescheduling:", {
+        availableTimeslotsData,
+        selectedExam,
+        defaultSelectedExam,
+      });
+      
+      // For now, we'll use the defaultSelectedExam if available
+      if (defaultSelectedExam) {
+        setSelectedExam(defaultSelectedExam);
+      }
+    }
+  }, [isReschedule, availableTimeslotsData, selectedExam, defaultSelectedExam]);
+
   // Reset selected exam and timeslot when course changes
   useEffect(() => {
-    setSelectedExam("");
+    if (!isReschedule) {
+      setSelectedExam("");
+    }
     setSelectedTimeSlot("");
-  }, [selectedCourse]);
+  }, [selectedCourse, isReschedule]);
 
   // Reset selected timeslot when exam changes
   useEffect(() => {
@@ -285,15 +424,15 @@ export default function ScheduleExamDialog({
 
   // Auto-select first available timeslot when timeslots load
   useEffect(() => {
-    if (timeslots.length > 0 && !selectedTimeSlot) {
-      const firstAvailableSlot = timeslots.find(
+    if (displayTimeslots.length > 0 && !selectedTimeSlot) {
+      const firstAvailableSlot = displayTimeslots.find(
         (slot: any) => slot.isAvailable
       );
       if (firstAvailableSlot) {
         setSelectedTimeSlot(firstAvailableSlot.value);
       }
     }
-  }, [timeslots, selectedTimeSlot]);
+  }, [displayTimeslots, selectedTimeSlot]);
 
   // Clear validation errors when selections change
   useEffect(() => {
@@ -322,7 +461,8 @@ export default function ScheduleExamDialog({
       errors.course = "Please select a course";
     }
 
-    if (!selectedExam) {
+    // For rescheduling, exam selection is not required since it's pre-selected
+    if (!isReschedule && !selectedExam) {
       errors.exam = "Please select an exam";
     }
 
@@ -346,27 +486,55 @@ export default function ScheduleExamDialog({
 
     try {
       // Find the selected timeslot to get the actual timeslotId
-      const selectedTimeslotData = timeslots.find(
+      const selectedTimeslotData = displayTimeslots.find(
         (slot: any) => slot.value === selectedTimeSlot
       );
       const actualTimeslotId =
         selectedTimeslotData?.timeslotId || selectedTimeSlot;
 
-      console.log("Booking request data:", {
-        courseId: selectedCourse,
-        examId: selectedExam,
-        selectedTimeSlot: selectedTimeSlot,
-        actualTimeslotId: actualTimeslotId,
-        selectedTimeslotData: selectedTimeslotData,
-      });
+      if (isReschedule) {
+        // Handle rescheduling
+        console.log("Reschedule request data:", {
+          bookingId: defaultSelectedBookingId, // This should be the bookingId, not examId
+          newTimeslotId: actualTimeslotId,
+          rescheduleDetails: {
+            reason: "User requested reschedule",
+            notes: "Rescheduled through exam dashboard",
+          },
+        });
 
-      await examBookingMutation.mutateAsync({
-        courseId: selectedCourse,
-        timeslotId: actualTimeslotId,
-        examId: selectedExam,
-      });
+        // For rescheduling, we need the bookingId, not the examId
+        // We'll need to pass this from the ExamCard component
+        if (!defaultSelectedBookingId) {
+          throw new Error("Booking ID is required for rescheduling");
+        }
 
-      // Close dialog on successful booking
+        await examRescheduleMutation.mutateAsync({
+          bookingId: defaultSelectedBookingId, // This should actually be the bookingId
+          newTimeslotId: actualTimeslotId,
+          rescheduleDetails: {
+            reason: rescheduleReason || "User requested reschedule",
+            notes: "Rescheduled through exam dashboard",
+          },
+        });
+      } else {
+        // Handle new booking
+        console.log("Booking request data:", {
+          courseId: selectedCourse,
+          examId: selectedExam,
+          selectedTimeSlot: selectedTimeSlot,
+          actualTimeslotId: actualTimeslotId,
+          selectedTimeslotData: selectedTimeslotData,
+        });
+
+        await examBookingMutation.mutateAsync({
+          courseId: selectedCourse,
+          timeslotId: actualTimeslotId,
+          examId: selectedExam,
+        });
+      }
+
+      // Close dialog on successful booking/reschedule
       setOpen(false);
 
       // Reset form
@@ -378,7 +546,7 @@ export default function ScheduleExamDialog({
       setValidationErrors({});
     } catch (error) {
       // Error is already handled by the mutation's onError callback
-      console.error("Booking confirmation failed:", error);
+      console.error("Booking/reschedule confirmation failed:", error);
     }
   };
 
@@ -387,7 +555,12 @@ export default function ScheduleExamDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-2xl w-[95vw] sm:w-full max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>
+            {isReschedule && defaultSelectedExam 
+              ? `Reschedule ${availableExams.find(e => e.examId === defaultSelectedExam)?.title || 'Exam'}`
+              : title
+            }
+          </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
@@ -405,7 +578,7 @@ export default function ScheduleExamDialog({
               <Select
                 value={selectedCourse}
                 onValueChange={(value) => setSelectedCourse(value)}
-                disabled={!!defaultSelectedCourse}
+                disabled={!!defaultSelectedCourse || isReschedule}
                 defaultValue={defaultSelectedCourse}
               >
                 <SelectTrigger
@@ -439,115 +612,195 @@ export default function ScheduleExamDialog({
           )}
 
           {/* Exam Selection */}
-          <p className="font-medium">Select Exam</p>
-          {!selectedCourse ? (
-            <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
-              Please select a course first to view available exams
-            </div>
-          ) : isLoadingExams ? (
-            <Skeleton className="h-10 w-full" />
-          ) : examsError ? (
-            <div className="text-sm text-red-500 p-3 bg-red-50 rounded-md">
-              Failed to load available exams for this course. Please try again.
-            </div>
-          ) : availableExams.length === 0 ? (
-            <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
-              No exams available for this course
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {/* Conditionally apply scrolling only if there are multiple exams */}
-              <div
-                className={`grid gap-2 ${
-                  availableExams.length > 1
-                    ? "max-h-60 overflow-y-auto pr-2 py-1"
-                    : ""
-                }`}
-                style={
-                  availableExams.length > 1
-                    ? {
-                        scrollbarGutter: "stable",
-                        paddingBottom: "4px",
-                      }
-                    : {}
-                }
-              >
-                <QuizRadioGroup
-                  value={selectedExam}
-                  onValueChange={(value) => {
-                    console.log("🎯 Exam selected:", {
-                      value,
-                      type: typeof value,
-                      availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
-                    });
-                    setSelectedExam(value);
-                  }}
-                >
-                  {availableExams.map((exam) => (
-                    <QuizRadioGroupItem
-                      className={`p-3 text-left transition-all hover:bg-gray-50 ${
-                        validationErrors.exam ? "border-red-200" : ""
-                      } ${availableExams.length > 1 ? "mx-1 mb-1" : ""}`}
-                      key={exam.examId}
-                      value={exam.examId}
-                    >
-                      <div className="flex flex-col space-y-2">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <h4 className="font-medium text-sm">
-                              {exam.title}
-                            </h4>
-                            <p className="text-xs text-gray-600 mt-1">
-                              {exam.description}
-                            </p>
-                          </div>
-                          <div className="flex flex-col items-end space-y-1 ml-3">
-                            <span className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
-                              {exam.examCategory}
-                            </span>
-                            <span className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full">
-                              {exam.examType}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-gray-500">
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            <span>{exam.duration} mins</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            <span>
-                              {new Date(exam.examDate).toLocaleDateString()}
-                            </span>
-                          </div>
-                          <span>Pass: {exam.passingScore}%</span>
-                          <span>
-                            Attempts:{" "}
-                            {exam.maxAttempts === -1
-                              ? "Unlimited"
-                              : exam.maxAttempts}
-                          </span>
-                        </div>
+          {!isReschedule && (
+            <>
+              <p className="font-medium">Select Exam</p>
+              {!selectedCourse ? (
+                <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
+                  Please select a course first to view available exams
+                </div>
+              ) : isLoadingExams ? (
+                <Skeleton className="h-10 w-full" />
+              ) : examsError ? (
+                <div className="text-sm text-red-500 p-3 bg-red-50 rounded-md">
+                  Failed to load available exams for this course. Please try again.
+                </div>
+              ) : availableExams.length === 0 ? (
+                <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
+                  No exams available for this course
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {isReschedule && (
+                    <div className="text-sm text-blue-600 p-3 bg-blue-50 rounded-md border border-blue-200">
+                      <strong>Rescheduling:</strong> You are rescheduling your current exam. 
+                      Only available time slots for this exam will be shown.
+                      <div className="text-xs text-blue-500 mt-1">
+                        ⚠️ Note: Exams can only be rescheduled if they are more than 24 hours away.
                       </div>
-                    </QuizRadioGroupItem>
-                  ))}
-                </QuizRadioGroup>
-              </div>
-              {validationErrors.exam && (
-                <div className="flex items-center gap-1 text-sm text-red-500">
-                  <AlertCircle className="h-4 w-4" />
-                  <span>{validationErrors.exam}</span>
+                    </div>
+                  )}
+                  {/* Conditionally apply scrolling only if there are multiple exams */}
+                  <div
+                    className={`grid gap-2 ${
+                      availableExams.length > 1
+                        ? "max-h-60 overflow-y-auto pr-2 py-1"
+                        : ""
+                    }`}
+                    style={
+                      availableExams.length > 1
+                        ? {
+                            scrollbarGutter: "stable",
+                            paddingBottom: "4px",
+                          }
+                        : {}
+                    }
+                  >
+                    <QuizRadioGroup
+                      value={selectedExam}
+                      onValueChange={(value) => {
+                        if (!isReschedule) {
+                          console.log("🎯 Exam selected:", {
+                            value,
+                            type: typeof value,
+                            availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
+                          });
+                          setSelectedExam(value);
+                        }
+                      }}
+                    >
+                      {availableExams.map((exam) => (
+                        <QuizRadioGroupItem
+                          className={`p-3 text-left transition-all hover:bg-gray-50 ${
+                            validationErrors.exam ? "border-red-200" : ""
+                          } ${availableExams.length > 1 ? "mx-1 mb-1" : ""} ${
+                            isReschedule && exam.examId !== defaultSelectedExam ? "opacity-50 cursor-not-allowed" : ""
+                          }`}
+                          key={exam.examId}
+                          value={exam.examId}
+                          disabled={isReschedule && exam.examId !== defaultSelectedExam}
+                        >
+                          <div className="flex flex-col space-y-2">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="font-medium text-sm">
+                                  {exam.title}
+                                </h4>
+                                <p className="text-xs text-gray-600 mt-1">
+                                  {exam.description}
+                                </p>
+                              </div>
+                              <div className="flex flex-col items-end space-y-1 ml-3">
+                                <span className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
+                                  {exam.examCategory}
+                                </span>
+                                <span className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full">
+                                  {exam.examType}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4 text-xs text-gray-500">
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                <span>{exam.duration} mins</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                <span>
+                                  {new Date(exam.examDate).toLocaleDateString()}
+                                </span>
+                              </div>
+                              <span>Pass: {exam.passingScore}%</span>
+                              <span>
+                                Attempts:{" "}
+                                {exam.maxAttempts === -1
+                                  ? "Unlimited"
+                                  : exam.maxAttempts}
+                              </span>
+                            </div>
+                          </div>
+                        </QuizRadioGroupItem>
+                      ))}
+                    </QuizRadioGroup>
+                  </div>
+                  {validationErrors.exam && (
+                    <div className="flex items-center gap-1 text-sm text-red-500">
+                      <AlertCircle className="h-4 w-4" />
+                      <span>{validationErrors.exam}</span>
+                    </div>
+                  )}
                 </div>
               )}
+            </>
+          )}
+
+          {/* Reschedule Header */}
+          {isReschedule && (
+            <div className="space-y-2">
+              <p className="font-medium text-lg text-blue-600">Rescheduling Your Exam</p>
+              <div className="text-sm text-blue-600 p-3 bg-blue-50 rounded-md border border-blue-200">
+                <strong>Rescheduling:</strong> You are rescheduling your current exam. 
+                Only available time slots for this exam will be shown.
+                <div className="text-xs text-blue-500 mt-1">
+                  ⚠️ Note: Exams can only be rescheduled if they are more than 24 hours away.
+                </div>
+              </div>
             </div>
           )}
 
           {/* Exam time slot */}
-          <p className="font-medium">Exam time slot</p>
+          <p className="font-medium">
+            {isReschedule ? "Available Time Slots for Rescheduling" : "Exam time slot"}
+          </p>
           
-          {/* Debug button for testing API */}
-          {selectedCourse && (
+          {/* Reschedule Reason Input */}
+          {isReschedule && (
+            <div className="space-y-2">
+              <p className="font-medium text-sm">Reason for Rescheduling (Optional)</p>
+              <input
+                type="text"
+                placeholder="e.g., Schedule conflict, Personal emergency, etc."
+                value={rescheduleReason}
+                onChange={(e) => setRescheduleReason(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+          )}
+
+          {/* Current Timeslot Display for Rescheduling */}
+          {isReschedule && availableTimeslotsData?.currentTimeslot && (
+            <div className="space-y-2">
+              <p className="font-medium text-sm">Current Timeslot</p>
+              <div className="p-3 bg-gray-50 rounded-md border border-gray-200">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">
+                    {new Date(`${availableTimeslotsData.currentTimeslot.date}T${availableTimeslotsData.currentTimeslot.startTime}`).toLocaleDateString("en-US", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+                  <span className="text-gray-600">
+                    {new Date(`2000-01-01T${availableTimeslotsData.currentTimeslot.startTime}`).toLocaleTimeString("en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    })} - {new Date(`2000-01-01T${availableTimeslotsData.currentTimeslot.endTime}`).toLocaleTimeString("en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    })}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  You are rescheduling from this timeslot
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Debug button for testing API - Hidden */}
+          {/* {selectedCourse && !isReschedule && (
             <Button
               type="button"
               variant="outline"
@@ -587,48 +840,71 @@ export default function ScheduleExamDialog({
             >
               Test Timeslots API
             </Button>
-          )}
+          )} */}
           
-          {!selectedCourse || !selectedExam ? (
+          {!selectedCourse || (!isReschedule && !selectedExam) ? (
             <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
-              Please select a course and exam first to view available timeslots
+              {!selectedCourse 
+                ? "Please select a course first to view available timeslots"
+                : "Please select a course and exam first to view available timeslots"
+              }
             </div>
-          ) : isLoadingTimeslots ? (
+          ) : isLoadingDisplayTimeslots ? (
             <div className="grid grid-cols-2 gap-2">
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
               <div className="col-span-2 text-center text-sm text-gray-500 mt-2">
-                Fetching all available timeslots... This may take a moment.
+                {isReschedule 
+                  ? "Fetching available timeslots for rescheduling... This may take a moment."
+                  : "Fetching all available timeslots... This may take a moment."
+                }
               </div>
             </div>
-          ) : timeslotsError ? (
+          ) : displayTimeslotsError ? (
             <div className="text-sm text-red-500 p-3 bg-red-50 rounded-md">
-              Failed to load exam timeslots for this course. Please try again.
+              {isReschedule 
+                ? "Failed to load available timeslots for rescheduling. Please try again."
+                : "Failed to load exam timeslots for this course. Please try again."
+              }
             </div>
-          ) : timeslots.length === 0 ? (
+          ) : displayTimeslots.length === 0 ? (
             <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
-              No timeslots available for the selected exam
+              {isReschedule 
+                ? "No timeslots available for rescheduling this exam. Please try again later or contact support."
+                : "No timeslots available for the selected exam"
+              }
             </div>
           ) : (
             <div className="space-y-2">
               {/* Timeslots summary */}
               <div className="text-sm text-gray-600 text-center p-2 bg-blue-50 rounded-md">
-                Found {timeslots.length} available timeslot{timeslots.length !== 1 ? 's' : ''} for this exam
+                {isReschedule 
+                  ? `Found ${displayTimeslots.length} available time slot${displayTimeslots.length !== 1 ? 's' : ''} for rescheduling`
+                  : `Found ${displayTimeslots.length} available timeslot${displayTimeslots.length !== 1 ? 's' : ''} for this exam`
+                }
                 <div className="text-xs text-gray-500 mt-1">
-                  Showing all available timeslots (sorted by date and time)
+                  {isReschedule 
+                    ? "Showing available time slots specifically for rescheduling your exam (sorted by date and time)"
+                    : "Showing all available timeslots (sorted by date and time)"
+                  }
                 </div>
+                {isReschedule && displayTimeslots.length > 0 && (
+                  <div className="text-xs text-blue-600 mt-1 font-medium">
+                    All timeslots shown are confirmed available for rescheduling
+                  </div>
+                )}
               </div>
               
               <div
                 className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${
-                  timeslots.length > 4
+                  displayTimeslots.length > 4
                     ? "max-h-40 overflow-y-auto pr-2 py-1"
                     : ""
                 }`}
                 style={
-                  timeslots.length > 4
+                  displayTimeslots.length > 4
                     ? {
                         scrollbarGutter: "stable",
                         paddingBottom: "4px",
@@ -640,27 +916,39 @@ export default function ScheduleExamDialog({
                   value={selectedTimeSlot}
                   onValueChange={(value) => setSelectedTimeSlot(value)}
                 >
-                  {timeslots.map((option: any) => (
+                  {displayTimeslots.map((option: any) => (
                     <QuizRadioGroupItem
                       className={`py-3 px-3 transition-all hover:bg-gray-50 ${
                         !option.isAvailable
                           ? "opacity-50 cursor-not-allowed"
                           : ""
                       } ${validationErrors.timeslot ? "border-red-200" : ""} ${
-                        timeslots.length > 4 ? "mx-1 mb-1" : ""
+                        displayTimeslots.length > 4 ? "mx-1 mb-1" : ""
                       }`}
                       key={option.value}
                       value={option.value}
                       disabled={!option.isAvailable}
                     >
-                      <span className="font-medium text-xs">
-                        {option.label}
-                      </span>
-                      {!option.isAvailable && (
-                        <span className="text-xs text-red-500 block mt-1">
-                          Unavailable
+                      <div className="flex flex-col space-y-1">
+                        <span className="font-medium text-xs">
+                          {option.label}
                         </span>
-                      )}
+                        {isReschedule && option.availableSpots !== undefined && (
+                          <div className="text-xs text-gray-500">
+                            <span className="text-green-600 font-medium">
+                              {option.availableSpots} spots available
+                            </span>
+                            <span className="text-gray-400 ml-2">
+                              ({option.currentBookings}/{option.maxCapacity} booked)
+                            </span>
+                          </div>
+                        )}
+                        {!option.isAvailable && (
+                          <span className="text-xs text-red-500 block mt-1">
+                            Unavailable
+                          </span>
+                        )}
+                      </div>
                     </QuizRadioGroupItem>
                   ))}
                 </QuizRadioGroup>
@@ -698,12 +986,16 @@ export default function ScheduleExamDialog({
             onClick={handleConfirmBooking}
             disabled={
               examBookingMutation.isPending ||
+              examRescheduleMutation.isPending ||
               isLoadingCourses ||
               isLoadingExams ||
-              isLoadingTimeslots
+              isLoadingDisplayTimeslots
             }
           >
-            {examBookingMutation.isPending ? "Booking..." : "Confirm"}
+            {examBookingMutation.isPending || examRescheduleMutation.isPending
+              ? (isReschedule ? "Rescheduling..." : "Booking...") 
+              : (isReschedule ? "Confirm Reschedule" : "Confirm")
+            }
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -170,7 +170,7 @@ export function UpcomingExams() {
             courseId={examBooking.course.courseId}
             examTitle={examBooking.exam.title}
             examId={examBooking.exam.examId}
-            date={new Date(examBooking.bookingDate).toLocaleDateString(
+            date={new Date(examBooking.timeslot.date).toLocaleDateString(
               "en-US",
               {
                 year: "numeric",

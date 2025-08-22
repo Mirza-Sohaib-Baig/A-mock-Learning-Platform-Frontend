@@ -27,6 +27,7 @@ export interface UpcomingExam {
   };
   timeslot: {
     timeslotId: string;
+    date: string;
     startTime: string;
     endTime: string;
     status: "available" | "booked" | "full";
