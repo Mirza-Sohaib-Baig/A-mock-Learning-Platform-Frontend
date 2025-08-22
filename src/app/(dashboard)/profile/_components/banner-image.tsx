@@ -2,19 +2,68 @@
 
 import { Button } from "@/components/ui/button";
 import { useBannerImage, useUploadBannerImage } from "@/hooks/use-profile";
-import { Pencil } from "lucide-react";
+import { Pencil, Upload } from "lucide-react";
 import Image from "next/image";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 interface BannerImageProps {
-  onBannerImageUpload: () => void;
+  onBannerImageUpload?: () => void;
 }
 
 export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
   const { data: bannerImage } = useBannerImage();
   const uploadBannerImage = useUploadBannerImage();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type (only images)
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please select a valid image file (JPEG, PNG, or WebP)");
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be less than 5MB");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      await uploadBannerImage.mutateAsync(file);
+      toast.success("Banner image uploaded successfully!");
+      // Reset file input
+      event.target.value = "";
+    } catch (error) {
+      toast.error("Failed to upload banner image. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleEditClick = () => {
+    fileInputRef.current?.click();
+  };
 
   return (
     <div className="relative h-[200px] rounded-t-lg overflow-hidden">
+      {/* Hidden file input for banner upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/jpg,image/png,image/webp"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+
       <Image
         src={
           bannerImage?.bannerUrl
@@ -28,17 +77,37 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
         width={792}
         height={150}
       />
+
       {/* Edit Banner Button */}
       <Button
         variant="transluse"
         size="sm"
-        className="absolute top-3 right-4 h-5 px-3 gap-1 opacity-30 text-white hover:opacity-100 transition-opacity"
-        onClick={onBannerImageUpload}
-        disabled={uploadBannerImage.isPending}
+        className="absolute top-3 right-4 h-8 px-3 gap-2 opacity-80 text-white hover:opacity-100 transition-opacity bg-black/20 hover:bg-black/40"
+        onClick={handleEditClick}
+        disabled={isUploading}
       >
-        <Pencil className="size-3" />
-        {uploadBannerImage.isPending ? "Uploading..." : "Edit"}
+        {isUploading ? (
+          <>
+            <Upload className="size-3 animate-pulse" />
+            Uploading...
+          </>
+        ) : (
+          <>
+            <Pencil className="size-3" />
+            Edit Banner
+          </>
+        )}
       </Button>
+
+      {/* Upload Progress Indicator */}
+      {isUploading && (
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+          <div className="text-white text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
+            <p className="text-sm">Uploading banner image...</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

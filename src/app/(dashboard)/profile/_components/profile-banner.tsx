@@ -24,11 +24,6 @@ export function ProfileBanner() {
     setIsProfileEditModalOpen(true);
   };
 
-  const handleBannerImageUpload = () => {
-    // This will be handled by the BannerImage component
-    console.log("Banner image upload triggered");
-  };
-
   const handleProfileImageUpload = () => {
     // This will be handled by the ProfileEditModal component
     console.log("Profile image upload triggered");
@@ -42,7 +37,7 @@ export function ProfileBanner() {
   return (
     <div className="relative">
       {/* Banner Image */}
-      <BannerImage onBannerImageUpload={handleBannerImageUpload} />
+      <BannerImage />
 
       {/* Profile Content */}
       <div className="relative bg-background rounded-b-lg pt-12 pb-6 px-6">
