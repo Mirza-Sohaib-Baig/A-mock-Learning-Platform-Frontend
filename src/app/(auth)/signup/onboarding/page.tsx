@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  OnboardingAnswer,
-  OnboardingQuiz,
+    OnboardingAnswer,
+    OnboardingQuiz,
 } from "../_components/onboarding-quiz";
 
 export default function OnboardingPage() {
@@ -17,7 +17,7 @@ export default function OnboardingPage() {
   const answerQuestion = useAnswerQuestion();
 
   // Filter to only active questions and map to the format expected by OnboardingQuiz
-  const activeQuestions = (profileQuestions?.data || [])
+  const activeQuestions = (profileQuestions || [])
     .filter((question) => question.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((question, index) => ({

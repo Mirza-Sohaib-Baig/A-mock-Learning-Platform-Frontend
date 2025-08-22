@@ -29,9 +29,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface ExamResultPageProps {
-  params: {
+  params: Promise<{
     examId: string;
-  };
+  }>;
 }
 
 export default function ExamResultPage({ params }: ExamResultPageProps) {
@@ -41,14 +41,27 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
   const [celebrationType, setCelebrationType] = useState<"pass" | "excellent">("pass");
   const [hasShownCelebration, setHasShownCelebration] = useState(false);
   const [showCertificatePreview, setShowCertificatePreview] = useState(false);
+  const [resolvedParams, setResolvedParams] = useState<{ examId: string } | null>(null);
 
   // Get user information
   const user = useUser((state) => state.user);
 
-      // Set instance ID from params
-    useEffect(() => {
-      setInstanceId(params.examId);
-    }, [params.examId]);
+  // Resolve params promise
+  useEffect(() => {
+    const resolveParams = async () => {
+      const resolved = await params;
+      setResolvedParams(resolved);
+      setInstanceId(resolved.examId);
+    };
+    resolveParams();
+  }, [params]);
+
+  // Set instance ID from params
+  useEffect(() => {
+    if (resolvedParams) {
+      setInstanceId(resolvedParams.examId);
+    }
+  }, [resolvedParams]);
 
   const {
     data: examResults,

@@ -10,8 +10,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { LinkCard } from "../../_components/link-card";
 import {
-  OnboardingAnswer,
-  OnboardingQuiz,
+    OnboardingAnswer,
+    OnboardingQuiz,
 } from "../../_components/onboarding-quiz";
 
 export default function GuageAssesmentPage() {
@@ -23,7 +23,7 @@ export default function GuageAssesmentPage() {
   const answerQuestion = useAnswerQuestion();
 
   // Get optional questions (non-required questions) for the assessment
-  const optionalQuestions = (profileQuestions?.data || [])
+  const optionalQuestions = (profileQuestions || [])
     .filter((question) => question.isActive && !question.isRequired)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((question, index) => ({
