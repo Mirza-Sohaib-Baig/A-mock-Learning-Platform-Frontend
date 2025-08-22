@@ -3,24 +3,24 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { Check, Pencil, X } from "lucide-react";
-import { KeyboardEvent, useState } from "react";
-
-const initialSkills = [
-  "Design System",
-  "User-centered design",
-  "Portfolio development",
-  "Project management",
-  "Communication",
-  "Management",
-  "Teamwork",
-];
+import { KeyboardEvent, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export function SkillsAndInterests() {
   const [isEditing, setIsEditing] = useState(false);
-  const [skills, setSkills] = useState(initialSkills);
-  const [editingSkills, setEditingSkills] = useState([...initialSkills]);
+  const [editingSkills, setEditingSkills] = useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = useState("");
+
+  const { data: profile, isLoading, error } = useProfile();
+  const updateProfile = useUpdateProfile();
+
+  const skills = profile?.skillsAndInterests || [];
+
+  useEffect(() => {
+    setEditingSkills([...skills]);
+  }, [skills]);
 
   const handleEdit = () => {
     setEditingSkills([...skills]);
@@ -28,10 +28,15 @@ export function SkillsAndInterests() {
     setIsEditing(true);
   };
 
-  const handleSave = () => {
-    setSkills([...editingSkills]);
-    setIsEditing(false);
-    setNewSkillInput("");
+  const handleSave = async () => {
+    try {
+      await updateProfile.mutateAsync({ skillsAndInterests: editingSkills });
+      setIsEditing(false);
+      setNewSkillInput("");
+      toast.success("Skills updated successfully!");
+    } catch (error) {
+      toast.error("Failed to update skills. Please try again.");
+    }
   };
 
   const handleCancel = () => {
@@ -57,6 +62,44 @@ export function SkillsAndInterests() {
     );
   };
 
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-black dark:text-white">
+            Skills & Interest
+          </h3>
+        </div>
+        <div className="border rounded-lg bg-card p-5">
+          <div className="animate-pulse">
+            <div className="flex flex-wrap gap-2.5">
+              <div className="h-6 bg-muted rounded w-20"></div>
+              <div className="h-6 bg-muted rounded w-24"></div>
+              <div className="h-6 bg-muted rounded w-28"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-black dark:text-white">
+            Skills & Interest
+          </h3>
+        </div>
+        <div className="border rounded-lg bg-card p-5">
+          <p className="text-sm text-red-500">
+            Failed to load skills. Please refresh the page.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       {/* Header */}
@@ -65,7 +108,12 @@ export function SkillsAndInterests() {
           Skills & Interest
         </h3>
         {!isEditing ? (
-          <Button variant="ghost" size="sm" onClick={handleEdit}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleEdit}
+            disabled={updateProfile.isPending}
+          >
             <Pencil className="size-3" />
             Edit
           </Button>
@@ -76,15 +124,17 @@ export function SkillsAndInterests() {
               size="sm"
               className="text-green-600"
               onClick={handleSave}
+              disabled={updateProfile.isPending}
             >
               <Check className="size-3" />
-              Save
+              {updateProfile.isPending ? "Saving..." : "Save"}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               className="text-red-600"
               onClick={handleCancel}
+              disabled={updateProfile.isPending}
             >
               <X className="size-3" />
               Cancel
@@ -123,6 +173,7 @@ export function SkillsAndInterests() {
               placeholder="Type skill and press Enter..."
               className="flex-1 min-w-40 text-xs border-input bg-tertiary px-2.5 py-1"
               autoFocus
+              disabled={updateProfile.isPending}
             />
           )}
         </div>
@@ -132,6 +183,13 @@ export function SkillsAndInterests() {
           <p className="text-xs text-[#999] dark:text-gray-400 mt-3">
             Type a skill and press Enter to add. Click on existing skills to
             remove them.
+          </p>
+        )}
+
+        {/* Show message when no skills */}
+        {!isEditing && skills.length === 0 && (
+          <p className="text-xs text-muted-foreground italic mt-3">
+            No skills added yet. Click Edit to add your skills and interests.
           </p>
         )}
       </div>

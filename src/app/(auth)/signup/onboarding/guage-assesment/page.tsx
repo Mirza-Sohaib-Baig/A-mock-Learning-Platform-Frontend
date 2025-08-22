@@ -1,25 +1,68 @@
 "use client";
 
-import { HeartHandshake, SkipForward } from "lucide-react";
-import { LinkCard } from "../../_components/link-card";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useAnswerQuestion, useProfileQuestions } from "@/hooks/use-profile";
+import { cn } from "@/lib/utils";
+import { HeartHandshake, SkipForward } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
+import { LinkCard } from "../../_components/link-card";
 import {
   OnboardingAnswer,
   OnboardingQuiz,
 } from "../../_components/onboarding-quiz";
-import { cn } from "@/lib/utils";
-import { questions } from "./questions";
-import { useRouter } from "next/navigation";
 
 export default function GuageAssesmentPage() {
   const [showQuiz, setShowQuiz] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = (answers: Record<string, OnboardingAnswer>) => {
-    console.log(answers);
-    router.push("/home");
+  const { data: profileQuestions } = useProfileQuestions();
+  const answerQuestion = useAnswerQuestion();
+
+  // Get optional questions (non-required questions) for the assessment
+  const optionalQuestions = (profileQuestions?.data || [])
+    .filter((question) => question.isActive && !question.isRequired)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((question, index) => ({
+      id: question.id,
+      question: question.questionText,
+      options: question.options,
+      label: question.label,
+      description: question.description,
+      isRequired: question.isRequired,
+      category: question.category,
+      weight: question.weight,
+    }));
+
+  const handleSubmit = async (answers: Record<string, OnboardingAnswer>) => {
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+
+    try {
+      // Save each answer to the backend (these are optional questions)
+      const answerPromises = Object.entries(answers).map(
+        ([questionId, answer]) =>
+          answerQuestion.mutateAsync({
+            questionId,
+            answerValue: answer.answer,
+            answerMetadata: {},
+          })
+      );
+
+      await Promise.all(answerPromises);
+
+      toast.success("Assessment completed successfully!");
+      router.push("/home");
+    } catch (error) {
+      toast.error("Failed to save assessment. Please try again.");
+      console.error("Error saving answers:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -48,7 +91,25 @@ export default function GuageAssesmentPage() {
           </Link>
         </div>
       ) : (
-        <OnboardingQuiz questions={questions} onAnswersChange={handleSubmit} />
+        <div className="h-full">
+          {!profileQuestions || optionalQuestions.length === 0 ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <p className="text-muted-foreground mb-4">
+                  No assessment questions available.
+                </p>
+                <Button onClick={() => router.push("/home")}>
+                  Continue to Home
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <OnboardingQuiz
+              questions={optionalQuestions}
+              onSubmit={handleSubmit}
+            />
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+"use client";
+
 import {
   EmailIcon,
   LinkedinIcon,
@@ -7,10 +9,24 @@ import {
 } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  useProfile,
+  useProfileCompletionCalculation,
+} from "@/hooks/use-profile";
 import { Pencil, Share2, User } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 export function ProfileBanner() {
+  const router = useRouter();
+  const { data: profile, isLoading } = useProfile();
+  const { completionPercentage, isComplete, missingQuestions } =
+    useProfileCompletionCalculation();
+
+  const handleProfileCompletionClick = () => {
+    router.push("/signup/onboarding");
+  };
+
   return (
     <div className="relative">
       {/* Banner Image */}
@@ -58,7 +74,11 @@ export function ProfileBanner() {
             {/* Left side - Username and badge */}
             <div className="flex items-center gap-3">
               <h1 className="text-base font-semibold text-foreground">
-                William Sadler
+                {isLoading
+                  ? "Loading..."
+                  : profile?.bio
+                  ? "William Sadler"
+                  : "Complete Your Profile"}
               </h1>
               <div className="h-5 px-2 flex items-center justify-center rounded-[10px] border bg-gradient-faded">
                 <span className="text-[10px] font-medium text-gradient">
@@ -72,13 +92,19 @@ export function ProfileBanner() {
               <div className="flex items-center gap-2">
                 <EmailIcon className="w-5 h-[14px] text-muted-foreground" />
                 <span className="text-xs font-medium text-muted-foreground">
-                  wlliam.Sadler@gmail.com
+                  {isLoading
+                    ? "Loading..."
+                    : profile?.bio
+                    ? "wlliam.Sadler@gmail.com"
+                    : "Add your email"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <PhoneIcon className="w-4 h-4 text-muted-foreground" />
                 <span className="text-xs font-medium text-muted-foreground">
-                  (111) 1223-4567
+                  {isLoading
+                    ? "Loading..."
+                    : profile?.phone || "Add your phone"}
                 </span>
               </div>
             </div>
@@ -95,19 +121,19 @@ export function ProfileBanner() {
               <div className="flex items-center gap-2">
                 <LinkedinIcon className="w-5 h-5" />
                 <span className="text-xs font-medium text-muted-forground">
-                  Linkedin
+                  {profile?.linkedinUrl ? "LinkedIn" : "Add LinkedIn"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <WebsiteIcon className="w-5 h-[18px]" />
                 <span className="text-xs font-medium text-muted-forground">
-                  Website
+                  {profile?.websiteUrl ? "Website" : "Add Website"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <PortfolioIcon className="w-5 h-[18px]" />
                 <span className="text-xs font-medium text-muted-forground">
-                  Portfolio
+                  {profile?.portfolioUrl ? "Portfolio" : "Add Portfolio"}
                 </span>
               </div>
             </div>
@@ -131,19 +157,43 @@ export function ProfileBanner() {
 
           {/* Profile Progress */}
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#333] dark:text-gray-300">
+            <button
+              onClick={handleProfileCompletionClick}
+              className="text-xs font-medium text-[#333] dark:text-gray-300 hover:text-primary cursor-pointer transition-colors"
+            >
               Profile completed
-            </span>
+            </button>
             <span className="text-xs font-semibold text-[#333] dark:text-gray-300">
-              89%
+              {completionPercentage}%
             </span>
           </div>
           <div className="relative w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient rounded-full transition-all"
-              style={{ width: "82%" }}
+              style={{ width: `${completionPercentage}%` }}
             />
           </div>
+
+          {/* Profile Completion Message */}
+          {!isComplete && (
+            <div className="mt-3 text-center">
+              <p className="text-xs text-muted-foreground mb-2">
+                {missingQuestions.length > 0
+                  ? `Complete ${missingQuestions.length} required question${
+                      missingQuestions.length > 1 ? "s" : ""
+                    } to finish your profile`
+                  : "Complete your profile to unlock more features"}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleProfileCompletionClick}
+                className="text-xs"
+              >
+                Complete Profile
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
