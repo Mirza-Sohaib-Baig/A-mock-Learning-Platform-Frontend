@@ -19,11 +19,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  useBannerImage,
+  useDeleteProfileImage,
   useDeleteResume,
   useProfile,
   useProfileCompletionCalculation,
   useResume,
   useUpdateProfile,
+  useUploadBannerImage,
+  useUploadProfileImage,
   useUploadResume,
 } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
@@ -43,6 +47,10 @@ export function ProfileBanner() {
   const uploadResume = useUploadResume();
   const deleteResume = useDeleteResume();
   const { data: resume } = useResume();
+  const { data: bannerImage } = useBannerImage();
+  const uploadProfileImage = useUploadProfileImage();
+  const deleteProfileImage = useDeleteProfileImage();
+  const uploadBannerImage = useUploadBannerImage();
 
   // Profile edit modal state
   const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
@@ -56,6 +64,8 @@ export function ProfileBanner() {
 
   // File input ref for resume upload
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
+  const bannerImageInputRef = useRef<HTMLInputElement>(null);
 
   // Handle opening profile edit modal
   const handleEditProfile = () => {
@@ -87,6 +97,86 @@ export function ProfileBanner() {
   // Handle resume upload
   const handleResumeUpload = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleProfileImageUpload = () => {
+    profileImageInputRef.current?.click();
+  };
+
+  const handleBannerImageUpload = () => {
+    bannerImageInputRef.current?.click();
+  };
+
+  const onProfileImageSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please select a valid image file (JPG, PNG, WebP, or GIF)");
+      return;
+    }
+
+    // Validate file size (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Image size must be less than 2MB");
+      return;
+    }
+
+    try {
+      await uploadProfileImage.mutateAsync(file);
+      toast.success("Profile image uploaded successfully!");
+    } catch (error) {
+      toast.error("Failed to upload profile image. Please try again.");
+    }
+
+    // Reset file input
+    event.target.value = "";
+  };
+
+  const onBannerImageSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please select a valid image file (JPG, PNG, WebP, or GIF)");
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Banner image size must be less than 5MB");
+      return;
+    }
+
+    try {
+      await uploadBannerImage.mutateAsync(file);
+      toast.success("Banner image uploaded successfully!");
+    } catch (error) {
+      toast.error("Failed to upload banner image. Please try again.");
+    }
+
+    // Reset file input
+    event.target.value = "";
   };
 
   const handleDeleteResume = async () => {
@@ -161,7 +251,13 @@ export function ProfileBanner() {
       {/* Banner Image */}
       <div className="relative h-[200px] rounded-t-lg overflow-hidden">
         <Image
-          src="/images/banner.jpg"
+          src={
+            bannerImage?.bannerUrl
+              ? `${
+                  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
+                }/uploads/${bannerImage.bannerUrl}`
+              : "/images/banner.jpg"
+          }
           alt="Profile Banner"
           className="object-cover w-full h-full"
           width={792}
@@ -171,10 +267,12 @@ export function ProfileBanner() {
         <Button
           variant="transluse"
           size="sm"
-          className="absolute top-3 right-4 h-5 px-3 gap-1 opacity-30 text-white"
+          className="absolute top-3 right-4 h-5 px-3 gap-1 opacity-30 text-white hover:opacity-100 transition-opacity"
+          onClick={handleBannerImageUpload}
+          disabled={uploadBannerImage.isPending}
         >
           <Pencil className="size-3" />
-          Edit
+          {uploadBannerImage.isPending ? "Uploading..." : "Edit"}
         </Button>
       </div>
 
@@ -183,7 +281,14 @@ export function ProfileBanner() {
         {/* Profile Avatar */}
         <Avatar className="absolute -top-14 left-3 size-28 border-4 border-white">
           <AvatarImage
-            src={profile?.user?.imageUrl || ""}
+            src={
+              profile?.user?.imageUrl
+                ? `${
+                    process.env.NEXT_PUBLIC_API_URL ||
+                    "http://localhost:4000/api"
+                  }/uploads/${profile.user.imageUrl}`
+                : ""
+            }
             className="bg-gray-300"
           />
           <AvatarFallback className="bg-gray-300 text-gray-600 text-2xl font-semibold">
@@ -405,7 +510,14 @@ export function ProfileBanner() {
               <div className="flex items-center gap-4">
                 <Avatar className="size-20 border-2 border-gray-200">
                   <AvatarImage
-                    src={profile?.user?.imageUrl || ""}
+                    src={
+                      profile?.user?.imageUrl
+                        ? `${
+                            process.env.NEXT_PUBLIC_API_URL ||
+                            "http://localhost:4000/api"
+                          }/uploads/${profile.user.imageUrl}`
+                        : ""
+                    }
                     className="bg-gray-300"
                   />
                   <AvatarFallback className="bg-gray-300 text-gray-600 text-lg font-semibold">
@@ -414,12 +526,20 @@ export function ProfileBanner() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="space-y-2">
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleProfileImageUpload}
+                    disabled={uploadProfileImage.isPending}
+                  >
                     <Upload className="size-4" />
-                    Upload New Photo
+                    {uploadProfileImage.isPending
+                      ? "Uploading..."
+                      : "Upload New Photo"}
                   </Button>
                   <p className="text-xs text-muted-foreground">
-                    JPG, PNG or GIF. Max size 2MB.
+                    JPG, PNG, WebP or GIF. Max size 2MB.
                   </p>
                 </div>
               </div>
@@ -580,6 +700,24 @@ export function ProfileBanner() {
         type="file"
         accept=".pdf,.doc,.docx,.txt,.rtf"
         onChange={onFileSelect}
+        className="hidden"
+      />
+
+      {/* Hidden file input for profile image upload */}
+      <input
+        ref={profileImageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={onProfileImageSelect}
+        className="hidden"
+      />
+
+      {/* Hidden file input for banner image upload */}
+      <input
+        ref={bannerImageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={onBannerImageSelect}
         className="hidden"
       />
     </div>

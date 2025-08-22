@@ -21,6 +21,8 @@ export const profileQueryKeys = {
   completion: () => [...profileQueryKeys.all, "completion"] as const,
   complete: () => [...profileQueryKeys.all, "complete"] as const,
   resume: () => [...profileQueryKeys.all, "resume"] as const,
+  profileImage: () => [...profileQueryKeys.all, "profile-image"] as const,
+  bannerImage: () => [...profileQueryKeys.all, "banner-image"] as const,
 };
 
 // Basic Profile
@@ -408,6 +410,81 @@ export function useDeleteResume() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
+}
+
+// Profile & Banner Image Management
+export function useProfileImage() {
+  return useQuery({
+    queryKey: profileQueryKeys.profileImage(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getProfileImage();
+      return response.data;
+    },
+  });
+}
+
+export function useBannerImage() {
+  return useQuery({
+    queryKey: profileQueryKeys.bannerImage(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getBannerImage();
+      return response.data;
+    },
+  });
+}
+
+export function useUploadProfileImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const response = await ProfileAPI.uploadProfileImage(file);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+    },
+  });
+}
+
+export function useUploadBannerImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const response = await ProfileAPI.uploadBannerImage(file);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.bannerImage() });
+    },
+  });
+}
+
+export function useDeleteProfileImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteProfileImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+    },
+  });
+}
+
+export function useDeleteBannerImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteBannerImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.bannerImage() });
     },
   });
 } 

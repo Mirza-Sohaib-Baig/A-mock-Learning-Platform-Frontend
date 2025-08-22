@@ -1,25 +1,40 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
 import { useRouter } from "next/navigation";
 
 export function ProfileButton() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const { data: profile } = useProfile();
 
   const handleProfileClick = () => {
     router.push("/profile");
   };
 
-  console.log(user?.image);
+  // Get profile image from profile data or fallback to user data
+  const profileImage = profile?.user?.imageUrl
+    ? `${
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
+      }/uploads/${profile.user.imageUrl}`
+    : user?.image || "";
+
+  // Get initials from profile name or fallback to email
+  const initials =
+    profile?.user?.firstName && profile?.user?.lastName
+      ? `${profile.user.firstName[0]}${profile.user.lastName[0]}`
+      : user?.email?.split("@")[0]?.slice(0, 2) || "U";
 
   return (
-    <Avatar onClick={handleProfileClick} className="cursor-pointer">
-      <AvatarImage src={user?.image || ""} alt="profile" />
-      <AvatarFallback>
-        {user?.email?.split("@")[0]?.[0]}
-        {user?.email?.split("@")[0]?.[1]}
+    <Avatar
+      onClick={handleProfileClick}
+      className="cursor-pointer hover:opacity-80 transition-opacity"
+    >
+      <AvatarImage src={profileImage} alt="Profile" />
+      <AvatarFallback className="bg-primary text-primary-foreground font-medium">
+        {initials}
       </AvatarFallback>
     </Avatar>
   );
