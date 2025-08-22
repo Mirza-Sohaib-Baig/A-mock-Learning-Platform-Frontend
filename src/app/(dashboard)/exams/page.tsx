@@ -5,9 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Brain, CircleCheck, CircleDot, Clock4 } from "lucide-react";
 import React, { useState } from "react";
-import { ExamPastTable } from "./_components/exam-past-table";
 import { ExamTips, ExamTipsItem } from "./_components/exam-tips";
-import { TabContentWrapper } from "./_components/tab-content-wrapper";
+import { PastExams } from "./_components/past-exams";
 import { UpcomingExams } from "./_components/upcomming-exams";
 
 export default function ExamsPage() {
@@ -44,9 +43,7 @@ export default function ExamsPage() {
               <UpcomingExams />
             </TabsContent>
             <TabsContent value="Past">
-              <TabContentWrapper tabName="Past">
-                <ExamPastTable />
-              </TabContentWrapper>
+              <PastExams />
             </TabsContent>
           </Tabs>
         </div>

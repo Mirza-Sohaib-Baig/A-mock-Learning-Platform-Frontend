@@ -43,6 +43,12 @@ export interface UpcomingExamBooking {
   };
 }
 
+export interface UpcomingExamsQueryParams {
+  courseId?: string;
+  examTitle?: string;
+  courseTitle?: string;
+}
+
 export interface UpcomingExamsResponse {
   code: number;
   status: string;
@@ -54,10 +60,25 @@ export class UpcomingExamsApiService {
   /**
    * Get upcoming exam bookings for the current user
    * GET /exams/bookings/upcoming
+   * Updated: Now only shows exams where time hasn't passed yet
+   * New: Supports filtering by courseId, examTitle, and courseTitle
    */
-  static async getUpcomingExams(): Promise<UpcomingExamBooking[]> {
+  static async getUpcomingExams(params?: UpcomingExamsQueryParams): Promise<UpcomingExamBooking[]> {
     try {
-      const response = await httpClient.get("/exams/bookings/upcoming");
+      const queryParams = new URLSearchParams();
+      
+      if (params?.courseId) {
+        queryParams.append("courseId", params.courseId);
+      }
+      if (params?.examTitle) {
+        queryParams.append("examTitle", params.examTitle);
+      }
+      if (params?.courseTitle) {
+        queryParams.append("courseTitle", params.courseTitle);
+      }
+
+      const url = `/exams/bookings/upcoming${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+      const response = await httpClient.get(url);
 
       // Handle different response structures
       let examsData: UpcomingExamBooking[] = [];
