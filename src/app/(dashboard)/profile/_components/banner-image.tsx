@@ -20,7 +20,7 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
           bannerImage?.bannerUrl
             ? `${
                 process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-              }/uploads/${bannerImage.bannerUrl}`
+              }/${bannerImage.bannerUrl}`
             : "/images/banner.jpg"
         }
         alt="Profile Banner"
