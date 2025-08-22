@@ -1,19 +1,34 @@
 import {
-  BulkCreateTimeslotsRequest,
-  CreateTimeslotRequest,
-  ExamTimeslot,
-  ExamTimeslotsApiService,
-  GenerateTimeslotsRequest,
-  UpdateTimeslotRequest,
+    BulkCreateTimeslotsRequest,
+    CreateTimeslotRequest,
+    ExamTimeslot,
+    ExamTimeslotsApiService,
+    GenerateTimeslotsRequest,
+    PaginatedTimeslotsResponse,
+    TimeslotQueryParams,
+    UpdateTimeslotRequest,
 } from "@/services/exam-timeslots-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-// Hook for fetching exam timeslots
-export const useExamTimeslots = (examId?: string) => {
-  return useQuery<ExamTimeslot[], Error>({
-    queryKey: ["exam-timeslots", examId],
-    queryFn: () => ExamTimeslotsApiService.getExamTimeslots(examId!),
+// Hook for fetching exam timeslots with pagination
+export const useExamTimeslots = (
+  examId?: string,
+  params?: TimeslotQueryParams
+) => {
+  console.log("useExamTimeslots called with:", { examId, params, enabled: !!examId });
+  
+  const queryKey = ["exam-timeslots", examId, params];
+  console.log("Query key:", queryKey);
+  
+  return useQuery<PaginatedTimeslotsResponse, Error>({
+    queryKey,
+    queryFn: () => {
+      console.log("useExamTimeslots queryFn executing with examId:", examId);
+      const result = ExamTimeslotsApiService.getExamTimeslots(examId!, params);
+      console.log("Query function result:", result);
+      return result;
+    },
     enabled: !!examId,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: (failureCount, error: any) => {

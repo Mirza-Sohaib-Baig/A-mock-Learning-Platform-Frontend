@@ -3,8 +3,9 @@ import { httpClient } from "@/config/http-client";
 // Exam timeslot types
 export interface ExamTimeslot {
   timeslotId: string;
-  startTime: string;
-  endTime: string;
+  date: string; // Date field (YYYY-MM-DD)
+  startTime: string; // Time field (HH:MM:SS)
+  endTime: string; // Time field (HH:MM:SS)
   maxCapacity: number;
   currentBookings: number;
   availableSpots: number;
@@ -13,8 +14,9 @@ export interface ExamTimeslot {
 
 // Admin timeslot creation types
 export interface CreateTimeslotRequest {
-  startTime: string;
-  endTime: string;
+  date: string; // Date field (YYYY-MM-DD)
+  startTime: string; // Time field (HH:MM)
+  endTime: string; // Time field (HH:MM)
   maxCapacity: number;
   status?: string;
 }
@@ -35,8 +37,9 @@ export interface GenerateTimeslotsRequest {
 }
 
 export interface UpdateTimeslotRequest {
-  startTime?: string;
-  endTime?: string;
+  date?: string; // Date field (YYYY-MM-DD)
+  startTime?: string; // Time field (HH:MM)
+  endTime?: string; // Time field (HH:MM)
   maxCapacity?: number;
   status?: string;
 }
@@ -56,26 +59,79 @@ export interface ExamTimeslotsApiResponse {
   data: ExamWithTimeslots[];
 }
 
+// Pagination types
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface PaginatedTimeslotsResponse {
+  data: ExamTimeslot[];
+  meta: PaginationMeta;
+}
+
+// Query parameters for timeslot fetching
+export interface TimeslotQueryParams {
+  page?: number;
+  limit?: number;
+  sortBy?: 'date' | 'startTime' | 'endTime' | 'maxCapacity' | 'status' | 'createdAt';
+  sortOrder?: 'ASC' | 'DESC';
+  status?: string;
+  minCapacity?: number;
+  maxCapacity?: number;
+  date?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
 export class ExamTimeslotsApiService {
   // Get exam timeslots for a specific course
   static async getTimeslotsByCourse(
     courseId: string
   ): Promise<ExamWithTimeslots[]> {
-    const response = await httpClient.get<ExamTimeslotsApiResponse>(
-      `/exams/timeslots/course/${courseId}`
-    );
+    console.log("🚀 API: Getting timeslots for course:", courseId);
+    console.log("🚀 API: HTTP Client baseURL:", httpClient.defaults.baseURL);
+    
+    try {
+      const response = await httpClient.get<ExamTimeslotsApiResponse>(
+        `/exams/timeslots/course/${courseId}`
+      );
+      
+      console.log("🚀 API: Raw response:", response);
+      console.log("🚀 API: Response data:", response.data);
 
-    // Handle the wrapped API response format
-    let examsWithTimeslots: ExamWithTimeslots[] = [];
+      // Handle the wrapped API response format
+      let examsWithTimeslots: ExamWithTimeslots[] = [];
 
-    if (response.data.data && Array.isArray(response.data.data)) {
-      examsWithTimeslots = response.data.data;
-    } else if (Array.isArray(response.data)) {
-      // Fallback for direct array response
-      examsWithTimeslots = response.data as any;
+      if (response.data.data && Array.isArray(response.data.data)) {
+        examsWithTimeslots = response.data.data;
+        console.log("🚀 API: Using response.data.data (wrapped format)");
+      } else if (Array.isArray(response.data)) {
+        // Fallback for direct array response
+        examsWithTimeslots = response.data as any;
+        console.log("🚀 API: Using response.data (direct array format)");
+      } else {
+        console.log("🚀 API: No valid data found in response");
+      }
+
+      console.log("🚀 API: Final examsWithTimeslots:", examsWithTimeslots);
+      console.log("🚀 API: Timeslots count:", examsWithTimeslots.reduce((total, exam) => total + exam.timeslots.length, 0));
+
+      return examsWithTimeslots;
+    } catch (error: any) {
+      console.error("🚀 API: Error fetching timeslots:", {
+        courseId,
+        error: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url
+      });
+      throw error;
     }
-
-    return examsWithTimeslots;
   }
 
   // Helper function to format timeslots for UI display
@@ -96,16 +152,17 @@ export class ExamTimeslotsApiService {
 
     examsWithTimeslots.forEach((exam) => {
       exam.timeslots.forEach((timeslot) => {
-        const startTime = new Date(timeslot.startTime);
+        // Combine date and time for display
+        const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
 
         // Format date as "20 August"
-        const formattedDate = startTime.toLocaleDateString("en-US", {
+        const formattedDate = startDateTime.toLocaleDateString("en-US", {
           day: "numeric",
           month: "long",
         });
 
         // Format time as "09:07 PM"
-        const formattedTime = startTime.toLocaleTimeString("en-US", {
+        const formattedTime = startDateTime.toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
           hour12: true,
@@ -130,11 +187,92 @@ export class ExamTimeslotsApiService {
   // ADMIN METHODS - Timeslot Management
 
   // Get timeslots for a specific exam (admin view)
-  static async getExamTimeslots(examId: string): Promise<ExamTimeslot[]> {
-    const response = await httpClient.get<{ data: ExamTimeslot[] }>(
-      `/exams/${examId}/timeslots`
-    );
-    return response.data.data || [];
+  static async getExamTimeslots(
+    examId: string,
+    params?: TimeslotQueryParams
+  ): Promise<PaginatedTimeslotsResponse> {
+    try {
+      const queryParams = new URLSearchParams(params as any).toString();
+      const url = `/exams/${examId}/timeslots?${queryParams}`;
+      
+      console.log("Fetching timeslots from:", url);
+      console.log("HTTP Client baseURL:", httpClient.defaults.baseURL);
+      console.log("HTTP Client defaults:", httpClient.defaults);
+      console.log("Full URL:", httpClient.defaults.baseURL + url);
+      console.log("Environment variable NEXT_PUBLIC_API_URL:", process.env.NEXT_PUBLIC_API_URL);
+      
+      const response = await httpClient.get<any>(url);
+      
+      console.log("Raw API response:", response.data);
+      console.log("Response structure:", {
+        hasData: !!response.data,
+        hasDataData: !!response.data?.data,
+        hasDataDataData: !!response.data?.data?.data,
+        dataType: typeof response.data?.data,
+        dataDataType: typeof response.data?.data?.data,
+        isArray: Array.isArray(response.data?.data?.data)
+      });
+      
+      // Transform the API response to match the expected structure
+      let timeslotsData = [];
+      let metaData = {
+        page: 1,
+        limit: 15,
+        totalItems: 0,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      };
+
+      // Extract timeslots data
+      if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
+        timeslotsData = response.data.data.data;
+      } else if (response.data?.data && Array.isArray(response.data.data)) {
+        timeslotsData = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        timeslotsData = response.data;
+      }
+
+      // Extract pagination data
+      if (response.data?.data) {
+        metaData = {
+          page: response.data.data.page || 1,
+          limit: response.data.data.limit || 15,
+          totalItems: response.data.data.total || 0,
+          totalPages: response.data.data.totalPages || 1,
+          hasNextPage: response.data.data.hasNextPage || false,
+          hasPrevPage: response.data.data.hasPrevPage || false,
+        };
+      }
+
+      const transformedResponse: PaginatedTimeslotsResponse = {
+        data: timeslotsData,
+        meta: metaData
+      };
+      
+      console.log("Data extraction details:", {
+        timeslotsData,
+        metaData,
+        timeslotsCount: timeslotsData.length,
+        firstTimeslot: timeslotsData[0]
+      });
+      
+      console.log("Transformed response:", transformedResponse);
+      console.log("Timeslots count:", transformedResponse.data.length);
+      console.log("First timeslot:", transformedResponse.data[0]);
+      return transformedResponse;
+    } catch (error: any) {
+      console.error("Failed to fetch exam timeslots:", {
+        examId,
+        params,
+        error: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        url: error.config?.url,
+        baseURL: httpClient.defaults.baseURL
+      });
+      throw error;
+    }
   }
 
   // Create a single timeslot
@@ -142,10 +280,11 @@ export class ExamTimeslotsApiService {
     examId: string,
     timeslot: CreateTimeslotRequest
   ): Promise<ExamTimeslot> {
-    const response = await httpClient.post<{ data: ExamTimeslot }>(
-      `/exams/${examId}/timeslots`,
-      timeslot
-    );
+    const url = `/exams/${examId}/timeslots`;
+    console.log("Creating timeslot at:", url);
+    console.log("Full URL:", httpClient.defaults.baseURL + url);
+    
+    const response = await httpClient.post<{ data: ExamTimeslot }>(url, timeslot);
     return response.data.data;
   }
 

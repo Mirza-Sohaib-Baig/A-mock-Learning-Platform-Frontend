@@ -9,6 +9,7 @@ import { DetailForm } from "../_components/detail-form";
 import { Editor } from "../_components/editor";
 import Preview from "../_components/preview";
 import { ActionButtons } from "../_components/action-buttons";
+import { TimeslotsSection } from "../_components/timeslots-section";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
 import { CreatePracticumExamRequest } from "@/types/practicum-exam";
 import { useQueryClient } from "@tanstack/react-query";
@@ -476,6 +477,10 @@ export default function PracticumExamPage() {
             />
           </TabsContent>
 
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
+          </TabsContent>
+
           <TabsContent value="preview-publish" className="space-y-6">
             <div className="max-w-6xl">
               {isLoadingCompleteExam ? (
@@ -540,7 +545,11 @@ export default function PracticumExamPage() {
                       );
                       handleNext();
                     }
-                  } else if (currentIndex > 2) {
+                  } else if (currentIndex === 3) {
+                    // Timeslots tab - no submission needed, just move to next tab
+                    console.log("Moving from timeslots tab to next tab");
+                    handleNext();
+                  } else if (currentIndex > 3) {
                     handleNext();
                   }
                 }

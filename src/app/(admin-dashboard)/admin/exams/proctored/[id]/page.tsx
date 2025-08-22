@@ -8,6 +8,7 @@ import { DetailForm } from "../../_components/detail-form";
 import { ExamQuestionsSection } from "../../_components/exam-questions-section";
 import { QuestionLibraryBrowser } from "../../_components/question-library-browser";
 import { QuestionsHeader } from "../../_components/questions-header";
+import { TimeslotsSection } from "../../_components/timeslots-section";
 
 import { useCourses } from "@/hooks/use-courses";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
@@ -27,6 +28,8 @@ export default function EditProctoredExamPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: examId } = use(params);
+  
+  console.log("EditProctoredExamPage - params:", params, "examId:", examId);
   const [activeTab, setActiveTab] = useQueryState("tab", {
     defaultValue: examTabs[ExamType.PROCTORED][0].value,
   });
@@ -322,6 +325,10 @@ export default function EditProctoredExamPage({
                 }}
               />
             </div>
+          </TabsContent>
+
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

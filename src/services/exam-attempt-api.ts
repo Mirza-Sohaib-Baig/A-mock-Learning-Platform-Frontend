@@ -118,6 +118,16 @@ export interface ExamResults {
     examId: string;
     title: string;
   };
+  course: {
+    courseId: string;
+    title: string;
+  };
+  user: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+  };
   result: {
     score: number;
     percentage: number;

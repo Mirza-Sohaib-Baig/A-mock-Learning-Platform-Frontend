@@ -1,11 +1,12 @@
-import {
-  Home,
-  Book,
-  Bookmark,
-  FileText,
-  Users,
-} from "lucide-react";
 import { Menu } from "@/types/menues";
+import {
+    Book,
+    Bookmark,
+    Clock,
+    FileText,
+    Home,
+    Users,
+} from "lucide-react";
 
 export const adminMenues: Menu[] = [
   {
@@ -43,6 +44,7 @@ export const adminMenues: Menu[] = [
     icon: <Bookmark className="size-4" />,
     path: "/admin/resources",
   },
+
   // Report & Analytics removed - hidden for now
 ];
 

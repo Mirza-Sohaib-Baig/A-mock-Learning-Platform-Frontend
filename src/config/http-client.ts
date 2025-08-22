@@ -1,12 +1,28 @@
 import axios from "axios";
 
 export const httpClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api",
+});
+
+// Debug logging for API calls
+console.log("🌐 HTTP Client initialized with baseURL:", process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api");
+console.log("🌐 Environment variables:", {
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NODE_ENV: process.env.NODE_ENV,
+  NEXT_PUBLIC_NODE_ENV: process.env.NEXT_PUBLIC_NODE_ENV
 });
 
 // Request interceptor to add auth token
 httpClient.interceptors.request.use(
   (config) => {
+    console.log("🌐 HTTP Request:", {
+      method: config.method?.toUpperCase(),
+      url: config.url || 'undefined',
+      baseURL: config.baseURL || 'undefined',
+      fullURL: config.baseURL && config.url ? config.baseURL + config.url : 'undefined',
+      headers: config.headers
+    });
+    
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("access_token");
       if (token) {
@@ -23,10 +39,16 @@ httpClient.interceptors.request.use(
 // Response interceptor to handle auth errors
 httpClient.interceptors.response.use(
   (response) => {
+    console.log("🌐 HTTP Response:", {
+      status: response.status,
+      url: response.config?.url,
+      data: response.data,
+      headers: response.headers
+    });
     return response;
   },
   (error) => {
-    console.error("HTTP Client Error:", {
+    console.error("🌐 HTTP Error:", {
       url: error.config?.url,
       method: error.config?.method,
       status: error.response?.status,

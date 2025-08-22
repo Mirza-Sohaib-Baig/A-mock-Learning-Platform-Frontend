@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
+import { SimpleConfetti } from "@/components/ui/celebration-animation";
 import { Checkbox } from '@/components/ui/checkbox';
 import { mockPracticeAssignmentData } from '@/constants/practice-assignment-mock-data';
-import { ExamState, ExamResult } from '@/types/practice-assignment';
+import { ExamResult, ExamState } from '@/types/practice-assignment';
 import { Eye } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface PracticeAssignmentExamProps {
   onBackToOverview: () => void;
@@ -22,8 +23,6 @@ export function PracticeAssignmentExam({
   canGoNext = false,
   canGoPrevious = false 
 }: PracticeAssignmentExamProps) {
-  const [showResult, setShowResult] = useState(false);
-  const [examResult, setExamResult] = useState<ExamResult | null>(null);
   
   const examData = mockPracticeAssignmentData;
   
@@ -34,6 +33,19 @@ export function PracticeAssignmentExam({
     timeRemaining: examData.duration * 60,
     isCompleted: false,
   });
+  const [examResult, setExamResult] = useState<ExamResult | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  // Show confetti when exam is completed and passed
+  useEffect(() => {
+    if (showResult && examResult?.passed) {
+      setShowConfetti(true);
+      // Hide confetti after 3 seconds
+      const timer = setTimeout(() => setShowConfetti(false), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [showResult, examResult]);
 
   // Timer effect
   useEffect(() => {
@@ -182,7 +194,10 @@ export function PracticeAssignmentExam({
   // Show result screen
   if (showResult && examResult) {
     return (
-      <div className="h-full bg-white flex flex-col">
+      <div className="h-full bg-white flex flex-col relative">
+        {/* Confetti effect for passed exams */}
+        <SimpleConfetti isVisible={showConfetti} />
+        
         {/* Timer Display */}
         <div className="absolute top-4 right-4">
           <div className="w-[78px] h-[35px] border border-black/10 bg-[#929292] rounded-[10px] flex items-center justify-center">

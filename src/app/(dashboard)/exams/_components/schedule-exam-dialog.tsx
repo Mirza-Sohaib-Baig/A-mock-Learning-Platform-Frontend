@@ -2,30 +2,30 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  QuizRadioGroup,
-  QuizRadioGroupItem,
+    QuizRadioGroup,
+    QuizRadioGroupItem,
 } from "@/components/ui/quiz-radio-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useExamBooking } from "@/hooks/use-exam-booking";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
-import { ExamTimeslotsApiService } from "@/services/exam-timeslots-api";
 import { learnerCoursesApi } from "@/services/learner-courses-api";
+import { TimeslotsApiService } from "@/services/timeslots-api";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Calendar, Clock, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -102,6 +102,12 @@ export default function ScheduleExamDialog({
     },
   });
 
+  console.log("🔍 Debug courses:", {
+    coursesData,
+    coursesCount: coursesData?.courses?.length,
+    coursesError
+  });
+
   // Fetch available exams for the selected course with fresh data (no caching)
   const {
     data: availableExams = [],
@@ -116,6 +122,17 @@ export default function ScheduleExamDialog({
     gcTime: 0, // Don't cache data
   });
 
+  console.log("🔍 Debug available exams:", {
+    selectedCourse,
+    availableExamsCount: availableExams.length,
+    availableExams: availableExams.map(e => ({ 
+      examId: e.examId, 
+      title: e.title,
+      type: typeof e.examId 
+    })),
+    examsError
+  });
+
   // Fetch timeslots for the selected course with fresh data (no caching)
   const {
     data: allTimeslots = [],
@@ -124,11 +141,58 @@ export default function ScheduleExamDialog({
   } = useQuery({
     queryKey: ["schedule-dialog-timeslots", selectedCourse, open],
     queryFn: async () => {
-      const response = await ExamTimeslotsApiService.getTimeslotsByCourse(
-        selectedCourse
-      );
-      // Use the service's built-in formatting method
-      return ExamTimeslotsApiService.formatTimeslotsForUI(response);
+      console.log("🔍 Fetching timeslots for course:", selectedCourse);
+      try {
+        // Fetch all timeslots (all pages) by default
+        const response = await TimeslotsApiService.getTimeslotsByCourse(
+          selectedCourse,
+          true // fetchAll = true
+        );
+        console.log("📅 Raw timeslots response:", response);
+        
+        // Format timeslots for UI display
+        const formattedSlots = response.map((timeslot: any) => {
+          // Combine date and time for display
+          const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
+
+          // Format date as "20 August"
+          const formattedDate = startDateTime.toLocaleDateString("en-US", {
+            day: "numeric",
+            month: "long",
+          });
+
+          // Format time as "09:07 PM"
+          const formattedTime = startDateTime.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          });
+
+          const label = `${formattedDate} | ${formattedTime}`;
+          const value = `${timeslot.examId}-${timeslot.timeslotId}`;
+
+          return {
+            label,
+            value,
+            examId: timeslot.examId,
+            timeslotId: timeslot.timeslotId,
+            isAvailable: timeslot.status === "available",
+            startDateTime, // Keep the date object for sorting
+          };
+        });
+        
+        // Sort timeslots by date and time (earliest first)
+        formattedSlots.sort((a, b) => a.startDateTime.getTime() - b.startDateTime.getTime());
+        
+        // Remove the startDateTime from the final result to keep it clean
+        const cleanFormattedSlots = formattedSlots.map(({ startDateTime, ...slot }) => slot);
+        
+        console.log("🎯 Formatted and sorted timeslots:", cleanFormattedSlots);
+        return cleanFormattedSlots;
+      } catch (error) {
+        console.error("❌ Error fetching timeslots:", error);
+        throw error;
+      }
     },
     enabled: open && !!selectedCourse,
     staleTime: 0, // Always consider data stale
@@ -140,6 +204,21 @@ export default function ScheduleExamDialog({
     ? allTimeslots.filter((slot: any) => slot.examId === selectedExam)
     : [];
 
+  console.log("🔍 Debug timeslots filtering:", {
+    selectedExam,
+    examData: availableExams.find(e => e.examId === selectedExam),
+    allTimeslotsCount: allTimeslots.length,
+    allTimeslots: allTimeslots.slice(0, 3), // Show first 3 for debugging
+    filteredTimeslotsCount: timeslots.length,
+    filteredTimeslots: timeslots,
+    timeslotsError,
+    // Debug the filtering logic
+    firstTimeslotExamId: allTimeslots[0]?.examId,
+    selectedExamType: typeof selectedExam,
+    firstTimeslotExamIdType: typeof allTimeslots[0]?.examId,
+    isEqual: allTimeslots[0]?.examId === selectedExam
+  });
+
   // Exam booking mutation
   const examBookingMutation = useExamBooking();
 
@@ -148,6 +227,14 @@ export default function ScheduleExamDialog({
     value: course.courseId,
     label: course.title,
   }));
+
+  console.log("🔍 Debug courses dropdown:", {
+    courses: courses?.slice(0, 3), // Show first 3 for debugging
+    selectedCourse,
+    selectedCourseType: typeof selectedCourse,
+    courseData: coursesData?.courses?.find(c => c.courseId === selectedCourse),
+    allCourseIds: coursesData?.courses?.map(c => c.courseId)
+  });
 
   // Handle defaultSelectedCourse - it might be a title instead of courseId
   useEffect(() => {
@@ -184,6 +271,17 @@ export default function ScheduleExamDialog({
   useEffect(() => {
     setSelectedTimeSlot("");
   }, [selectedExam]);
+
+  // Debug logging for selections
+  useEffect(() => {
+    console.log("🔍 Selection changed:", {
+      selectedCourse,
+      selectedExam,
+      selectedTimeSlot,
+      allTimeslotsCount: allTimeslots.length,
+      timeslotsCount: timeslots.length
+    });
+  }, [selectedCourse, selectedExam, selectedTimeSlot, allTimeslots, timeslots]);
 
   // Auto-select first available timeslot when timeslots load
   useEffect(() => {
@@ -376,7 +474,14 @@ export default function ScheduleExamDialog({
               >
                 <QuizRadioGroup
                   value={selectedExam}
-                  onValueChange={(value) => setSelectedExam(value)}
+                  onValueChange={(value) => {
+                    console.log("🎯 Exam selected:", {
+                      value,
+                      type: typeof value,
+                      availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
+                    });
+                    setSelectedExam(value);
+                  }}
                 >
                   {availableExams.map((exam) => (
                     <QuizRadioGroupItem
@@ -438,7 +543,52 @@ export default function ScheduleExamDialog({
             </div>
           )}
 
+          {/* Exam time slot */}
           <p className="font-medium">Exam time slot</p>
+          
+          {/* Debug button for testing API */}
+          {selectedCourse && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                console.log("🧪 Testing timeslots API manually...");
+                try {
+                  const response = await TimeslotsApiService.getTimeslotsByCourse(selectedCourse, true);
+                  console.log("🧪 Manual API test result:", response);
+                  
+                  // Test filtering logic
+                  const testExamId = "f4b72bee-8c5b-4450-a476-0bc0e5e46f19";
+                  const filtered = response.filter(slot => slot.examId === testExamId);
+                  console.log("🧪 Test filtering with hardcoded examId:", {
+                    testExamId,
+                    totalTimeslots: response.length,
+                    filteredCount: filtered.length,
+                    firstSlot: response[0],
+                    firstSlotExamId: response[0]?.examId,
+                    isEqual: response[0]?.examId === testExamId,
+                    // Show some sample timeslots
+                    sampleTimeslots: response.slice(0, 3).map(slot => ({
+                      date: slot.date,
+                      startTime: slot.startTime,
+                      examId: slot.examId
+                    }))
+                  });
+                  
+                  // Show success message
+                  toast.success(`Successfully fetched ${response.length} timeslots from all pages!`);
+                } catch (error) {
+                  console.error("🧪 Manual API test error:", error);
+                  toast.error("Failed to fetch timeslots");
+                }
+              }}
+              className="mb-2"
+            >
+              Test Timeslots API
+            </Button>
+          )}
+          
           {!selectedCourse || !selectedExam ? (
             <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-md text-center">
               Please select a course and exam first to view available timeslots
@@ -449,6 +599,9 @@ export default function ScheduleExamDialog({
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
+              <div className="col-span-2 text-center text-sm text-gray-500 mt-2">
+                Fetching all available timeslots... This may take a moment.
+              </div>
             </div>
           ) : timeslotsError ? (
             <div className="text-sm text-red-500 p-3 bg-red-50 rounded-md">
@@ -460,6 +613,14 @@ export default function ScheduleExamDialog({
             </div>
           ) : (
             <div className="space-y-2">
+              {/* Timeslots summary */}
+              <div className="text-sm text-gray-600 text-center p-2 bg-blue-50 rounded-md">
+                Found {timeslots.length} available timeslot{timeslots.length !== 1 ? 's' : ''} for this exam
+                <div className="text-xs text-gray-500 mt-1">
+                  Showing all available timeslots (sorted by date and time)
+                </div>
+              </div>
+              
               <div
                 className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${
                   timeslots.length > 4

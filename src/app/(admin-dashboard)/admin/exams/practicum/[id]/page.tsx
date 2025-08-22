@@ -1,18 +1,19 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { ExamType } from "@/types/exam-type";
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
-import { DetailForm } from "../../_components/detail-form";
-import { Editor } from "../../_components/editor";
-import Preview from "../../_components/preview";
-import { ActionButtons } from "../../_components/action-buttons";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
+import { ExamType } from "@/types/exam-type";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
+import { useRef, useState } from "react";
+import { ActionButtons } from "../../_components/action-buttons";
+import { DetailForm } from "../../_components/detail-form";
+import { Editor } from "../../_components/editor";
+import Preview from "../../_components/preview";
+import { TimeslotsSection } from "../../_components/timeslots-section";
 
 export default function EditPracticumExamPage() {
   const type = ExamType.PRACTICUM;
@@ -329,6 +330,10 @@ export default function EditPracticumExamPage() {
             />
           </TabsContent>
           
+          <TabsContent value="timeslots" className="h-full">
+            <TimeslotsSection examId={examId} />
+          </TabsContent>
+          
           <TabsContent value="preview-publish" className="space-y-6">
             <div className="max-w-6xl">
               {isLoadingCompleteExam ? (
@@ -379,7 +384,10 @@ export default function EditPracticumExamPage() {
               } else {
                 handleNext();
               }
-            } else if (currentIndex > 2) {
+            } else if (currentIndex === 3) {
+              // Timeslots tab - no submission needed, just move to next tab
+              handleNext();
+            } else if (currentIndex > 3) {
               handleNext();
             }
           }}
