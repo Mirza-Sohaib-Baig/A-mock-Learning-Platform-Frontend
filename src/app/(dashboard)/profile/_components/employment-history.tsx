@@ -10,11 +10,7 @@ import { AddEmploymentModal } from "./add-employment-modal";
 export function EmploymentHistory() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const {
-    data: employmentHistory = [],
-    isLoading,
-    error,
-  } = useEmploymentHistory();
+  const { data: employmentHistory, isLoading, error } = useEmploymentHistory();
   const deleteEmployment = useDeleteEmployment();
 
   const handleAddEmployment = () => {
@@ -121,7 +117,7 @@ export function EmploymentHistory() {
         {/* Employment Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Employment Cards */}
-          {employmentHistory.map((job) => (
+          {employmentHistory?.map((job) => (
             <div
               key={job.id}
               className="border border-input rounded-lg bg-accent p-5 relative"
@@ -180,7 +176,7 @@ export function EmploymentHistory() {
         </div>
 
         {/* Show message when no employment history */}
-        {employmentHistory.length === 0 && (
+        {employmentHistory?.length === 0 && (
           <div className="text-center py-8">
             <p className="text-sm text-muted-foreground mb-3">
               No employment history added yet.

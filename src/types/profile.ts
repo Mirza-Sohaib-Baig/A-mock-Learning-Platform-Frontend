@@ -35,12 +35,19 @@ export interface ProfileQuestionAnswer {
 // Basic profile information
 export interface UserProfile {
   id: string;
-  userId: string;
+  user: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    imageUrl: string | null;
+    email: string;
+  };
   bio?: string;
   linkedinUrl?: string;
   websiteUrl?: string;
   portfolioUrl?: string;
   phone?: string;
+  resumePath?: string | null;
   skillsAndInterests: string[];
   careerStage?: string;
   createdAt: string;

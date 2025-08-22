@@ -22,124 +22,225 @@ const BASE_URL = "/profile";
 export class ProfileAPI {
   // Profile Questions & Answers
   static async getProfileQuestions(): Promise<{ data: ProfileQuestion[] }> {
-    const response = await httpClient.get(`${BASE_URL}/questions`);
-    return response.data;
+    try {
+      const response = await httpClient.get(`${BASE_URL}/questions`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching profile questions:", error);
+      throw error;
+    }
   }
 
   static async getUserAnswers(): Promise<{ data: ProfileQuestionAnswer[] }> {
-    const response = await httpClient.get(`${BASE_URL}/questions/answers`);
-    return response.data;
+    try {
+      const response = await httpClient.get(`${BASE_URL}/questions/answers`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching user answers:", error);
+      throw error;
+    }
   }
 
-  static async answerQuestion(data: AnswerQuestionRequest): Promise<ProfileQuestionAnswer> {
-    const response = await httpClient.post(`${BASE_URL}/questions/answer`, data);
-    return response.data;
+  static async answerQuestion(data: AnswerQuestionRequest): Promise<{ data: ProfileQuestionAnswer }> {
+    try {
+      const response = await httpClient.post(`${BASE_URL}/questions/answer`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error answering question:", error);
+      throw error;
+    }
   }
 
-  static async updateAnswer(answerId: string, data: AnswerQuestionRequest): Promise<ProfileQuestionAnswer> {
-    const response = await httpClient.put(`${BASE_URL}/questions/answer/${answerId}`, data);
-    return response.data;
+  static async updateAnswer(answerId: string, data: AnswerQuestionRequest): Promise<{ data: ProfileQuestionAnswer }> {
+    try {
+      const response = await httpClient.put(`${BASE_URL}/questions/answer/${answerId}`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating answer:", error);
+      throw error;
+    }
   }
 
   // Basic Profile
-  static async getProfile(): Promise<UserProfile> {
-    const response = await httpClient.get(BASE_URL);
-    return response.data;
+  static async getProfile(): Promise<{ data: UserProfile }> {
+    try {
+      const response = await httpClient.get(BASE_URL);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      throw error;
+    }
   }
 
-  static async updateProfile(data: UpdateProfileRequest): Promise<UserProfile> {
-    const response = await httpClient.put(BASE_URL, data);
-    return response.data;
+  static async updateProfile(data: UpdateProfileRequest): Promise<{ data: UserProfile }> {
+    try {
+      const response = await httpClient.put(BASE_URL, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      throw error;
+    }
   }
 
   // Career Objectives
-  static async getCareerObjectives(): Promise<CareerObjective[]> {
-    const response = await httpClient.get(`${BASE_URL}/career-objectives`);
-    return response.data;
+  static async getCareerObjectives(): Promise<{ data: CareerObjective[] }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/career-objectives`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching career objectives:", error);
+      throw error;
+    }
   }
 
-  static async createCareerObjective(data: CreateCareerObjectiveRequest): Promise<CareerObjective> {
-    const response = await httpClient.post(`${BASE_URL}/career-objectives`, data);
-    return response.data;
+  static async createCareerObjective(data: CreateCareerObjectiveRequest): Promise<{ data: CareerObjective }> {
+    try {
+      const response = await httpClient.post(`${BASE_URL}/career-objectives`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error creating career objective:", error);
+      throw error;
+    }
   }
 
-  static async updateCareerObjective(objectiveId: string, data: CreateCareerObjectiveRequest): Promise<CareerObjective> {
-    const response = await httpClient.put(`${BASE_URL}/career-objectives/${objectiveId}`, data);
-    return response.data;
+  static async updateCareerObjective(objectiveId: string, data: CreateCareerObjectiveRequest): Promise<{ data: CareerObjective }> {
+    try {
+      const response = await httpClient.put(`${BASE_URL}/career-objectives/${objectiveId}`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating career objective:", error);
+      throw error;
+    }
   }
 
   static async deleteCareerObjective(objectiveId: string): Promise<void> {
-    await httpClient.delete(`${BASE_URL}/career-objectives/${objectiveId}`);
+    try {
+      await httpClient.delete(`${BASE_URL}/career-objectives/${objectiveId}`);
+    } catch (error) {
+      console.error("Error deleting career objective:", error);
+      throw error;
+    }
   }
 
   // Learning Goals
-  static async getLearningGoals(): Promise<LearningGoal[]> {
-    const response = await httpClient.get(`${BASE_URL}/learning-goals`);
-    return response.data;
+  static async getLearningGoals(): Promise<{ data: LearningGoal[] }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/learning-goals`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching learning goals:", error);
+      throw error;
+    }
   }
 
-  static async createLearningGoal(data: CreateLearningGoalRequest): Promise<LearningGoal> {
-    const response = await httpClient.post(`${BASE_URL}/learning-goals`, data);
-    return response.data;
+  static async createLearningGoal(data: CreateLearningGoalRequest): Promise<{ data: LearningGoal }> {
+    try {
+      const response = await httpClient.post(`${BASE_URL}/learning-goals`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error creating learning goal:", error);
+      throw error;
+    }
   }
 
-  static async updateLearningGoal(goalId: string, data: CreateLearningGoalRequest): Promise<LearningGoal> {
-    const response = await httpClient.put(`${BASE_URL}/learning-goals/${goalId}`, data);
-    return response.data;
+  static async updateLearningGoal(goalId: string, data: CreateLearningGoalRequest): Promise<{ data: LearningGoal }> {
+    try {
+      const response = await httpClient.put(`${BASE_URL}/learning-goals/${goalId}`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating learning goal:", error);
+      throw error;
+    }
   }
 
   static async deleteLearningGoal(goalId: string): Promise<void> {
-    await httpClient.delete(`${BASE_URL}/learning-goals/${goalId}`);
+    try {
+      await httpClient.delete(`${BASE_URL}/learning-goals/${goalId}`);
+    } catch (error) {
+      console.error("Error deleting learning goal:", error);
+      throw error;
+    }
   }
 
   // Employment History
-  static async getEmploymentHistory(): Promise<EmploymentHistory[]> {
-    const response = await httpClient.get(`${BASE_URL}/employment-history`);
-    return response.data;
+  static async getEmploymentHistory(): Promise<{ data: EmploymentHistory[] }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/employment-history`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching employment history:", error);
+      throw error;
+    }
   }
 
-  static async createEmployment(data: CreateEmploymentRequest): Promise<EmploymentHistory> {
-    const response = await httpClient.post(`${BASE_URL}/employment-history`, data);
-    return response.data;
+  static async createEmployment(data: CreateEmploymentRequest): Promise<{ data: EmploymentHistory }> {
+    try {
+      const response = await httpClient.post(`${BASE_URL}/employment-history`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error creating employment:", error);
+      throw error;
+    }
   }
 
-  static async updateEmployment(employmentId: string, data: CreateEmploymentRequest): Promise<EmploymentHistory> {
-    const response = await httpClient.put(`${BASE_URL}/employment-history/${employmentId}`, data);
-    return response.data;
+  static async updateEmployment(employmentId: string, data: CreateEmploymentRequest): Promise<{ data: EmploymentHistory }> {
+    try {
+      const response = await httpClient.put(`${BASE_URL}/employment-history/${employmentId}`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating employment:", error);
+      throw error;
+    }
   }
 
   static async deleteEmployment(employmentId: string): Promise<void> {
-    await httpClient.delete(`${BASE_URL}/employment-history/${employmentId}`);
+    try {
+      await httpClient.delete(`${BASE_URL}/employment-history/${employmentId}`);
+    } catch (error) {
+      console.error("Error deleting employment:", error);
+      throw error;
+    }
   }
 
-  // Certificates
-  static async getCertificates(): Promise<Certificate[]> {
-    const response = await httpClient.get(`${BASE_URL}/certificates`);
-    return response.data;
+  // Certificates - Temporarily disabled until backend endpoint is ready
+  static async getCertificates(): Promise<{ data: Certificate[] }> {
+    // Return empty array until backend endpoint is implemented
+    return { data: [] };
   }
 
-  static async createCertificate(data: CreateCertificateRequest): Promise<Certificate> {
-    const response = await httpClient.post(`${BASE_URL}/certificates`, data);
-    return response.data;
+  static async createCertificate(data: CreateCertificateRequest): Promise<{ data: Certificate }> {
+    // Temporarily disabled
+    throw new Error("Certificates functionality is temporarily disabled");
   }
 
-  static async updateCertificate(certificateId: string, data: CreateCertificateRequest): Promise<Certificate> {
-    const response = await httpClient.put(`${BASE_URL}/certificates/${certificateId}`, data);
-    return response.data;
+  static async updateCertificate(certificateId: string, data: CreateCertificateRequest): Promise<{ data: Certificate }> {
+    // Temporarily disabled
+    throw new Error("Certificates functionality is temporarily disabled");
   }
 
   static async deleteCertificate(certificateId: string): Promise<void> {
-    await httpClient.delete(`${BASE_URL}/certificates/${certificateId}`);
+    // Temporarily disabled
+    throw new Error("Certificates functionality is temporarily disabled");
   }
 
   // Profile Completion
-  static async getProfileCompletion(): Promise<ProfileCompletion> {
-    const response = await httpClient.get(`${BASE_URL}/completion`);
-    return response.data;
+  static async getProfileCompletion(): Promise<{ data: ProfileCompletion }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/completion`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching profile completion:", error);
+      throw error;
+    }
   }
 
-  static async getCompleteProfile(): Promise<CompleteProfile> {
-    const response = await httpClient.get(`${BASE_URL}/complete`);
-    return response.data;
+  static async getCompleteProfile(): Promise<{ data: CompleteProfile }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/complete`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching complete profile:", error);
+      throw error;
+    }
   }
 } 

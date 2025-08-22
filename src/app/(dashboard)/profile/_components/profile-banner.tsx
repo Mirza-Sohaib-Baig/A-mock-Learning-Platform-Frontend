@@ -13,6 +13,7 @@ import {
   useProfile,
   useProfileCompletionCalculation,
 } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
 import { Pencil, Share2, User } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -20,12 +21,21 @@ import { useRouter } from "next/navigation";
 export function ProfileBanner() {
   const router = useRouter();
   const { data: profile, isLoading } = useProfile();
+  const { user } = useUser();
   const { completionPercentage, isComplete, missingQuestions } =
     useProfileCompletionCalculation();
 
   const handleProfileCompletionClick = () => {
     router.push("/signup/onboarding");
   };
+
+  // Get user's display name from profile data
+  const displayName =
+    profile?.user?.firstName && profile?.user?.lastName
+      ? `${profile.user.firstName} ${profile.user.lastName}`
+      : user?.username || "Complete Your Profile";
+
+  const userEmail = profile?.user?.email || user?.email || "Add your email";
 
   return (
     <div className="relative">
@@ -74,11 +84,7 @@ export function ProfileBanner() {
             {/* Left side - Username and badge */}
             <div className="flex items-center gap-3">
               <h1 className="text-base font-semibold text-foreground">
-                {isLoading
-                  ? "Loading..."
-                  : profile?.bio
-                  ? "William Sadler"
-                  : "Complete Your Profile"}
+                {isLoading ? "Loading..." : displayName}
               </h1>
               <div className="h-5 px-2 flex items-center justify-center rounded-[10px] border bg-gradient-faded">
                 <span className="text-[10px] font-medium text-gradient">
@@ -92,11 +98,7 @@ export function ProfileBanner() {
               <div className="flex items-center gap-2">
                 <EmailIcon className="w-5 h-[14px] text-muted-foreground" />
                 <span className="text-xs font-medium text-muted-foreground">
-                  {isLoading
-                    ? "Loading..."
-                    : profile?.bio
-                    ? "wlliam.Sadler@gmail.com"
-                    : "Add your email"}
+                  {isLoading ? "Loading..." : userEmail}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -111,7 +113,7 @@ export function ProfileBanner() {
           </div>
 
           <p className="text-xs text-[#989898] dark:text-gray-400 mb-4">
-            #WD-22010
+            #{profile?.user?.userId?.slice(-8) || "Loading..."}
           </p>
 
           {/* Social Links and Action Buttons */}
