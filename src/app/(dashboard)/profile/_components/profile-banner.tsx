@@ -10,13 +10,25 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
   useProfile,
   useProfileCompletionCalculation,
+  useUpdateProfile,
 } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
-import { Pencil, Share2, User } from "lucide-react";
+import { Pencil, Share2, Upload } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 export function ProfileBanner() {
   const router = useRouter();
@@ -24,9 +36,43 @@ export function ProfileBanner() {
   const { user } = useUser();
   const { completionPercentage, isComplete, missingQuestions } =
     useProfileCompletionCalculation();
+  const updateProfile = useUpdateProfile();
+
+  // Profile edit modal state
+  const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
+  const [profileEditForm, setProfileEditForm] = useState({
+    bio: "",
+    linkedinUrl: "",
+    websiteUrl: "",
+    portfolioUrl: "",
+    phone: "",
+  });
+
+  // Handle opening profile edit modal
+  const handleEditProfile = () => {
+    setProfileEditForm({
+      bio: profile?.bio || "",
+      linkedinUrl: profile?.linkedinUrl || "",
+      websiteUrl: profile?.websiteUrl || "",
+      portfolioUrl: profile?.portfolioUrl || "",
+      phone: profile?.phone || "",
+    });
+    setIsProfileEditModalOpen(true);
+  };
 
   const handleProfileCompletionClick = () => {
     router.push("/signup/onboarding");
+  };
+
+  // Handle saving profile changes
+  const handleSaveProfile = async () => {
+    try {
+      await updateProfile.mutateAsync(profileEditForm);
+      toast.success("Profile updated successfully!");
+      setIsProfileEditModalOpen(false);
+    } catch (error) {
+      toast.error("Failed to update profile. Please try again.");
+    }
   };
 
   // Get user's display name from profile data
@@ -63,15 +109,24 @@ export function ProfileBanner() {
       <div className="relative bg-background rounded-b-lg pt-12 pb-6 px-6">
         {/* Profile Avatar */}
         <Avatar className="absolute -top-14 left-3 size-28 border-4 border-white">
-          <AvatarImage src="/images/profile.jpg" className="bg-gray-300" />
-          <AvatarFallback className="bg-gray-300 text-gray-600">
-            <User className="size-10" />
+          <AvatarImage
+            src={profile?.user?.imageUrl || ""}
+            className="bg-gray-300"
+          />
+          <AvatarFallback className="bg-gray-300 text-gray-600 text-2xl font-semibold">
+            {profile?.user?.firstName?.[0]}
+            {profile?.user?.lastName?.[0]}
           </AvatarFallback>
         </Avatar>
 
         {/* Edit Profile Button */}
         <div className="absolute top-6 right-6">
-          <Button variant="ghost" size="sm" className="text-[#333] gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-[#333] gap-1"
+            onClick={handleEditProfile}
+          >
             <Pencil className="size-3" />
             Edit
           </Button>
@@ -198,6 +253,191 @@ export function ProfileBanner() {
           )}
         </div>
       </div>
+
+      {/* Profile Edit Modal */}
+      <Dialog
+        open={isProfileEditModalOpen}
+        onOpenChange={setIsProfileEditModalOpen}
+      >
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Profile</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Profile Picture Section */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Profile Picture</Label>
+              <div className="flex items-center gap-4">
+                <Avatar className="size-20 border-2 border-gray-200">
+                  <AvatarImage
+                    src={profile?.user?.imageUrl || ""}
+                    className="bg-gray-300"
+                  />
+                  <AvatarFallback className="bg-gray-300 text-gray-600 text-lg font-semibold">
+                    {profile?.user?.firstName?.[0]}
+                    {profile?.user?.lastName?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="space-y-2">
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <Upload className="size-4" />
+                    Upload New Photo
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    JPG, PNG or GIF. Max size 2MB.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Basic Information */}
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input
+                    id="firstName"
+                    value={profile?.user?.firstName || ""}
+                    disabled
+                    className="bg-gray-50"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    First name cannot be changed
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input
+                    id="lastName"
+                    value={profile?.user?.lastName || ""}
+                    disabled
+                    className="bg-gray-50"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Last name cannot be changed
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  value={profile?.user?.email || ""}
+                  disabled
+                  className="bg-gray-50"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Email cannot be changed
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="Enter your phone number"
+                  value={profileEditForm.phone}
+                  onChange={(e) =>
+                    setProfileEditForm((prev) => ({
+                      ...prev,
+                      phone: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Bio */}
+            <div className="space-y-2">
+              <Label htmlFor="bio">Bio</Label>
+              <Textarea
+                id="bio"
+                placeholder="Tell us about yourself..."
+                rows={4}
+                value={profileEditForm.bio}
+                onChange={(e) =>
+                  setProfileEditForm((prev) => ({
+                    ...prev,
+                    bio: e.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            {/* Social Links */}
+            <div className="space-y-4">
+              <Label className="text-sm font-medium">Social Links</Label>
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="linkedin">LinkedIn URL</Label>
+                  <Input
+                    id="linkedin"
+                    type="url"
+                    placeholder="https://linkedin.com/in/yourprofile"
+                    value={profileEditForm.linkedinUrl}
+                    onChange={(e) =>
+                      setProfileEditForm((prev) => ({
+                        ...prev,
+                        linkedinUrl: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="website">Website URL</Label>
+                  <Input
+                    id="website"
+                    type="url"
+                    placeholder="https://yourwebsite.com"
+                    value={profileEditForm.websiteUrl}
+                    onChange={(e) =>
+                      setProfileEditForm((prev) => ({
+                        ...prev,
+                        websiteUrl: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="portfolio">Portfolio URL</Label>
+                  <Input
+                    id="portfolio"
+                    type="url"
+                    placeholder="https://yourportfolio.com"
+                    value={profileEditForm.portfolioUrl}
+                    onChange={(e) =>
+                      setProfileEditForm((prev) => ({
+                        ...prev,
+                        portfolioUrl: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setIsProfileEditModalOpen(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveProfile}
+                disabled={updateProfile.isPending}
+                className="flex-1"
+              >
+                {updateProfile.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
