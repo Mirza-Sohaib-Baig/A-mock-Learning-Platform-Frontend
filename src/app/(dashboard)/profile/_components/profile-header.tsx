@@ -33,9 +33,9 @@ export function ProfileHeader({ onEditProfile }: ProfileHeaderProps) {
       {/* Username, badge, info, and Edit Button Row */}
       <div className="flex items-center justify-between">
         {/* Left side - Username, badge, and info */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center justify-between gap-6 w-full">
           {/* Username and badge */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-1">
             <h1 className="text-base font-semibold text-foreground">
               {isLoading ? "Loading..." : displayName}
             </h1>
@@ -47,32 +47,35 @@ export function ProfileHeader({ onEditProfile }: ProfileHeaderProps) {
           </div>
 
           {/* Contact Info */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <EmailIcon className="w-4 h-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">
-                {isLoading ? "Loading..." : userEmail}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <PhoneIcon className="w-3 h-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">
-                {isLoading ? "Loading..." : profile?.phone || "Add your phone"}
-              </span>
+          <div className="flex flex-col items-end gap-1">
+            {/* Edit Profile Button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[#333] gap-1"
+              onClick={onEditProfile}
+            >
+              <Pencil className="size-3" />
+              Edit
+            </Button>
+            <div className="flex gap-1">
+              <div className="flex items-center gap-2">
+                <EmailIcon className="w-4 h-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">
+                  {isLoading ? "Loading..." : userEmail}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <PhoneIcon className="w-3 h-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">
+                  {isLoading
+                    ? "Loading..."
+                    : profile?.phone || "Add your phone"}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* Edit Profile Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-[#333] gap-1"
-          onClick={onEditProfile}
-        >
-          <Pencil className="size-3" />
-          Edit
-        </Button>
       </div>
 
       {/* Social Links Row */}
