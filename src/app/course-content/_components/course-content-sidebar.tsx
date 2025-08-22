@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CourseFileType } from "@/types/course-file-type";
 import {
   BookOpen,
   CheckCircle,
@@ -15,40 +16,40 @@ import {
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-interface ContentItem {
+export interface ContentItem {
   id: string;
-  type: "reading" | "video" | "assignment" | "exam";
+  type: CourseFileType;
   title: string;
-  duration: string;
+  duration?: string;
   completed: boolean;
   locked: boolean;
   active: boolean;
 }
 
-interface Lesson {
+export interface ContentLesson {
   id: string;
   title: string;
   items: ContentItem[];
   expanded: boolean;
 }
 
-interface Module {
+export interface ContentModule {
   id: string;
   title: string;
-  lessons: Lesson[];
+  lessons: ContentLesson[];
   expanded: boolean;
 }
 
 interface CourseContentSidebarProps {
-  courseContent: Module[];
-  onContentSelect: (content: ContentItem) => void;
+  courseContent: ContentModule[];
+  onContentSelect: (content: ContentItem, index: number) => void;
 }
 
 export function CourseContentSidebar({
   courseContent,
   onContentSelect,
 }: CourseContentSidebarProps) {
-  const [modules, setModules] = useState<Module[]>(courseContent);
+  const [modules, setModules] = useState<ContentModule[]>(courseContent);
 
   // Update modules when courseContent changes (e.g., progress updates)
   useEffect(() => {
@@ -174,11 +175,11 @@ export function CourseContentSidebar({
                     {/* Lesson Items */}
                     {lesson.expanded && (
                       <div className="ml-4 space-y-1 mt-1">
-                        {lesson.items.map((item) => (
+                        {lesson.items.map((item, itemIndex) => (
                           <button
                             key={item.id}
                             onClick={() =>
-                              !item.locked && onContentSelect(item)
+                              !item.locked && onContentSelect(item, itemIndex)
                             }
                             disabled={item.locked}
                             className={cn(
@@ -257,7 +258,7 @@ export function CourseContentSidebar({
                                   )}
                                 </div>
                                 <div className="text-xs font-normal text-[#7D7D7D]">
-                                  {item.duration}
+                                  {item.duration ?? "00:00"}
                                 </div>
                               </div>
                             </div>

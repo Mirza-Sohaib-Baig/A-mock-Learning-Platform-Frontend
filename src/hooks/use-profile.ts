@@ -1,0 +1,413 @@
+import { ProfileAPI } from "@/services/profile-api";
+import {
+  AnswerQuestionRequest,
+  CreateCareerObjectiveRequest,
+  CreateCertificateRequest,
+  CreateEmploymentRequest,
+  CreateLearningGoalRequest
+} from "@/types/profile";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+// Query keys for React Query
+export const profileQueryKeys = {
+  all: ["profile"] as const,
+  profile: () => [...profileQueryKeys.all, "basic"] as const,
+  questions: () => [...profileQueryKeys.all, "questions"] as const,
+  answers: () => [...profileQueryKeys.all, "answers"] as const,
+  careerObjectives: () => [...profileQueryKeys.all, "career-objectives"] as const,
+  learningGoals: () => [...profileQueryKeys.all, "learning-goals"] as const,
+  employmentHistory: () => [...profileQueryKeys.all, "employment-history"] as const,
+  certificates: () => [...profileQueryKeys.all, "certificates"] as const,
+  completion: () => [...profileQueryKeys.all, "completion"] as const,
+  complete: () => [...profileQueryKeys.all, "complete"] as const,
+  resume: () => [...profileQueryKeys.all, "resume"] as const,
+};
+
+// Basic Profile
+export function useProfile() {
+  return useQuery({
+    queryKey: profileQueryKeys.profile(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getProfile();
+      return response.data;
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: any) => {
+      const response = await ProfileAPI.updateProfile(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      // Invalidate and refetch profile data
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.complete() });
+    },
+  });
+}
+
+// Profile Questions
+export function useProfileQuestions() {
+  return useQuery({
+    queryKey: profileQueryKeys.questions(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getProfileQuestions();
+      return response.data;
+    },
+  });
+}
+
+export function useUserAnswers() {
+  return useQuery({
+    queryKey: profileQueryKeys.answers(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getUserAnswers();
+      return response.data;
+    },
+  });
+}
+
+export function useAnswerQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: AnswerQuestionRequest) => {
+      const response = await ProfileAPI.answerQuestion(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.answers() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useUpdateAnswer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ answerId, data }: { answerId: string; data: AnswerQuestionRequest }) => {
+      const response = await ProfileAPI.updateAnswer(answerId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.answers() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+// Career Objectives
+export function useCareerObjectives() {
+  return useQuery({
+    queryKey: profileQueryKeys.careerObjectives(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getCareerObjectives();
+      return response.data;
+    },
+  });
+}
+
+export function useCreateCareerObjective() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateCareerObjectiveRequest) => {
+      const response = await ProfileAPI.createCareerObjective(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.careerObjectives() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useUpdateCareerObjective() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ objectiveId, data }: { objectiveId: string; data: CreateCareerObjectiveRequest }) => {
+      const response = await ProfileAPI.updateCareerObjective(objectiveId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.careerObjectives() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useDeleteCareerObjective() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteCareerObjective,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.careerObjectives() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+// Learning Goals
+export function useLearningGoals() {
+  return useQuery({
+    queryKey: profileQueryKeys.learningGoals(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getLearningGoals();
+      return response.data;
+    },
+  });
+}
+
+export function useCreateLearningGoal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateLearningGoalRequest) => {
+      const response = await ProfileAPI.createLearningGoal(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.learningGoals() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useUpdateLearningGoal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ goalId, data }: { goalId: string; data: CreateLearningGoalRequest }) => {
+      const response = await ProfileAPI.updateLearningGoal(goalId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.learningGoals() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useDeleteLearningGoal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteLearningGoal,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.learningGoals() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+// Employment History
+export function useEmploymentHistory() {
+  return useQuery({
+    queryKey: profileQueryKeys.employmentHistory(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getEmploymentHistory();
+      return response.data;
+    },
+  });
+}
+
+export function useCreateEmployment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateEmploymentRequest) => {
+      const response = await ProfileAPI.createEmployment(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.employmentHistory() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useUpdateEmployment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ employmentId, data }: { employmentId: string; data: CreateEmploymentRequest }) => {
+      const response = await ProfileAPI.updateEmployment(employmentId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.employmentHistory() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useDeleteEmployment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteEmployment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.employmentHistory() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+// Certificates
+export function useCertificates() {
+  return useQuery({
+    queryKey: profileQueryKeys.certificates(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getCertificates();
+      return response.data;
+    },
+  });
+}
+
+export function useCreateCertificate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateCertificateRequest) => {
+      const response = await ProfileAPI.createCertificate(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.certificates() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useUpdateCertificate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ certificateId, data }: { certificateId: string; data: CreateCertificateRequest }) => {
+      const response = await ProfileAPI.updateCertificate(certificateId, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.certificates() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+export function useDeleteCertificate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteCertificate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.certificates() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+    },
+  });
+}
+
+// Profile Completion
+export function useProfileCompletion() {
+  return useQuery({
+    queryKey: profileQueryKeys.completion(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getProfileCompletion();
+      return response.data;
+    },
+  });
+}
+
+export function useCompleteProfile() {
+  return useQuery({
+    queryKey: profileQueryKeys.complete(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getCompleteProfile();
+      return response.data;
+    },
+  });
+}
+
+// Utility hook to get profile completion percentage
+export function useProfileCompletionPercentage() {
+  const { data: completion } = useProfileCompletion();
+  return completion?.completionPercentage || 0;
+}
+
+// Utility hook to check if profile is complete
+export function useIsProfileComplete() {
+  const { data: completion } = useProfileCompletion();
+  return completion?.completionPercentage === 100;
+}
+
+// Custom hook to calculate completion based on required questions and answers
+export function useProfileCompletionCalculation() {
+  const { data: questions } = useProfileQuestions();
+  const { data: answers } = useUserAnswers();
+
+  const requiredQuestions = (questions || []).filter((q: any) => q.isActive && q.isRequired);
+  const answeredRequiredQuestions = (answers || []).filter((answer: any) =>
+    requiredQuestions.some((q: any) => q.id === answer.questionId)
+  );
+
+  const completionPercentage = requiredQuestions.length > 0
+    ? Math.round((answeredRequiredQuestions.length / requiredQuestions.length) * 100)
+    : 0;
+
+  const missingQuestions = requiredQuestions
+    .filter((q: any) => !(answers || []).some((a: any) => a.questionId === q.id))
+    .map((q: any) => q.questionText);
+
+  return {
+    completionPercentage,
+    totalRequiredQuestions: requiredQuestions.length,
+    answeredRequiredQuestions: answeredRequiredQuestions.length,
+    missingQuestions,
+    isComplete: completionPercentage === 100
+  };
+}
+
+// Resume Management
+export function useResume() {
+  return useQuery({
+    queryKey: profileQueryKeys.resume(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getResume();
+      return response.data;
+    },
+  });
+}
+
+export function useUploadResume() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ file, title, description }: { file: File; title: string; description?: string }) => {
+      const response = await ProfileAPI.uploadResume(file, title, description);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
+}
+
+export function useDeleteResume() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteResume,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
+} 
