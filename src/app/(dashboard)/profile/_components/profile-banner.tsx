@@ -19,15 +19,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  useDeleteResume,
   useProfile,
   useProfileCompletionCalculation,
+  useResume,
   useUpdateProfile,
+  useUploadResume,
 } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
-import { Pencil, Share2, Upload } from "lucide-react";
+import { Download, Pencil, Share2, Trash2, Upload } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 export function ProfileBanner() {
@@ -37,6 +40,9 @@ export function ProfileBanner() {
   const { completionPercentage, isComplete, missingQuestions } =
     useProfileCompletionCalculation();
   const updateProfile = useUpdateProfile();
+  const uploadResume = useUploadResume();
+  const deleteResume = useDeleteResume();
+  const { data: resume } = useResume();
 
   // Profile edit modal state
   const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
@@ -47,6 +53,9 @@ export function ProfileBanner() {
     portfolioUrl: "",
     phone: "",
   });
+
+  // File input ref for resume upload
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle opening profile edit modal
   const handleEditProfile = () => {
@@ -73,6 +82,70 @@ export function ProfileBanner() {
     } catch (error) {
       toast.error("Failed to update profile. Please try again.");
     }
+  };
+
+  // Handle resume upload
+  const handleResumeUpload = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleDeleteResume = async () => {
+    try {
+      await deleteResume.mutateAsync();
+      toast.success("Resume deleted successfully!");
+    } catch (error) {
+      toast.error("Failed to delete resume. Please try again.");
+    }
+  };
+
+  const handleDownloadResume = () => {
+    if (resume?.downloadUrl) {
+      // Open download URL in new tab
+      window.open(resume.downloadUrl, "_blank");
+    } else {
+      toast.error("Download URL not available");
+    }
+  };
+
+  const onFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "application/rtf",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error(
+        "Please select a valid file type (PDF, DOC, DOCX, TXT, or RTF)"
+      );
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File size must be less than 5MB");
+      return;
+    }
+
+    try {
+      await uploadResume.mutateAsync({
+        file,
+        title: "Resume",
+        description: "Uploaded resume",
+      });
+
+      toast.success("Resume uploaded successfully!");
+    } catch (error) {
+      toast.error("Failed to upload resume. Please try again.");
+    }
+
+    // Reset file input
+    event.target.value = "";
   };
 
   // Get user's display name from profile data
@@ -197,9 +270,38 @@ export function ProfileBanner() {
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <Button variant="link" size="sm" className="text-foreground">
-                Upload Resume
-              </Button>
+              {resume ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleDownloadResume}
+                  >
+                    <Download className="w-3 h-3" />
+                    {resume.fileName || "Download Resume"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 text-red-600 hover:text-red-700"
+                    onClick={handleDeleteResume}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Delete
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="text-foreground"
+                  onClick={handleResumeUpload}
+                  disabled={uploadResume.isPending}
+                >
+                  {uploadResume.isPending ? "Uploading..." : "Upload Resume"}
+                </Button>
+              )}
               <div className="flex gap-3">
                 <Button variant="outline" size="sm">
                   View as Public
@@ -438,6 +540,15 @@ export function ProfileBanner() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Hidden file input for resume upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,.doc,.docx,.txt,.rtf"
+        onChange={onFileSelect}
+        className="hidden"
+      />
     </div>
   );
 }

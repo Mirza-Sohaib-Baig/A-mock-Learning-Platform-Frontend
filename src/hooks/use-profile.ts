@@ -20,6 +20,7 @@ export const profileQueryKeys = {
   certificates: () => [...profileQueryKeys.all, "certificates"] as const,
   completion: () => [...profileQueryKeys.all, "completion"] as const,
   complete: () => [...profileQueryKeys.all, "complete"] as const,
+  resume: () => [...profileQueryKeys.all, "resume"] as const,
 };
 
 // Basic Profile
@@ -371,4 +372,42 @@ export function useProfileCompletionCalculation() {
     missingQuestions,
     isComplete: completionPercentage === 100
   };
+}
+
+// Resume Management
+export function useResume() {
+  return useQuery({
+    queryKey: profileQueryKeys.resume(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getResume();
+      return response.data;
+    },
+  });
+}
+
+export function useUploadResume() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ file, title, description }: { file: File; title: string; description?: string }) => {
+      const response = await ProfileAPI.uploadResume(file, title, description);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
+}
+
+export function useDeleteResume() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteResume,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
 } 

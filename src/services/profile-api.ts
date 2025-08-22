@@ -218,9 +218,56 @@ export class ProfileAPI {
     throw new Error("Certificates functionality is temporarily disabled");
   }
 
-  static async deleteCertificate(certificateId: string): Promise<void> {
-    // Temporarily disabled
-    throw new Error("Certificates functionality is temporarily disabled");
+  static async deleteCertificate(certificateId: string): Promise<{ data: boolean }> {
+    try {
+      const response = await httpClient.delete(`${BASE_URL}/certificates/${certificateId}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting certificate:", error);
+      throw error;
+    }
+  }
+
+  // Resume Management
+  static async uploadResume(file: File, title: string, description?: string): Promise<{ data: any }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('title', title);
+      if (description) {
+        formData.append('description', description);
+      }
+
+      const response = await httpClient.post(`${BASE_URL}/resume/upload`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error uploading resume:", error);
+      throw error;
+    }
+  }
+
+  static async getResume(): Promise<{ data: any }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/resume`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching resume:", error);
+      throw error;
+    }
+  }
+
+  static async deleteResume(): Promise<{ data: boolean }> {
+    try {
+      const response = await httpClient.delete(`${BASE_URL}/resume`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting resume:", error);
+      throw error;
+    }
   }
 
   // Profile Completion
