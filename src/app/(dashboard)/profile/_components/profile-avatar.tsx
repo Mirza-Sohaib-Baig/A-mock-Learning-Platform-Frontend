@@ -18,10 +18,10 @@ export function ProfileAvatar({ onProfileImageUpload }: ProfileAvatarProps) {
           profile?.user?.imageUrl
             ? `${
                 process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-              }/uploads/${profile.user.imageUrl}`
+              }/${profile.user.imageUrl}`
             : ""
         }
-        className="bg-gray-300"
+        className="bg-gray-300 object-cover"
       />
       <AvatarFallback className="bg-gray-300 text-gray-600 text-2xl font-semibold">
         {profile?.user?.firstName?.[0]}
