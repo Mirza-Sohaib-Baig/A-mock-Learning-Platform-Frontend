@@ -25,7 +25,21 @@ export interface ProfileQuestion {
 
 export interface ProfileQuestionAnswer {
   id: string;
-  questionId: string;
+  question: {
+    id: string;
+    questionText: string;
+    label: string;
+    description: string;
+    questionType: string;
+    options: string[];
+    isActive: boolean;
+    isRequired: boolean;
+    sortOrder: number;
+    weight: number;
+    category: string;
+    createdAt: string;
+    updatedAt: string;
+  };
   answerValue: string;
   answerMetadata?: Record<string, any>;
   createdAt: string;

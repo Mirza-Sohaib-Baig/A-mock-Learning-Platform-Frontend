@@ -10,8 +10,53 @@ interface ProfileProgressProps {
 export function ProfileProgress({
   onProfileCompletionClick,
 }: ProfileProgressProps) {
-  const { completionPercentage, isComplete, missingQuestions } =
-    useProfileCompletionCalculation();
+  const {
+    completionPercentage,
+    isComplete,
+    missingQuestions,
+    totalRequiredQuestions,
+    answeredRequiredQuestions,
+    isLoading,
+    hasError,
+  } = useProfileCompletionCalculation();
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-[#333] dark:text-gray-300">
+            Profile completed
+          </span>
+          <span className="text-xs font-semibold text-[#333] dark:text-gray-300">
+            Loading...
+          </span>
+        </div>
+        <div className="relative w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
+          <div className="h-full bg-gradient rounded-full animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div className="space-y-3">
+        <div className="text-center">
+          <p className="text-xs text-red-500 mb-2">
+            Error loading profile data. Please refresh the page.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.location.reload()}
+            className="text-xs"
+          >
+            Refresh
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -27,6 +72,7 @@ export function ProfileProgress({
           {completionPercentage}%
         </span>
       </div>
+
       <div className="relative w-full h-1.5 bg-[#EAEAEA] rounded-full overflow-hidden">
         <div
           className="h-full bg-gradient rounded-full transition-all"
