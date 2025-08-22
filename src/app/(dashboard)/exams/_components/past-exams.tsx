@@ -13,6 +13,7 @@ import { PastExamsQueryParams } from "@/services/past-exams-api";
 import { AlertCircle, Eye, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ScheduleExamDialog from "./schedule-exam-dialog";
 import { TabContentWrapper } from "./tab-content-wrapper";
 
 export function PastExams() {
@@ -229,6 +230,22 @@ export function PastExams() {
                           View Detail
                         </Button>
                       )}
+                      <ScheduleExamDialog
+                        title="Reschedule Exam"
+                        description={`Reschedule your ${examBooking.exam.title} exam to a different time slot`}
+                        defaultSelectedCourse={examBooking.course.courseId}
+                        defaultSelectedExam={examBooking.exam.examId}
+                        defaultSelectedBookingId={examBooking.bookingId}
+                        isReschedule={true}
+                      >
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
+                          Reschedule
+                        </Button>
+                      </ScheduleExamDialog>
                     </div>
                   </TableCell>
                 </TableRow>

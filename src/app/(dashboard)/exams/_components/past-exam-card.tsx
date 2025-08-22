@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PastExamBooking } from "@/services/past-exams-api";
 import { Eye, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
+import ScheduleExamDialog from "./schedule-exam-dialog";
 
 interface PastExamCardProps {
   examBooking: PastExamBooking;
@@ -132,6 +133,23 @@ export function PastExamCard({ examBooking }: PastExamCardProps) {
                   View Detail
                 </Button>
               )}
+
+              <ScheduleExamDialog
+                title="Reschedule Exam"
+                description={`Reschedule your ${examBooking.exam.title} exam to a different time slot`}
+                defaultSelectedCourse={examBooking.course.courseId}
+                defaultSelectedExam={examBooking.exam.examId}
+                defaultSelectedBookingId={examBooking.bookingId}
+                isReschedule={true}
+              >
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full sm:w-auto"
+                >
+                  Reschedule
+                </Button>
+              </ScheduleExamDialog>
             </div>
           </div>
         </div>
