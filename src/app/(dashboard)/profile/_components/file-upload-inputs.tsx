@@ -1,16 +1,29 @@
 "use client";
 
 import { useUploadResume } from "@/hooks/use-profile";
-import { useRef } from "react";
+import { forwardRef, useImperativeHandle, useRef } from "react";
 import { toast } from "sonner";
 
 interface FileUploadInputsProps {
   onResumeUpload: () => void;
 }
 
-export function FileUploadInputs({ onResumeUpload }: FileUploadInputsProps) {
+export interface FileUploadInputsRef {
+  openFileDialog: () => void;
+}
+
+export const FileUploadInputs = forwardRef<
+  FileUploadInputsRef,
+  FileUploadInputsProps
+>(({ onResumeUpload }, ref) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadResume = useUploadResume();
+
+  useImperativeHandle(ref, () => ({
+    openFileDialog: () => {
+      fileInputRef.current?.click();
+    },
+  }));
 
   const onFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -65,4 +78,6 @@ export function FileUploadInputs({ onResumeUpload }: FileUploadInputsProps) {
       />
     </>
   );
-}
+});
+
+FileUploadInputs.displayName = "FileUploadInputs";

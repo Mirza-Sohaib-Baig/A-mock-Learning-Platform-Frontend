@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BannerImage } from "./banner-image";
-import { FileUploadInputs } from "./file-upload-inputs";
+import { FileUploadInputs, FileUploadInputsRef } from "./file-upload-inputs";
 import { ProfileActions } from "./profile-actions";
 import { ProfileAvatar } from "./profile-avatar";
 import { ProfileEditModal } from "./profile-edit-modal";
@@ -12,6 +12,7 @@ import { ProfileProgress } from "./profile-progress";
 
 export function ProfileBanner() {
   const router = useRouter();
+  const fileUploadRef = useRef<FileUploadInputsRef>(null);
 
   // Profile edit modal state
   const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
@@ -30,8 +31,8 @@ export function ProfileBanner() {
   };
 
   const handleResumeUpload = () => {
-    // This will be handled by the FileUploadInputs component
-    console.log("Resume upload triggered");
+    // Trigger the file input dialog
+    fileUploadRef.current?.openFileDialog();
   };
 
   return (
@@ -68,7 +69,10 @@ export function ProfileBanner() {
       />
 
       {/* File Upload Inputs */}
-      <FileUploadInputs onResumeUpload={handleResumeUpload} />
+      <FileUploadInputs
+        ref={fileUploadRef}
+        onResumeUpload={handleResumeUpload}
+      />
     </div>
   );
 }

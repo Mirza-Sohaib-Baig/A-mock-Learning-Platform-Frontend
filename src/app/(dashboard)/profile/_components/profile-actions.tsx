@@ -28,7 +28,10 @@ export function ProfileActions({
   const handleDownloadResume = () => {
     if (resume?.downloadUrl) {
       // Open download URL in new tab
-      window.open(resume.downloadUrl, "_blank");
+      window.open(
+        `${process.env.NEXT_PUBLIC_API_URL}/${resume.downloadUrl}`,
+        "_blank"
+      );
     }
   };
 
@@ -43,7 +46,7 @@ export function ProfileActions({
             onClick={handleDownloadResume}
           >
             <Download className="w-3 h-3" />
-            {resume.fileName || "Download Resume"}
+            Download Resume
           </Button>
           <Button
             variant="outline"
