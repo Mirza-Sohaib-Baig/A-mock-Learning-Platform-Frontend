@@ -250,21 +250,54 @@ export function ProfileBanner() {
             <div className="flex flex-wrap items-center gap-4 sm:gap-8">
               <div className="flex items-center gap-2">
                 <LinkedinIcon className="w-5 h-5" />
-                <span className="text-xs font-medium text-muted-forground">
-                  {profile?.linkedinUrl ? "LinkedIn" : "Add LinkedIn"}
-                </span>
+                {profile?.linkedinUrl ? (
+                  <a
+                    href={profile.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium hover:text-blue-800 hover:underline cursor-pointer text-muted-forground"
+                  >
+                    LinkedIn
+                  </a>
+                ) : (
+                  <span className="text-xs font-medium text-muted-forground">
+                    Add LinkedIn
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <WebsiteIcon className="w-5 h-[18px]" />
-                <span className="text-xs font-medium text-muted-forground">
-                  {profile?.websiteUrl ? "Website" : "Add Website"}
-                </span>
+                {profile?.websiteUrl ? (
+                  <a
+                    href={profile.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium hover:text-blue-800 hover:underline cursor-pointer text-muted-forground"
+                  >
+                    Website
+                  </a>
+                ) : (
+                  <span className="text-xs font-medium text-muted-forground">
+                    Add Website
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <PortfolioIcon className="w-5 h-[18px]" />
-                <span className="text-xs font-medium text-muted-forground">
-                  {profile?.portfolioUrl ? "Portfolio" : "Add Portfolio"}
-                </span>
+                {profile?.portfolioUrl ? (
+                  <a
+                    href={profile.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium hover:text-blue-800 hover:underline cursor-pointer text-muted-forground"
+                  >
+                    Portfolio
+                  </a>
+                ) : (
+                  <span className="text-xs font-medium text-muted-forground">
+                    Add Portfolio
+                  </span>
+                )}
               </div>
             </div>
 
