@@ -3,6 +3,16 @@
 import { BookOpen, ChevronRight, CircleDot, Flame } from "lucide-react";
 import Image from "next/image";
 
+interface ContentItem {
+  id: string;
+  type: "reading" | "video" | "assignment" | "exam";
+  title: string;
+  duration: string;
+  completed: boolean;
+  locked: boolean;
+  active: boolean;
+}
+
 interface LearningGoalOption {
   id: string;
   label: string;
@@ -18,7 +28,11 @@ interface RelatedResource {
   imageUrl: string;
 }
 
-export function CourseInfoSidebar() {
+interface CourseInfoSidebarProps {
+  currentContent?: ContentItem | null;
+}
+
+export function CourseInfoSidebar({ currentContent }: CourseInfoSidebarProps) {
   const learningGoals: LearningGoalOption[] = [
     {
       id: "casual",

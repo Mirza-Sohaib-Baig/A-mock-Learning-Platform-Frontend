@@ -38,7 +38,7 @@ export default function CourseContentsPage({
           canGoPrevious={canGoToPrevious}
         />
       </main>
-      <CourseInfoSidebar />
+      <CourseInfoSidebar currentContent={currentContent} />
     </div>
   );
 }
