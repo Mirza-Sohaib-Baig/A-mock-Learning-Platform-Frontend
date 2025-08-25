@@ -1,8 +1,13 @@
 export interface Course {
   courseId: string; // Changed from 'id' to match backend
-  name: string;
+  title: string; // Backend returns 'title', not 'name'
   description: string;
-  instructor: string;
+  instructor: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  };
   enrolledUsers: number;
   pendingComments: number;
   // Additional fields for the user courses view
@@ -14,6 +19,17 @@ export interface Course {
   image?: string;
   // Favorite status
   isFavorite?: boolean;
+  // Additional backend fields
+  duration?: number;
+  level?: string;
+  language?: string;
+  deliveryMode?: string;
+  bucketUrl?: string;
+  githubRepoUrl?: string;
+  imageUrl?: string;
+  dateCreated?: string;
+  updatedAt?: string;
+  manifest?: any;
 }
 
 export interface CourseFilters {

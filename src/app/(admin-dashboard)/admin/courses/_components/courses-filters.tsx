@@ -14,20 +14,27 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
-import { Search, Filter, Download, ChevronDown } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 import { CourseFilters } from "@/types/course";
 import { AdvanceFilter } from "./advance-filter";
 import { CreateCourseDialog } from "./create-course-dialog";
+import { DownloadCoursesButton } from "./download-courses-button";
 import { AddCourseModal } from "./add-course-modal";
 
 interface CoursesFiltersProps {
   filters: CourseFilters;
   onFiltersChange: (filters: CourseFilters) => void;
+  onCreated: () => void;
+  courses: any[];
+  selectedCourses: any[]; // New prop: array of selected course objects
 }
 
 export function CoursesFilters({
   filters,
   onFiltersChange,
+  onCreated,
+  courses,
+  selectedCourses,
 }: CoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [addCourseModalOpen, setAddCourseModalOpen] = useState(false);
@@ -52,13 +59,7 @@ export function CoursesFilters({
       <div className="flex items-center gap-4 ml-auto">
         {/* Filter & Export Buttons */}
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
-          >
-            <Download className="h-4 w-4" />
-          </Button>
+        <DownloadCoursesButton courses={selectedCourses.length > 0 ? selectedCourses : courses} />
           <AdvanceFilter />
         </div>
 
@@ -72,7 +73,6 @@ export function CoursesFilters({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setAddCourseModalOpen(true)}>Add course</DropdownMenuItem>
-            <DropdownMenuItem>Add course</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
               Create course
             </DropdownMenuItem>
@@ -83,10 +83,12 @@ export function CoursesFilters({
       <CreateCourseDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
+        onCreated={onCreated}
       />
       <AddCourseModal
         open={addCourseModalOpen}
         onOpenChange={setAddCourseModalOpen}
+        onCreated={onCreated}
       />
     </div>
   );
