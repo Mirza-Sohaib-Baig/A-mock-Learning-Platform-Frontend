@@ -4,32 +4,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
-  AIQuestionSuggestion,
-  AIQuestionSuggestionRequest,
-  AIService,
+    AIQuestionSuggestion,
+    AIQuestionSuggestionRequest,
+    AIService,
 } from "@/services/ai-service";
 import {
-  Check,
-  CheckSquare,
-  Copy,
-  Loader2,
-  Sparkles,
-  Square,
+    Brain,
+    Check,
+    CheckSquare,
+    Copy,
+    Lightbulb,
+    Loader2,
+    Rocket,
+    Sparkles,
+    Square,
+    Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -51,6 +55,14 @@ interface AIHelpDialogProps {
   }>;
 }
 
+// Loading stage interface for better UX
+interface LoadingStage {
+  id: string;
+  message: string;
+  icon: React.ReactNode;
+  duration: number;
+}
+
 export function AIHelpDialog({
   children,
   courseName,
@@ -62,6 +74,8 @@ export function AIHelpDialog({
 }: AIHelpDialogProps) {
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState<string>("");
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [suggestions, setSuggestions] = useState<AIQuestionSuggestion[]>([]);
   const [filters, setFilters] = useState({
     questionType: "multiple_choice",
@@ -79,6 +93,40 @@ export function AIHelpDialog({
   const [selectedQuestions, setSelectedQuestions] = useState<Set<number>>(
     new Set()
   );
+
+  // Define loading stages with engaging messages and icons
+  const loadingStages: LoadingStage[] = [
+    {
+      id: "connecting",
+      message: "Connecting to AI...",
+      icon: <Zap className="w-6 h-6 text-blue-500 animate-pulse" />,
+      duration: 1000,
+    },
+    {
+      id: "analyzing",
+      message: "Analyzing course content...",
+      icon: <Brain className="w-6 h-6 text-purple-500 animate-pulse" />,
+      duration: 1500,
+    },
+    {
+      id: "generating",
+      message: "Generating questions...",
+      icon: <Lightbulb className="w-6 h-6 text-yellow-500 animate-pulse" />,
+      duration: 2000,
+    },
+    {
+      id: "polishing",
+      message: "Polishing and refining...",
+      icon: <Sparkles className="w-6 h-6 text-pink-500 animate-pulse" />,
+      duration: 1000,
+    },
+    {
+      id: "finalizing",
+      message: "Finalizing your questions...",
+      icon: <Rocket className="w-6 h-6 text-green-500 animate-pulse" />,
+      duration: 500,
+    },
+  ];
 
   // Update category filter when categories prop changes
   useEffect(() => {
@@ -99,6 +147,67 @@ export function AIHelpDialog({
     }
   }, [categories, filters.category]);
 
+  // Simulate loading stages with progress
+  const simulateLoadingStages = () => {
+    let currentStageIndex = 0;
+    
+    const runStage = () => {
+      if (currentStageIndex >= loadingStages.length) {
+        return;
+      }
+
+      const stage = loadingStages[currentStageIndex];
+      setLoadingStage(stage.id);
+      
+      // Calculate progress for this stage
+      // Hold at 90% until API response arrives
+      const stageProgress = (currentStageIndex + 1) / loadingStages.length;
+      const targetProgress = Math.min(stageProgress * 90, 90); // Cap at 90%
+      
+      // Animate progress bar
+      const progressInterval = setInterval(() => {
+        setLoadingProgress(prev => {
+          if (prev >= targetProgress) {
+            clearInterval(progressInterval);
+            return targetProgress;
+          }
+          return prev + 1; // Slower increment for more realistic feel
+        });
+      }, 100); // Slower update for smoother animation
+
+      setTimeout(() => {
+        currentStageIndex++;
+        if (currentStageIndex < loadingStages.length) {
+          runStage();
+        }
+      }, stage.duration);
+    };
+
+    runStage();
+  };
+
+  // Enhanced progress completion function
+  const completeProgress = () => {
+    // Smoothly animate from current progress to 100%
+    const currentProgress = loadingProgress;
+    const remainingProgress = 100 - currentProgress;
+    const steps = 10; // Number of steps to reach 100%
+    const increment = remainingProgress / steps;
+    
+    let step = 0;
+    const completionInterval = setInterval(() => {
+      step++;
+      setLoadingProgress(prev => {
+        const newProgress = prev + increment;
+        if (step >= steps || newProgress >= 100) {
+          clearInterval(completionInterval);
+          return 100;
+        }
+        return newProgress;
+      });
+    }, 50); // Faster completion animation
+  };
+
   const generateSuggestions = async () => {
     if (!courseName || !courseId) {
       toast.error("Course information is required");
@@ -106,6 +215,16 @@ export function AIHelpDialog({
     }
 
     setIsLoading(true);
+    setLoadingProgress(0);
+    setLoadingStage("connecting");
+    
+    // Start the loading stage simulation
+    simulateLoadingStages();
+
+    // Track when we started to handle very fast responses
+    const startTime = Date.now();
+    const minimumLoadingTime = 2000; // Minimum 2 seconds to show meaningful progress
+
     try {
       const request: AIQuestionSuggestionRequest = {
         courseName,
@@ -115,18 +234,40 @@ export function AIHelpDialog({
 
       const response = await AIService.generateQuestionSuggestions(request);
       setSuggestions(response.suggestions);
-      toast.success(
-        `Generated ${response.totalGenerated} question suggestions`
-      );
+      
+      // Calculate how long the request took
+      const requestTime = Date.now() - startTime;
+      
+      // If the request was very fast, ensure we show at least some progress
+      if (requestTime < minimumLoadingTime) {
+        // Wait a bit more to show meaningful progress
+        await new Promise(resolve => setTimeout(resolve, minimumLoadingTime - requestTime));
+      }
+      
+      // Now complete the loading to 100% since we have the response
+      setLoadingStage("finalizing");
+      completeProgress(); // Use enhanced completion
+      
+      // Small delay to show completion
+      setTimeout(() => {
+        setIsLoading(false);
+        setLoadingStage("");
+        setLoadingProgress(0);
+        toast.success(
+          `Generated ${response.totalGenerated} question suggestions`
+        );
+      }, 800); // Slightly longer delay to show completion
+      
     } catch (error) {
       console.error("Failed to generate suggestions:", error);
+      setIsLoading(false);
+      setLoadingStage("");
+      setLoadingProgress(0);
       toast.error(
         error instanceof Error
           ? error.message
           : "Failed to generate question suggestions"
       );
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -301,6 +442,12 @@ Category: ${question.category}
     }
   };
 
+  // Get current loading stage display
+  const getCurrentLoadingStage = () => {
+    const stage = loadingStages.find(s => s.id === loadingStage);
+    return stage || loadingStages[0];
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -348,6 +495,7 @@ Category: ${question.category}
                   onValueChange={(value) =>
                     setFilters((prev) => ({ ...prev, questionType: value }))
                   }
+                  disabled={isLoading}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -372,6 +520,7 @@ Category: ${question.category}
                   onValueChange={(value) =>
                     setFilters((prev) => ({ ...prev, difficulty: value }))
                   }
+                  disabled={isLoading}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -393,6 +542,7 @@ Category: ${question.category}
                   onValueChange={(value) =>
                     setFilters((prev) => ({ ...prev, category: value }))
                   }
+                  disabled={isLoading}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -441,6 +591,7 @@ Category: ${question.category}
                       numberOfQuestions: parseInt(value),
                     }))
                   }
+                  disabled={isLoading}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -477,7 +628,49 @@ Category: ${question.category}
 
           {/* Suggestions Section */}
           <div className="flex-1 overflow-y-auto px-6 py-4">
-            {suggestions.length > 0 && (
+            {/* Loading Animation Area */}
+            {isLoading && (
+              <div className="text-center py-12">
+                {/* Animated Icon */}
+                <div className="mb-6 flex justify-center">
+                  {getCurrentLoadingStage().icon}
+                </div>
+                
+                {/* Status Message */}
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  {getCurrentLoadingStage().message}
+                </h3>
+                
+                {/* Progress Bar */}
+                <div className="w-full max-w-md mx-auto bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
+                  <div 
+                    className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${loadingProgress}%` }}
+                  />
+                </div>
+                
+                {/* Progress Percentage */}
+                <p className="text-sm text-gray-600 mb-4">
+                  {Math.round(loadingProgress)}% Complete
+                </p>
+                
+                {/* Fun Loading Messages */}
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-500">
+                    🤖 AI is thinking...
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    ✨ Magic in progress...
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    🚀 Almost there...
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Existing Suggestions Content */}
+            {suggestions.length > 0 && !isLoading && (
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <Button
@@ -527,134 +720,136 @@ Category: ${question.category}
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {suggestions.map((suggestion, index) => (
-                  <Card
-                    key={index}
-                    className={`border border-gray-200 cursor-pointer transition-colors ${
-                      selectedQuestions.has(index)
-                        ? "border-blue-500 bg-blue-50"
-                        : ""
-                    }`}
-                    onClick={() => toggleQuestionSelection(index)}
-                  >
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center justify-center w-5 h-5">
-                            {selectedQuestions.has(index) ? (
-                              <CheckSquare className="w-5 h-5 text-blue-600" />
-                            ) : (
-                              <Square className="w-5 h-5 text-gray-400" />
-                            )}
+              !isLoading && (
+                <div className="space-y-4">
+                  {suggestions.map((suggestion, index) => (
+                    <Card
+                      key={index}
+                      className={`border border-gray-200 cursor-pointer transition-colors ${
+                        selectedQuestions.has(index)
+                          ? "border-blue-500 bg-blue-50"
+                          : ""
+                      }`}
+                      onClick={() => toggleQuestionSelection(index)}
+                    >
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-center w-5 h-5">
+                              {selectedQuestions.has(index) ? (
+                                <CheckSquare className="w-5 h-5 text-blue-600" />
+                              ) : (
+                                <Square className="w-5 h-5 text-gray-400" />
+                              )}
+                            </div>
+                            <CardTitle className="text-base font-semibold">
+                              Question {index + 1}
+                            </CardTitle>
                           </div>
-                          <CardTitle className="text-base font-semibold">
-                            Question {index + 1}
-                          </CardTitle>
+                          <div className="flex items-center gap-2">
+                            <Badge
+                              className={getDifficultyColor(
+                                suggestion.difficulty
+                              )}
+                            >
+                              {suggestion.difficulty}
+                            </Badge>
+                            <Badge variant="outline">{suggestion.category}</Badge>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            className={getDifficultyColor(
-                              suggestion.difficulty
-                            )}
-                          >
-                            {suggestion.difficulty}
-                          </Badge>
-                          <Badge variant="outline">{suggestion.category}</Badge>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div>
-                        <p className="text-sm font-medium text-gray-700 mb-2">
-                          Question:
-                        </p>
-                        <p className="text-gray-900">{suggestion.question}</p>
-                      </div>
-
-                      {suggestion.options && (
+                      </CardHeader>
+                      <CardContent className="space-y-4">
                         <div>
                           <p className="text-sm font-medium text-gray-700 mb-2">
-                            Options:
+                            Question:
                           </p>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            {Object.entries(suggestion.options).map(
-                              ([key, value]) => (
-                                <div
-                                  key={key}
-                                  className="flex items-center gap-2"
-                                >
-                                  <span className="font-medium text-sm w-6">
-                                    {key}.
-                                  </span>
-                                  <span className="text-sm">{value}</span>
-                                </div>
-                              )
-                            )}
-                          </div>
+                          <p className="text-gray-900">{suggestion.question}</p>
                         </div>
-                      )}
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-sm font-medium text-gray-700 mb-1">
-                            Correct Answer:
-                          </p>
-                          <p className="text-sm font-semibold text-green-700">
-                            {suggestion.correctAnswer}
-                          </p>
-                        </div>
-                        {suggestion.explanation && (
+                        {suggestion.options && (
                           <div>
-                            <p className="text-sm font-medium text-gray-700 mb-1">
-                              Explanation:
+                            <p className="text-sm font-medium text-gray-700 mb-2">
+                              Options:
                             </p>
-                            <p className="text-sm text-gray-600">
-                              {suggestion.explanation}
-                            </p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {Object.entries(suggestion.options).map(
+                                ([key, value]) => (
+                                  <div
+                                    key={key}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <span className="font-medium text-sm w-6">
+                                      {key}.
+                                    </span>
+                                    <span className="text-sm">{value}</span>
+                                  </div>
+                                )
+                              )}
+                            </div>
                           </div>
                         )}
-                      </div>
 
-                      <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm font-medium text-gray-700 mb-1">
+                              Correct Answer:
+                            </p>
+                            <p className="text-sm font-semibold text-green-700">
+                              {suggestion.correctAnswer}
+                            </p>
+                          </div>
+                          {suggestion.explanation && (
+                            <div>
+                              <p className="text-sm font-medium text-gray-700 mb-1">
+                                Explanation:
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                {suggestion.explanation}
+                              </p>
+                            </div>
+                          )}
+                        </div>
 
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                        <Separator />
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyQuestionToClipboard(suggestion);
+                              }}
+                            >
+                              {copiedQuestionId === suggestion.question ? (
+                                <>
+                                  <Check className="w-4 h-4 mr-1" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4 mr-1" />
+                                  Copy
+                                </>
+                              )}
+                            </Button>
+                          </div>
                           <Button
-                            variant="outline"
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              copyQuestionToClipboard(suggestion);
+                              selectedQuestion(suggestion);
                             }}
                           >
-                            {copiedQuestionId === suggestion.question ? (
-                              <>
-                                <Check className="w-4 h-4 mr-1" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-4 h-4 mr-1" />
-                                Copy
-                              </>
-                            )}
+                            Use This Question
                           </Button>
                         </div>
-                        <Button
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            selectedQuestion(suggestion);
-                          }}
-                        >
-                          Use This Question
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )
             )}
           </div>
         </div>
