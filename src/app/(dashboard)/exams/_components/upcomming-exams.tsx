@@ -1,21 +1,48 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUpcomingExams } from "@/hooks/use-upcoming-exams";
+import { UpcomingExamsQueryParams } from "@/services/upcoming-exams-api";
 import { AlertCircle } from "lucide-react";
+import { useState } from "react";
 import { ExamCard } from "./exam-card";
 import { TabContentWrapper } from "./tab-content-wrapper";
 
 export function UpcomingExams() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCourse, setSelectedCourse] = useState("all");
+
+  // Build query parameters for the API
+  const queryParams: UpcomingExamsQueryParams = {};
+  
+  if (selectedCourse !== "all") {
+    queryParams.courseId = selectedCourse;
+  }
+  
+  if (searchTerm.trim()) {
+    // Try to match exam title first, then course title
+    queryParams.examTitle = searchTerm.trim();
+    // If no exam title match, also search in course title
+    if (!queryParams.examTitle) {
+      queryParams.courseTitle = searchTerm.trim();
+    }
+  }
+
   const {
     data: upcomingExams = [],
     isLoading,
     error,
     refetch,
-  } = useUpcomingExams();
+  } = useUpcomingExams(queryParams);
 
   if (error) {
     return (
-      <TabContentWrapper tabName="Upcoming">
+      <TabContentWrapper 
+        tabName="Upcoming"
+        searchValue={searchTerm}
+        selectedCourse={selectedCourse}
+        onSearchChange={setSearchTerm}
+        onCourseChange={setSelectedCourse}
+      >
         <div className="flex flex-col items-center justify-center py-12">
           <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -33,7 +60,13 @@ export function UpcomingExams() {
 
   if (isLoading) {
     return (
-      <TabContentWrapper tabName="Upcoming">
+      <TabContentWrapper 
+        tabName="Upcoming"
+        searchValue={searchTerm}
+        selectedCourse={selectedCourse}
+        onSearchChange={setSearchTerm}
+        onCourseChange={setSelectedCourse}
+      >
         <div className="space-y-4">
           {Array.from({ length: 2 }).map((_, index) => (
             <div key={index} className="bg-white rounded-lg shadow-sm border">
@@ -80,7 +113,13 @@ export function UpcomingExams() {
 
   if (upcomingExams.length === 0) {
     return (
-      <TabContentWrapper tabName="Upcoming">
+      <TabContentWrapper 
+        tabName="Upcoming"
+        searchValue={searchTerm}
+        selectedCourse={selectedCourse}
+        onSearchChange={setSearchTerm}
+        onCourseChange={setSelectedCourse}
+      >
         <div className="flex flex-col items-center justify-center py-12">
           <div className="text-gray-400 mb-4">
             <svg
@@ -98,11 +137,16 @@ export function UpcomingExams() {
             </svg>
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            No upcoming exams
+            {searchTerm || selectedCourse !== "all" 
+              ? "No matching exams found" 
+              : "No upcoming exams"
+            }
           </h3>
           <p className="text-sm text-gray-500 text-center max-w-sm">
-            You don't have any exams scheduled. Check back later or schedule a
-            new exam.
+            {searchTerm || selectedCourse !== "all"
+              ? "Try adjusting your search terms or course filter."
+              : "You don't have any exams scheduled. Check back later or schedule a new exam."
+            }
           </p>
         </div>
       </TabContentWrapper>
@@ -110,7 +154,13 @@ export function UpcomingExams() {
   }
 
   return (
-    <TabContentWrapper tabName="Upcoming">
+    <TabContentWrapper 
+      tabName="Upcoming"
+      searchValue={searchTerm}
+      selectedCourse={selectedCourse}
+      onSearchChange={setSearchTerm}
+      onCourseChange={setSelectedCourse}
+    >
       <div className="space-y-4">
         {upcomingExams.map((examBooking) => (
           <ExamCard
@@ -120,7 +170,7 @@ export function UpcomingExams() {
             courseId={examBooking.course.courseId}
             examTitle={examBooking.exam.title}
             examId={examBooking.exam.examId}
-            date={new Date(examBooking.bookingDate).toLocaleDateString(
+            date={new Date(examBooking.timeslot.date).toLocaleDateString(
               "en-US",
               {
                 year: "numeric",

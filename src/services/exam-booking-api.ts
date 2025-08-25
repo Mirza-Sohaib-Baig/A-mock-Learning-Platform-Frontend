@@ -166,4 +166,125 @@ export class ExamBookingApiService {
       }
     }
   }
+
+  /**
+   * Reschedule an existing exam booking
+   * PATCH /exams/bookings/:bookingId/reschedule
+   * Purpose: Allow users to change their exam timeslot
+   * Rules: Only if more than 24 hours before exam, new timeslot must be available
+   */
+  static async rescheduleExam(
+    bookingId: string,
+    newTimeslotId: string,
+    rescheduleDetails?: {
+      reason?: string;
+      notes?: string;
+    }
+  ): Promise<any> {
+    try {
+      const response = await httpClient.patch(
+        `/exams/bookings/${bookingId}/reschedule`,
+        {
+          newTimeslotId,
+          rescheduleDetails: rescheduleDetails || {},
+        }
+      );
+
+      return response.data;
+    } catch (error: any) {
+      console.error("Error rescheduling exam:", {
+        bookingId,
+        newTimeslotId,
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message,
+      });
+
+      // Handle specific error cases
+      if (error.response?.status === 400) {
+        throw new Error(
+          error.response.data?.message || "Invalid reschedule request"
+        );
+      } else if (error.response?.status === 403) {
+        throw new Error(
+          error.response.data?.message || "Cannot reschedule this exam (less than 24 hours before)"
+        );
+      } else if (error.response?.status === 409) {
+        throw new Error(
+          error.response.data?.message || "Timeslot conflict or unavailable"
+        );
+      } else if (error.response?.status >= 500) {
+        throw new Error(
+          "Server error occurred while rescheduling. Please try again later."
+        );
+      } else {
+        throw new Error("Failed to reschedule exam. Please try again.");
+      }
+    }
+  }
+
+  /**
+   * Get available timeslots for rescheduling an exam
+   * GET /exams/bookings/:bookingId/available-timeslots
+   * Purpose: Get timeslots available for rescheduling a specific exam booking
+   */
+  static async getAvailableRescheduleTimeslots(bookingId: string): Promise<{
+    currentTimeslot: {
+      timeslotId: string;
+      date: string;
+      startTime: string;
+      endTime: string;
+    };
+    availableTimeslots: Array<{
+      timeslotId: string;
+      date: string;
+      startTime: string;
+      endTime: string;
+      maxCapacity: number;
+      currentBookings: number;
+      availableSpots: number;
+    }>;
+  }> {
+    try {
+      const response = await httpClient.get(
+        `/exams/bookings/${bookingId}/available-timeslots`
+      );
+
+      // Handle the response structure: { code, status, message, data: { currentTimeslot, availableTimeslots } }
+      if (response.data?.data) {
+        return response.data.data;
+      }
+      
+      // Fallback to direct response if structure is different
+      return response.data;
+    } catch (error: any) {
+      console.error("Error fetching available reschedule timeslots:", {
+        bookingId,
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message,
+      });
+
+      // Handle specific error cases
+      if (error.response?.status === 400) {
+        throw new Error(
+          error.response.data?.message || "Invalid booking ID"
+        );
+      } else if (error.response?.status === 403) {
+        throw new Error(
+          error.response.data?.message || "Cannot reschedule this exam (less than 24 hours before)"
+        );
+      } else if (error.response?.status === 404) {
+        throw new Error(
+          error.response.data?.message || "Exam booking not found"
+        );
+      } else if (error.response?.status >= 500) {
+        throw new Error(
+          "Server error occurred while fetching available timeslots. Please try again later."
+        );
+      } else {
+        throw new Error("Failed to fetch available timeslots. Please try again.");
+      }
+    }
+  }
 }

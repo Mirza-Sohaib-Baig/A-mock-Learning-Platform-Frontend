@@ -2,12 +2,12 @@ import { GoogleCalendar } from "@/components/icons/google-calendar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import { useCancelExamBooking } from "@/hooks/use-upcoming-exams";
 import { AlertCircle, Clock, TriangleAlert } from "lucide-react";
@@ -219,7 +219,11 @@ export function ExamCard({
                 {canReschedule && (
                   <ScheduleExamDialog
                     title="Reschedule Exam"
+                    description={`Reschedule your ${examTitle} exam to a different time slot`}
                     defaultSelectedCourse={courseId}
+                    defaultSelectedExam={examId} // Use examId to show exam details and filter timeslots
+                    defaultSelectedBookingId={bookingId} // Use bookingId to call the reschedule API
+                    isReschedule={true}
                   >
                     <Button
                       variant="secondary"

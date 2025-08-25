@@ -31,7 +31,23 @@ export const learnerCoursesApi = {
   getCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
     try {
       const response = await httpClient.get('/learner/courses', { params });
-      return response.data.data || response.data;
+      console.log("Raw courses API response:", response.data);
+      
+      // Handle different response structures
+      let coursesData = response.data;
+      
+      if (response.data?.data) {
+        coursesData = response.data.data;
+        console.log("Using response.data.data structure");
+      } else if (response.data) {
+        coursesData = response.data;
+        console.log("Using direct response.data structure");
+      }
+      
+      console.log("Processed courses data:", coursesData);
+      console.log("Courses array:", coursesData.courses);
+      
+      return coursesData;
     } catch (error: any) {
       console.error('Error fetching courses:', error);
       throw error;

@@ -143,10 +143,10 @@
   }
 
   .text-gradient {
-    background: linear-gradient(180deg, #155ce9d2, #bd23ef);
+    background: linear-gradient(186deg, rgba(21, 91, 233, 0.85) 19.57%, rgba(189, 35, 239, 0.85) 180.78%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    /* background-clip: text; */
+    background-clip: text;
   }
 
   .bg-gradient {

@@ -1,14 +1,15 @@
 import {
-  UpcomingExamBooking,
-  UpcomingExamsApiService,
+    UpcomingExamBooking,
+    UpcomingExamsApiService,
+    UpcomingExamsQueryParams,
 } from "@/services/upcoming-exams-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-export const useUpcomingExams = () => {
+export const useUpcomingExams = (params?: UpcomingExamsQueryParams) => {
   return useQuery<UpcomingExamBooking[], Error>({
-    queryKey: ["upcoming-exams"],
-    queryFn: UpcomingExamsApiService.getUpcomingExams,
+    queryKey: ["upcoming-exams", params],
+    queryFn: () => UpcomingExamsApiService.getUpcomingExams(params),
     staleTime: 2 * 60 * 1000, // 2 minutes
     retry: (failureCount, error: any) => {
       // Don't retry on 4xx errors (client errors)
@@ -23,25 +24,15 @@ export const useUpcomingExams = () => {
 export const useCancelExamBooking = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<{ message: string }, Error, string>({
+  return useMutation({
     mutationFn: UpcomingExamsApiService.cancelExamBooking,
-    onSuccess: (data) => {
-      toast.success("Exam cancelled", {
-        description:
-          data.message || "Your exam booking has been cancelled successfully.",
-      });
-
-      // Invalidate and refetch related queries
+    onSuccess: (data, variables) => {
+      toast.success(data.message || "Exam booking cancelled successfully");
+      // Invalidate and refetch upcoming exams
       queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
-      queryClient.invalidateQueries({ queryKey: ["exam-bookings"] });
-      queryClient.invalidateQueries({ queryKey: ["exam-timeslots"] });
     },
-    onError: (error) => {
-      console.error("Exam cancellation failed:", error);
-      toast.error("Cancellation failed", {
-        description:
-          error.message || "Failed to cancel exam booking. Please try again.",
-      });
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to cancel exam booking");
     },
   });
 };

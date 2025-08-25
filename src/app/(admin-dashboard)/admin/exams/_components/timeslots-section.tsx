@@ -1,73 +1,73 @@
 "use client";
 
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-    useCreateTimeslot,
-    useDeleteTimeslot,
-    useExamTimeslots,
-    useGenerateTimeslots,
-    useUpdateTimeslot,
+  useCreateTimeslot,
+  useDeleteTimeslot,
+  useExamTimeslots,
+  useGenerateTimeslots,
+  useUpdateTimeslot,
 } from "@/hooks/use-exam-timeslots";
 import {
-    CreateTimeslotRequest,
-    ExamTimeslot,
-    GenerateTimeslotsRequest,
-    TimeslotQueryParams,
+  CreateTimeslotRequest,
+  ExamTimeslot,
+  GenerateTimeslotsRequest,
+  TimeslotQueryParams,
 } from "@/services/exam-timeslots-api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-    AlertTriangle,
-    Calendar,
-    Edit,
-    Plus,
-    RefreshCw,
-    Trash2,
-    Users,
-    Wand2
+  AlertTriangle,
+  Calendar,
+  Edit,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Users,
+  Wand2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -138,12 +138,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   useEffect(() => {
     // Component mounted
   }, [examId]);
-  
-  // Don't render if examId is not available
-  if (!examId) {
-    console.log("TimeslotsSection: examId not available, not rendering");
-    return <div>Loading exam ID...</div>;
-  }
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
@@ -154,17 +148,21 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   // Query parameters with pagination and sorting
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  
+
   // Filter states
-  const [dateFilter, setDateFilter] = useState<string>('');
-  const [maxCapacityFilter, setMaxCapacityFilter] = useState<number | undefined>(undefined);
-  const [sortBy, setSortBy] = useState<'date' | 'startTime' | 'endTime' | 'maxCapacity' | 'status' | 'createdAt'>('startTime');
-  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('ASC');
-  
+  const [dateFilter, setDateFilter] = useState<string>("");
+  const [maxCapacityFilter, setMaxCapacityFilter] = useState<
+    number | undefined
+  >(undefined);
+  const [sortBy, setSortBy] = useState<
+    "date" | "startTime" | "endTime" | "maxCapacity" | "status" | "createdAt"
+  >("startTime");
+  const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
+
   // Debounced filter values to prevent excessive API calls
   const debouncedDateFilter = useDebounce(dateFilter, 500);
   const debouncedMaxCapacityFilter = useDebounce(maxCapacityFilter, 500);
-  
+
   // Build query params only with defined values
   const queryParams: TimeslotQueryParams = {
     page: currentPage,
@@ -174,10 +172,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   };
 
   // Only add filters that have actual values
-  if (debouncedDateFilter && debouncedDateFilter !== '') {
+  if (debouncedDateFilter && debouncedDateFilter !== "") {
     queryParams.date = debouncedDateFilter;
   }
-  
+
   if (debouncedMaxCapacityFilter && debouncedMaxCapacityFilter > 0) {
     queryParams.maxCapacity = debouncedMaxCapacityFilter;
   }
@@ -191,7 +189,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   } = useExamTimeslots(examId, queryParams);
 
   // Extract timeslots and pagination data with proper error handling
-  const timeslots = Array.isArray(timeslotsResponse?.data) ? timeslotsResponse.data : [];
+  const timeslots = Array.isArray(timeslotsResponse?.data)
+    ? timeslotsResponse.data
+    : [];
   const pagination = timeslotsResponse?.meta;
 
   const createTimeslotMutation = useCreateTimeslot();
@@ -214,25 +214,39 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   // Reset page when examId, pageSize, or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [examId, pageSize, debouncedDateFilter, debouncedMaxCapacityFilter, sortBy, sortOrder]);
-
-
+  }, [
+    examId,
+    pageSize,
+    debouncedDateFilter,
+    debouncedMaxCapacityFilter,
+    sortBy,
+    sortOrder,
+  ]);
 
   // Set default date values after component mounts to prevent hydration issues
   useEffect(() => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const tomorrowPlusOneHour = new Date(Date.now() + 24 * 60 * 60 * 1000 + 60 * 60 * 1000);
-    
+    const tomorrowPlusOneHour = new Date(
+      Date.now() + 24 * 60 * 60 * 1000 + 60 * 60 * 1000
+    );
+
     createForm.setValue("date", tomorrow.toISOString().slice(0, 10));
     createForm.setValue("startTime", tomorrow.toISOString().slice(11, 16));
-    createForm.setValue("endTime", tomorrowPlusOneHour.toISOString().slice(11, 16));
+    createForm.setValue(
+      "endTime",
+      tomorrowPlusOneHour.toISOString().slice(11, 16)
+    );
   }, [createForm]);
 
   const generateForm = useForm<GenerateTimeslotsForm>({
     resolver: zodResolver(generateTimeslotsSchema),
     defaultValues: {
-      startDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      startDate: new Date(Date.now() + 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
       startTime: "09:00",
       endTime: "17:00",
       slotDuration: 60,
@@ -244,6 +258,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
   const editForm = useForm<CreateTimeslotForm>({
     resolver: zodResolver(createTimeslotSchema),
+    defaultValues: {
+      startTime: "",
+      endTime: "",
+      maxCapacity: 30,
+      status: "available",
+    },
   });
 
   // Handlers
@@ -315,7 +335,7 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       {
         timeslotId: editingTimeslot.timeslotId,
         updates,
-        examId,
+        examId: examId!,
       },
       {
         onSuccess: () => {
@@ -326,7 +346,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
     );
   };
 
-  const [deletingTimeslot, setDeletingTimeslot] = useState<ExamTimeslot | null>(null);
+  const [deletingTimeslot, setDeletingTimeslot] = useState<ExamTimeslot | null>(
+    null
+  );
 
   const handleDeleteTimeslot = (timeslot: ExamTimeslot) => {
     if (!examId) return;
@@ -335,7 +357,7 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
   const confirmDelete = () => {
     if (!deletingTimeslot || !examId) return;
-    
+
     deleteTimeslotMutation.mutate({
       timeslotId: deletingTimeslot.timeslotId,
       examId,
@@ -345,10 +367,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
   // Reset all filters to default values
   const resetFilters = () => {
-    setDateFilter('');
+    setDateFilter("");
     setMaxCapacityFilter(undefined);
-    setSortBy('startTime');
-    setSortOrder('ASC');
+    setSortBy("startTime");
+    setSortOrder("ASC");
     setCurrentPage(1);
   };
 
@@ -364,6 +386,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       });
     }
   }, [editingTimeslot, editForm]);
+
+  // Don't render if examId is not available
+  if (!examId) {
+    console.log("TimeslotsSection: examId not available, not rendering");
+    return <div>Loading exam ID...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -384,7 +412,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
-          <Dialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog}>
+          <Dialog
+            open={showGenerateDialog}
+            onOpenChange={setShowGenerateDialog}
+          >
             <DialogTrigger asChild>
               <Button variant="outline">
                 <Wand2 className="h-4 w-4 mr-2" />
@@ -470,7 +501,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                             <Input
                               type="number"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              onChange={(e) =>
+                                field.onChange(parseInt(e.target.value))
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -487,7 +520,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                             <Input
                               type="number"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              onChange={(e) =>
+                                field.onChange(parseInt(e.target.value))
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -505,7 +540,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                           <Input
                             type="number"
                             {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            onChange={(e) =>
+                              field.onChange(parseInt(e.target.value))
+                            }
                           />
                         </FormControl>
                         <FormMessage />
@@ -517,7 +554,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                       type="submit"
                       disabled={generateTimeslotsMutation.isPending}
                     >
-                      {generateTimeslotsMutation.isPending ? "Generating..." : "Generate"}
+                      {generateTimeslotsMutation.isPending
+                        ? "Generating..."
+                        : "Generate"}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -595,7 +634,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                           <Input
                             type="number"
                             {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            onChange={(e) =>
+                              field.onChange(parseInt(e.target.value))
+                            }
                           />
                         </FormControl>
                         <FormMessage />
@@ -607,7 +648,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                       type="submit"
                       disabled={createTimeslotMutation.isPending}
                     >
-                      {createTimeslotMutation.isPending ? "Creating..." : "Create"}
+                      {createTimeslotMutation.isPending
+                        ? "Creating..."
+                        : "Create"}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -628,8 +671,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
         <CardContent>
           {/* Filters Section */}
           <div className="mb-6 space-y-4">
-
-            
             {/* Filter Grid - All in one line */}
             <div className="flex items-end gap-4">
               {/* Date Filter */}
@@ -654,8 +695,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                 </label>
                 <Input
                   type="number"
-                  value={maxCapacityFilter || ''}
-                  onChange={(e) => setMaxCapacityFilter(e.target.value ? Number(e.target.value) : undefined)}
+                  value={maxCapacityFilter || ""}
+                  onChange={(e) =>
+                    setMaxCapacityFilter(
+                      e.target.value ? Number(e.target.value) : undefined
+                    )
+                  }
                   placeholder="No limit"
                   className="text-sm"
                   min="1"
@@ -664,7 +709,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
               {/* Sort by */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Sort by</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Sort by
+                </label>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
@@ -681,10 +728,14 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
 
               {/* Sort Order */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Order</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Order
+                </label>
                 <select
                   value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as 'ASC' | 'DESC')}
+                  onChange={(e) =>
+                    setSortOrder(e.target.value as "ASC" | "DESC")
+                  }
                   className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="ASC">Ascending</option>
@@ -716,24 +767,24 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                   </button>
                 </span>
               )}
-              {dateFilter && dateFilter !== '' && (
+              {dateFilter && dateFilter !== "" && (
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
                   Date: {dateFilter}
                   <button
-                    onClick={() => setDateFilter('')}
+                    onClick={() => setDateFilter("")}
                     className="ml-1 text-yellow-600 hover:text-yellow-800"
                   >
                     ×
                   </button>
                 </span>
               )}
-              {sortBy !== 'startTime' && (
+              {sortBy !== "startTime" && (
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
                   Sort: {sortBy} ({sortOrder})
                   <button
                     onClick={() => {
-                      setSortBy('startTime');
-                      setSortOrder('ASC');
+                      setSortBy("startTime");
+                      setSortOrder("ASC");
                     }}
                     className="ml-1 text-indigo-600 hover:text-blue-800"
                   >
@@ -742,8 +793,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                 </span>
               )}
             </div>
-
-
 
             {/* Loading Indicator for Filters */}
             {isLoading && (
@@ -754,13 +803,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
             )}
           </div>
 
-          
-
           {error ? (
             <div className="text-center py-8">
               <p className="text-red-500 mb-2">Failed to load timeslots</p>
               <p className="text-sm text-gray-600 mb-4">
-                {error?.message || "API connection error. Please check if the backend server is running."}
+                {error?.message ||
+                  "API connection error. Please check if the backend server is running."}
               </p>
               <Button
                 variant="outline"
@@ -781,16 +829,16 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
             <div className="text-center py-12">
               <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">
-                {(dateFilter && dateFilter !== '') || (maxCapacityFilter && maxCapacityFilter > 0)
-                  ? 'No Timeslots Match Your Filters' 
-                  : 'No Timeslots Yet'
-                }
+                {(dateFilter && dateFilter !== "") ||
+                (maxCapacityFilter && maxCapacityFilter > 0)
+                  ? "No Timeslots Match Your Filters"
+                  : "No Timeslots Yet"}
               </h3>
               <p className="text-gray-500 mb-4">
-                {(dateFilter && dateFilter !== '') || (maxCapacityFilter && maxCapacityFilter > 0)
-                  ? 'Try adjusting your filters or create new timeslots that match your criteria.'
-                  : 'Create timeslots to allow students to book this exam.'
-                }
+                {(dateFilter && dateFilter !== "") ||
+                (maxCapacityFilter && maxCapacityFilter > 0)
+                  ? "Try adjusting your filters or create new timeslots that match your criteria."
+                  : "Create timeslots to allow students to book this exam."}
               </p>
               <div className="flex gap-2 justify-center">
                 <Button onClick={() => resetFilters()}>
@@ -820,7 +868,20 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                     // Format the date and time for display using consistent formatting
                     const formatDate = (dateString: string) => {
                       const date = new Date(dateString);
-                      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                      const months = [
+                        "Jan",
+                        "Feb",
+                        "Mar",
+                        "Apr",
+                        "May",
+                        "Jun",
+                        "Jul",
+                        "Aug",
+                        "Sep",
+                        "Oct",
+                        "Nov",
+                        "Dec",
+                      ];
                       const month = months[date.getMonth()];
                       const day = date.getDate();
                       const year = date.getFullYear();
@@ -828,11 +889,11 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                     };
 
                     const formatTime = (timeString: string) => {
-                      const [hours, minutes] = timeString.split(':');
+                      const [hours, minutes] = timeString.split(":");
                       const hour = parseInt(hours);
-                      const ampm = hour >= 12 ? 'PM' : 'AM';
+                      const ampm = hour >= 12 ? "PM" : "AM";
                       const displayHour = hour % 12 || 12;
-                      const displayMinutes = minutes.padStart(2, '0');
+                      const displayMinutes = minutes.padStart(2, "0");
                       return `${displayHour}:${displayMinutes} ${ampm}`;
                     };
 
@@ -844,9 +905,7 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                       <TableRow key={timeslot.timeslotId}>
                         <TableCell>
                           <div>
-                            <div className="font-medium">
-                              {date}
-                            </div>
+                            <div className="font-medium">{date}</div>
                             <div className="text-sm text-gray-500">
                               {startTime} - {endTime}
                             </div>
@@ -867,7 +926,8 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                                   : "text-gray-500"
                               }`}
                             >
-                              {timeslot.currentBookings} / {timeslot.maxCapacity}
+                              {timeslot.currentBookings} /{" "}
+                              {timeslot.maxCapacity}
                             </div>
                           </div>
                         </TableCell>
@@ -912,18 +972,20 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                   })}
                 </TableBody>
               </Table>
-              
+
               {/* Pagination Controls */}
               {pagination && (
                 <div className="flex items-center justify-between px-2 py-4">
                   <div className="flex items-center space-x-4">
                     <p className="text-sm text-gray-700">
-                      Showing {((currentPage - 1) * pageSize) + 1} to{" "}
-                      {Math.min(currentPage * pageSize, pagination.totalItems)} of{" "}
-                      {pagination.totalItems} results
+                      Showing {(currentPage - 1) * pageSize + 1} to{" "}
+                      {Math.min(currentPage * pageSize, pagination.totalItems)}{" "}
+                      of {pagination.totalItems} results
                     </p>
                     <div className="flex items-center space-x-2">
-                      <label className="text-sm text-gray-700">Page size:</label>
+                      <label className="text-sm text-gray-700">
+                        Page size:
+                      </label>
                       <select
                         value={pageSize}
                         onChange={(e) => {
@@ -1035,7 +1097,9 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                       <Input
                         type="number"
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        onChange={(e) =>
+                          field.onChange(parseInt(e.target.value))
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -1056,7 +1120,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deletingTimeslot} onOpenChange={() => setDeletingTimeslot(null)}>
+      <AlertDialog
+        open={!!deletingTimeslot}
+        onOpenChange={() => setDeletingTimeslot(null)}
+      >
         <AlertDialogContent className="sm:max-w-[425px]">
           <AlertDialogHeader>
             <div className="flex items-center gap-3">
@@ -1070,36 +1137,43 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                   Delete Timeslot
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-gray-600">
-                  Are you sure you want to delete this timeslot? This action cannot be undone and will permanently remove the timeslot from the system.
+                  Are you sure you want to delete this timeslot? This action
+                  cannot be undone and will permanently remove the timeslot from
+                  the system.
                 </AlertDialogDescription>
               </div>
             </div>
           </AlertDialogHeader>
-          
+
           {deletingTimeslot && (
             <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
               <div className="flex items-center gap-3">
                 <Calendar className="h-5 w-5 text-gray-500" />
                 <div>
                   <p className="font-medium text-sm">
-                    {new Date(deletingTimeslot.date).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
+                    {new Date(deletingTimeslot.date).toLocaleDateString(
+                      "en-US",
+                      {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      }
+                    )}
                   </p>
                   <p className="text-sm text-gray-600">
-                    {deletingTimeslot.startTime.slice(0, 5)} - {deletingTimeslot.endTime.slice(0, 5)}
+                    {deletingTimeslot.startTime.slice(0, 5)} -{" "}
+                    {deletingTimeslot.endTime.slice(0, 5)}
                   </p>
                   <p className="text-xs text-gray-500">
-                    Capacity: {deletingTimeslot.currentBookings}/{deletingTimeslot.maxCapacity}
+                    Capacity: {deletingTimeslot.currentBookings}/
+                    {deletingTimeslot.maxCapacity}
                   </p>
                 </div>
               </div>
             </div>
           )}
-          
+
           <AlertDialogFooter className="gap-3">
             <AlertDialogCancel
               className="border-gray-300 text-gray-700 hover:bg-gray-50"
