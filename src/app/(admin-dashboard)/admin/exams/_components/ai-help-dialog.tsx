@@ -4,36 +4,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
-    AIQuestionSuggestion,
-    AIQuestionSuggestionRequest,
-    AIService,
+  AIQuestionSuggestion,
+  AIQuestionSuggestionRequest,
+  AIService,
 } from "@/services/ai-service";
 import {
-    Brain,
-    Check,
-    CheckSquare,
-    Copy,
-    Lightbulb,
-    Loader2,
-    Rocket,
-    Sparkles,
-    Square,
-    Zap,
+  Brain,
+  Check,
+  CheckSquare,
+  Copy,
+  Lightbulb,
+  Loader2,
+  Rocket,
+  Sparkles,
+  Square,
+  Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
