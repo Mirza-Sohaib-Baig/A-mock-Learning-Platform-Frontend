@@ -349,12 +349,12 @@ export default function StartExamPage({ params }: ExamPageProps) {
     <div className="relative">
       <div className="grid grid-cols-12 gap-4 my-5 items-stretch max-w-8xl mx-auto h-[calc(100vh-120px)]">
         <div className="border p-4 col-span-3 rounded-xl self-start flex items-start gap-2">
-          <Info className="size-6 text-primary mt-1" />
+          <div className="size-5 text-primary">
+            <Info className="size-5 mt-1" />
+          </div>
           <div className="space-y-1">
             <p className="text-lg font-semibold">Instructions</p>
-            <p className="text-sm text-muted-foreground">
-              Please read the instructions carefully before starting the exam.
-            </p>
+            <p className="text-sm text-muted-foreground">{exam.instructions}</p>
           </div>
         </div>
         {formattedQuestion && (
