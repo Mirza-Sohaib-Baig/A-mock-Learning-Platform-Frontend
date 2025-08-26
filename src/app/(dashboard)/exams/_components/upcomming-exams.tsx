@@ -13,11 +13,11 @@ export function UpcomingExams() {
 
   // Build query parameters for the API
   const queryParams: UpcomingExamsQueryParams = {};
-  
+
   if (selectedCourse !== "all") {
     queryParams.courseId = selectedCourse;
   }
-  
+
   if (searchTerm.trim()) {
     // Try to match exam title first, then course title
     queryParams.examTitle = searchTerm.trim();
@@ -36,7 +36,7 @@ export function UpcomingExams() {
 
   if (error) {
     return (
-      <TabContentWrapper 
+      <TabContentWrapper
         tabName="Upcoming"
         searchValue={searchTerm}
         selectedCourse={selectedCourse}
@@ -60,7 +60,7 @@ export function UpcomingExams() {
 
   if (isLoading) {
     return (
-      <TabContentWrapper 
+      <TabContentWrapper
         tabName="Upcoming"
         searchValue={searchTerm}
         selectedCourse={selectedCourse}
@@ -113,7 +113,7 @@ export function UpcomingExams() {
 
   if (upcomingExams.length === 0) {
     return (
-      <TabContentWrapper 
+      <TabContentWrapper
         tabName="Upcoming"
         searchValue={searchTerm}
         selectedCourse={selectedCourse}
@@ -137,16 +137,14 @@ export function UpcomingExams() {
             </svg>
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {searchTerm || selectedCourse !== "all" 
-              ? "No matching exams found" 
-              : "No upcoming exams"
-            }
+            {searchTerm || selectedCourse !== "all"
+              ? "No matching exams found"
+              : "No upcoming exams"}
           </h3>
           <p className="text-sm text-gray-500 text-center max-w-sm">
             {searchTerm || selectedCourse !== "all"
               ? "Try adjusting your search terms or course filter."
-              : "You don't have any exams scheduled. Check back later or schedule a new exam."
-            }
+              : "You don't have any exams scheduled. Check back later or schedule a new exam."}
           </p>
         </div>
       </TabContentWrapper>
@@ -154,7 +152,7 @@ export function UpcomingExams() {
   }
 
   return (
-    <TabContentWrapper 
+    <TabContentWrapper
       tabName="Upcoming"
       searchValue={searchTerm}
       selectedCourse={selectedCourse}
@@ -178,14 +176,13 @@ export function UpcomingExams() {
                 day: "numeric",
               }
             )}
-            time={new Date(`2000-01-01T${examBooking.timeslot.startTime}`).toLocaleTimeString(
-              "en-US",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              }
-            )}
+            time={new Date(
+              `2000-01-01T${examBooking.timeslot.startTime}`
+            ).toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })}
             questions={examBooking.computed.questionCount}
             duration={examBooking.exam.duration}
             examType={examBooking.exam.examType}
