@@ -1,10 +1,12 @@
 "use client";
 
 import { ExamSummary } from "@/components/exam-summary";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useStartExam } from "@/hooks/use-exam-attempt";
 import { useExamSummary } from "@/hooks/use-exam-summary";
 import { AlertCircle, Brain, CheckCircle2, Clock, Target } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { use } from "react";
 
 interface ExamPageProps {
@@ -54,15 +56,24 @@ const examTips = [
 export default function ExamPage({ params }: ExamPageProps) {
   const { examId } = use(params);
   const { data: examSummary, isLoading, error } = useExamSummary(examId);
+  const searchParams = useSearchParams();
+  const bookingId = searchParams.get("bookingId")?.toString() || "";
+  const startExamMutation = useStartExam();
 
-  if (error) {
+  const handleStartExam = () => {
+    if (bookingId && examId) {
+      startExamMutation.mutate({ bookingId, examId });
+    }
+  };
+
+  if (error || !examSummary) {
     return (
-      <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
+      <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)] mt-10">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Failed to load exam details</AlertTitle>
           <AlertDescription>
-            Failed to load exam details. Please try again or contact support if
-            the problem persists.
+            Please try again or contact support if the problem persists.
           </AlertDescription>
         </Alert>
       </div>
@@ -72,18 +83,14 @@ export default function ExamPage({ params }: ExamPageProps) {
   return (
     <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
       <ExamSummary
-        duration={examSummary ? `${examSummary.duration} minutes` : undefined}
-        problems={
-          examSummary ? examSummary.totalQuestions.toString() : undefined
-        }
-        maxMarks={
-          examSummary ? examSummary.totalExamScore.toString() : undefined
-        }
-        passingScore={examSummary ? `${examSummary.passingScore}%` : undefined}
-        attempts={examSummary ? examSummary.maxAttempts.toString() : undefined}
+        duration={`${examSummary?.duration} minutes`}
+        problems={examSummary?.totalQuestions.toString()}
+        maxMarks={examSummary?.totalExamScore.toString()}
+        passingScore={`${examSummary?.passingScore}%`}
+        attempts={examSummary?.maxAttempts.toString()}
         isLoading={isLoading}
       />
-
+      {/* exam instructions and tips */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
         {/* Important Instructions */}
         <div>
@@ -156,9 +163,17 @@ export default function ExamPage({ params }: ExamPageProps) {
           </div>
         </div>
       </div>
+      {/* action buttons */}
       <div className="flex justify-between items-center mt-auto">
         <Button variant="outline">Previous</Button>
-        <Button className="w-23">Begin</Button>
+        <Button
+          className="w-23"
+          disabled={!bookingId || !examId || startExamMutation.isPending}
+          onClick={handleStartExam}
+          title="Start you exam"
+        >
+          {startExamMutation.isPending ? "Starting..." : "Begin"}
+        </Button>
       </div>
     </div>
   );

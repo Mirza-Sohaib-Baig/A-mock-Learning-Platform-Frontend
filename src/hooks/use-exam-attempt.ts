@@ -24,7 +24,7 @@ export const useStartExam = () => {
       });
 
       // Navigate to exam page
-      router.push(`/exam/${data.instanceId}`);
+      router.push(`/exam/${data.instanceId}/start`);
 
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
