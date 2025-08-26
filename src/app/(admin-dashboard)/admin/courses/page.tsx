@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Header } from "@/app/(dashboard)/_components/header";
-import { CoursesFilters } from "./_components/courses-filters";
-import { CoursesTable } from "./_components/courses-table";
-import { CoursesPagination } from "./_components/courses-pagination";
-import { EditCourseModal } from "./_components/edit-course-modal";
+import { useCourses } from "@/hooks/use-courses";
 import { Course, CourseFilters } from "@/types/course";
 import { PaginationInfo } from "@/types/user";
-import { useCourses } from "@/hooks/use-courses";
-import { Sidebar } from "@/app/(dashboard)/_components/sidebar";
+import { useEffect, useState } from "react";
+import { CoursesFilters } from "./_components/courses-filters";
+import { CoursesPagination } from "./_components/courses-pagination";
+import { CoursesTable } from "./_components/courses-table";
+import { EditCourseModal } from "./_components/edit-course-modal";
 
 export default function Courses() {
   const [filters, setFilters] = useState<CourseFilters>({
@@ -38,22 +36,24 @@ export default function Courses() {
   });
 
   // Extract courses from API response
-  const courses = (coursesResponse?.data as unknown as Course[]) || [];
+  const courses = (coursesResponse?.data?.items as Course[]) || [];
   
-  // Extract pagination info - use array length since no pagination metadata
-  const totalEntries = courses.length || 0;
-  
-  const totalPages = Math.ceil(totalEntries / pagination.entriesPerPage) || 1;
+  // Extract pagination info from API response
+  const totalEntries = coursesResponse?.data?.total || 0;
+  const totalPages = coursesResponse?.data?.totalPages || 1;
 
 
   // Update pagination when data changes
   useEffect(() => {
-    setPagination((prev) => ({
-      ...prev,
-      totalEntries: totalEntries,
-      totalPages: totalPages,
-    }));
-  }, [totalEntries, totalPages]);
+    if (coursesResponse?.data) {
+      setPagination((prev) => ({
+        ...prev,
+        totalEntries: coursesResponse.data.total || 0,
+        totalPages: coursesResponse.data.totalPages || 1,
+        currentPage: coursesResponse.data.page || 1,
+      }));
+    }
+  }, [coursesResponse]);
 
   const handleSelectCourse = (courseId: string) => {
     setSelectedCourses((prev) =>

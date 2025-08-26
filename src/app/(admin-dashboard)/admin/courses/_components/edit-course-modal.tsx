@@ -1,29 +1,43 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import { useState, useEffect } from "react";
 import { useCourseById } from "@/hooks/use-courses";
-import { toast } from "sonner";
-import { useInstructors } from "@/hooks/use-users";
+import { useInstructors, useStudents } from "@/hooks/use-users";
 import { Course } from "@/types/course";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Check, ChevronsUpDown, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
@@ -31,6 +45,7 @@ const formSchema = z.object({
   duration: z.string().optional(),
   language: z.string().optional(),
   instructor: z.string().min(1, "Instructor is required"),
+  students: z.array(z.string()).optional(),
   level: z.string().optional(),
   bucketUrl: z.string().optional(),
   githubUrl: z.string().optional(),
@@ -60,6 +75,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       duration: "",
       language: "",
       instructor: "",
+      students: [],
       level: "",
       bucketUrl: "",
       githubUrl: "",
@@ -73,9 +89,15 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
+  // Students dropdown state
+  const [studentsOpen, setStudentsOpen] = useState(false);
+
   // Get update mutation using the course ID
   const { updateCourse, isUpdating } = useCourseById(course?.courseId || "");
-  const { instructors, loading: instructorsLoading } = useInstructors();
+  const { instructors, loading: instructorsLoading } = useInstructors(open);
+  const { students, loading: studentsLoading } = useStudents(open);
+
+
 
   // Clean up image preview URL on unmount
   useEffect(() => {
@@ -93,6 +115,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       setImageFile(null);
       setImagePreview(null);
       setError(null);
+      setStudentsOpen(false);
     }
   }, [open, reset]);
 
@@ -105,6 +128,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
         duration: course.duration?.toString() || "",
         language: course.language || "",
         instructor: course.instructor?.userId || "",
+        students: [], // TODO: Add students when backend provides this data
         level: course.level || "",
         bucketUrl: course.bucketUrl || "",
         githubUrl: course.githubRepoUrl || "",
@@ -140,6 +164,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
       instructorId: data.instructor,
+      students: data.students || [],
       level: data.level,
       bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
@@ -161,20 +186,21 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[600px] p-8 bg-white">
-        <DialogHeader>
-          <DialogTitle>Edit Course</DialogTitle>
+      <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl border-0">
+        <DialogHeader className="pb-6 border-b border-gray-100">
+          <DialogTitle className="text-2xl font-semibold text-gray-900">Edit Course</DialogTitle>
+          <p className="text-sm text-gray-500 mt-1">Update course information and settings</p>
         </DialogHeader>
         {!course ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-500">Course not found</div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} className="py-6 space-y-6">
             {/* Course Title & Instructor */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-2 block">Course Title</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Course Title</Label>
                 <Controller
                   name="courseTitle"
                   control={control}
@@ -191,21 +217,26 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 )}
               </div>
               <div>
-                <Label className="mb-2 block">Instructor</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Instructor</Label>
                 <Controller
                   name="instructor"
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange} disabled={instructorsLoading}>
-                      <SelectTrigger className={`h-10 w-full ${errors.instructor ? "border-red-500" : ""}`}>
+                      <SelectTrigger className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.instructor ? "border-red-500" : ""}`}>
                         <SelectValue placeholder={instructorsLoading ? "Loading instructors..." : "Select Instructor"} />
                       </SelectTrigger>
                       <SelectContent>
                         {instructors?.map((instructor) => (
                           <SelectItem key={instructor.userId} value={instructor.userId}>
-                            {instructor.firstName} {instructor.lastName}
+                            {instructor.fullName}
                           </SelectItem>
                         ))}
+                        {instructors?.length === 0 && !instructorsLoading && (
+                          <SelectItem value="no-instructors" disabled>
+                            No instructors found
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -216,9 +247,112 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
               </div>
             </div>
 
+            {/* Students */}
+            <div>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">Students</Label>
+              <Controller
+                name="students"
+                control={control}
+                render={({ field }) => (
+                  <div className="space-y-3">
+                    {/* Selected Students Display */}
+                    {field.value && field.value.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {field.value.map((studentId) => {
+                          const student = students.find(s => s.userId === studentId);
+                          return student ? (
+                            <Badge
+                              key={studentId}
+                              variant="secondary"
+                              className="flex items-center gap-1 px-2 py-1"
+                            >
+                              {student.fullName}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newValue = field.value?.filter(id => id !== studentId) || [];
+                                  field.onChange(newValue);
+                                }}
+                                className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
+
+                    {/* Students Dropdown */}
+                    <Popover open={studentsOpen} onOpenChange={setStudentsOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={studentsOpen}
+                          className="w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                        >
+                          {field.value && field.value.length > 0
+                            ? `${field.value.length} student${field.value.length === 1 ? '' : 's'} selected`
+                            : "Select students..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0 shadow-lg border-gray-200" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search students..." />
+                          <CommandList>
+                            <CommandEmpty>No students found.</CommandEmpty>
+                            <CommandGroup>
+                              {studentsLoading ? (
+                                <div className="text-center text-gray-500 py-4">Loading students...</div>
+                              ) : students.length === 0 ? (
+                                <div className="text-center text-gray-500 py-4">No students available</div>
+                              ) : (
+                                students.map((student) => (
+                                  <CommandItem
+                                    key={student.userId}
+                                    onSelect={() => {
+                                      const currentValue = field.value || [];
+                                      const isSelected = currentValue.includes(student.userId);
+                                      
+                                      if (isSelected) {
+                                        field.onChange(currentValue.filter(id => id !== student.userId));
+                                      } else {
+                                        field.onChange([...currentValue, student.userId]);
+                                      }
+                                    }}
+                                    className="flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-2 flex-1">
+                                      <div className="flex items-center justify-center w-4 h-4">
+                                        {field.value?.includes(student.userId) ? (
+                                          <Check className="h-4 w-4 text-blue-600" />
+                                        ) : (
+                                          <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                        )}
+                                      </div>
+                                      <span>{student.fullName}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                )}
+              />
+              {errors.students && (
+                <span className="text-red-500 text-xs">{errors.students.message}</span>
+              )}
+            </div>
+
             {/* Description */}
-            <div className="mb-4">
-              <Label className="mb-2 block">Description</Label>
+            <div>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">Description</Label>
               <Controller
                 name="courseDescription"
                 control={control}
@@ -226,16 +360,16 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                   <Input
                     placeholder="Enter Course Description"
                     {...field}
-                    className="h-10 w-full"
+                    className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
                   />
                 )}
               />
             </div>
 
             {/* Duration & Language */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-2 block">Duration (hours)</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Duration (hours)</Label>
                 <Controller
                   name="duration"
                   control={control}
@@ -244,13 +378,13 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                       type="number"
                       placeholder="Enter Duration"
                       {...field}
-                      className="h-10 w-full"
+                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
                     />
                   )}
                 />
               </div>
               <div>
-                <Label className="mb-2 block">Language</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Language</Label>
                 <Controller
                   name="language"
                   control={control}
@@ -258,7 +392,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                     <Input
                       placeholder="Enter Language"
                       {...field}
-                      className="h-10 w-full"
+                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
                     />
                   )}
                 />
@@ -266,15 +400,15 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             </div>
 
             {/* Level & Delivery Mode */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-2 block">Level</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Level</Label>
                 <Controller
                   name="level"
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-10 w-full">
+                      <SelectTrigger className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg">
                         <SelectValue placeholder="Select Level" />
                       </SelectTrigger>
                       <SelectContent>
@@ -287,13 +421,13 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 />
               </div>
               <div>
-                <Label className="mb-2 block">Delivery Mode</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Delivery Mode</Label>
                 <Controller
                   name="deliveryMode"
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-10 w-full">
+                      <SelectTrigger className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg">
                         <SelectValue placeholder="Select Delivery Mode" />
                       </SelectTrigger>
                       <SelectContent>
@@ -308,9 +442,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             </div>
 
             {/* URLs */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-2 block">Bucket URL</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">Bucket URL</Label>
                 <Controller
                   name="bucketUrl"
                   control={control}
@@ -318,13 +452,13 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                     <Input
                       placeholder="Enter Bucket URL"
                       {...field}
-                      className="h-10 w-full"
+                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
                     />
                   )}
                 />
               </div>
               <div>
-                <Label className="mb-2 block">GitHub URL</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">GitHub URL</Label>
                 <Controller
                   name="githubUrl"
                   control={control}
@@ -332,7 +466,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                     <Input
                       placeholder="Enter GitHub URL"
                       {...field}
-                      className="h-10 w-full"
+                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
                     />
                   )}
                 />
@@ -340,79 +474,83 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             </div>
 
             {/* Course Image */}
-            <div className="mb-4">
-              <Label className="mb-2 block">Course Image</Label>
-              <div className="flex flex-col items-start gap-2">
-                <div className="flex items-center gap-3">
-                  <label
-                    htmlFor="course-image-upload-edit"
-                    className="inline-block px-4 py-2 bg-blue-600 text-white rounded cursor-pointer hover:bg-blue-700 transition text-center"
-                  >
-                    Choose File
-                    <input
-                      id="course-image-upload-edit"
-                      type="file"
-                      accept="image/*"
-                      onChange={e => {
-                        const file = e.target.files?.[0] || null;
-                        setImageFile(file);
-                        if (file) {
-                          setImagePreview(URL.createObjectURL(file));
-                        } else {
-                          setImagePreview(course?.imageUrl || null);
-                        }
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                  <span className="text-xs text-gray-500">
-                    {imageFile ? imageFile.name : "No file chosen"}
+            <div>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">Course Image</Label>
+                              <div className="flex flex-col items-start gap-4">
+                  <div className="flex items-center gap-4">
+                    <label
+                      htmlFor="course-image-upload-edit"
+                      className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md"
+                    >
+                      Choose File
+                      <input
+                        id="course-image-upload-edit"
+                        type="file"
+                        accept="image/*"
+                        onChange={e => {
+                          const file = e.target.files?.[0] || null;
+                          setImageFile(file);
+                          if (file) {
+                            setImagePreview(URL.createObjectURL(file));
+                          } else {
+                            setImagePreview(course?.imageUrl || null);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-sm text-gray-600 font-medium">
+                      {imageFile ? imageFile.name : "No file chosen"}
+                    </span>
+                  </div>
+                  <div className="w-full">
+                    {imagePreview ? (
+                      <img
+                        src={imagePreview}
+                        alt="Course Preview"
+                        className="border-2 border-gray-200 rounded-lg object-cover mx-auto shadow-sm"
+                        style={{ width: 200, height: 112.5 }}
+                      />
+                    ) : (
+                      <div
+                        className="border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 bg-gray-50 mx-auto hover:border-gray-400 transition-colors"
+                        style={{ width: 200, height: 112.5 }}
+                      >
+                        <div className="text-center">
+                          <div className="text-2xl mb-2">📷</div>
+                          <div className="text-sm font-medium">No Image</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-xs text-gray-500 mt-2">
+                    For best results, use an image with a 16:9 aspect ratio.
                   </span>
                 </div>
-                <div className="mt-2">
-                  {imagePreview ? (
-                    <img
-                      src={imagePreview}
-                      alt="Course Preview"
-                      className="border rounded object-cover mx-auto"
-                      style={{ width: 160, height: 90 }}
-                    />
-                  ) : (
-                    <div
-                      className="border rounded flex items-center justify-center text-gray-400 bg-gray-50 mx-auto"
-                      style={{ width: 160, height: 90 }}
-                    >
-                      No Image
-                    </div>
-                  )}
-                </div>
-                <span className="text-xs text-gray-400 mt-1">
-                  For best results, use an image with a 16:9 aspect ratio.
-                </span>
-              </div>
             </div>
 
             {/* Error Display */}
             {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-                <p className="text-red-600 text-sm">{error}</p>
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-red-600 text-sm font-medium">{error}</p>
               </div>
             )}
 
             {/* Submit Button */}
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="flex justify-end gap-4 pt-6 border-t border-gray-100">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={isUpdating}
+                className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isUpdating}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm hover:shadow-md transition-all duration-200"
               >
                 {isUpdating ? (
                   <>

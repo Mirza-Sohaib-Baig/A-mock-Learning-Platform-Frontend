@@ -1,12 +1,12 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { User } from "@/types/user";
 import { RoleBadge } from "./role-badge";
 import { StatusBadge } from "./status-badge";
@@ -59,13 +59,13 @@ export function UsersTable({
         <TableBody>
           {users.map((user) => (
             <TableRow
-              key={"userId" in user ? user.userId as string : user.id as string}
+              key={user.id}
               className="border-b border-[#E4E4E4] last:border-b-0"
             >
               <TableCell className="pl-4">
                 <Checkbox
-                  checked={selectedUsers.includes("userId" in user ? user.userId as string : user.id as string)}
-                  onCheckedChange={(checked) => onSelectUser("userId" in user ? user.userId as string : user.id as string)}
+                  checked={selectedUsers.includes(user.id)}
+                  onCheckedChange={(checked) => onSelectUser(user.id)}
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
@@ -86,10 +86,10 @@ export function UsersTable({
                 )}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.enrolledCourses ?? "-"}
+                {user.enrolledCourses ?? 0}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.lastActive}
+                {user.lastActive || user.dateCreated || "-"}
               </TableCell>
               <TableCell>
                 <StatusBadge status={typeof user.status === "number" ? (user.status === 1 ? "Active" : "Inactive") : user.status} />

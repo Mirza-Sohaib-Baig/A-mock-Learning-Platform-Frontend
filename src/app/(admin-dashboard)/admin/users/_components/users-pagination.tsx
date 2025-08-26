@@ -1,18 +1,18 @@
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-} from "lucide-react";
 import { PaginationInfo } from "@/types/user";
+import {
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+} from "lucide-react";
 
 interface UsersPaginationProps {
   pagination: PaginationInfo;
@@ -99,7 +99,7 @@ export function UsersPagination({
             disabled={pagination.currentPage === pagination.totalPages}
             className="h-[18px] w-5 p-0"
           >
-            <ChevronRight className="h-3 w-3 text-transparent bg-gradient-to-r from-[#155BE9] to-[#BD23EF] bg-clip-text" />
+            <ChevronRight className="h-3 w-3 text-[#898F9B]" />
           </Button>
           <Button
             variant="ghost"
@@ -110,7 +110,7 @@ export function UsersPagination({
             disabled={pagination.currentPage === pagination.totalPages}
             className="h-[18px] w-5 p-0"
           >
-            <ChevronsRight className="h-3 w-3 text-transparent bg-gradient-to-r from-[#155BE9] to-[#BD23EF] bg-clip-text" />
+            <ChevronsRight className="h-3 w-3 text-[#898F9B]" />
           </Button>
         </div>
       </div>

@@ -1,29 +1,28 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import { createCourse } from "@/services/courses-api";
-import { useState, useEffect } from "react";
 import { useCreateCourse } from "@/hooks/use-courses";
-import { toast } from "sonner";
-import { useInstructors } from "@/hooks/use-users";
+import { useInstructors, useStudents } from "@/hooks/use-users";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
@@ -31,6 +30,7 @@ const formSchema = z.object({
   duration: z.string().optional(),
   language: z.string().optional(),
   instructor: z.string().min(1, "Instructor is required"),
+  students: z.array(z.string()).optional(),
   level: z.string().optional(),
   bucketUrl: z.string().optional(),
   githubUrl: z.string().optional(),
@@ -59,6 +59,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
       duration: "",
       language: "",
       instructor: "",
+      students: [],
       level: "",
       bucketUrl: "",
       githubUrl: "",
@@ -92,7 +93,8 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
   }, [open, reset]);
 
   const createCourseMutation = useCreateCourse();
-  const { instructors, loading: instructorsLoading } = useInstructors();
+  const { instructors, loading: instructorsLoading } = useInstructors(open);
+  const { students, loading: studentsLoading } = useStudents(open);
 
   const onSubmit = async (data: FormData) => {
     setError(null);
@@ -128,6 +130,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
       instructorId: data.instructor,
+      students: data.students || [],
       level: data.level,
       bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
@@ -212,6 +215,70 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                 <span className="text-red-500 text-xs">{errors.instructor.message}</span>
               )}
             </div>
+          </div>
+
+          {/* Students */}
+          <div className="mb-4">
+            <Label className="mb-2 block">Students</Label>
+            <Controller
+              name="students"
+              control={control}
+              render={({ field }) => (
+                <div className="space-y-3">
+                  {/* Selected Count */}
+                  {field.value && field.value.length > 0 && (
+                    <div className="text-sm text-gray-600 bg-blue-50 px-3 py-2 rounded-md">
+                      {field.value.length} student{field.value.length === 1 ? '' : 's'} selected
+                    </div>
+                  )}
+                  
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Input
+                      placeholder="Search students..."
+                      className="pl-10"
+                      onChange={(e) => {
+                        // TODO: Implement search functionality
+                      }}
+                    />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  </div>
+                  
+                  {/* Students List */}
+                  <div className="border border-gray-200 rounded-lg p-3 max-h-48 overflow-y-auto bg-gray-50">
+                    {studentsLoading ? (
+                      <div className="text-center text-gray-500 py-4">Loading students...</div>
+                    ) : students.length === 0 ? (
+                      <div className="text-center text-gray-500 py-4">No students found</div>
+                    ) : (
+                      <div className="space-y-2">
+                        {students.map((student) => (
+                          <label key={student.userId} className="flex items-center space-x-3 cursor-pointer hover:bg-gray-100 p-2 rounded">
+                            <input
+                              type="checkbox"
+                              checked={field.value?.includes(student.userId) || false}
+                              onChange={(e) => {
+                                const currentValue = field.value || [];
+                                if (e.target.checked) {
+                                  field.onChange([...currentValue, student.userId]);
+                                } else {
+                                  field.onChange(currentValue.filter(id => id !== student.userId));
+                                }
+                              }}
+                              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="text-sm text-gray-700">{student.fullName}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            />
+            {errors.students && (
+              <span className="text-red-500 text-xs">{errors.students.message}</span>
+            )}
           </div>
 
           {/* Course Description */}
