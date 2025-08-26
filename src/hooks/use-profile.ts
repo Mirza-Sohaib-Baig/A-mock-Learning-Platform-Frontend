@@ -21,6 +21,8 @@ export const profileQueryKeys = {
   completion: () => [...profileQueryKeys.all, "completion"] as const,
   complete: () => [...profileQueryKeys.all, "complete"] as const,
   resume: () => [...profileQueryKeys.all, "resume"] as const,
+  profileImage: () => [...profileQueryKeys.all, "profile-image"] as const,
+  bannerImage: () => [...profileQueryKeys.all, "banner-image"] as const,
 };
 
 // Basic Profile
@@ -349,13 +351,34 @@ export function useIsProfileComplete() {
 
 // Custom hook to calculate completion based on required questions and answers
 export function useProfileCompletionCalculation() {
-  const { data: questions } = useProfileQuestions();
-  const { data: answers } = useUserAnswers();
+  const { data: questions, isLoading: questionsLoading, error: questionsError } = useProfileQuestions();
+  const { data: answers, isLoading: answersLoading, error: answersError } = useUserAnswers();
 
-  const requiredQuestions = (questions || []).filter((q: any) => q.isActive && q.isRequired);
-  const answeredRequiredQuestions = (answers || []).filter((answer: any) =>
-    requiredQuestions.some((q: any) => q.id === answer.questionId)
+  const requiredQuestions = (questions || []).filter((q) => q.isActive && q.isRequired);
+  const answeredRequiredQuestions = (answers || []).filter((answer) =>
+    requiredQuestions.some((q) => q.id === answer.question.id)
   );
+
+  // Debug logging to see what's happening
+  console.log('=== PROFILE COMPLETION DEBUG ===');
+  console.log('All questions:', questions);
+  console.log('All answers:', answers);
+  console.log('Required questions:', requiredQuestions);
+  console.log('Answered required questions:', answeredRequiredQuestions);
+  console.log('Required questions length:', requiredQuestions.length);
+  console.log('Answered required questions length:', answeredRequiredQuestions.length);
+
+  // Check each required question individually
+  requiredQuestions.forEach((question, index) => {
+    const hasAnswer = (answers || []).some((answer) => answer.question.id === question.id);
+    console.log(`Question ${index + 1} (${question.id}): "${question.questionText}" - Has answer: ${hasAnswer}`);
+  });
+
+  // Check if all required questions have been answered
+  const isComplete = requiredQuestions.length > 0 &&
+    requiredQuestions.every((question) =>
+      (answers || []).some((answer) => answer.question.id === question.id)
+    );
 
   const completionPercentage = requiredQuestions.length > 0
     ? Math.round((answeredRequiredQuestions.length / requiredQuestions.length) * 100)
@@ -370,7 +393,9 @@ export function useProfileCompletionCalculation() {
     totalRequiredQuestions: requiredQuestions.length,
     answeredRequiredQuestions: answeredRequiredQuestions.length,
     missingQuestions,
-    isComplete: completionPercentage === 100
+    isComplete,
+    isLoading: questionsLoading || answersLoading,
+    hasError: questionsError || answersError
   };
 }
 
@@ -408,6 +433,81 @@ export function useDeleteResume() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.resume() });
+    },
+  });
+}
+
+// Profile & Banner Image Management
+export function useProfileImage() {
+  return useQuery({
+    queryKey: profileQueryKeys.profileImage(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getProfileImage();
+      return response.data;
+    },
+  });
+}
+
+export function useBannerImage() {
+  return useQuery({
+    queryKey: profileQueryKeys.bannerImage(),
+    queryFn: async () => {
+      const response = await ProfileAPI.getBannerImage();
+      return response.data;
+    },
+  });
+}
+
+export function useUploadProfileImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const response = await ProfileAPI.uploadProfileImage(file);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+    },
+  });
+}
+
+export function useUploadBannerImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const response = await ProfileAPI.uploadBannerImage(file);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.bannerImage() });
+    },
+  });
+}
+
+export function useDeleteProfileImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteProfileImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+    },
+  });
+}
+
+export function useDeleteBannerImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ProfileAPI.deleteBannerImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.bannerImage() });
     },
   });
 } 
