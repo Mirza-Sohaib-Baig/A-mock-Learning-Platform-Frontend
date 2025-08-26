@@ -1,3 +1,4 @@
+import { ExamTitleProvider } from "./_components/exam-title-context";
 import { ExamWrapper } from "./_components/exam-wrapper";
 
 export default function ExamLayout({
@@ -5,5 +6,9 @@ export default function ExamLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <ExamWrapper>{children}</ExamWrapper>;
+  return (
+    <ExamTitleProvider>
+      <ExamWrapper>{children}</ExamWrapper>
+    </ExamTitleProvider>
+  );
 }

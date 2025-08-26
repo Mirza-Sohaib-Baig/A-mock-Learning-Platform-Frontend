@@ -11,6 +11,7 @@ import {
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useExamTitle } from "../../_components/exam-title-context";
 import { QuestionNavigation } from "../../_components/question-navigation";
 import { QuizCard } from "../../_components/quiz-card";
 import { SubmitExamDialog } from "../../_components/submit-exam-dialog";
@@ -21,6 +22,7 @@ interface ExamPageProps {
 
 export default function StartExamPage({ params }: ExamPageProps) {
   const router = useRouter();
+  const { setExamTitle } = useExamTitle();
   const [instanceId, setInstanceId] = useState<string>("");
   const [questionStartTime, setQuestionStartTime] = useState<number>(
     Date.now()
@@ -50,6 +52,13 @@ export default function StartExamPage({ params }: ExamPageProps) {
       setInstanceId(resolvedParams.examId); // This is actually the instance ID from the navigation
     });
   }, [params]);
+
+  // Set exam title when session loads
+  useEffect(() => {
+    if (examSession?.exam?.title) {
+      setExamTitle(examSession.exam.title);
+    }
+  }, [examSession?.exam?.title, setExamTitle]);
 
   // Auto-submit when time expires - must be called at top level
   useEffect(() => {
@@ -94,7 +103,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto">
+      <div className="grid grid-cols-12 gap-4 my-5 items-stretch max-w-8xl mx-auto h-[calc(100vh-120px)]">
         <div className="space-y-4">
           <Skeleton className="h-8 w-32" />
           <div className="space-y-2">
