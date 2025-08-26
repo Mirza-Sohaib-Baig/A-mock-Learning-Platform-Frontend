@@ -7,37 +7,41 @@ interface OverviewCardsProps {
 export function OverviewCards({ enrolledCoursesCount }: OverviewCardsProps) {
   return (
     <div>
-      <h3 className="text-xl font-semibold mb-4">Overview</h3>
-      <div className="grid grid-cols-3 gap-4">
+      <h3 className="text-lg lg:text-xl font-semibold mb-3 lg:mb-4">
+        Overview
+      </h3>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
         {/* Ongoing */}
-        <div className="flex items-center bg-blue-50 rounded-xl p-4">
-          <div className="flex items-center justify-center w-10 h-10 bg-blue-700 rounded-lg mr-4">
-            <Clock className="w-5 h-5 text-white" />
+        <div className="flex items-center bg-blue-50 rounded-xl p-3 lg:p-4">
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-blue-700 rounded-lg mr-3 lg:mr-4">
+            <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
           <div className="flex flex-col text-left">
-            <span className="text-sm text-gray-500">Ongoing</span>
-            <span className="text-lg font-bold">
+            <span className="text-xs lg:text-sm text-gray-500">Ongoing</span>
+            <span className="text-base lg:text-lg font-bold">
               {enrolledCoursesCount} Courses
             </span>
           </div>
         </div>
 
         {/* Certificate */}
-        <div className="flex items-center bg-orange-50 rounded-xl p-4">
-          <div className="flex items-center justify-center w-10 h-10 bg-orange-500 rounded-lg mr-4">
-            <Heart className="w-6 h-6 text-white" />
+        <div className="flex items-center bg-orange-50 rounded-xl p-3 lg:p-4">
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
+            <Heart className="w-4 h-4 lg:w-6 lg:h-6 text-white" />
           </div>
           <div className="flex flex-col text-left">
-            <span className="text-sm text-gray-500">Certificate</span>
-            <span className="text-lg font-bold">2 Course</span>
+            <span className="text-xs lg:text-sm text-gray-500">
+              Certificate
+            </span>
+            <span className="text-base lg:text-lg font-bold">2 Course</span>
           </div>
         </div>
 
         {/* Completed */}
-        <div className="flex items-center bg-green-50 rounded-xl p-4">
-          <div className="flex items-center justify-center w-10 h-10 bg-green-600 rounded-lg mr-4">
+        <div className="flex items-center bg-green-50 rounded-xl p-3 lg:p-4">
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
             <svg
-              className="w-5 h-5 text-white"
+              className="w-4 h-4 lg:w-5 lg:h-5 text-white"
               fill="currentColor"
               viewBox="0 0 20 20"
             >
@@ -49,8 +53,8 @@ export function OverviewCards({ enrolledCoursesCount }: OverviewCardsProps) {
             </svg>
           </div>
           <div className="flex flex-col text-left">
-            <span className="text-sm text-gray-500">Completed</span>
-            <span className="text-lg font-bold">3 Course</span>
+            <span className="text-xs lg:text-sm text-gray-500">Completed</span>
+            <span className="text-base lg:text-lg font-bold">3 Course</span>
           </div>
         </div>
       </div>
