@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Question } from "@/hooks/use-exam-state";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Clock } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 
 interface QuestionNavigationProps {
@@ -111,45 +110,22 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
     }, [questions, currentIndex, onQuestionSelect]);
 
     return (
-      <div className="h-full bg-gray-50/50 p-6 space-y-6">
-        {/* Timer Section */}
-        {timeRemaining > 0 && (
-          <div className={`p-4 rounded-lg border ${getTimerBackground()}`}>
-            <div className="flex items-center gap-2 justify-center">
-              {timeLeft <= 300 ? (
-                <AlertTriangle className={`h-5 w-5 ${getTimerColor()}`} />
-              ) : (
-                <Clock className={`h-5 w-5 ${getTimerColor()}`} />
-              )}
-              <div className="text-center">
-                <p className="text-xs font-medium text-gray-600">
-                  Time Remaining
-                </p>
-                <p className={`text-lg font-mono font-bold ${getTimerColor()}`}>
-                  {formatTime(timeLeft)}
-                </p>
-              </div>
-            </div>
-
-            {timeLeft <= 300 && (
-              <div className="mt-2 text-xs text-red-600 font-medium text-center">
-                ⚠️ Exam will auto-submit when time expires
-              </div>
-            )}
-          </div>
-        )}
-
+      <div className="h-full px-4 space-y-6">
         {/* Header Section */}
-        <div className="space-y-2">
+        <div className="space-y-2 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">
             Exam Navigation
           </h3>
+          <p
+            className={`text-lg font-mono font-bold ${getTimerColor()} bg-tertiary px-3 py-1 rounded-lg`}
+          >
+            {formatTime(timeLeft)}
+          </p>
         </div>
 
         {/* Questions Grid */}
         <div className="space-y-3">
-          <p className="text-sm font-medium text-gray-700">Questions</p>
-          <div className="grid grid-cols-8 gap-8">{questionButtons}</div>
+          <div className="flex flex-wrap gap-2">{questionButtons}</div>
         </div>
       </div>
     );

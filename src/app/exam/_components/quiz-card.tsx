@@ -86,7 +86,7 @@ export const QuizCard = memo<QuizCardProps>(
     );
 
     return (
-      <Card className="col-span-4 shadow-none">
+      <Card className="col-span-6 shadow-none">
         <CardHeader className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <span className="text-xl font-semibold">Q{questionNumber}:</span>
@@ -108,7 +108,7 @@ export const QuizCard = memo<QuizCardProps>(
             <Flag className="w-4 h-4" />
           </Toggle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 h-full flex flex-col">
           {/* Question text and instruction */}
           <div className="space-y-2">
             <p className="text-lg font-medium">{question.question}</p>
@@ -125,7 +125,7 @@ export const QuizCard = memo<QuizCardProps>(
           <Separator />
 
           {/* Progress Bar Section */}
-          <div className="space-y-2">
+          <div className="space-y-2 flex-1 flex flex-col justify-end">
             <div className="flex justify-between items-center text-sm text-muted-foreground">
               <span>Progress</span>
               <span>{progressPercentage}%</span>

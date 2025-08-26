@@ -134,7 +134,7 @@ export const ExamWrapper = memo<{ children: React.ReactNode }>(
             )}
           </div>
         </Header>
-        <div className="max-w-7xl w-full mx-auto">{children}</div>
+        <div className="container mx-auto">{children}</div>
       </React.Fragment>
     );
   }

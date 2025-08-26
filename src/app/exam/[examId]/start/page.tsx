@@ -8,7 +8,7 @@ import {
   useSubmitAnswer,
   useSubmitExam,
 } from "@/hooks/use-exam-attempt";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QuestionNavigation } from "../../_components/question-navigation";
@@ -347,7 +347,16 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   return (
     <div className="relative">
-      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto h-[calc(100vh-120px)]">
+      <div className="grid grid-cols-12 gap-4 my-5 items-stretch max-w-8xl mx-auto h-[calc(100vh-120px)]">
+        <div className="border p-4 col-span-3 rounded-xl self-start flex items-start gap-2">
+          <Info className="size-6 text-primary mt-1" />
+          <div className="space-y-1">
+            <p className="text-lg font-semibold">Instructions</p>
+            <p className="text-sm text-muted-foreground">
+              Please read the instructions carefully before starting the exam.
+            </p>
+          </div>
+        </div>
         {formattedQuestion && (
           <QuizCard
             question={formattedQuestion}
@@ -369,7 +378,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
           />
         )}
 
-        <div className="col-span-2">
+        <div className="col-span-3">
           <QuestionNavigation
             questions={formattedQuestions}
             currentIndex={currentIndex}
