@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle, Clock, FileText, RotateCcw, Target } from "lucide-react";
 
 interface ExamSummaryProps {
@@ -6,6 +7,7 @@ interface ExamSummaryProps {
   maxMarks?: string;
   passingScore?: string;
   attempts?: string;
+  isLoading?: boolean;
 }
 
 export function ExamSummary({
@@ -14,6 +16,7 @@ export function ExamSummary({
   maxMarks = "20",
   passingScore = "70%",
   attempts = "Unlimited",
+  isLoading = false,
 }: ExamSummaryProps) {
   const summaryItems = [
     {
@@ -72,7 +75,7 @@ export function ExamSummary({
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-black font-poppins">
-                    {item.value}
+                    {isLoading ? <Skeleton className="h-4 w-16" /> : item.value}
                   </div>
                   <div className="text-xs text-gray-600 font-poppins">
                     {item.label}

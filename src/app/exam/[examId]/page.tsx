@@ -1,8 +1,17 @@
 "use client";
 
 import { ExamSummary } from "@/components/exam-summary";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Brain, CheckCircle2, Clock, Target } from "lucide-react";
+import { useExamSummary } from "@/hooks/use-exam-summary";
+import { AlertCircle, Brain, CheckCircle2, Clock, Target } from "lucide-react";
+import { use } from "react";
+
+interface ExamPageProps {
+  params: Promise<{
+    examId: string;
+  }>;
+}
 
 const importantInstructions = [
   "Ensure you have a stable internet connection before starting",
@@ -42,10 +51,39 @@ const examTips = [
   },
 ];
 
-export default function ExamPage() {
+export default function ExamPage({ params }: ExamPageProps) {
+  const { examId } = use(params);
+  const { data: examSummary, isLoading, error } = useExamSummary(examId);
+
+  if (error) {
+    return (
+      <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Failed to load exam details. Please try again or contact support if
+            the problem persists.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
-      <ExamSummary />
+      <ExamSummary
+        duration={examSummary ? `${examSummary.duration} minutes` : undefined}
+        problems={
+          examSummary ? examSummary.totalQuestions.toString() : undefined
+        }
+        maxMarks={
+          examSummary ? examSummary.totalExamScore.toString() : undefined
+        }
+        passingScore={examSummary ? `${examSummary.passingScore}%` : undefined}
+        attempts={examSummary ? examSummary.maxAttempts.toString() : undefined}
+        isLoading={isLoading}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
         {/* Important Instructions */}
         <div>

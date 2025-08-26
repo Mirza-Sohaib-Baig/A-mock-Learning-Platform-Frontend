@@ -129,3 +129,11 @@ function mapStatusToFrontend(status: ExamApiResponse['status']): Exam['status'] 
       return 'Draft';
   }
 }
+
+export interface ExamSummary {
+  duration: number;
+  totalQuestions: number;
+  totalExamScore: number;
+  passingScore: number;
+  maxAttempts: number;
+}
