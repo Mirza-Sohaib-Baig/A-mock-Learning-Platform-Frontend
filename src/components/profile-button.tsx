@@ -3,12 +3,19 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 
 export function ProfileButton() {
   const router = useRouter();
   const { user } = useUser();
-  const { data: profile } = useProfile();
+
+  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user]);
+
+  const { data: profile } = useProfile({
+    enabled: !isAdmin,
+  });
 
   const handleProfileClick = () => {
     router.push("/profile");
@@ -29,8 +36,10 @@ export function ProfileButton() {
 
   return (
     <Avatar
-      onClick={handleProfileClick}
-      className="cursor-pointer hover:opacity-80 transition-opacity"
+      onClick={isAdmin ? handleProfileClick : undefined}
+      className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
+        "cursor-default": isAdmin,
+      })}
     >
       <AvatarImage src={profileImage} alt="Profile" />
       <AvatarFallback className="bg-primary text-primary-foreground font-medium">

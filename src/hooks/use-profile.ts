@@ -26,8 +26,9 @@ export const profileQueryKeys = {
 };
 
 // Basic Profile
-export function useProfile() {
+export function useProfile({ enabled = true }: { enabled?: boolean }) {
   return useQuery({
+    enabled,
     queryKey: profileQueryKeys.profile(),
     queryFn: async () => {
       const response = await ProfileAPI.getProfile();
