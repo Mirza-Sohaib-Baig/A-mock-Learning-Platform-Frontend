@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Upload, Play, X, Clock, FileVideo, Loader2 } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
-import "@mux/mux-video";
+import { Label } from "@/components/ui/label";
 import { videoUploadService } from "@/services/video-upload-service";
+import "@mux/mux-video";
+import { Loader2, Play, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 interface VideoEditorProps {
   file?: any;
@@ -175,13 +175,13 @@ export function VideoEditor({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="space-y-4">
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
           <div className="space-y-3">
-            <Label>Video Title *</Label>
+            <Label className="text-sm font-medium text-gray-700">Video Title *</Label>
             <Input 
               placeholder="Enter video title..." 
-              className="max-w-sm" 
+              className="max-w-md border-gray-300 focus:border-blue-500 focus:ring-blue-500" 
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={isUploading}
@@ -189,62 +189,54 @@ export function VideoEditor({
           </div>
           
           <div className="space-y-3">
-            <Label>Video Content</Label>
+            <Label className="text-sm font-medium text-gray-700">Video Content</Label>
             
+
             {/* Show existing video if available */}
             {existingVideoData && !videoFile && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                  <div className="flex items-center gap-3">
-                    <FileVideo className="h-8 w-8 text-green-500" />
-                    <div>
-                      <p className="font-medium">Existing Video</p>
-                      <p className="text-sm text-gray-500">
-                        {existingVideoData.fileName} • {formatDuration(existingVideoData.duration)}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={removeVideo}
-                    disabled={isUploading}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-                
+              <div className="space-y-6">
                 {/* Video metadata */}
-                <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg bg-gray-50">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Status</p>
-                    <p className="text-sm text-gray-600 capitalize">{existingVideoData.status}</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl shadow-sm">
+                  <div className="text-center">
+                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-blue-600 text-lg font-semibold capitalize">{existingVideoData.status?.charAt(0)}</span>
+                    </div>
+                    <p className="text-xs font-medium text-gray-600 uppercase tracking-wide mb-1">Status</p>
+                    <p className="text-sm font-semibold text-gray-900 capitalize">{existingVideoData.status}</p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Duration</p>
-                    <p className="text-sm text-gray-600">{formatDuration(existingVideoData.duration)}</p>
+                  <div className="text-center">
+                    <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-purple-600 text-lg font-semibold">⏱</span>
+                    </div>
+                    <p className="text-xs font-medium text-gray-600 uppercase tracking-wide mb-1">Duration</p>
+                    <p className="text-sm font-semibold text-gray-900">{formatDuration(existingVideoData.duration)}</p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Aspect Ratio</p>
-                    <p className="text-sm text-gray-600">{existingVideoData.aspectRatio}</p>
+                  <div className="text-center">
+                    <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-orange-600 text-lg font-semibold">16:9</span>
+                    </div>
+                    <p className="text-xs font-medium text-gray-600 uppercase tracking-wide mb-1">Aspect Ratio</p>
+                    <p className="text-sm font-semibold text-gray-900">{existingVideoData.aspectRatio}</p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Uploaded</p>
-                    <p className="text-sm text-gray-600">{formatDate(existingVideoData.uploadedAt)}</p>
+                  <div className="text-center">
+                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-green-600 text-lg font-semibold">✓</span>
+                    </div>
+                    <p className="text-xs font-medium text-gray-600 uppercase tracking-wide mb-1">Uploaded</p>
+                    <p className="text-sm font-semibold text-gray-900">{formatDate(existingVideoData.uploadedAt)}</p>
                   </div>
                 </div>
                 
                 {/* MUX Video Player */}
-                <div className="space-y-2">
-                  <Label>Video Preview</Label>
-                  <div className="w-full max-w-2xl">
+                <div className="space-y-3">
+                  <Label className="text-base font-medium text-gray-700 text-center block">Video Preview</Label>
+                  <div className="w-full max-w-5xl mx-auto">
                     <div
                       dangerouslySetInnerHTML={{
                         __html: `<mux-video
                           playback-id="${existingVideoData.playbackId}"
                           metadata-video-title="${existingVideoData.fileName}"
-                          class="w-full max-w-2xl rounded-lg shadow-lg"
+                          class="w-full rounded-xl shadow-lg"
                           stream-type="on-demand"
                           controls
                         ></mux-video>`
@@ -343,13 +335,13 @@ export function VideoEditor({
         </div>
       </div>
       
-      {/* Fixed bottom section with save/cancel buttons */}
-      <div className="border-t bg-white p-4 flex gap-2">
+      {/* Fixed bottom section with save button */}
+      <div className="border-t bg-white p-6 flex justify-end">
         <Button 
           type="button" 
           onClick={handleSave}
           disabled={!hasRealTitle || !hasVideo || isUploading}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700"
         >
           {isUploading ? (
             <>
@@ -357,14 +349,12 @@ export function VideoEditor({
               Uploading...
             </>
           ) : (
-            "Save"
+            <>
+              <Upload className="h-4 w-4" />
+              Save Video
+            </>
           )}
         </Button>
-        {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isUploading}>
-            Cancel
-          </Button>
-        )}
       </div>
     </div>
   );

@@ -1,27 +1,28 @@
 "use client";
 
+import { GoogleIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { httpClient } from "@/config/http-client";
+import { adminMenues, userMenues } from "@/constants/menues";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { useUser } from "@/hooks/use-user";
+import { AuthUser } from "@/types/auth";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
-import { GoogleIcon } from "@/components/icons";
-import { signinSchema, type SigninFormData } from "./schema";
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { useSidebar } from "@/hooks/use-sidebar";
-import { adminMenues, userMenues } from "@/constants/menues";
-import { AuthUser } from "@/types/auth";
-import { useUser } from "@/hooks/use-user";
-import { httpClient } from "@/config/http-client";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { signinSchema, type SigninFormData } from "./schema";
 
 export default function SigninPage() {
   const router = useRouter();
@@ -34,6 +35,36 @@ export default function SigninPage() {
       password: "",
     },
   });
+
+  // Check if user is already authenticated and redirect if so
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        if (token) {
+          // Set the token in axios headers
+          httpClient.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+          
+          // Check if the token is valid
+          const response = await httpClient.get("/auth/whoami");
+          const user = response.data.data;
+          
+          if (user) {
+            // User is authenticated, redirect to appropriate dashboard
+            setUser(user);
+            setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
+            router.push(user.roles.includes('admin') ? "/admin" : "/home");
+          }
+        }
+      } catch (error) {
+        // Token is invalid, remove it and stay on signin page
+        localStorage.removeItem("access_token");
+        delete httpClient.defaults.headers.common["Authorization"];
+      }
+    };
+
+    checkAuth();
+  }, [router, setUser, setMenues]);
 
   const onSubmit = async (data: SigninFormData) => {
     // Save token to localStorage for future use (e.g. after page reload)

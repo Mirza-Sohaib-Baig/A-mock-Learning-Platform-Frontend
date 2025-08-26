@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -26,7 +26,7 @@ export default function CourseContentPage() {
   const router = useRouter();
   const params = useParams();
   const courseId = params.id as string;
-  const { course, updateCourse } = useCourseById(courseId);
+  const { course, updateCourse, loading, error } = useCourseById(courseId);
   
   // Add state for share modal
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -76,10 +76,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
     try {
       const moduleCount = course.manifest.modules.length + 1;
-      const uniquePathId = Math.random().toString(36).substr(2, 9);
+      // Use module count for stable slug generation
+      const uniquePathId = `module-${moduleCount}-${Date.now()}`;
       
       const newModule = {
-        slug: `module-${uniquePathId}`,
+        slug: `module-${moduleCount}`,
         order: moduleCount,
         title: `Module ${moduleCount}`,
         lessons: []
@@ -104,11 +105,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       const currentModule = course.manifest.modules[moduleIndex];
       const lessonCount = currentModule.lessons.length + 1;
       
-      // Use a simple random string instead of timestamp
-      const uniquePathId = Math.random().toString(36).substr(2, 9);
+      // Use lesson count for stable slug generation
+      const uniquePathId = `lesson-${lessonCount}`;
       
       const newLesson = {
-        slug: `lesson-${uniquePathId}`,
+        slug: `lesson-${lessonCount}`,
         order: Number(lessonCount),
         title: `Lesson ${lessonCount}`,
         files: []
@@ -180,12 +181,14 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       // Use the lesson's unique ID for path generation
       const lessonSlug = currentLesson.slug || currentLesson.id;
       const baseTitle = `New ${fileType.charAt(0).toUpperCase() + fileType.slice(1)}`;
-      const timestamp = Date.now();
-      const uniqueTitle = `${baseTitle} ${timestamp}`;
+      // Use lesson and file count for stable path generation
+      const fileCount = currentLesson.files.length + 1;
+      const uniqueTitle = `${baseTitle} ${fileCount}`;
       const sanitizedTitle = uniqueTitle.toLowerCase().replace(/[^a-z0-9]/g, '-');
       
-      // Use lessonSlug instead of lesson title for path
-      const initialPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}.html`;
+      // Use appropriate file extension based on file type
+      const fileExtension = (fileType === 'video' || fileType === 'quiz' || fileType === 'assignment') ? '.json' : '.html';
+      const initialPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
 
       const newFile = {
         path: initialPath,
@@ -299,7 +302,7 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       const isAssignmentFile = currentFile.type === 'assignment';
       
       // Use appropriate file extension based on file type
-      const fileExtension = (isQuizFile || isAssignmentFile) ? '.json' : '.html';
+      const fileExtension = (isVideoFile || isQuizFile || isAssignmentFile) ? '.json' : '.html';
       const newPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
       
       // Handle content structure - content can be a string or an object with content and attachments
@@ -329,7 +332,7 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For video files, the content is now a file key from chunked upload
           const cleanTitle = removeFileExtension(title);
           const requestData = {
-            path: newPath.replace('.html', '.json'),
+            path: newPath, // Path already has correct .json extension
             fileType: "video",
             fileTitle: cleanTitle,
             // content is now the file key from chunked upload
@@ -1266,8 +1269,46 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
     }
   };
 
+  // Handle loading and error states AFTER all hooks are declared
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading course...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-600 text-6xl mb-4">⚠️</div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Course</h2>
+          <p className="text-gray-600 mb-4">Failed to load the course. Please try again.</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!course) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="text-gray-600 text-6xl mb-4">📚</div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Course Not Found</h2>
+          <p className="text-gray-600 mb-4">The course you're looking for doesn't exist.</p>
+          <Button onClick={() => router.push('/admin/courses')}>Back to Courses</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-screen">
+    <div className="flex h-screen bg-gray-50">
       <CourseContentSidebar 
         courseId={courseId} 
         onAddModule={addModule}
@@ -1286,65 +1327,64 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
         onUpdateLessonOrder={updateLessonOrder}
         onUpdateFileOrder={updateFileOrder}
       />
-      <main className="flex-1 min-w-0 flex flex-col">
+      <main className="flex-1 min-w-0 flex flex-col bg-white">
         <Header>
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push('/admin/courses')}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Courses
-            </Button>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push('/admin/courses')}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Courses
+              </Button>
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-blue-600" />
+                <h5 className="font-semibold text-base text-black">
+                  {course?.title || 'Course Content'} - Content Editor
+                </h5>
+              </div>
+            </div>
             <div className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-blue-600" />
-              <h5 className="font-semibold text-base text-black">
-                {course?.title || 'Course Content'} - Content Editor
-              </h5>
+              <Button variant="outline" size="sm" onClick={() => setShareModalOpen(true)}>
+                Save Draft
+              </Button>
+              <Button size="sm" onClick={() => setShareModalOpen(true)}>
+                <Share2 className="w-4 h-4 mr-2" />
+                Share
+              </Button>
             </div>
           </div>
         </Header>
         
-        <div className="flex-1">
-          <div className="px-3 py-2">
-            <Tabs className="flex flex-col h-full" defaultValue="lesson">
-              <div className="flex justify-between items-center mb-3">
-                <TabsList className="rounded-lg">
-                  <TabsTrigger className="text-sm h-10 px-6 rounded-md" value="lesson">
-                    <Edit3 className="h-4 w-4 mr-2" />
-                    Content Editor
-                  </TabsTrigger>
-                  <TabsTrigger className="text-sm h-10 px-6 rounded-md" value="assignments">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Assignments
-                  </TabsTrigger>
-                  <TabsTrigger className="text-sm h-10 px-6 rounded-md" value="exam">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Exams
-                  </TabsTrigger>
-                </TabsList>
-                <div className="flex gap-3">
-                  <Select defaultValue="self-paced">
-                    <SelectTrigger className="w-32">
-                      <SelectValue placeholder="Self-paced" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="self-paced">Self-paced</SelectItem>
-                      <SelectItem value="instructor-led">Instructor-led</SelectItem>
-                      <SelectItem value="cohort">Cohort</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button variant="outline" size="sm" onClick={() => setShareModalOpen(true)}>
-                    Save Draft
-                  </Button>
-                  <Button size="sm" onClick={() => setShareModalOpen(true)}>
-                    <Share2 className="w-4 h-4 mr-2" />
-                    Share
-                  </Button>
-                </div>
+        <div className="flex-1 p-6">
+          <Tabs className="flex flex-col h-full" defaultValue="lesson">
+            <div className="flex justify-between items-center mb-6">
+              <TabsList className="rounded-lg bg-gray-100 p-1">
+                <TabsTrigger className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm" value="lesson">
+                  <Edit3 className="h-4 w-4 mr-2" />
+                  Content Editor
+                </TabsTrigger>
+                <TabsTrigger className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm" value="exam">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Exams
+                </TabsTrigger>
+              </TabsList>
+              <div className="flex gap-3">
+                <Select defaultValue="self-paced">
+                  <SelectTrigger className="w-32">
+                    <SelectValue placeholder="Self-paced" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="self-paced">Self-paced</SelectItem>
+                    <SelectItem value="instructor-led">Instructor-led</SelectItem>
+                    <SelectItem value="cohort">Cohort</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+            </div>
               
               <TabsContent value="lesson" className="flex-1 flex flex-col min-h-0">
                 {selectedFile ? (
@@ -1387,29 +1427,14 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
                 )}
               </TabsContent>
               
-              <TabsContent value="assignments" className="flex-1">
-                <div className="text-center text-gray-500 py-12">
-                  <div className="max-w-md mx-auto">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <FileText className="w-8 h-8 text-gray-400" />
-                    </div>
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">
-                      Assignments
-                    </h3>
-                    <p className="text-gray-500">
-                      Assignment management features coming soon.
-                    </p>
-                  </div>
-                </div>
-              </TabsContent>
+
               
               <TabsContent value="exam" className="flex-1">
                 <ExamContent />
               </TabsContent>
             </Tabs>
           </div>
-        </div>
-      </main>
+        </main>
 
       <ShareModal
         open={shareModalOpen}

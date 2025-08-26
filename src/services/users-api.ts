@@ -95,12 +95,12 @@ export class UsersApiService {
     role?: string;
     department?: string;
   } = {}): Promise<GetUsersResponse> {
-    const response = await httpClient.get<ApiResponse<GetUsersResponse>>("/users", {
+    const response = await httpClient.get("/users", {
       params,
     });
     
-    // Map the response to ensure proper role information
-    const usersData = response.data.data;
+    // Handle both wrapped and direct response formats
+    const usersData = response.data.data || response.data;
     if (usersData.items) {
       // Process users to ensure role names are available
       const processedUsers = await Promise.all(
@@ -154,8 +154,8 @@ export class UsersApiService {
 
   // Get a specific user by ID
   static async getUserById(id: string): Promise<User> {
-    const response = await httpClient.get<ApiResponse<User>>(`/users/${id}`);
-    const user = response.data.data;
+    const response = await httpClient.get(`/users/${id}`);
+    const user = response.data.data || response.data;
     
     // Ensure proper role information - prioritize roles array from API response
     let roleName: string | undefined;

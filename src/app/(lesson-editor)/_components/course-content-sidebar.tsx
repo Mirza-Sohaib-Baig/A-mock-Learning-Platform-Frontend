@@ -41,7 +41,7 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, BookOpen, CirclePlay, Edit2, Eye, FilePen, FolderOpen, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -134,146 +134,128 @@ const useClickAndHoldSensor = () => {
 };
 
 // Drag handle hooks
-const useFileDragHandle = (moduleIndex: number, lessonIndex: number, fileIndex: number, isReorderMode: boolean) => {
+const useFileDragHandle = (moduleIndex: number, lessonIndex: number, fileIndex: number) => {
   const sortableId = `file-${moduleIndex}-${lessonIndex}-${fileIndex}`;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ 
-    id: sortableId, disabled: !isReorderMode 
+    id: sortableId, disabled: false
   });
   const { handleMouseDown, handleMouseUp, handleClick, isHolding } = useClickAndHoldSensor();
   
-  const dragProps = isReorderMode ? {
+  const dragProps = {
     ...attributes,
     ...listeners,
     onMouseDown: handleMouseDown,
     onMouseUp: handleMouseUp,
     onClick: handleClick,
-  } : {};
+  };
   
   return { dragProps, setNodeRef, transform, transition, isDragging: isDragging || isHolding };
 };
 
-const useLessonDragHandle = (moduleIndex: number, lessonIndex: number, isReorderMode: boolean) => {
+const useLessonDragHandle = (moduleIndex: number, lessonIndex: number) => {
   const sortableId = `lesson-${moduleIndex}-${lessonIndex}`;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ 
-    id: sortableId, disabled: !isReorderMode 
+    id: sortableId, disabled: false
   });
   const { handleMouseDown, handleMouseUp, handleClick, isHolding } = useClickAndHoldSensor();
   
-  const dragProps = isReorderMode ? {
+  const dragProps = {
     ...attributes,
     ...listeners,
     onMouseDown: handleMouseDown,
     onMouseUp: handleMouseUp,
     onClick: handleClick,
-  } : {};
+  };
   
   return { dragProps, setNodeRef, transform, transition, isDragging: isDragging || isHolding };
 };
 
-const useModuleDragHandle = (moduleIndex: number, isReorderMode: boolean) => {
+const useModuleDragHandle = (moduleIndex: number) => {
   const sortableId = `module-${moduleIndex}`;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ 
-    id: sortableId, disabled: !isReorderMode 
+    id: sortableId, disabled: false
   });
   const { handleMouseDown, handleMouseUp, handleClick, isHolding } = useClickAndHoldSensor();
   
-  const dragProps = isReorderMode ? {
+  const dragProps = {
     ...attributes,
     ...listeners,
     onMouseDown: handleMouseDown,
     onMouseUp: handleMouseUp,
     onClick: handleClick,
-  } : {};
+  };
   
   return { dragProps, setNodeRef, transform, transition, isDragging: isDragging || isHolding };
 };
 
 // FileItem component
-const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, isReorderMode, selectedFile, onSelectFile, handleDeleteFile }: any) => {
-  const { dragProps, setNodeRef, transform, transition, isDragging } = useFileDragHandle(moduleIndex, lessonIndex, fileIndex, isReorderMode);
+const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, selectedFile, onSelectFile, handleDeleteFile }: any) => {
+  const { dragProps, setNodeRef, transform, transition, isDragging } = useFileDragHandle(moduleIndex, lessonIndex, fileIndex);
   
   const handleClick = (e: React.MouseEvent) => {
-    if (!isReorderMode) {
-      onSelectFile?.(moduleIndex, lessonIndex, fileIndex, file);
-    }
+    onSelectFile?.(moduleIndex, lessonIndex, fileIndex, file);
   };
   
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      {...dragProps}
-      className={cn("flex items-start gap-2 min-h-10 mb-1 px-2 py-1 rounded group", {
-        "bg-blue-100 border border-blue-300": !isReorderMode && selectedFile?.moduleIndex === moduleIndex && selectedFile?.lessonIndex === lessonIndex && selectedFile?.fileIndex === fileIndex,
-        "hover:bg-gray-100": !isReorderMode && (selectedFile?.moduleIndex !== moduleIndex || selectedFile?.lessonIndex !== lessonIndex || selectedFile?.fileIndex !== fileIndex),
-        "cursor-pointer": !isReorderMode,
-        "cursor-grab active:cursor-grabbing": isReorderMode,
+      className={cn("flex items-start gap-2 min-h-10 px-2 py-1 rounded group", {
+        "bg-blue-100 border border-blue-300": selectedFile?.moduleIndex === moduleIndex && selectedFile?.lessonIndex === lessonIndex && selectedFile?.fileIndex === fileIndex,
+        "hover:bg-gray-100": selectedFile?.moduleIndex !== moduleIndex || selectedFile?.lessonIndex !== lessonIndex || selectedFile?.fileIndex !== fileIndex,
       })}
-      onClick={handleClick}
     >
-      <div className="size-5">{getContentIcon(file.type)}</div>
-      <div className="text-sm leading-4 flex-1">
-        <span className="text-gray-900">{file.title}</span>
+      {/* Small drag handle on the left */}
+      <div 
+        className="w-4 h-4 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+        {...dragProps}
+      >
+        <GripVertical className="w-3 h-3" />
       </div>
-      {!isReorderMode && (
-        <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
-             onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
-             title="Delete file">
-          <Trash2 className="size-3 text-red-500" />
+      
+      {/* Main content area - clickable */}
+      <div className="flex items-start gap-2 flex-1" onClick={handleClick}>
+        <div className="size-5">{getContentIcon(file.type)}</div>
+        <div className="text-sm leading-4 flex-1">
+          <span className="text-gray-900">{file.title}</span>
         </div>
-      )}
+      </div>
+      
+      <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
+           onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
+           title="Delete file">
+        <Trash2 className="size-3 text-red-500" />
+      </div>
     </div>
   );
 });
 
-// Custom Chevron component for expand/collapse
-const ChevronIcon = ({ isOpen }: { isOpen: boolean }) => (
-  <svg
-    className={cn("h-4 w-4 shrink-0 transition-transform duration-200", {
-      "rotate-180": isOpen,
-    })}
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <polyline points="6,9 12,15 18,9" />
-  </svg>
-);
+
 
 // LessonItem component
-const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, isReorderMode, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile }: any) => {
-  const { dragProps, setNodeRef, transform, transition, isDragging } = useLessonDragHandle(moduleIndex, lessonIndex, isReorderMode);
+const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile }: any) => {
+  const { dragProps, setNodeRef, transform, transition, isDragging } = useLessonDragHandle(moduleIndex, lessonIndex);
 
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className={cn("ml-2 mb-1", { "cursor-grab active:cursor-grabbing": isReorderMode })}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className="ml-2">
       <AccordionItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} value={lesson.slug || lesson.title}>
         <AccordionTrigger 
-          className="flex items-center gap-2 group [&>svg]:hidden hover:bg-gray-50 transition-colors rounded px-2 py-0 hover:no-underline [&:hover]:no-underline" 
+          className="flex items-center gap-2 group hover:bg-gray-50 transition-colors rounded px-2 py-0 hover:no-underline [&:hover]:no-underline data-[state=open]:bg-gray-100 [&>svg]:hidden" 
           onClick={(e) => {
-            if (!isReorderMode) {
-              // In normal mode, let accordion handle the click
-              return;
-            }
-            // In reorder mode, only prevent default if clicking on the title area (not the chevron)
-            const target = e.target as HTMLElement;
-            const isChevronClick = target.closest('[data-chevron]');
-            if (!isChevronClick) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
+            // Always let accordion handle the click
+            return;
           }}
         >
-          {/* Drag handle area - only apply drag props to the title area */}
+          {/* Small drag handle on the left */}
           <div 
-            className={cn("flex items-center gap-2 flex-1 min-w-0", {
-              "cursor-grab active:cursor-grabbing": isReorderMode
-            })}
-            {...(isReorderMode ? dragProps : {})}
+            className="w-4 h-4 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+            {...dragProps}
           >
+            <GripVertical className="w-3 h-3" />
+          </div>
+          
+          {/* Main content area - clickable */}
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             {editingLesson?.moduleIndex === moduleIndex && editingLesson?.lessonIndex === lessonIndex ? (
               <Input value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') handleCancelEdit(); }} onBlur={handleSaveTitle} onClick={(e) => e.stopPropagation()} className="h-6 text-sm w-32" autoFocus />
             ) : (
@@ -314,19 +296,18 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, isReorderMode
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {/* Custom chevron that inherits data-state from parent */}
-          <div 
-            data-chevron
-            className="w-4 h-4 flex items-center justify-center [.group[data-state=open]_&>svg]:rotate-180 cursor-pointer hover:bg-gray-200 rounded transition-colors"
-          >
-            <ChevronIcon isOpen={false} />
+          {/* Chevron for expand/collapse */}
+          <div className="flex items-center justify-center w-6 h-6">
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 data-[state=open]:rotate-180 text-gray-500" />
           </div>
         </AccordionTrigger>
-        <AccordionContent className="pb-2">
+        <AccordionContent className="pb-3">
           <SortableContext items={lesson.files?.map((_: any, index: number) => `file-${moduleIndex}-${lessonIndex}-${index}`) || []} strategy={verticalListSortingStrategy}>
-            {lesson.files && lesson.files.map((file: any, fileIndex: number) => (
-              <FileItem key={`${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} isReorderMode={isReorderMode} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} />
-            ))}
+            <div className="flex flex-col gap-2">
+                              {lesson.files && lesson.files.map((file: any, fileIndex: number) => (
+                  <FileItem key={`${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} />
+                ))}
+            </div>
           </SortableContext>
         </AccordionContent>
       </AccordionItem>
@@ -335,35 +316,29 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, isReorderMode
 });
 
 // ModuleAccordion component
-const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile, isReorderMode }: any) => {
-  const { dragProps, setNodeRef, transform, transition, isDragging } = useModuleDragHandle(moduleIndex, isReorderMode);
+const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile }: any) => {
+  const { dragProps, setNodeRef, transform, transition, isDragging } = useModuleDragHandle(moduleIndex);
 
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className={cn("mb-1", { "cursor-grab active:cursor-grabbing": isReorderMode })}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className="mb-1">
       <AccordionItem key={module.slug || module.title} value={module.slug || module.title}>
         <AccordionTrigger 
-          className="flex items-center gap-2 group [&>svg]:hidden hover:bg-gray-50 transition-colors rounded px-2 py-0 hover:no-underline [&:hover]:no-underline" 
+          className="flex items-center gap-2 group hover:bg-gray-50 transition-colors rounded px-2 py-0 hover:no-underline [&:hover]:no-underline data-[state=open]:bg-gray-100 [&>svg]:hidden" 
           onClick={(e) => {
-            if (!isReorderMode) {
-              // In normal mode, let accordion handle the click
-              return;
-            }
-            // In reorder mode, only prevent default if clicking on the title area (not the chevron)
-            const target = e.target as HTMLElement;
-            const isChevronClick = target.closest('[data-chevron]');
-            if (!isChevronClick) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
+            // Always let accordion handle the click
+            return;
           }}
         >
-          {/* Drag handle area - only apply drag props to the title area */}
+          {/* Small drag handle on the left */}
           <div 
-            className={cn("flex items-center gap-2 flex-1 min-w-0", {
-              "cursor-grab active:cursor-grabbing": isReorderMode
-            })}
-            {...(isReorderMode ? dragProps : {})}
+            className="w-4 h-4 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+            {...dragProps}
           >
+            <GripVertical className="w-3 h-3" />
+          </div>
+          
+          {/* Main content area - clickable */}
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             {editingModule === moduleIndex ? (
               <Input value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') handleCancelEdit(); }} onBlur={handleSaveTitle} onClick={(e) => e.stopPropagation()} className="h-6 text-sm w-32" autoFocus />
             ) : (
@@ -401,20 +376,19 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {/* Custom chevron that inherits data-state from parent */}
-          <div 
-            data-chevron
-            className="w-4 h-4 flex items-center justify-center [.group[data-state=open]_&>svg]:rotate-180 cursor-pointer hover:bg-gray-200 rounded transition-colors"
-          >
-            <ChevronIcon isOpen={false} />
+          {/* Chevron for expand/collapse */}
+          <div className="flex items-center justify-center w-6 h-6">
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 data-[state=open]:rotate-180 text-gray-500" />
           </div>
         </AccordionTrigger>
-        <AccordionContent className="pb-2">
+        <AccordionContent className="pb-3">
           <SortableContext items={module.lessons?.map((_: any, index: number) => `lesson-${moduleIndex}-${index}`) || []} strategy={verticalListSortingStrategy}>
             <Accordion type="multiple" value={openLessons.filter((lesson: string) => module.lessons?.some((l: any) => l.slug || l.title === lesson))} onValueChange={(value) => { setOpenLessons(value); }}>
-              {module.lessons && module.lessons.map((lesson: any, lessonIndex: number) => (
-                <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} isReorderMode={isReorderMode} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} />
-              ))}
+              <div className="flex flex-col gap-2">
+                {module.lessons && module.lessons.map((lesson: any, lessonIndex: number) => (
+                  <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} />
+                ))}
+              </div>
             </Accordion>
           </SortableContext>
         </AccordionContent>
@@ -432,7 +406,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
   const [editingModule, setEditingModule] = useState<number | null>(null);
   const [editingLesson, setEditingLesson] = useState<{moduleIndex: number, lessonIndex: number} | null>(null);
   const [editValue, setEditValue] = useState("");
-  const [isReorderMode, setIsReorderMode] = useState(false);
+
   const [deleteModuleDialogOpen, setDeleteModuleDialogOpen] = useState(false);
   const [deleteLessonDialogOpen, setDeleteLessonDialogOpen] = useState(false);
   const [deleteFileDialogOpen, setDeleteFileDialogOpen] = useState(false);
@@ -582,14 +556,6 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
             <span className="font-semibold text-sm">{manifest?.title || 'Course Content'}</span>
           </div>
           <div className="flex items-center gap-1">
-            <Button 
-              variant={isReorderMode ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setIsReorderMode(!isReorderMode)} 
-              className="text-xs h-8 w-16"
-            >
-              {isReorderMode ? "Exit" : "Reorder"}
-            </Button>
             {onAddModule && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -609,7 +575,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
           </div>
         </div>
         
-        <nav className="flex flex-col gap-0.5 px-4 h-[calc(100vh-220px)] mt-5 overflow-y-auto overflow-x-hidden">
+        <nav className="flex flex-col gap-2 px-4 h-[calc(100vh-220px)] mt-5 overflow-y-auto overflow-x-hidden">
           {manifest?.modules && manifest.modules.length > 0 ? (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(event) => { console.log('🎯 Drag started:', event); }} onDragEnd={(event: DragEndEvent) => {
               console.log('🎯 Drag ended:', event);
@@ -663,7 +629,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
               <SortableContext items={manifest.modules.map((_: any, index: number) => `module-${index}`)} strategy={verticalListSortingStrategy}>
                 <Accordion type="multiple" value={openModules} onValueChange={handleModuleValueChange}>
                   {manifest.modules.map((module: any, moduleIndex: number) => (
-                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} isReorderMode={isReorderMode} />
+                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} />
                   ))}
                 </Accordion>
               </SortableContext>

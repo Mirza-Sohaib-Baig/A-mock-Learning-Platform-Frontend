@@ -225,28 +225,7 @@ export function LessonEditor({
             />
           </div>
           
-          {/* Upload Content Section */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">
-              Upload Content
-            </Label>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {contentTypes.map((contentType) => (
-                <button
-                  key={contentType.type}
-                  onClick={contentType.onClick}
-                  className="flex flex-col items-center justify-center p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-colors group"
-                >
-                  <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mb-2 group-hover:bg-blue-100 transition-colors">
-                    <contentType.icon className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                  </div>
-                  <span className="text-sm font-medium text-gray-700 group-hover:text-blue-700">
-                    {contentType.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+
           
           {/* Lesson Content Section */}
           <div className="space-y-2">

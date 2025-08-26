@@ -53,7 +53,7 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
   const deleteCourseMutation = useDeleteCourse();
 
   const handleViewDetails = () => {
-    router.push(`/lesson-editor/lesson-editor/${course.courseId}`);
+    router.push(`/lesson-editor/${course.courseId}`);
   };
 
   const handleEdit = () => {
