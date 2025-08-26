@@ -29,11 +29,10 @@ export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
 
     return (
       <div className="space-y-4">
-        <p className="mb-4">{question.question}</p>
         <RadioGroup
           value={actualAnswer || ""}
           onValueChange={handleAnswerChange}
-          className="space-y-3"
+          className="grid grid-cols-2 gap-3"
         >
           {question.options?.map((option) => (
             <RadioOption

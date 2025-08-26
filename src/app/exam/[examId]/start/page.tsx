@@ -11,7 +11,6 @@ import {
 import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExamTimer } from "../../_components/exam-timer";
 import { QuestionNavigation } from "../../_components/question-navigation";
 import { QuizCard } from "../../_components/quiz-card";
 import { SubmitExamDialog } from "../../_components/submit-exam-dialog";
@@ -348,23 +347,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   return (
     <div className="relative">
-      {/* Timer */}
-      {session?.remainingTimeMinutes && (
-        <ExamTimer
-          timeRemaining={session.remainingTimeMinutes * 60}
-          onTimeExpired={() =>
-            submitExamMutation.mutate({ confirmed: true, isForceSubmit: true })
-          }
-        />
-      )}
-
-      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto">
-        <QuestionNavigation
-          questions={formattedQuestions}
-          currentIndex={currentIndex}
-          onQuestionSelect={(index) => handleNavigation("goto", index)}
-        />
-
+      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto h-[calc(100vh-120px)]">
         {formattedQuestion && (
           <QuizCard
             question={formattedQuestion}
@@ -381,8 +364,29 @@ export default function StartExamPage({ params }: ExamPageProps) {
             isLastQuestion={isLastQuestion}
             questionNumber={currentIndex + 1}
             isSubmitting={submitAnswerMutation.isPending}
+            answeredQuestions={session?.answeredQuestions || 0}
+            totalQuestions={session?.totalQuestions || 0}
           />
         )}
+
+        <div className="col-span-2">
+          <QuestionNavigation
+            questions={formattedQuestions}
+            currentIndex={currentIndex}
+            onQuestionSelect={(index) => handleNavigation("goto", index)}
+            timeRemaining={
+              session?.remainingTimeMinutes
+                ? Math.floor(session.remainingTimeMinutes * 60)
+                : undefined
+            }
+            onTimeExpired={() =>
+              submitExamMutation.mutate({
+                confirmed: true,
+                isForceSubmit: true,
+              })
+            }
+          />
+        </div>
       </div>
 
       {/* Submit Exam Confirmation Dialog */}
