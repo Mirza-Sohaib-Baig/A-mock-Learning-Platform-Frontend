@@ -5,8 +5,8 @@ import { LearningGoals } from "./learning-goals";
 export function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-12 gap-4 min-h-[calc(100vh-3.5rem)] overflow-y-auto">
-      <div className="col-span-9 px-6 py-4">{children}</div>
-      <div className="col-span-3 p-6 border-l space-y-4">
+      <div className="lg:col-span-9 col-span-12 px-6 py-4">{children}</div>
+      <div className="lg:col-span-3 col-span-12 p-6 border-l space-y-4">
         {/* profile completion */}
         <Card className="border-none shadow-none bg-gradient-faded rounded-lg">
           <CardContent className="space-y-4">

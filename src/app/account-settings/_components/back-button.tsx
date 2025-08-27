@@ -10,7 +10,7 @@ export function BackButton() {
   return (
     <Button
       variant="ghost"
-      onClick={() => router.back()}
+      onClick={() => router.push("/home")}
       className="text-muted-foreground"
     >
       <ArrowLeftIcon className="size-4" />
