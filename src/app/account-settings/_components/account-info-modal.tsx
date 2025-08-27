@@ -17,16 +17,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { UpdateProfileRequest } from "@/types/profile";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -45,82 +40,103 @@ const userInfoSchema = z.object({
       /^[a-zA-Z0-9_]+$/,
       "Username can only contain letters, numbers, and underscores"
     ),
-  timezone: z.string().min(1, "Please select a timezone"),
-  phoneNumber: z
-    .string()
-    .min(1, "Phone number is required")
-    .regex(
-      /^[\+]?[1-9][\d]{0,15}$/,
-      "Please enter a valid phone number (e.g., +1234567890)"
-    ),
+  phoneNumber: z.string().min(1, "Phone number is required"),
 });
 
 type UserInfoFormData = z.infer<typeof userInfoSchema>;
 
-// Common timezones for the select options
-const timezones = [
-  { value: "UTC-12", label: "UTC-12:00 (Baker Island)" },
-  { value: "UTC-11", label: "UTC-11:00 (American Samoa)" },
-  { value: "UTC-10", label: "UTC-10:00 (Hawaii)" },
-  { value: "UTC-9", label: "UTC-09:00 (Alaska)" },
-  { value: "UTC-8", label: "UTC-08:00 (Pacific Time)" },
-  { value: "UTC-7", label: "UTC-07:00 (Mountain Time)" },
-  { value: "UTC-6", label: "UTC-06:00 (Central Time)" },
-  { value: "UTC-5", label: "UTC-05:00 (Eastern Time)" },
-  { value: "UTC-4", label: "UTC-04:00 (Atlantic Time)" },
-  { value: "UTC-3", label: "UTC-03:00 (Argentina)" },
-  { value: "UTC-2", label: "UTC-02:00 (South Georgia)" },
-  { value: "UTC-1", label: "UTC-01:00 (Azores)" },
-  { value: "UTC+0", label: "UTC+00:00 (London)" },
-  { value: "UTC+1", label: "UTC+01:00 (Paris, Berlin)" },
-  { value: "UTC+2", label: "UTC+02:00 (Cairo)" },
-  { value: "UTC+3", label: "UTC+03:00 (Moscow)" },
-  { value: "UTC+4", label: "UTC+04:00 (Dubai)" },
-  { value: "UTC+5", label: "UTC+05:00 (Karachi)" },
-  { value: "UTC+5:30", label: "UTC+05:30 (India)" },
-  { value: "UTC+6", label: "UTC+06:00 (Bangladesh)" },
-  { value: "UTC+7", label: "UTC+07:00 (Bangkok)" },
-  { value: "UTC+8", label: "UTC+08:00 (Singapore)" },
-  { value: "UTC+9", label: "UTC+09:00 (Tokyo)" },
-  { value: "UTC+10", label: "UTC+10:00 (Sydney)" },
-  { value: "UTC+11", label: "UTC+11:00 (Solomon Islands)" },
-  { value: "UTC+12", label: "UTC+12:00 (New Zealand)" },
-];
-
-interface AccountInfoModalProps {
-  defaultValues: UserInfoFormData;
-}
-
-export function AccountInfoModal({
-  defaultValues,
-}: {
-  defaultValues: UserInfoFormData;
-}) {
+export function AccountInfoModal() {
   const [open, setOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Profile API hooks
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    error: profileError,
+  } = useProfile();
+  const updateProfileMutation = useUpdateProfile();
 
   const form = useForm<UserInfoFormData>({
     resolver: zodResolver(userInfoSchema),
-    defaultValues,
+    defaultValues: {
+      email: "",
+      username: "",
+      phoneNumber: "",
+    },
   });
 
-  const onSubmit = async (data: UserInfoFormData) => {
-    setIsSubmitting(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+  // Update form when profile data loads
+  useEffect(() => {
+    if (profile) {
+      // Derive username from firstName + lastName if username doesn't exist
+      const derivedUsername =
+        profile.username ||
+        `${profile.user.firstName?.toLowerCase() || ""}${
+          profile.user.lastName?.toLowerCase() || ""
+        }`.replace(/\s+/g, "");
 
-      console.log("Form submitted:", data);
+      form.reset({
+        email: profile.user.email || "",
+        username: derivedUsername,
+        phoneNumber: profile.phone || "",
+      });
+    }
+  }, [profile, form]);
+
+  const onSubmit = async (data: UserInfoFormData) => {
+    try {
+      const updateData: UpdateProfileRequest = {
+        username: data.username,
+        phone: data.phoneNumber,
+        email: data.email,
+      };
+
+      await updateProfileMutation.mutateAsync(updateData);
       toast.success("Account information updated successfully!");
       setOpen(false);
-      form.reset(data); // Reset form with the new values
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating account info:", error);
-      toast.error("Failed to update account information. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+
+      // Handle specific error cases
+      if (error?.response?.data?.message?.includes("username")) {
+        form.setError("username", {
+          type: "server",
+          message: "Username is already taken. Please choose a different one.",
+        });
+      } else {
+        toast.error("Failed to update account information. Please try again.");
+      }
     }
   };
+
+  // Show loading state if profile is loading
+  if (profileLoading) {
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" disabled>
+            <Pencil /> Edit
+          </Button>
+        </DialogTrigger>
+      </Dialog>
+    );
+  }
+
+  // Show error state if profile failed to load
+  if (profileError) {
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button
+            variant="ghost"
+            onClick={() => toast.error("Unable to load profile data")}
+          >
+            <Pencil /> Edit
+          </Button>
+        </DialogTrigger>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -162,38 +178,9 @@ export function AccountInfoModal({
                   <FormControl>
                     <Input placeholder="Enter your username" {...field} />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="timezone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Timezone</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select your timezone" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent
-                      maxHeight="200px"
-                      showScrollTopButton={false}
-                      showScrollBottomButton={false}
-                    >
-                      {timezones.map((timezone) => (
-                        <SelectItem key={timezone.value} value={timezone.value}>
-                          {timezone.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Username must be unique across the platform.
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -222,12 +209,12 @@ export function AccountInfoModal({
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isSubmitting}
+                disabled={updateProfileMutation.isPending}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Save Changes"}
+              <Button type="submit" disabled={updateProfileMutation.isPending}>
+                {updateProfileMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </form>
