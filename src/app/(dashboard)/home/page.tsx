@@ -42,9 +42,9 @@ export default function Home() {
         </div>
       </Header>
       <div className="flex-1 p-6 bg-gray-50">
-        <div className="flex gap-6">
+        <div className="flex gap-4 lg:gap-6">
           {/* Main Content */}
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 space-y-4 lg:space-y-6 min-w-0">
             {/* Hero Banner */}
             <ResumeCourseBanner
               imageUrl="/images/auth-image.png"
@@ -70,7 +70,7 @@ export default function Home() {
           </div>
 
           {/* Right Sidebar */}
-          <div className="w-80 space-y-6">
+          <div className="w-72 lg:w-80 space-y-4 lg:space-y-6 flex-shrink-0">
             {/* Lectures Calendar */}
             <LecturesCalendar lectures={mockLectures} />
 

@@ -3,6 +3,16 @@
 import { BookOpen, ChevronRight, CircleDot, Flame } from "lucide-react";
 import Image from "next/image";
 
+interface ContentItem {
+  id: string;
+  type: "reading" | "video" | "assignment" | "exam";
+  title: string;
+  duration: string;
+  completed: boolean;
+  locked: boolean;
+  active: boolean;
+}
+
 interface LearningGoalOption {
   id: string;
   label: string;
@@ -18,7 +28,11 @@ interface RelatedResource {
   imageUrl: string;
 }
 
-export function CourseInfoSidebar() {
+interface CourseInfoSidebarProps {
+  currentContent?: ContentItem | null;
+}
+
+export function CourseInfoSidebar({ currentContent }: CourseInfoSidebarProps) {
   const learningGoals: LearningGoalOption[] = [
     {
       id: "casual",
@@ -77,9 +91,9 @@ export function CourseInfoSidebar() {
   ];
 
   return (
-    <aside className="w-[386px] h-[741px] bg-white border-l border-[#E4E4E4] flex flex-col p-6">
+    <aside className="w-[386px] h-full bg-white border-l border-[#E4E4E4] flex flex-col p-6 min-h-0">
       {/* Learning Goals Section */}
-      <div className="mb-8">
+      <div className="mb-8 flex-shrink-0">
         <h3 className="text-sm font-bold text-black mb-3">
           Set a weekly learning goal
         </h3>
@@ -133,7 +147,7 @@ export function CourseInfoSidebar() {
       </div>
 
       {/* Progress Section */}
-      <div className="mb-8">
+      <div className="mb-8 flex-shrink-0">
         <div className="flex justify-between items-center mb-3">
           <span className="text-xs font-medium text-[#333333]">Progress</span>
           <span className="text-xs font-medium text-black">30%</span>
@@ -150,7 +164,7 @@ export function CourseInfoSidebar() {
       </div>
 
       {/* Related Resources Section */}
-      <div className="flex-1">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <h3 className="text-sm font-bold text-black mb-4">Related Resources</h3>
 
         <div className="space-y-4">

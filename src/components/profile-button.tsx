@@ -1,19 +1,50 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 
 export function ProfileButton() {
   const router = useRouter();
+  const { user } = useUser();
+
+  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user]);
+
+  const { data: profile } = useProfile({
+    enabled: !isAdmin,
+  });
 
   const handleProfileClick = () => {
     router.push("/profile");
   };
 
+  // Get profile image from profile data or fallback to user data
+  const profileImage = profile?.user?.imageUrl
+    ? `${
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
+      }/uploads/${profile.user.imageUrl}`
+    : user?.image || "";
+
+  // Get initials from profile name or fallback to email
+  const initials =
+    profile?.user?.firstName && profile?.user?.lastName
+      ? `${profile.user.firstName[0]}${profile.user.lastName[0]}`
+      : user?.email?.split("@")[0]?.slice(0, 2) || "U";
+
   return (
-    <Avatar onClick={handleProfileClick} className="cursor-pointer">
-      <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-      <AvatarFallback>JH</AvatarFallback>
+    <Avatar
+      onClick={!isAdmin ? handleProfileClick : undefined}
+      className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
+        "cursor-default": isAdmin,
+      })}
+    >
+      <AvatarImage src={profileImage} alt="Profile" />
+      <AvatarFallback className="bg-primary text-primary-foreground font-medium">
+        {initials}
+      </AvatarFallback>
     </Avatar>
   );
 }

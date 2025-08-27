@@ -269,10 +269,10 @@ export function ProfileSidebar() {
           <div className="mt-8 px-2.5">
             <div className="relative">
               {/* Timeline Line */}
-              <div className="h-px bg-black mb-2 mx-7"></div>
+              <div className="h-px bg-muted-foreground mb-2 mx-7 absolute top-3 left-4 right-4"></div>
 
               {/* Timeline Points */}
-              <div className="flex justify-between items-center px-7">
+              <div className="flex justify-between items-center px-7 relative">
                 <div className="flex flex-col items-center">
                   <div className="w-4 h-4 bg-[#0C5FED] rounded-full"></div>
                   <span className="text-xs text-[#666] mt-1">Learner</span>
@@ -302,8 +302,6 @@ export function ProfileSidebar() {
                   <div className="w-4 h-4 bg-[#D9D9D9] rounded-full"></div>
                   <span className="text-xs text-[#666] mt-1 text-center">
                     Junior
-                    <br />
-                    Developer
                   </span>
                 </div>
 
@@ -311,8 +309,6 @@ export function ProfileSidebar() {
                   <div className="w-4 h-4 bg-[#D9D9D9] rounded-full"></div>
                   <span className="text-xs text-[#666] mt-1 text-center">
                     DevOps
-                    <br />
-                    Engineer
                   </span>
                 </div>
               </div>
@@ -374,7 +370,7 @@ export function ProfileSidebar() {
           </p>
 
           <div className="flex gap-2">
-            <Button className="bg-[#4000FF] text-white h-[30px] px-4 text-xs gap-1">
+            <Button className="text-white h-[30px] px-4 text-xs gap-1">
               <Share2 className="w-3 h-3" />
               Share
             </Button>

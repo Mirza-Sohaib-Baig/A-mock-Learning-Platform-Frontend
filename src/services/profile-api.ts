@@ -270,6 +270,81 @@ export class ProfileAPI {
     }
   }
 
+  // Profile & Banner Image Management
+  static async uploadProfileImage(file: File): Promise<{ data: any }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await httpClient.post(`${BASE_URL}/image/upload`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error uploading profile image:", error);
+      throw error;
+    }
+  }
+
+  static async uploadBannerImage(file: File): Promise<{ data: any }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await httpClient.post(`${BASE_URL}/banner/upload`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error uploading banner image:", error);
+      throw error;
+    }
+  }
+
+  static async getProfileImage(): Promise<{ data: any }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/image`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching profile image:", error);
+      throw error;
+    }
+  }
+
+  static async getBannerImage(): Promise<{ data: any }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/banner`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching banner image:", error);
+      throw error;
+    }
+  }
+
+  static async deleteProfileImage(): Promise<{ data: boolean }> {
+    try {
+      const response = await httpClient.delete(`${BASE_URL}/image`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting profile image:", error);
+      throw error;
+    }
+  }
+
+  static async deleteBannerImage(): Promise<{ data: boolean }> {
+    try {
+      const response = await httpClient.delete(`${BASE_URL}/banner`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting banner image:", error);
+      throw error;
+    }
+  }
+
   // Profile Completion
   static async getProfileCompletion(): Promise<{ data: ProfileCompletion }> {
     try {

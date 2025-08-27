@@ -49,7 +49,7 @@ export function useAuth() {
     } catch (error: any) {
       console.error("Failed to fetch user:", error);
 
-      if (error?.response?.status === 401 || error?.response?.status === 403) {
+      if (error?.response?.status === 401) {
         toast.error("Authentication failed. Please sign in again.");
         localStorage.removeItem("access_token");
         setAuthState(prev => ({

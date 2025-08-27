@@ -1,399 +1,180 @@
 "use client";
 
+import { ExamSummary } from "@/components/exam-summary";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  useExamSession,
-  useNavigateQuestion,
-  useSubmitAnswer,
-  useSubmitExam,
-} from "@/hooks/use-exam-attempt";
-import { AlertCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ExamTimer } from "../_components/exam-timer";
-import { QuestionNavigation } from "../_components/question-navigation";
-import { QuizCard } from "../_components/quiz-card";
-import { SubmitExamDialog } from "../_components/submit-exam-dialog";
+import { useStartExam } from "@/hooks/use-exam-attempt";
+import { useExamSummary } from "@/hooks/use-exam-summary";
+import { AlertCircle, Brain, CheckCircle2, Clock, Target } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { use } from "react";
 
 interface ExamPageProps {
-  params: Promise<{ examId: string }>;
+  params: Promise<{
+    examId: string;
+  }>;
 }
 
+const importantInstructions = [
+  "Ensure you have a stable internet connection before starting",
+  "Read each question carefully before selecting your answer",
+  "You can navigate between questions using Previous/Next buttons",
+  "Your progress will be saved automatically",
+  "Submit your exam only when you are confident with all answers",
+  "You can not retake the exam immediately after submission",
+  "There is no negative marking & you need to score at least 70 % to pass the exam.",
+  "After completing the exam you will have a Performance Report",
+];
+
+const examTips = [
+  {
+    icon: Clock,
+    title: "Time Management",
+    description:
+      "Read each question carefully but don't spend too much time on one question. You can always come back to it.",
+  },
+  {
+    icon: Brain,
+    title: "Think Logically",
+    description:
+      "Use your understanding of the concepts rather than trying to memorize everything.",
+  },
+  {
+    icon: Target,
+    title: "Process of Elimination",
+    description:
+      "Eliminate obviously wrong answers first. This increases your chances of getting the right answer.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Double Check",
+    description:
+      "Before moving to the next question, review your answer to make sure it makes sense.",
+  },
+];
+
 export default function ExamPage({ params }: ExamPageProps) {
-  const router = useRouter();
-  const [instanceId, setInstanceId] = useState<string>("");
-  const [questionStartTime, setQuestionStartTime] = useState<number>(
-    Date.now()
-  );
-  const [answeredQuestions, setAnsweredQuestions] = useState<Set<number>>(
-    new Set()
-  );
-  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const { examId } = use(params);
+  const { data: examSummary, isLoading, error } = useExamSummary(examId);
+  const searchParams = useSearchParams();
+  const bookingId = searchParams.get("bookingId")?.toString() || "";
+  const startExamMutation = useStartExam();
 
-  // All hooks must be called at the top level, before any early returns
-  const {
-    data: examSession,
-    isLoading,
-    error: sessionError,
-    refetch,
-  } = useExamSession(instanceId);
-
-  const submitAnswerMutation = useSubmitAnswer(instanceId);
-  const navigateQuestionMutation = useNavigateQuestion(instanceId);
-  const submitExamMutation = useSubmitExam(instanceId);
-
-  // Note: We'll use session data for timer instead of separate status call
-
-  // Resolve params
-  useEffect(() => {
-    params.then((resolvedParams) => {
-      setInstanceId(resolvedParams.examId); // This is actually the instance ID from the navigation
-    });
-  }, [params]);
-
-  // Auto-submit when time expires - must be called at top level
-  useEffect(() => {
-    if (
-      examSession?.session?.remainingTimeMinutes !== undefined &&
-      examSession.session.remainingTimeMinutes <= 0
-    ) {
-      submitExamMutation.mutate({ confirmed: true, isForceSubmit: true });
+  const handleStartExam = () => {
+    if (bookingId && examId) {
+      startExamMutation.mutate({ bookingId, examId });
     }
-  }, [examSession, submitExamMutation]);
+  };
 
-  // Reset question start time when question changes
-  useEffect(() => {
-    if (examSession?.currentQuestion) {
-      setQuestionStartTime(Date.now());
-    }
-  }, [examSession?.currentQuestion?.questionId]);
-
-  // Initialize answered questions based on current question's userAnswer status
-  useEffect(() => {
-    if (
-      examSession?.currentQuestion?.userAnswer &&
-      examSession?.session?.currentQuestionIndex
-    ) {
-      setAnsweredQuestions((prev) =>
-        new Set(prev).add(examSession.session.currentQuestionIndex)
-      );
-    }
-  }, [
-    examSession?.currentQuestion?.questionId,
-    examSession?.currentQuestion?.userAnswer,
-    examSession?.session?.currentQuestionIndex,
-  ]);
-
-  if (!instanceId) {
+  if (error || !examSummary) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground">Initializing exam...</p>
+      <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)] mt-10">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Failed to load exam details</AlertTitle>
+          <AlertDescription>
+            Please try again or contact support if the problem persists.
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
-
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto">
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-32" />
-          <div className="space-y-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        </div>
-        <div className="col-span-5 space-y-4">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-64 w-full" />
-          <div className="flex justify-between">
-            <Skeleton className="h-10 w-20" />
-            <Skeleton className="h-10 w-20" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (sessionError || !examSession) {
-    return (
-      <div className="flex flex-col items-center justify-center h-64 max-w-md mx-auto text-center">
-        <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
-          Failed to load exam
-        </h3>
-        <p className="text-sm text-gray-500 mb-4">
-          {sessionError?.message || "Unable to load the exam session"}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.back()}>
-            Go Back
-          </Button>
-          <Button onClick={() => refetch()}>Try Again</Button>
-        </div>
-      </div>
-    );
-  }
-
-  const {
-    instanceId: sessionInstanceId,
-    exam,
-    currentQuestion,
-    session,
-    navigation,
-  } = examSession;
-  const currentIndex = session.currentQuestionIndex - 1; // API returns 1-based, we need 0-based
-
-  // Handle answer submission
-  const handleAnswer = (answer: any) => {
-    if (currentQuestion && session && formattedQuestion) {
-      const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000); // Convert to seconds
-
-      // For multiple choice and true/false, convert text back to option ID
-      let finalAnswer = answer;
-      if (
-        (currentQuestion.questionType === "multiple_choice" ||
-          currentQuestion.questionType === "true_false") &&
-        formattedQuestion.optionsMap
-      ) {
-        finalAnswer = formattedQuestion.optionsMap[answer] || answer;
-      }
-
-      submitAnswerMutation.mutate({
-        questionId: currentQuestion.questionId,
-        answer: finalAnswer,
-        questionIndex: session.currentQuestionIndex,
-        timeSpent: timeSpent,
-      });
-
-      // Track that this question has been answered
-      setAnsweredQuestions((prev) =>
-        new Set(prev).add(session.currentQuestionIndex)
-      );
-    }
-  };
-
-  // Handle navigation
-  const handleNavigation = (
-    direction: "next" | "previous" | "goto",
-    questionIndex?: number
-  ) => {
-    let requestBody: any;
-
-    if (direction === "goto" && questionIndex !== undefined) {
-      // Go to specific question
-      requestBody = {
-        direction: "specific",
-        questionNumber: questionIndex + 1, // Convert 0-based to 1-based
-      };
-    } else if (direction === "next") {
-      // Go to next question - just direction
-      requestBody = { direction: "next" };
-    } else if (direction === "previous") {
-      // Go to previous question - just direction
-      requestBody = { direction: "previous" };
-    }
-
-    navigateQuestionMutation.mutate(requestBody);
-  };
-
-  // Handle exam submission
-  const handleSubmitExam = () => {
-    submitExamMutation.mutate({ confirmed: true, isForceSubmit: false });
-  };
-
-  // Handle next or submit based on current question and answered status
-  const handleNextOrSubmit = () => {
-    const allQuestionsAnswered =
-      session.answeredQuestions === session.totalQuestions;
-    const isOnLastQuestion = !navigation?.hasNext;
-
-    if (isOnLastQuestion) {
-      // Show submit dialog (whether all questions are answered or not)
-      setShowSubmitDialog(true);
-    } else {
-      handleNavigation("next");
-    }
-  };
-
-  // Handle submit confirmation from dialog
-  const handleSubmitConfirm = () => {
-    setShowSubmitDialog(false);
-    handleSubmitExam();
-  };
-
-  const isLastQuestion = !navigation?.hasNext;
-  const isFirstQuestion = !navigation?.hasPrevious;
-
-  // Convert API question format to component format
-  const formattedQuestion = currentQuestion
-    ? ({
-        id: currentQuestion.questionId,
-        type: currentQuestion.questionType,
-        question: currentQuestion.questionText,
-        options: (() => {
-          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-          if (
-            currentQuestion.options &&
-            typeof currentQuestion.options === "object" &&
-            !Array.isArray(currentQuestion.options) &&
-            !("left" in currentQuestion.options) // Not a matching question
-          ) {
-            return Object.values(
-              currentQuestion.options as Record<string, string>
-            );
-          }
-          // Handle array format (e.g., [{id: "a", text: "option text"}])
-          if (Array.isArray(currentQuestion.options)) {
-            return currentQuestion.options.map((opt: any) => opt.text);
-          }
-          return [];
-        })(),
-        optionsMap: (() => {
-          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-          if (
-            currentQuestion.options &&
-            typeof currentQuestion.options === "object" &&
-            !Array.isArray(currentQuestion.options) &&
-            !("left" in currentQuestion.options) // Not a matching question
-          ) {
-            // For object format, map option text back to option key (A, B, C, D)
-            return Object.entries(
-              currentQuestion.options as Record<string, string>
-            ).reduce((acc, [key, value]) => {
-              acc[value] = key;
-              return acc;
-            }, {} as Record<string, string>);
-          }
-          // Handle array format (e.g., [{id: "a", text: "option text"}])
-          if (Array.isArray(currentQuestion.options)) {
-            return currentQuestion.options.reduce(
-              (acc: Record<string, string>, opt: any) => {
-                acc[opt.text] = opt.id;
-                return acc;
-              },
-              {}
-            );
-          }
-          return {};
-        })(),
-        isAnswered: !!currentQuestion.userAnswer,
-        marks: currentQuestion.points,
-        // Convert answer from ID back to text for display (for multiple choice and true/false)
-        // Handle both direct userAnswer and object userAnswer structure
-        answer: (() => {
-          const userAnswer = currentQuestion.userAnswer;
-
-          // If userAnswer is an object with {answer, timeSpent, submittedAt}, extract the answer
-          const actualAnswer =
-            typeof userAnswer === "object" &&
-            userAnswer !== null &&
-            "answer" in userAnswer
-              ? userAnswer.answer
-              : userAnswer;
-
-          // For multiple choice and true/false, convert ID back to text for display
-          if (
-            (currentQuestion.questionType === "multiple_choice" ||
-              currentQuestion.questionType === "true_false") &&
-            actualAnswer &&
-            currentQuestion.options
-          ) {
-            // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-            if (
-              typeof currentQuestion.options === "object" &&
-              !Array.isArray(currentQuestion.options) &&
-              !("left" in currentQuestion.options) // Not a matching question
-            ) {
-              // actualAnswer should be the key (A, B, C, D), return the text value
-              const optionsObj = currentQuestion.options as Record<
-                string,
-                string
-              >;
-              return optionsObj[actualAnswer as string] || actualAnswer;
-            }
-            // Handle array format (e.g., [{id: "a", text: "option text"}])
-            if (Array.isArray(currentQuestion.options)) {
-              return (
-                currentQuestion.options?.find(
-                  (opt: any) => opt.id === actualAnswer
-                )?.text || actualAnswer
-              );
-            }
-          }
-
-          return actualAnswer;
-        })(),
-        maxLength: 500, // Default max length
-        placeholder: "Enter your answer...",
-      } as any)
-    : null;
-
-  // Create a mock questions array for navigation (since API doesn't provide all questions)
-  const formattedQuestions = Array.from(
-    { length: session.totalQuestions },
-    (_, index) => ({
-      id: `question-${index + 1}`,
-      type: "multiple_choice" as const,
-      question: `Question ${index + 1}`,
-      options: [],
-      isAnswered: answeredQuestions.has(index + 1), // Check if this specific question number has been answered
-      marks: 1,
-      answer: null,
-      maxLength: 500,
-      placeholder: "Enter your answer...",
-    })
-  ) as any[];
 
   return (
-    <div className="relative">
-      {/* Timer */}
-      {session?.remainingTimeMinutes && (
-        <ExamTimer
-          timeRemaining={session.remainingTimeMinutes * 60}
-          onTimeExpired={() =>
-            submitExamMutation.mutate({ confirmed: true, isForceSubmit: true })
-          }
-        />
-      )}
-
-      <div className="grid grid-cols-6 gap-4 my-5 items-start max-w-6xl mx-auto">
-        <QuestionNavigation
-          questions={formattedQuestions}
-          currentIndex={currentIndex}
-          onQuestionSelect={(index) => handleNavigation("goto", index)}
-        />
-
-        {formattedQuestion && (
-          <QuizCard
-            question={formattedQuestion}
-            onNext={handleNextOrSubmit}
-            onPrevious={() => handleNavigation("previous")}
-            onFlag={() => {
-              /* TODO: Implement flag functionality */
-            }}
-            onAnswer={handleAnswer}
-            disablePrevious={isFirstQuestion}
-            disableNext={
-              navigateQuestionMutation.isPending || submitExamMutation.isPending
-            }
-            isLastQuestion={isLastQuestion}
-            questionNumber={currentIndex + 1}
-            isSubmitting={submitAnswerMutation.isPending}
-          />
-        )}
-      </div>
-
-      {/* Submit Exam Confirmation Dialog */}
-      <SubmitExamDialog
-        open={showSubmitDialog}
-        onOpenChange={setShowSubmitDialog}
-        onConfirm={handleSubmitConfirm}
-        answeredQuestions={session?.answeredQuestions || 0}
-        totalQuestions={session?.totalQuestions || 0}
-        isLoading={submitExamMutation.isPending}
+    <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
+      <ExamSummary
+        duration={`${examSummary?.duration} minutes`}
+        problems={examSummary?.totalQuestions.toString()}
+        maxMarks={examSummary?.totalExamScore.toString()}
+        passingScore={`${examSummary?.passingScore}%`}
+        attempts={examSummary?.maxAttempts.toString()}
+        isLoading={isLoading}
       />
+      {/* exam instructions and tips */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
+        {/* Important Instructions */}
+        <div>
+          <h3 className="text-sm font-semibold text-black mb-4">
+            Important Instructions
+          </h3>
+          <div className="bg-white border border-[#E4E4E4] rounded-lg p-8">
+            <div className="space-y-4">
+              {importantInstructions.map((instruction, index) => (
+                <div key={index} className="flex items-start gap-3">
+                  <div className="mt-1">
+                    <svg
+                      className="w-3.5 h-2.5"
+                      viewBox="0 0 14 11"
+                      fill="none"
+                    >
+                      <path
+                        d="M12.0237 0.701727L4.87917 8.14678L1.71767 4.85228C1.31937 4.43723 0.697025 4.43723 0.298725 4.85228C-0.099575 5.26734 -0.099575 5.91586 0.298725 6.33091L4.15726 10.3518C4.35641 10.5593 4.60534 10.6631 4.85428 10.6631C5.10322 10.6631 5.37705 10.5593 5.55131 10.3518L13.3679 2.2063C13.7662 1.79125 13.7662 1.14272 13.3679 0.727668C13.0443 0.312613 12.3971 0.312613 12.0237 0.701727Z"
+                        fill="url(#paint0_linear)"
+                        fillOpacity="0.85"
+                      />
+                      <defs>
+                        <linearGradient
+                          id="paint0_linear"
+                          x1="-1.04587e-07"
+                          y1="1.56176"
+                          x2="-1.415"
+                          y2="19.6946"
+                          gradientUnits="userSpaceOnUse"
+                        >
+                          <stop stopColor="#155BE9" />
+                          <stop offset="1" stopColor="#BD23EF" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
+                  <p className="text-xs text-[#666666] leading-relaxed">
+                    {instruction}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        {/* General Exam Tips */}
+        <div>
+          <h3 className="text-sm font-semibold text-black mb-4">
+            General Exam Tips
+          </h3>
+          <div className="bg-white border border-[#E4E4E4] rounded-lg p-8">
+            <div className="space-y-6">
+              {examTips.map((tip, index) => (
+                <div key={index} className="flex items-start gap-4">
+                  <div className="w-[41px] h-[41px] rounded-[12px] bg-gradient-to-br from-[#155BE9]/10 to-[#BD23EF]/10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                      <tip.icon className="size-4 text-primary" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-semibold text-black mb-1">
+                      {tip.title}
+                    </h4>
+                    <p className="text-xs text-[#666666] leading-[14px]">
+                      {tip.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* action buttons */}
+      <div className="flex justify-between items-center mt-auto">
+        <Button variant="outline">Previous</Button>
+        <Button
+          className="w-23"
+          disabled={!bookingId || !examId || startExamMutation.isPending}
+          onClick={handleStartExam}
+          title="Start you exam"
+        >
+          {startExamMutation.isPending ? "Starting..." : "Begin"}
+        </Button>
+      </div>
     </div>
   );
 }

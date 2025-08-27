@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useStartExam } from "@/hooks/use-exam-attempt";
+import { useRouter } from "next/navigation";
 
 interface StartExamButtonProps {
   examId?: string;
@@ -16,16 +16,18 @@ export function StartExamButton({
   disabled = false,
   className,
 }: StartExamButtonProps) {
-  const startExamMutation = useStartExam();
+  // const startExamMutation = useStartExam();
+  const router = useRouter();
 
   const handleStartExam = () => {
-    if (!disabled && bookingId && examId) {
-      startExamMutation.mutate({ bookingId, examId });
-    }
+    // if (!disabled && bookingId && examId) {
+    //   startExamMutation.mutate({ bookingId, examId });
+    // }
+    router.push(`/exam/${examId}?bookingId=${bookingId}`);
   };
 
-  const isLoading = startExamMutation.isPending;
-  const isDisabled = disabled || !bookingId || !examId || isLoading;
+  // const isLoading = startExamMutation.isPending;
+  const isDisabled = disabled || !examId;
 
   return (
     <Button
@@ -34,7 +36,7 @@ export function StartExamButton({
       size="sm"
       className={className}
     >
-      {isLoading ? "Starting..." : "Start Exam"}
+      Start Exam
     </Button>
   );
 }
