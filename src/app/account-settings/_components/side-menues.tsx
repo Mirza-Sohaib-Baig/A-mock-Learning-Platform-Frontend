@@ -14,8 +14,8 @@ export function SideMenues() {
       key={menu.name}
       href={menu.href}
       className={cn(
-        "text-sm text-muted-foreground px-2 py-1 rounded hover:bg-secondary hover:text-white",
-        isActive(menu.href) && "bg-secondary text-white"
+        "text-sm text-muted-foreground px-2 py-1 rounded hover:bg-secondary hover:text-secondary-foreground",
+        isActive(menu.href) && "bg-secondary text-secondary-foreground"
       )}
     >
       {menu.name}
