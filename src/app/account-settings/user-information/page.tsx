@@ -5,13 +5,13 @@ import { Pencil } from "lucide-react";
 import { FaLinkedinIn } from "react-icons/fa";
 import { GiEarthAmerica } from "react-icons/gi";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
-import { PageWrapper } from "../_components/page-wrapper";
+import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
 
 export default function UserInformationPage() {
   return (
     <PageWrapper>
       <div className="flex items-center justify-between mb-2">
-        <h4 className="text-base font-semibold">Account Information</h4>
+        <PageContentTitle>Account Information</PageContentTitle>
         <Button size="sm" variant="ghost">
           <Pencil /> Edit
         </Button>
@@ -47,7 +47,7 @@ export default function UserInformationPage() {
         </InfoCardContent>
       </InfoCard>
       <div className="flex items-center justify-between mb-2 mt-4">
-        <h4 className="text-base font-semibold">Profile Information</h4>
+        <PageContentTitle>Profile Information</PageContentTitle>
         <Button size="sm" variant="ghost">
           <Pencil /> Edit
         </Button>

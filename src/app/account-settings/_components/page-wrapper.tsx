@@ -52,3 +52,7 @@ export function PageWrapper({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+export function PageContentTitle({ children }: { children: React.ReactNode }) {
+  return <h4 className="text-base font-semibold">{children}</h4>;
+}

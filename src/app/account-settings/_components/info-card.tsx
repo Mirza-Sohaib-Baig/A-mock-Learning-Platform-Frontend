@@ -22,7 +22,7 @@ export function InfoCardContent({
 }) {
   return (
     <CardContent
-      className={cn("border-b last:border-b-0 pb-4 px-0", className)}
+      className={cn("border-b last:border-b-0 last:pb-0 pb-4 px-0", className)}
     >
       {children}
     </CardContent>
