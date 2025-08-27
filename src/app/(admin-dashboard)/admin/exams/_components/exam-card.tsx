@@ -1,11 +1,10 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Clock, Calendar, Users, Edit, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Exam } from "@/types/exam";
 import { format } from "date-fns";
+import { Calendar, Clock, Edit, Loader2, Users } from "lucide-react";
 import { ExamStatusBadge } from "./exam-status-badge";
 
 interface ExamCardProps {

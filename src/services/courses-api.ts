@@ -14,6 +14,7 @@ export interface GetCoursesResponse {
   total: number;
   page: number;
   limit: number;
+  totalPages: number;
 }
 
 // Get all courses

@@ -1,8 +1,8 @@
 import {
-  transformLearnerCourse,
-  useFavoriteCourses,
-  useLearnerCourses,
-  useToggleFavorite,
+    transformLearnerCourse,
+    useFavoriteCourses,
+    useLearnerCourses,
+    useToggleFavorite,
 } from '@/hooks/use-learner-courses';
 import { Course } from '@/types/course';
 import { useMemo } from 'react';
@@ -76,12 +76,14 @@ export function useCourseManagement({
         // Return a fallback course object
         return {
           courseId: `fallback-${index}`,
-          name: course?.title || `Course ${index + 1}`,
+          title: course?.title || `Course ${index + 1}`,
           description: course?.description || "No description available",
-          instructor:
-            course?.instructor?.firstName && course?.instructor?.lastName
-              ? `${course.instructor.firstName} ${course.instructor.lastName}`
-              : "Unknown Instructor",
+          instructor: {
+            userId: `fallback-instructor-${index}`,
+            firstName: course?.instructor?.firstName || "Unknown",
+            lastName: course?.instructor?.lastName || "Instructor",
+            email: course?.instructor?.email,
+          },
           enrolledUsers: 0,
           pendingComments: 0,
           rating: 0,
@@ -91,7 +93,7 @@ export function useCourseManagement({
           category: "General",
           image: undefined,
           isFavorite: course?.isFavorited ?? false,
-        };
+        } as Course;
       }
     });
   }, [coursesResponse]);

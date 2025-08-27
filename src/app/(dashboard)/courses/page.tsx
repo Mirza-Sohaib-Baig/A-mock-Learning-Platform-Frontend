@@ -50,7 +50,7 @@ export default function UserCourses() {
   const recommendedCourses = courses
     .filter(
       (course) =>
-        course.name.toLowerCase().includes("python") ||
+        course.title.toLowerCase().includes("python") ||
         course.description.toLowerCase().includes("python")
     )
     .slice(0, 1);

@@ -115,7 +115,7 @@ export class UsersApiService {
       }
       // Process users to ensure role names are available
       const processedUsers = await Promise.all(
-        usersData.items.map(async (user) => {
+        usersData.items.map(async (user: any) => {
           // Ensure proper role information - prioritize roles array from API response
           let roleName: string | undefined;
           

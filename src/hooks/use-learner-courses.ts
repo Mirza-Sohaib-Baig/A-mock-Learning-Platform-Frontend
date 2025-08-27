@@ -137,9 +137,14 @@ export function useToggleFavorite() {
 export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
   return {
     courseId: apiCourse.courseId, // Keep the original courseId from backend
-    name: apiCourse.title,
+    title: apiCourse.title,
     description: apiCourse.description,
-    instructor: `${apiCourse.instructor.firstName} ${apiCourse.instructor.lastName}`,
+    instructor: {
+      userId: apiCourse.instructor.userId,
+      firstName: apiCourse.instructor.firstName,
+      lastName: apiCourse.instructor.lastName,
+      email: apiCourse.instructor.email,
+    },
     enrolledUsers: 0, // Not provided by API yet
     pendingComments: 0, // Not provided by API yet
     rating: 0, // Not provided by API yet

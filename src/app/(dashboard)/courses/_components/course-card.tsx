@@ -3,11 +3,11 @@
 import { Course } from "@/types/course";
 import React from "react";
 import {
-  FaArrowRight,
-  FaCrown,
-  FaHeart,
-  FaRegHeart,
-  FaStar,
+    FaArrowRight,
+    FaCrown,
+    FaHeart,
+    FaRegHeart,
+    FaStar,
 } from "react-icons/fa";
 
 interface CourseCardProps {
@@ -72,7 +72,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
   };
 
   // Use real data if available, otherwise fallback
-  const instructor = course.instructor || FALLBACKS.instructor;
+  const instructor = course.instructor ? `${course.instructor.firstName} ${course.instructor.lastName}` : FALLBACKS.instructor;
   const category = course.category || FALLBACKS.category;
   const lessons = course.lessons ?? FALLBACKS.lessons;
   const duration = course.hours ?? FALLBACKS.duration;
@@ -162,7 +162,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
       </div>
       {/* Title */}
       <div className="font-bold text-sm text-gray-900 mb-1 truncate">
-        {course.name}
+        {course.title}
       </div>
       {/* Progress bar, percent, and lessons/hours */}
       {isEnrolled && showProgress && (

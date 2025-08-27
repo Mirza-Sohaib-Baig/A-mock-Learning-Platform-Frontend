@@ -1,4 +1,4 @@
-import { CoursesApiService } from "@/services/courses-api";
+import { getCourses as getCoursesApi } from "@/services/courses-api";
 
 // Cache for course data to avoid repeated API calls
 let courseCache: Array<{ courseId: string; title: string }> = [];
@@ -14,7 +14,8 @@ async function getCourses() {
   }
 
   try {
-    const courses = await CoursesApiService.getCourses();
+    const response = await getCoursesApi({ page: 1, limit: 100 });
+    const courses = response.data?.data || [];
     courseCache = courses.map((course) => ({
       courseId: course.courseId,
       title: course.title,

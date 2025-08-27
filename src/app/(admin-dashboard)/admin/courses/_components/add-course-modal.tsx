@@ -204,7 +204,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                       )}
                       {!instructorsLoading && instructors.map((instructor) => (
                         <SelectItem key={instructor.userId} value={instructor.userId}>
-                          {instructor.fullName || instructor.name || `${instructor.firstName || ""} ${instructor.lastName || ""}`.trim()}
+                          {instructor.fullName}
                         </SelectItem>
                       ))}
                     </SelectContent>

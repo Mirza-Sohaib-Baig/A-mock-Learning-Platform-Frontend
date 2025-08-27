@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useDeleteCourse } from "@/hooks/use-courses";
 import { Course } from "@/types/course";
-import { AlertTriangle, Edit, Loader2, MoreVertical, Trash2 } from "lucide-react";
+import { AlertTriangle, Edit, Eye, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -56,6 +56,10 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
     router.push(`/lesson-editor/${course.courseId}`);
   };
 
+  const handleViewCourseDetails = () => {
+    router.push(`/admin/courses/${course.courseId}`);
+  };
+
   const handleEdit = () => {
     if (onEdit) {
       onEdit(course.courseId);
@@ -80,6 +84,10 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={handleViewCourseDetails}>
+          <Eye className="h-4 w-4 mr-2" />
+          View Details
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handleViewDetails}>
           <Edit className="h-4 w-4 mr-2" />
           Edit Content
