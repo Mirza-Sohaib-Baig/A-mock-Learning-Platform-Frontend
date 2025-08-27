@@ -26,7 +26,7 @@ export const profileQueryKeys = {
 };
 
 // Basic Profile
-export function useProfile({ enabled = true }: { enabled?: boolean }) {
+export function useProfile({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     enabled,
     queryKey: profileQueryKeys.profile(),
