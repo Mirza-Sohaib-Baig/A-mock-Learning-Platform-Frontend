@@ -36,7 +36,7 @@ export default function Courses() {
   });
 
   // Extract courses from API response
-  const courses = (coursesResponse?.data?.data as Course[]) || [];
+  const courses = (coursesResponse?.data?.items as Course[]) || [];
   
   // Extract pagination info from API response
   const totalEntries = coursesResponse?.data?.total || 0;

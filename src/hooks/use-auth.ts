@@ -14,7 +14,7 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-const authPages = ['/signin', '/signup', '/',];
+const authPages = ['/signin', '/signup', '/'];
 
 export function useAuth() {
   const router = useRouter();
@@ -29,6 +29,8 @@ export function useAuth() {
     isLoading: true,
     isAuthenticated: false
   });
+
+
 
 
 
@@ -71,6 +73,10 @@ export function useAuth() {
   }, [setUser, setMenues, router]);
 
   const logout = useCallback(() => {
+    // Set flag to prevent auto-authentication on signin page
+    sessionStorage.setItem("isLoggingOut", "true");
+    
+    // Clear all authentication state immediately
     localStorage.removeItem("access_token");
     clearUser();
     setAuthState({
@@ -79,6 +85,13 @@ export function useAuth() {
       isLoading: false,
       isAuthenticated: false
     });
+    
+    // Clear axios authorization header
+    if (httpClient.defaults.headers.common["Authorization"]) {
+      delete httpClient.defaults.headers.common["Authorization"];
+    }
+    
+    // Redirect to signin page
     router.push('/signin');
   }, [clearUser, router]);
 
@@ -111,6 +124,16 @@ export function useAuth() {
     
     // Don't redirect immediately, just set the state
     if (!token) {
+      setAuthState(prev => ({
+        ...prev,
+        isLoading: false,
+        isAuthenticated: false
+      }));
+      return;
+    }
+
+    // Don't auto-authenticate if user is on auth pages
+    if (authPages.includes(pathname)) {
       setAuthState(prev => ({
         ...prev,
         isLoading: false,

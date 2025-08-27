@@ -9,8 +9,9 @@ interface CourseGridProps {
   onFavoriteToggle: (courseId: string) => void;
   isLoading?: boolean;
   error?: Error | null;
-  emptyStateVariant?: "courses" | "favorites" | "search";
+  emptyStateVariant?: "courses" | "favorites" | "search" | "enrolled";
   className?: string;
+  activeTab?: string;
 }
 
 export function CourseGrid({
@@ -20,6 +21,7 @@ export function CourseGrid({
   error = null,
   emptyStateVariant = "courses",
   className = "",
+  activeTab = "all-available",
 }: CourseGridProps) {
   const router = useRouter();
 
@@ -95,6 +97,7 @@ export function CourseGrid({
           key={course.courseId}
           course={course}
           onFavoriteToggle={onFavoriteToggle}
+          activeTab={activeTab}
           onClick={(courseId) => {
             router.push(`/courses/overview/${courseId}`);
           }}

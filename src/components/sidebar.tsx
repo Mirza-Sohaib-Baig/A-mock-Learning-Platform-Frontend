@@ -2,19 +2,19 @@
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { ChevronLeft, Settings, LogOut } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { MenueItem } from "./menue-item";
-import { adminMenues } from "@/constants/menues";
+import { cn } from "@/lib/utils";
+import { ChevronLeft, LogOut } from "lucide-react";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { MenueItem } from "./menue-item";
 // import { useUser } from "@/hooks/use-user";
 
 export function Sidebar() {
   const { menues, isCollapsed, toggleSidebar, setMenues } = useSidebar();
+  const { logout } = useAuth();
   // const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
@@ -100,7 +100,10 @@ export function Sidebar() {
         <Button
           variant="ghost"
           className="w-full justify-start mt-auto"
-          onClick={() => router.replace("/signin")}
+          onClick={() => {
+            console.log('Logout button clicked in sidebar');
+            logout();
+          }}
         >
           <LogOut className="size-4" />
           <span className={cn({ hidden: isCollapsed })}>Logout</span>

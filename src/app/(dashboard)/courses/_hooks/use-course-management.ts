@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 interface UseCourseManagementProps {
   activeTab: string;
   search: string;
+  getActiveTabApiValue: () => string;
 }
 
 interface CourseManagementState {
@@ -25,7 +26,11 @@ interface CourseManagementState {
 export function useCourseManagement({
   activeTab,
   search,
+  getActiveTabApiValue,
 }: UseCourseManagementProps): CourseManagementState {
+  // Get the API tab value for the current active tab
+  const apiTabValue = getActiveTabApiValue();
+  
   // Fetch courses from API based on active tab
   const {
     data: coursesResponse,
@@ -34,14 +39,23 @@ export function useCourseManagement({
     refetch: refetchCourses,
   } = useLearnerCourses(
     {
-      limit: 100,
-      ...(activeTab === "popular" && {
-        sortBy: "dateCreated",
+      tab: apiTabValue,
+      limit: 20,
+      search: search || undefined,
+      ...(apiTabValue === "popular" && {
+        sortBy: "enrollmentCount",
         sortOrder: "DESC",
       }),
-      ...(activeTab === "top" && { sortBy: "dateCreated", sortOrder: "DESC" }),
+      ...(apiTabValue === "top-rated" && { 
+        sortBy: "rating", 
+        sortOrder: "DESC" 
+      }),
+      ...(apiTabValue === "enrolled" && { 
+        sortBy: "dateCreated", 
+        sortOrder: "DESC" 
+      }),
     },
-    activeTab
+    apiTabValue
   );
 
   // Fetch favorite courses when on favorites tab
@@ -52,7 +66,8 @@ export function useCourseManagement({
   } = useFavoriteCourses(
     activeTab === "favorites"
       ? {
-        limit: 100,
+        tab: "favorites",
+        limit: 20,
         search: search || undefined,
       }
       : undefined
@@ -84,14 +99,14 @@ export function useCourseManagement({
             lastName: course?.instructor?.lastName || "Instructor",
             email: course?.instructor?.email,
           },
-          enrolledUsers: 0,
+          enrolledUsers: course?.popularity?.enrollmentCount || 0,
           pendingComments: 0,
-          rating: 0,
-          reviews: 0,
-          lessons: 1,
-          hours: 1,
-          category: "General",
-          image: undefined,
+          rating: course?.rating?.averageRating || 0,
+          reviews: course?.rating?.ratingCount || 0,
+          lessons: Math.ceil((course?.duration || 60) / 60), // Estimate lessons based on duration
+          hours: Math.round((course?.duration || 60) / 60), // Convert minutes to hours
+          category: course?.level || "General",
+          image: course?.imageUrl,
           isFavorite: course?.isFavorited ?? false,
         } as Course;
       }

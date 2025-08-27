@@ -19,6 +19,7 @@ export default function UserCourses() {
     setActiveTab,
     setSearch,
     getSearchPlaceholder,
+    getActiveTabApiValue,
   } = useTabManagement();
 
   // Course data and operations
@@ -29,7 +30,7 @@ export default function UserCourses() {
     error,
     isTabLoading,
     handleFavoriteToggle,
-  } = useCourseManagement({ activeTab, search });
+  } = useCourseManagement({ activeTab, search, getActiveTabApiValue });
 
   // Course filtering and display
   const { displayedCourses } = useCourseFilters({
@@ -58,6 +59,7 @@ export default function UserCourses() {
   // Determine empty state variant
   const getEmptyStateVariant = () => {
     if (activeTab === "favorites") return "favorites";
+    if (activeTab === "enrolled") return "enrolled";
     if (search) return "search";
     return "courses";
   };
@@ -104,6 +106,7 @@ export default function UserCourses() {
             isLoading={isTabLoading}
             error={error}
             emptyStateVariant={getEmptyStateVariant()}
+            activeTab={activeTab}
           />
         </div>
 

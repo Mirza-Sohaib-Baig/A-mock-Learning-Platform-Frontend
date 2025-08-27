@@ -60,10 +60,18 @@ export default function SigninPage() {
         // Token is invalid, remove it and stay on signin page
         localStorage.removeItem("access_token");
         delete httpClient.defaults.headers.common["Authorization"];
+        console.log("Token validation failed, staying on signin page");
       }
     };
 
-    checkAuth();
+    // Only check auth if we're not in the middle of a logout process
+    const isLoggingOut = sessionStorage.getItem("isLoggingOut");
+    if (!isLoggingOut) {
+      checkAuth();
+    } else {
+      // Clear the logout flag
+      sessionStorage.removeItem("isLoggingOut");
+    }
   }, [router, setUser, setMenues]);
 
   const onSubmit = async (data: SigninFormData) => {

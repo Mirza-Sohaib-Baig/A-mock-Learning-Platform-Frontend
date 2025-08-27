@@ -145,15 +145,25 @@ export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
       lastName: apiCourse.instructor.lastName,
       email: apiCourse.instructor.email,
     },
-    enrolledUsers: 0, // Not provided by API yet
+    enrolledUsers: apiCourse.popularity?.enrollmentCount || 0, // Use popularity data if available
     pendingComments: 0, // Not provided by API yet
-    rating: 0, // Not provided by API yet
-    reviews: 0, // Not provided by API yet
-    lessons: Math.ceil(apiCourse.duration / 60), // Estimate lessons based on duration
-    hours: Math.round(apiCourse.duration / 60), // Convert minutes to hours
+    rating: apiCourse.rating?.averageRating || 0, // Use rating data if available
+    reviews: apiCourse.rating?.ratingCount || 0, // Use rating count if available
+    lessons: Math.ceil((apiCourse.duration || 60) / 60), // Estimate lessons based on duration
+    hours: Math.round((apiCourse.duration || 60) / 60), // Convert minutes to hours
     category: apiCourse.level, // Use level as category for now
     image: apiCourse.imageUrl,
     // Favorite status - use backend flag if available, otherwise default to false
     isFavorite: apiCourse.isFavorited ?? false,
+    // Additional backend fields
+    duration: apiCourse.duration,
+    level: apiCourse.level,
+    language: apiCourse.language,
+    deliveryMode: apiCourse.deliveryMode,
+    bucketUrl: apiCourse.bucketUrl,
+    githubRepoUrl: apiCourse.githubRepoUrl,
+    imageUrl: apiCourse.imageUrl,
+    dateCreated: apiCourse.dateCreated,
+    updatedAt: apiCourse.updatedAt,
   };
 }

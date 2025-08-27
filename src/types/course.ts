@@ -36,7 +36,7 @@ export interface CourseFilters {
   search: string;
 }
 
-// New interfaces for Learner Courses API
+// New interfaces for Learner Courses API with enhanced tab support
 export interface LearnerCourse {
   courseId: string;
   title: string;
@@ -57,6 +57,23 @@ export interface LearnerCourse {
     email: string;
   };
   isFavorited?: boolean; // Backend flag indicating if course is favorited
+  
+  // Optional fields based on tab type
+  enrollment?: {
+    enrollmentId: string;
+    enrollmentStatus: string;
+    enrollmentDate: string;
+    progressPercentage: number;
+  };
+  
+  rating?: {
+    averageRating: number;
+    ratingCount: number;
+  };
+  
+  popularity?: {
+    enrollmentCount: number;
+  };
 }
 
 export interface LearnerCoursesResponse {
@@ -70,6 +87,7 @@ export interface LearnerCoursesResponse {
 }
 
 export interface LearnerCoursesQueryParams {
+  tab?: 'all-available' | 'enrolled' | 'popular' | 'top-rated' | 'favorites';
   search?: string;
   level?: string;
   language?: string;
@@ -77,7 +95,7 @@ export interface LearnerCoursesQueryParams {
   instructorId?: string;
   page?: number;
   limit?: number;
-  sortBy?: 'title' | 'dateCreated' | 'duration' | 'level';
+  sortBy?: 'title' | 'dateCreated' | 'duration' | 'level' | 'rating' | 'popularity' | 'enrollmentCount';
   sortOrder?: 'ASC' | 'DESC';
 }
 
