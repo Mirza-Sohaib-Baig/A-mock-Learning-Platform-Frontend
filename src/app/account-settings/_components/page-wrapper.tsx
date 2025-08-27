@@ -4,7 +4,7 @@ import { LearningGoals } from "./learning-goals";
 
 export function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-12 gap-4 min-h-svh overflow-y-auto">
+    <div className="grid grid-cols-12 gap-4 min-h-[calc(100vh-3.5rem)] overflow-y-auto">
       <div className="col-span-9 px-6 py-4">{children}</div>
       <div className="col-span-3 p-6 border-l space-y-4">
         {/* profile completion */}
