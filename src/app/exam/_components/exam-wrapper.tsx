@@ -12,6 +12,7 @@ import { useTimer } from "@/hooks/use-timer";
 import { Clock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { memo, useMemo } from "react";
+import { useExamTitle } from "./exam-title-context";
 
 interface ExamHeaderProps {
   courseName: string | null;
@@ -22,13 +23,24 @@ interface ExamHeaderProps {
   progress: number;
   formattedTime: string;
   nearEnd: boolean;
+  examTitle?: string; // Added exam title prop
 }
 
 const ExamHeader = memo<ExamHeaderProps>(
-  ({ courseName, examId, begin, answered, total, formattedTime, nearEnd }) => {
+  ({
+    courseName,
+    examId,
+    begin,
+    answered,
+    total,
+    formattedTime,
+    nearEnd,
+    examTitle,
+  }) => {
     const displayName = useMemo(() => {
-      return courseName || examId?.replace(/-/g, " ") || "Exam";
-    }, [courseName, examId]);
+      // Prioritize examTitle, then courseName, then fallback to examId or "Exam"
+      return examTitle || courseName || examId?.replace(/-/g, " ") || "Exam";
+    }, [examTitle, courseName, examId]);
 
     if (!begin) {
       return (
@@ -88,6 +100,7 @@ export const ExamWrapper = memo<{ children: React.ReactNode }>(
     const examId = searchParams.get("examId");
     const courseName = searchParams.get("course");
     const begin = searchParams.get("begin");
+    const { examTitle } = useExamTitle();
 
     // Memoize timer configuration to prevent unnecessary re-renders
     const timerConfig = useMemo(
@@ -123,6 +136,7 @@ export const ExamWrapper = memo<{ children: React.ReactNode }>(
                 progress={progress}
                 formattedTime={formattedTime}
                 nearEnd={nearEnd}
+                examTitle={examTitle || undefined}
               />
             </div>
             {begin && (
@@ -134,7 +148,7 @@ export const ExamWrapper = memo<{ children: React.ReactNode }>(
             )}
           </div>
         </Header>
-        <div className="max-w-5xl w-full mx-auto">{children}</div>
+        <div className="container mx-auto">{children}</div>
       </React.Fragment>
     );
   }
