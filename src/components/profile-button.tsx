@@ -36,7 +36,7 @@ export function ProfileButton() {
 
   return (
     <Avatar
-      onClick={isAdmin ? handleProfileClick : undefined}
+      onClick={!isAdmin ? handleProfileClick : undefined}
       className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
         "cursor-default": isAdmin,
       })}
