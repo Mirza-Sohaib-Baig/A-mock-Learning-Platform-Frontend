@@ -72,19 +72,18 @@ export function CourseContentPageWrapper({
   };
 
   return (
-    <React.Fragment>
-      <div className="flex h-screen">
-        <CourseContentSidebar
-          courseContent={courseContent}
-          onContentSelect={onContentSelect}
-        />
-        <main className="flex-1">
-          <Header>
-            <HeaderTitle>{courseData?.data.title}</HeaderTitle>
-          </Header>
-          {children}
-        </main>
-      </div>
-    </React.Fragment>
+    <div className="flex h-screen overflow-hidden">
+      <CourseContentSidebar
+        courseContent={courseContent}
+        onContentSelect={() => {}}
+      />
+      <main className="flex-1 flex flex-col min-h-0">
+        <Header>
+          <HeaderTitle>Course Content</HeaderTitle>
+        </Header>
+        <div className="flex-1 min-h-0">{children}</div>
+      </main>
+    </div>
+
   );
 }

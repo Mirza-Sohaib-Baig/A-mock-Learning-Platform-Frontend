@@ -167,17 +167,17 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
   }
 
   return (
-    <div className="flex-1 bg-white p-6 overflow-y-auto">
-      <div className="h-full flex flex-col">
-        {/* Content Title */}
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xs font-semibold text-black">
-            {isWhyPythonContent ? defaultContent.title : displayTitle}
-          </h2>
-        </div>
+    <div className="flex-1 bg-white flex flex-col h-full">
+      {/* Content Title */}
+      <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
+        <h2 className="text-xs font-semibold text-black">
+          {isWhyPythonContent ? defaultContent.title : displayTitle}
+        </h2>
+      </div>
 
-        {/* Content Area */}
-        <div className="flex-1 space-y-6">
+      {/* Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto px-6">
+        <div className="space-y-6 py-6">
           {/* Main Content Section */}
           <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
             <h3 className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]">
@@ -233,25 +233,25 @@ Python's ascent in popularity is rooted in its user-friendliness and adaptabilit
             </div>
           )}
         </div>
+      </div>
 
-        {/* Navigation Buttons */}
-        <div className="flex justify-between mt-8 pt-6">
-          <Button
-            variant="outline"
-            className="w-[100px] h-[30px] bg-white border border-[#EAECEF] rounded-[5px] text-xs font-medium text-[#6B7987] disabled:opacity-50"
-            onClick={onPrevious}
-            disabled={!canGoPrevious}
-          >
-            Back
-          </Button>
-          <Button
-            className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
-            onClick={onNext}
-            disabled={!canGoNext}
-          >
-            Next
-          </Button>
-        </div>
+      {/* Navigation Buttons - Fixed at bottom */}
+      <div className="flex justify-between items-center p-6 pt-0 flex-shrink-0">
+        <Button
+          variant="outline"
+          className="w-[100px] h-[30px] bg-white border border-[#EAECEF] rounded-[5px] text-xs font-medium text-[#6B7987] disabled:opacity-50"
+          onClick={onPrevious}
+          disabled={!canGoPrevious}
+        >
+          Back
+        </Button>
+        <Button
+          className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
+          onClick={onNext}
+          disabled={!canGoNext}
+        >
+          Next
+        </Button>
       </div>
     </div>
   );

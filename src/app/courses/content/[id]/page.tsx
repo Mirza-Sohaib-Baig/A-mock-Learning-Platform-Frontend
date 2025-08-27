@@ -23,13 +23,13 @@ export default function CourseContentsPage({
     canGoToPrevious,
   } = useCourseNavigation(id);
   return (
-    <div className="min-h-screen flex">
+    <div className="h-screen flex overflow-hidden">
       <CourseContentSidebar
         courseContent={courseData?.content || []}
         currentContent={currentContent}
         onContentSelect={setCurrentContent}
       />
-      <main className="flex-1 h-full min-h-screen">
+      <main className="flex-1 flex flex-col min-h-0">
         <CourseContentMain
           content={currentContent}
           onNext={goToNextContent}
@@ -38,7 +38,7 @@ export default function CourseContentsPage({
           canGoPrevious={canGoToPrevious}
         />
       </main>
-      <CourseInfoSidebar />
+      <CourseInfoSidebar currentContent={currentContent} />
     </div>
   );
 }
