@@ -1,7 +1,6 @@
 "use client";
 
 import { GoogleDrive } from "@/components/icons";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
@@ -11,6 +10,7 @@ import { GiEarthAmerica } from "react-icons/gi";
 import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
+import { UploadableAvatar } from "../_components/uploadable-avatar";
 
 function LoadingSkeleton() {
   return (
@@ -40,7 +40,6 @@ function LoadingSkeleton() {
 
 export default function UserInformationPage() {
   const { data: profile, isLoading, error } = useProfile();
-
   // Derive username for display
   const displayUsername =
     profile?.username ||
@@ -83,15 +82,12 @@ export default function UserInformationPage() {
       ) : (
         <InfoCard>
           <InfoCardContent className="flex items-center gap-4">
-            <Avatar className="size-14">
-              <AvatarImage
-                src={profile?.user.imageUrl || "https://github.com/shadcn.png"}
-              />
-              <AvatarFallback>
-                {profile?.user.firstName?.[0]?.toUpperCase() || ""}
-                {profile?.user.lastName?.[0]?.toUpperCase() || ""}
-              </AvatarFallback>
-            </Avatar>
+            <UploadableAvatar
+              imageUrl={profile?.user.imageUrl}
+              firstName={profile?.user.firstName}
+              lastName={profile?.user.lastName}
+              size="md"
+            />
             <div className="space-y-1">
               <p className="text-sm font-medium">Profile Picture</p>
               <p className="text-sm text-muted-foreground">
