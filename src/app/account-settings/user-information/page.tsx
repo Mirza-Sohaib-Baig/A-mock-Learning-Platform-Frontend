@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
 import { FaLinkedinIn } from "react-icons/fa";
 import { GiEarthAmerica } from "react-icons/gi";
+import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
 
@@ -12,9 +13,14 @@ export default function UserInformationPage() {
     <PageWrapper>
       <div className="flex items-center justify-between mb-2">
         <PageContentTitle>Account Information</PageContentTitle>
-        <Button size="sm" variant="ghost">
-          <Pencil /> Edit
-        </Button>
+        <AccountInfoModal
+          defaultValues={{
+            email: "shadcn@gmail.com",
+            username: "shadcnuser",
+            timezone: "UTC-7",
+            phoneNumber: "+1234567890",
+          }}
+        />
       </div>
       <InfoCard>
         <InfoCardContent className="flex items-center gap-4">
