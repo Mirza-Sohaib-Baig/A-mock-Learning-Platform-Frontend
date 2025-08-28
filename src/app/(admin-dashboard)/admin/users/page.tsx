@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Header } from "@/components/header";
-import { UsersFilters } from "./_components/users-filters";
-import { UsersTable } from "./_components/users-table";
-import { UsersPagination } from "./_components/users-pagination";
-import { CreateNewUser } from "./_components/create-new-user";
-import { UserFilters, PaginationInfo, User } from "@/types/user";
+import { Button } from "@/components/ui/button";
 import { useUsers } from "@/hooks/use-users";
+import { PaginationInfo, UserFilters } from "@/types/user";
+import { useEffect, useState } from "react";
+import { CreateNewUser } from "./_components/create-new-user";
+import { UsersFilters } from "./_components/users-filters";
+import { UsersPagination } from "./_components/users-pagination";
+import { UsersTable } from "./_components/users-table";
 
 export default function Users() {
   const [filters, setFilters] = useState<UserFilters>({
@@ -33,6 +33,9 @@ export default function Users() {
     role: filters.role === "all" ? undefined : filters.role,
     // department filter removed - no longer needed
   });
+
+
+  
 
   // Update pagination when data changes
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function Users() {
   };
 
   const handleSelectAll = (selected: boolean) => {
-    setSelectedUsers(selected ? users.map((user) => user.id) : []);
+    setSelectedUsers(selected && users ? users.map((user) => user.id) : []);
   };
 
   const handleExportCsv = () => {
@@ -108,7 +111,7 @@ export default function Users() {
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-500">Loading users...</div>
           </div>
-        ) : users.length === 0 ? (
+        ) : !users || users.length === 0 ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-500">No users found</div>
           </div>

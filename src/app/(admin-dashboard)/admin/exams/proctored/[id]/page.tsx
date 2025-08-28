@@ -45,7 +45,7 @@ export default function EditProctoredExamPage({
   const queryClient = useQueryClient();
 
   // Fetch courses to get course info
-  const { data: coursesData = [] } = useCourses();
+  const { data: coursesData } = useCourses({ search: "", page: 1, limit: 100 });
 
   const {
     createExam,
@@ -94,8 +94,8 @@ export default function EditProctoredExamPage({
 
   // Set course info when exam data is loaded
   useEffect(() => {
-    if (exam?.courseId && coursesData.length > 0) {
-      const course = coursesData.find((c) => c.courseId === exam.courseId);
+    if (exam?.courseId && coursesData?.data?.data && coursesData.data.data.length > 0) {
+      const course = coursesData.data.data.find((c: any) => c.courseId === exam.courseId);
       if (course) {
         const info = {
           name: course.title,

@@ -1,0 +1,404 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
+import { QuizQuestion } from "@/types/quiz";
+import {
+    ChevronLeft,
+    ChevronRight,
+    Eye,
+    MessageCircle
+} from "lucide-react";
+import { memo, useCallback, useEffect, useState } from "react";
+
+interface QuizTakingInterfaceProps {
+  questions: QuizQuestion[];
+  timeLimit?: number; // in minutes
+  onBackToOverview: () => void;
+  onComplete: (answers: Record<string, string>, timeSpent: number) => void;
+}
+
+interface QuizState {
+  currentQuestionIndex: number;
+  answers: Record<string, string>;
+  timeRemaining: number; // in seconds
+  isCompleted: boolean;
+}
+
+export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
+  questions,
+  timeLimit = 30,
+  onBackToOverview,
+  onComplete
+}) => {
+  const [quizState, setQuizState] = useState<QuizState>({
+    currentQuestionIndex: 0,
+    answers: {},
+    timeRemaining: timeLimit * 60,
+    isCompleted: false
+  });
+
+  const currentQuestion = questions[quizState.currentQuestionIndex];
+  const totalQuestions = questions.length;
+
+  // Timer effect
+  useEffect(() => {
+    if (quizState.isCompleted) return;
+    
+    if (quizState.timeRemaining <= 0) {
+      handleComplete();
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setQuizState(prev => ({
+        ...prev,
+        timeRemaining: prev.timeRemaining - 1
+      }));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [quizState.timeRemaining, quizState.isCompleted]);
+
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleAnswerChange = useCallback((answer: string) => {
+    setQuizState(prev => ({
+      ...prev,
+      answers: {
+        ...prev.answers,
+        [currentQuestion.id]: answer
+      }
+    }));
+  }, [currentQuestion.id]);
+
+  const handleQuestionNavigation = useCallback((index: number) => {
+    setQuizState(prev => ({
+      ...prev,
+      currentQuestionIndex: index
+    }));
+  }, []);
+
+  const handlePrevious = useCallback(() => {
+    if (quizState.currentQuestionIndex > 0) {
+      setQuizState(prev => ({
+        ...prev,
+        currentQuestionIndex: prev.currentQuestionIndex - 1
+      }));
+    }
+  }, [quizState.currentQuestionIndex]);
+
+  const handleNext = useCallback(() => {
+    if (quizState.currentQuestionIndex < totalQuestions - 1) {
+      setQuizState(prev => ({
+        ...prev,
+        currentQuestionIndex: prev.currentQuestionIndex + 1
+      }));
+    }
+  }, [quizState.currentQuestionIndex, totalQuestions]);
+
+  const handleComplete = useCallback(() => {
+    const timeSpent = (timeLimit * 60) - quizState.timeRemaining;
+    setQuizState(prev => ({ ...prev, isCompleted: true }));
+    onComplete(quizState.answers, timeSpent);
+  }, [quizState.answers, quizState.timeRemaining, timeLimit, onComplete]);
+
+  const getQuestionStatus = useCallback((index: number) => {
+    const question = questions[index];
+    const hasAnswer = quizState.answers[question.id];
+    
+    if (index === quizState.currentQuestionIndex) return 'current';
+    if (hasAnswer) return 'answered';
+    return 'unanswered';
+  }, [questions, quizState.currentQuestionIndex, quizState.answers]);
+
+  const getInstructionText = useCallback((questionType: string): string => {
+    switch (questionType) {
+      case "multiple_choice":
+        return "Choose one option";
+      case "true_false":
+        return "Choose True or False";
+      case "essay":
+        return "Write your essay answer";
+      case "short_answer":
+        return "Enter your answer";
+      case "fill_in_the_blank":
+        return "Fill in the blank";
+      default:
+        return "Choose one option";
+    }
+  }, []);
+
+  const renderQuestion = useCallback(() => {
+    if (!currentQuestion) {
+      console.log("No current question found");
+      return <p>No question available</p>;
+    }
+
+    console.log("Rendering question:", currentQuestion);
+
+    switch (currentQuestion.questionType) {
+      case "multiple_choice":
+        if (!currentQuestion.options || Object.keys(currentQuestion.options).length === 0) {
+          console.log("No options found for question:", currentQuestion);
+          return <p>No options available for this question</p>;
+        }
+        
+        return (
+          <RadioGroup
+            value={quizState.answers[currentQuestion.id] || ""}
+            onValueChange={handleAnswerChange}
+            className="grid grid-cols-2 gap-4"
+          >
+            {Object.entries(currentQuestion.options).map(([optionKey, optionValue]) => (
+              <div
+                key={optionKey}
+                className={cn(
+                  "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
+                  quizState.answers[currentQuestion.id] === optionKey
+                    ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
+                    : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
+                )}
+              >
+                <RadioGroupItem value={optionKey} id={optionKey} className="shrink-0" />
+                <Label
+                  className={cn(
+                    "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
+                    quizState.answers[currentQuestion.id] === optionKey 
+                      ? "text-blue-900 font-medium" 
+                      : "text-gray-700"
+                  )}
+                  htmlFor={optionKey}
+                >
+                  {optionValue}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        );
+
+      case "true_false":
+        // For true/false questions, we provide default options
+        const trueFalseOptions = {
+          "true": "True",
+          "false": "False"
+        };
+        
+        return (
+          <RadioGroup
+            value={quizState.answers[currentQuestion.id] || ""}
+            onValueChange={handleAnswerChange}
+            className="grid grid-cols-2 gap-4"
+          >
+            {Object.entries(trueFalseOptions).map(([optionKey, optionValue]) => (
+              <div
+                key={optionKey}
+                className={cn(
+                  "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
+                  quizState.answers[currentQuestion.id] === optionKey
+                    ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
+                    : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
+                )}
+              >
+                <RadioGroupItem value={optionKey} id={optionKey} className="shrink-0" />
+                <Label
+                  className={cn(
+                    "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
+                    quizState.answers[currentQuestion.id] === optionKey 
+                      ? "text-blue-900 font-medium" 
+                      : "text-gray-700"
+                  )}
+                  htmlFor={optionKey}
+                >
+                  {optionValue}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        );
+
+      case "short_answer":
+      case "essay":
+        return (
+          <textarea
+            value={quizState.answers[currentQuestion.id] || ""}
+            onChange={(e) => handleAnswerChange(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-lg resize-none"
+            rows={currentQuestion.questionType === "essay" ? 6 : 3}
+            placeholder={`Enter your ${currentQuestion.questionType === "essay" ? "essay" : "answer"} here...`}
+          />
+        );
+
+      case "fill_in_the_blank":
+        return (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-700 mb-4">{currentQuestion.questionText}</p>
+            <input
+              type="text"
+              value={quizState.answers[currentQuestion.id] || ""}
+              onChange={(e) => handleAnswerChange(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg"
+              placeholder="Enter your answer..."
+            />
+          </div>
+        );
+
+      default:
+        console.log("Unsupported question type:", currentQuestion.questionType);
+        return (
+          <div className="space-y-4">
+            <p className="text-gray-600">Question type "{currentQuestion.questionType}" is not supported yet.</p>
+            <p className="text-sm text-gray-500">Question: {currentQuestion.questionText}</p>
+            {currentQuestion.options && Object.keys(currentQuestion.options).length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-gray-700 mb-2">Available options:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  {Object.entries(currentQuestion.options).map(([optionKey, optionValue]) => (
+                    <li key={optionKey} className="text-sm text-gray-600">{optionValue}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+    }
+  }, [currentQuestion, quizState.answers, handleAnswerChange]);
+
+  return (
+    <div className="h-full bg-[#bd] flex w-full">
+      {/* Timer Display */}
+      <div className="absolute top-4 right-[320px]">
+        <div className="w-[78px] h-[35px] border border-black/10 bg-[#929292] rounded-[10px] flex items-center justify-center">
+          <div className="text-[20px] font-bold text-[#666]">
+            {formatTime(quizState.timeRemaining)}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Area - Takes most of the space */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Question Area */}
+        <div className="flex-1 p-6 flex flex-col">
+          <div className="flex-1">
+            <div className="max-w-none">
+              {/* Question */}
+              <div className="mb-6">
+                <h2 className="text-[16px] font-bold text-black mb-2">
+                  Q{quizState.currentQuestionIndex + 1}: {currentQuestion?.questionText}
+                </h2>
+                <p className="text-[14px] text-[#666] mb-6">
+                  {getInstructionText(currentQuestion?.questionType || "multiple-choice")}
+                </p>
+              </div>
+
+              {/* Answer Options */}
+              <div className="mb-8">
+                {renderQuestion()}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Show Explanation
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <Eye className="h-4 w-4" />
+                  Show Answer
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between items-center pt-6 border-t border-gray-200">
+            <Button
+              onClick={handlePrevious}
+              disabled={quizState.currentQuestionIndex === 0}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+
+            <div className="flex gap-2">
+              {quizState.currentQuestionIndex === totalQuestions - 1 ? (
+                <Button
+                  onClick={handleComplete}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  Submit Quiz
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleNext}
+                  className="flex items-center gap-2"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Sidebar - Quiz Navigation (Fixed width) */}
+      <div className="w-[300px] border-l border-[#E4E4E4] bg-white p-4 flex-shrink-0">
+        <div className="mb-6">
+          <h3 className="text-[14px] font-bold text-black mb-4">Quiz Navigation</h3>
+          
+          <div className="grid grid-cols-5 gap-2">
+            {questions.map((_, index) => {
+              const status = getQuestionStatus(index);
+              let bgColor = 'bg-[#F5F5F5] text-black';
+              let borderColor = '';
+              
+              if (status === 'answered') {
+                bgColor = 'bg-[#1CD00C]/20 text-[#12B203]';
+              } else if (status === 'current') {
+                borderColor = 'border-black border';
+              }
+
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleQuestionNavigation(index)}
+                  className={`w-[40px] h-[40px] rounded-full text-[12px] font-medium ${bgColor} ${borderColor} hover:opacity-80 transition-opacity`}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Back to Overview Button */}
+        <Button
+          onClick={onBackToOverview}
+          variant="outline"
+          className="w-full"
+        >
+          Back to Overview
+        </Button>
+      </div>
+    </div>
+  );
+});
+
+QuizTakingInterface.displayName = "QuizTakingInterface"; 

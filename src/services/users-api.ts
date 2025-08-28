@@ -1,5 +1,5 @@
 import { httpClient } from "@/config/http-client";
-import { User } from "@/types/user";
+import { InstructorsResponse, User } from "@/types/user";
 import { RolesApiService } from "./roles-api";
 
 export interface CreateUserRequest {
@@ -45,9 +45,9 @@ export interface CreateUserResponse {
 export interface GetUsersResponse {
   items: User[];
   total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 }
 
 // API Response wrapper
@@ -95,16 +95,27 @@ export class UsersApiService {
     role?: string;
     department?: string;
   } = {}): Promise<GetUsersResponse> {
-    const response = await httpClient.get<ApiResponse<GetUsersResponse>>("/users", {
+    const response = await httpClient.get("/users", {
       params,
     });
     
-    // Map the response to ensure proper role information
+    // Extract the actual data from the wrapped API response
     const usersData = response.data.data;
+    
+    // Calculate missing pagination fields if they don't exist
     if (usersData.items) {
+      // Calculate totalPages if not provided
+      if (!usersData.totalPages && usersData.total && params.limit) {
+        usersData.totalPages = Math.ceil(usersData.total / params.limit);
+      }
+      
+      // Set current page if not provided
+      if (!usersData.page && params.page) {
+        usersData.page = params.page;
+      }
       // Process users to ensure role names are available
       const processedUsers = await Promise.all(
-        usersData.items.map(async (user) => {
+        usersData.items.map(async (user: any) => {
           // Ensure proper role information - prioritize roles array from API response
           let roleName: string | undefined;
           
@@ -138,10 +149,12 @@ export class UsersApiService {
           
           return {
             ...user,
+            id: user.userId, // Map userId to id for frontend compatibility
             name: fullName, // Ensure name field is available
             fullName: fullName, // Ensure fullName field is available
             status: status,
-            roleName: roleName
+            roleName: roleName,
+            createdAt: user.dateCreated // Map dateCreated to createdAt for consistency
           };
         })
       );
@@ -152,9 +165,15 @@ export class UsersApiService {
     return usersData;
   }
 
+  // Get users by role (new API endpoint)
+  static async getUsersByRole(role: string): Promise<InstructorsResponse> {
+    const response = await httpClient.get(`/users/by-role/${role}`);
+    return response.data.data;
+  }
+
   // Get a specific user by ID
   static async getUserById(id: string): Promise<User> {
-    const response = await httpClient.get<ApiResponse<User>>(`/users/${id}`);
+    const response = await httpClient.get(`/users/${id}`);
     const user = response.data.data;
     
     // Ensure proper role information - prioritize roles array from API response

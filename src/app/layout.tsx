@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import { Poppins, Geist_Mono } from "next/font/google";
-import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/providers/query-provider";
-import "./globals.css";
 import { SessionProvider } from "@/providers/session-provider";
+import type { Metadata } from "next";
+import { ThemeProvider } from "next-themes";
+import { Geist_Mono, Poppins } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import "./globals.css";
 
 const geistSans = Poppins({
   variable: "--font-sans",
@@ -32,6 +32,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
       >
         <QueryProvider>
           <ThemeProvider

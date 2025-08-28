@@ -1,5 +1,6 @@
 export interface User {
   id: string;
+  userId?: string; // API response field
   fullName?: string;
   firstName?: string;
   lastName?: string;
@@ -13,10 +14,24 @@ export interface User {
   roles?: {id: string, name: string}[]; // For backward compatibility
   assignedTier?: string;
   enrolledCourses: number | null;
-  lastActive: string;
+  lastActive?: string;
   status: "Active" | "Inactive" | 1 | 0; // Support both string and number formats
   createdAt?: string;
   updatedAt?: string;
+  
+  // Additional API fields
+  username?: string;
+  imageUrl?: string | null;
+  customFields?: Record<string, any>;
+  config?: Record<string, any>;
+  auth0UserId?: string | null;
+  subscriptionIds?: string[];
+  stripeSubId?: string | null;
+  stripeSubExpirationDate?: string | null;
+  stripeCustomerId?: string | null;
+  subscriptionProductNames?: string[];
+  subscriptionLastWebhookTimestamp?: string | null;
+  dateCreated?: string; // API response field
 }
 
 export interface UserFilters {
@@ -30,4 +45,15 @@ export interface PaginationInfo {
   totalPages: number;
   totalEntries: number;
   entriesPerPage: number;
+}
+
+// New interface for instructor data from the new API
+export interface Instructor {
+  userId: string;
+  fullName: string;
+}
+
+export interface InstructorsResponse {
+  items: Instructor[];
+  total: number;
 }

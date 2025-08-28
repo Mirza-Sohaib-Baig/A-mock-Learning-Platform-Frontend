@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, LogOut } from "lucide-react";
@@ -16,6 +17,7 @@ export function Sidebar() {
   // const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
+  const { logout } = useAuth();
 
   // Auto-collapse sidebar on mobile screens
   useEffect(() => {
@@ -98,7 +100,7 @@ export function Sidebar() {
         <Button
           variant="ghost"
           className="w-full justify-start mt-auto"
-          onClick={() => router.replace("/signin")}
+          onClick={() => logout()}
         >
           <LogOut className="size-4" />
           <span className={cn({ hidden: isCollapsed })}>Logout</span>

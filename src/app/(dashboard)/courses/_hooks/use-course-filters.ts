@@ -33,8 +33,8 @@ export function useCourseFilters({
     if (search && activeTab !== "favorites") {
       filteredCourses = filteredCourses.filter(
         (course) =>
-          course.name.toLowerCase().includes(search.toLowerCase()) ||
-          course.instructor.toLowerCase().includes(search.toLowerCase())
+          course.title.toLowerCase().includes(search.toLowerCase()) ||
+          (course.instructor ? `${course.instructor.firstName} ${course.instructor.lastName}` : "").toLowerCase().includes(search.toLowerCase())
       );
     }
 

@@ -1,0 +1,608 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+    Bot,
+    FileText,
+    FileUp,
+    Link,
+    Loader2,
+    MessageSquare,
+    Plus,
+    Sparkles,
+    Trash2
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+interface AssignmentEditorProps {
+  file?: any;
+  onSave?: (title: string, content: any) => void;
+  onCancel?: () => void;
+  isPlaceholder?: boolean;
+  courseId: string;
+  isUploading?: boolean;
+  initialContent?: any;
+}
+
+interface AssignmentRequirement {
+  id: string;
+  type: 'text' | 'file' | 'link' | 'code';
+  title: string;
+  description: string;
+  required: boolean;
+  maxLength?: number;
+  fileTypes?: string[];
+  maxFileSize?: number;
+}
+
+export function AssignmentEditor({ 
+  file, 
+  onSave, 
+  onCancel, 
+  isPlaceholder = false,
+  courseId,
+  isUploading = false,
+  initialContent
+}: AssignmentEditorProps) {
+  const [title, setTitle] = useState(file?.title || "");
+  const [description, setDescription] = useState(file?.description || "");
+  const [instructions, setInstructions] = useState(file?.instructions || "");
+  const [requirements, setRequirements] = useState<AssignmentRequirement[]>([]);
+  const [assignmentSettings, setAssignmentSettings] = useState({
+    dueDate: '',
+    timeLimit: 0,
+    maxAttempts: 1,
+    allowLateSubmission: false,
+    latePenalty: 0,
+    groupAssignment: false,
+    maxGroupSize: 1
+  });
+  const [isAILoading, setIsAILoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<any[]>([]);
+  const [showAIDialog, setShowAIDialog] = useState(false);
+
+  useEffect(() => {
+    if (file) {
+      setTitle(file.title || "");
+    }
+    
+    // Load assignment data from initialContent if available
+    if (initialContent && initialContent.description) {
+      console.log('Loading assignment data from initialContent:', initialContent);
+      setDescription(initialContent.description || "");
+      setInstructions(initialContent.instructions || "");
+      if (initialContent.requirements) {
+        setRequirements(initialContent.requirements);
+      }
+      if (initialContent.settings) {
+        setAssignmentSettings(initialContent.settings);
+      }
+    } else if (file) {
+      // Fallback to file data if initialContent is not available
+      console.log('Loading assignment data from file:', file);
+      setDescription(file.description || "");
+      setInstructions(file.instructions || "");
+      if (file.requirements) {
+        setRequirements(file.requirements);
+      }
+    }
+  }, [file, initialContent]);
+
+  const addRequirement = (type: AssignmentRequirement['type']) => {
+    const newRequirement: AssignmentRequirement = {
+      id: `req${Date.now()}`,
+      type,
+      title: '',
+      description: '',
+      required: true,
+      maxLength: type === 'text' ? 500 : undefined,
+      fileTypes: type === 'file' ? ['pdf', 'doc', 'docx'] : undefined,
+      maxFileSize: type === 'file' ? 10 : undefined
+    };
+    setRequirements([...requirements, newRequirement]);
+  };
+
+  const updateRequirement = (requirementId: string, updates: Partial<AssignmentRequirement>) => {
+    setRequirements(requirements.map(r => 
+      r.id === requirementId ? { ...r, ...updates } : r
+    ));
+  };
+
+  const deleteRequirement = (requirementId: string) => {
+    setRequirements(requirements.filter(r => r.id !== requirementId));
+  };
+
+  const handleSave = () => {
+    if (onSave) {
+      onSave(title, {
+        type: 'assignment',
+        description,
+        instructions,
+        requirements,
+        settings: assignmentSettings
+      });
+    }
+  };
+
+  const generateAISuggestions = async () => {
+    setIsAILoading(true);
+    try {
+      // For now, we'll show a placeholder for AI suggestions
+      // This can be expanded later with actual AI integration for assignments
+      toast.info("AI suggestions for assignments coming soon!");
+      setAiSuggestions([]);
+      setShowAIDialog(true);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to generate AI suggestions");
+    } finally {
+      setIsAILoading(false);
+    }
+  };
+
+  const getRequirementTypeIcon = (type: AssignmentRequirement['type']) => {
+    switch (type) {
+      case 'text':
+        return <FileText className="w-4 h-4" />;
+      case 'file':
+        return <FileUp className="w-4 h-4" />;
+      case 'link':
+        return <Link className="w-4 h-4" />;
+      case 'code':
+        return <MessageSquare className="w-4 h-4" />;
+      default:
+        return <FileText className="w-4 h-4" />;
+    }
+  };
+
+  const getRequirementTypeLabel = (type: AssignmentRequirement['type']) => {
+    switch (type) {
+      case 'text':
+        return 'Text Response';
+      case 'file':
+        return 'File Upload';
+      case 'link':
+        return 'Link Submission';
+      case 'code':
+        return 'Code Submission';
+      default:
+        return 'Requirement';
+    }
+  };
+
+  const renderRequirementEditor = (requirement: AssignmentRequirement) => {
+    switch (requirement.type) {
+      case 'text':
+        return (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Title</Label>
+              <Input
+                placeholder="e.g., Essay Response, Reflection"
+                value={requirement.title}
+                onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Description</Label>
+              <Textarea
+                placeholder="Describe what students need to submit..."
+                value={requirement.description}
+                onChange={(e) => updateRequirement(requirement.id, { description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Maximum Length (characters)</Label>
+              <Input
+                type="number"
+                placeholder="500"
+                value={requirement.maxLength || ''}
+                onChange={(e) => updateRequirement(requirement.id, { maxLength: parseInt(e.target.value) || undefined })}
+                className="w-32"
+              />
+            </div>
+          </div>
+        );
+
+      case 'file':
+        return (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Title</Label>
+              <Input
+                placeholder="e.g., Project Report, Presentation"
+                value={requirement.title}
+                onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Description</Label>
+              <Textarea
+                placeholder="Describe what students need to submit..."
+                value={requirement.description}
+                onChange={(e) => updateRequirement(requirement.id, { description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Maximum File Size (MB)</Label>
+                <Input
+                  type="number"
+                  placeholder="10"
+                  value={requirement.maxFileSize || ''}
+                  onChange={(e) => updateRequirement(requirement.id, { maxFileSize: parseInt(e.target.value) || undefined })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Allowed File Types</Label>
+                <Input
+                  placeholder="pdf, doc, docx"
+                  value={requirement.fileTypes?.join(', ') || ''}
+                  onChange={(e) => updateRequirement(requirement.id, { fileTypes: e.target.value.split(',').map(t => t.trim()) })}
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'link':
+        return (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Title</Label>
+              <Input
+                placeholder="e.g., Portfolio Link, Video URL"
+                value={requirement.title}
+                onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Description</Label>
+              <Textarea
+                placeholder="Describe what students need to submit..."
+                value={requirement.description}
+                onChange={(e) => updateRequirement(requirement.id, { description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+          </div>
+        );
+
+      case 'code':
+        return (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Title</Label>
+              <Input
+                placeholder="e.g., Source Code, Algorithm"
+                value={requirement.title}
+                onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Description</Label>
+              <Textarea
+                placeholder="Describe what students need to submit..."
+                value={requirement.description}
+                onChange={(e) => updateRequirement(requirement.id, { description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+          </div>
+        );
+
+      default:
+        return (
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Title</Label>
+            <Input
+              placeholder="Requirement title"
+              value={requirement.title}
+              onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+            />
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex-1 overflow-y-auto p-3">
+        <div className="space-y-4">
+          
+          {/* Assignment Title Section */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">
+              Assignment Title
+            </Label>
+            <Input 
+              placeholder="Enter assignment title..." 
+              className="max-w-sm text-base" 
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={isUploading}
+            />
+          </div>
+
+          {/* Assignment Description */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">Description</Label>
+            <Textarea
+              placeholder="Brief description of the assignment..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-h-[80px]"
+            />
+          </div>
+
+          {/* Assignment Instructions */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">Instructions</Label>
+            <Textarea
+              placeholder="Detailed instructions for students..."
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              className="min-h-[120px]"
+            />
+          </div>
+
+          {/* Assignment Settings */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium text-gray-700">Assignment Settings</Label>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Due Date</Label>
+                <Input
+                  type="datetime-local"
+                  value={assignmentSettings.dueDate}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, dueDate: e.target.value})}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Time Limit (hours)</Label>
+                <Input
+                  type="number"
+                  placeholder="0 = No limit"
+                  value={assignmentSettings.timeLimit}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, timeLimit: parseInt(e.target.value) || 0})}
+                  className="h-8"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Max Attempts</Label>
+                <Input
+                  type="number"
+                  placeholder="1"
+                  value={assignmentSettings.maxAttempts}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, maxAttempts: parseInt(e.target.value) || 1})}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Late Penalty (%)</Label>
+                <Input
+                  type="number"
+                  placeholder="0"
+                  value={assignmentSettings.latePenalty}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, latePenalty: parseInt(e.target.value) || 0})}
+                  className="h-8"
+                />
+              </div>
+            </div>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={assignmentSettings.allowLateSubmission}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, allowLateSubmission: e.target.checked})}
+                  className="w-4 h-4"
+                />
+                <span className="text-sm">Allow Late Submission</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={assignmentSettings.groupAssignment}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, groupAssignment: e.target.checked})}
+                  className="w-4 h-4"
+                />
+                <span className="text-sm">Group Assignment</span>
+              </label>
+            </div>
+            {assignmentSettings.groupAssignment && (
+              <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Maximum Group Size</Label>
+                <Input
+                  type="number"
+                  placeholder="1"
+                  value={assignmentSettings.maxGroupSize}
+                  onChange={(e) => setAssignmentSettings({...assignmentSettings, maxGroupSize: parseInt(e.target.value) || 1})}
+                  className="w-32"
+                />
+              </div>
+            )}
+          </div>
+          
+          {/* Requirements Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-medium text-gray-700">Submission Requirements</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => addRequirement('text')}
+                  className="h-8 px-3 text-xs"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  Text
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => addRequirement('file')}
+                  className="h-8 px-3 text-xs"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  File
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => addRequirement('link')}
+                  className="h-8 px-3 text-xs"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  Link
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => addRequirement('code')}
+                  className="h-8 px-3 text-xs"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  Code
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={generateAISuggestions}
+                  disabled={isAILoading}
+                  className="h-8 px-3 text-xs bg-blue-50 hover:bg-blue-100 border-blue-200"
+                >
+                  {isAILoading ? (
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                  ) : (
+                    <Bot className="w-3 h-3 mr-1" />
+                  )}
+                  AI Help
+                </Button>
+              </div>
+            </div>
+            
+            {requirements.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                <FileText className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                <p>No requirements added yet</p>
+                <p className="text-sm">Click the buttons above to add submission requirements or use AI Help</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {requirements.map((requirement, index) => (
+                  <div key={requirement.id} className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        {getRequirementTypeIcon(requirement.type)}
+                        <span className="text-sm font-medium">
+                          Requirement {index + 1}: {getRequirementTypeLabel(requirement.type)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={requirement.required}
+                            onChange={(e) => updateRequirement(requirement.id, { required: e.target.checked })}
+                            className="w-4 h-4"
+                          />
+                          <span className="text-xs">Required</span>
+                        </label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteRequirement(requirement.id)}
+                          className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                    {renderRequirementEditor(requirement)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      
+      {/* AI Suggestions Dialog */}
+      {showAIDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-blue-500" />
+                AI Assignment Suggestions
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAIDialog(false)}
+                className="h-8 w-8 p-0"
+              >
+                ×
+              </Button>
+            </div>
+            
+            <div className="text-center py-8 text-gray-500">
+              <Bot className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+              <p className="text-lg font-medium mb-2">AI Help Coming Soon!</p>
+              <p className="text-sm">We're working on AI-powered assignment suggestions.</p>
+              <p className="text-sm">For now, you can manually add requirements using the buttons above.</p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Fixed bottom section with save/cancel buttons */}
+      <div className="border-t bg-white p-4 flex gap-3 justify-end">
+        {onCancel && (
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={onCancel} 
+            disabled={isUploading}
+            className="px-6"
+          >
+            Cancel
+          </Button>
+        )}
+        <Button 
+          type="button" 
+          onClick={handleSave}
+          disabled={!title.trim() || isUploading}
+          className="px-6"
+        >
+          {isUploading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              Saving...
+            </>
+          ) : (
+            "Save Assignment"
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}

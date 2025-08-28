@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CreateUserRequest, UpdateUserRequest, UsersApiService } from "@/services/users-api";
+import { Instructor } from "@/types/user";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UsersApiService, CreateUserRequest, UpdateUserRequest, UpdateUserStatusRequest } from "@/services/users-api";
-import { User } from "@/types/user";
 
 interface UseUsersOptions {
   page?: number;
@@ -24,6 +24,10 @@ export function useUsers(options: UseUsersOptions = {}) {
     queryFn: () => UsersApiService.getUsers(options),
     staleTime: 0, // Disable caching to ensure fresh data
   });
+
+
+
+
 
   const createUserMutation = useMutation({
     mutationFn: (data: CreateUserRequest) => UsersApiService.createUser(data),
@@ -111,7 +115,8 @@ export function useUsers(options: UseUsersOptions = {}) {
     },
   });
 
-  return {
+  // Debug logging for return values
+  const returnData = {
     users: usersData?.items || [],
     total: usersData?.total || 0,
     totalPages: usersData?.totalPages || 1,
@@ -131,11 +136,13 @@ export function useUsers(options: UseUsersOptions = {}) {
     isExportingCsv: exportUsersCsvMutation.isPending,
     refetch,
   };
+
+
+
+  return returnData;
 }
 
 export function useUserById(id: string) {
-  const queryClient = useQueryClient();
-
   const {
     data: user,
     isLoading: loading,
@@ -144,12 +151,37 @@ export function useUserById(id: string) {
     queryKey: ["user", id],
     queryFn: () => UsersApiService.getUserById(id),
     enabled: !!id,
-    staleTime: 0, // Disable caching to ensure fresh data
+    staleTime: 0,
+  });
+  return { user, loading, error };
+}
+
+export function useInstructors(enabled: boolean = true) {
+  const {
+    data: usersData,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["instructors"],
+    queryFn: () => UsersApiService.getUsersByRole("Instructor"),
+    staleTime: 5 * 60 * 1000,
+    enabled: enabled, // Only fetch when enabled is true
   });
 
-  return {
-    user,
-    loading,
+  return { instructors: (usersData?.items as Instructor[]) || [], loading, error };
+}
+
+export function useStudents(enabled: boolean = true) {
+  const {
+    data: usersData,
+    isLoading: loading,
     error,
-  };
+  } = useQuery({
+    queryKey: ["students"],
+    queryFn: () => UsersApiService.getUsersByRole("Student"),
+    staleTime: 5 * 60 * 1000,
+    enabled: enabled, // Only fetch when enabled is true
+  });
+
+  return { students: (usersData?.items as Instructor[]) || [], loading, error };
 } 

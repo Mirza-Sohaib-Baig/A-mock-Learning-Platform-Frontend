@@ -1,5 +1,5 @@
 interface EmptyStateProps {
-  variant?: "courses" | "favorites" | "search";
+  variant?: "courses" | "favorites" | "search" | "enrolled";
   className?: string;
 }
 
@@ -22,6 +22,20 @@ export function EmptyState({
           title: "No favorite courses yet",
           description:
             "You haven't added any courses to your favorites yet. Start exploring courses and add them to your favorites!",
+        };
+      case "enrolled":
+        return {
+          icon: (
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          ),
+          title: "No enrolled courses yet",
+          description:
+            "You haven't enrolled in any courses yet. Browse available courses and start learning!",
         };
       case "search":
         return {
