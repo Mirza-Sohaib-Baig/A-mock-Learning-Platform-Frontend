@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,11 +8,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "next/navigation";
+import { Textarea } from "@/components/ui/textarea";
 import { useCreateCourse } from "@/hooks/use-courses";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 interface CreateCourseDialogProps {
   open: boolean;
@@ -39,34 +39,34 @@ export function CreateCourseDialog({
 
   const handleProceed = async () => {
     if (!title.trim()) return;
-    
+
     // Create simple initial manifest
     // TODO: Replace with empty manifest
     const initialManifest = {
       title: title.trim(),
-      modules: [
-        
-      ]
+      modules: [],
     };
 
     try {
       const response = await createCourseMutation.mutateAsync({
         title: title.trim(),
         description: description.trim(),
-        manifest: initialManifest
+        manifest: initialManifest,
       });
 
       onOpenChange(false);
-      
+
       // Navigate directly to course using course ID
       const courseId = response.data.courseId;
-      router.push(`/admin/courses/${courseId}`);
-      
+      router.push(
+        `/admin/courses/content-generator?courseId=${courseId}&title=${title.trim()}&description=${description.trim()}`
+      );
+
       if (onCreated) {
         onCreated();
       }
     } catch (error) {
-      console.error('Error creating course:', error);
+      console.error("Error creating course:", error);
     }
   };
 
@@ -98,7 +98,11 @@ export function CreateCourseDialog({
           </div>
         </div>
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={handleCancel} disabled={createCourseMutation.isPending}>
+          <Button
+            variant="outline"
+            onClick={handleCancel}
+            disabled={createCourseMutation.isPending}
+          >
             Cancel
           </Button>
           <Button

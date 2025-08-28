@@ -10,7 +10,7 @@ export interface ApiResponse<T> {
 }
 
 export interface GetCoursesResponse {
-  data: Course[];
+  items: Course[];
   total: number;
   page: number;
   limit: number;
@@ -29,24 +29,24 @@ export async function getCoursesList(): Promise<Array<{ courseId: string; title:
 
 // Get all courses
 export async function getCourses({
-    page,
-    limit,
-    search,
-  }: {
-    page: number;
-    limit: number;
-    search?: string;
-  }): Promise<ApiResponse<GetCoursesResponse>> {
-    const response = await httpClient.get("/courses", {
-      params: { page, limit, search },
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      },
-    });
-    
-    // Return the response in the same structure as users API
-    return response.data;
-  }
+  page,
+  limit,
+  search,
+}: {
+  page: number;
+  limit: number;
+  search?: string;
+}): Promise<ApiResponse<GetCoursesResponse>> {
+  const response = await httpClient.get("/courses", {
+    params: { page, limit, search },
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+
+  // Return the response in the same structure as users API
+  return response.data;
+}
 
 // Get a single course by ID
 export async function getCourseById(id: string): Promise<ApiResponse<Course>> {
@@ -91,10 +91,10 @@ export async function updateCourse(id: string, payload: any): Promise<ApiRespons
 
 // Delete a course
 export async function deleteCourse(courseId: string): Promise<ApiResponse<{ message: string }>> {
-    const response = await httpClient.delete(`/courses/${courseId}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      },
-    });
-    return response.data;
-  }
+  const response = await httpClient.delete(`/courses/${courseId}`, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  return response.data;
+}

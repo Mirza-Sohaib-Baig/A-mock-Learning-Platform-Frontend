@@ -29,19 +29,22 @@ export default function Courses() {
   });
 
   // Use the hook instead of manual fetching
-  const { data: coursesResponse, isLoading: loading, refetch } = useCourses({
+  const {
+    data: coursesResponse,
+    isLoading: loading,
+    refetch,
+  } = useCourses({
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
     search: filters.search,
   });
 
   // Extract courses from API response
-  const courses = (coursesResponse?.data?.items as Course[]) || [];
-  
+  const courses = coursesResponse?.data?.items || [];
+
   // Extract pagination info from API response
   const totalEntries = coursesResponse?.data?.total || 0;
   const totalPages = coursesResponse?.data?.totalPages || 1;
-
 
   // Update pagination when data changes
   useEffect(() => {
@@ -59,13 +62,13 @@ export default function Courses() {
     setSelectedCourses((prev) =>
       prev.includes(courseId)
         ? prev.filter((id) => id !== courseId)
-        : [...prev, courseId],
+        : [...prev, courseId]
     );
   };
 
   const handleSelectAll = (selected: boolean) => {
     setSelectedCourses(
-      selected ? courses.map((course: Course) => course.courseId) : [],
+      selected ? courses.map((course: Course) => course.courseId) : []
     );
   };
 
@@ -81,6 +84,8 @@ export default function Courses() {
   // Handle edit course
   const handleEditCourse = (courseId: string) => {
     const course = courses.find((c: any) => c.courseId === courseId);
+
+    // Set the course first, then open the modal with a small delay
     setEditingCourse(course);
     setEditModalOpen(true);
   };
@@ -103,7 +108,9 @@ export default function Courses() {
           onFiltersChange={handleFiltersChange}
           onCreated={refetch}
           courses={courses}
-          selectedCourses={selectedCourses.map(id => courses.find((c: Course) => c.courseId === id)).filter(Boolean)}
+          selectedCourses={selectedCourses
+            .map((id) => courses.find((c: Course) => c.courseId === id))
+            .filter(Boolean)}
         />
 
         {loading ? (
