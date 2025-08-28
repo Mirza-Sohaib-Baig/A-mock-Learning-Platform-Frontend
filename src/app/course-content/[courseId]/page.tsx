@@ -143,7 +143,7 @@ export default function CourseContentPage() {
   return (
     <div className="flex h-full min-h-0 overflow-hidden">
       <CourseContentMain
-        content={activeFile}
+        activeFile={activeFile}
         contentData={contentData}
         loading={loading}
         onNext={handleNext}
@@ -151,6 +151,7 @@ export default function CourseContentPage() {
         canGoNext={canGoNext}
         canGoPrevious={canGoPrevious}
         onQuizTakingChange={setIsQuizTaking}
+        courseContent={courseContent}
       />
       {!isQuizTaking && <CourseInfoSidebar />}
     </div>

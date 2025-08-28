@@ -25,6 +25,7 @@ interface CourseContentMainProps {
   canGoNext?: boolean;
   canGoPrevious?: boolean;
   onQuizTakingChange?: (isTaking: boolean) => void;
+  courseContent?: any; // Add course manifest data
 }
 
 export function CourseContentMain({
@@ -36,6 +37,7 @@ export function CourseContentMain({
   canGoNext = false,
   canGoPrevious = false,
   onQuizTakingChange,
+  courseContent,
 }: CourseContentMainProps) {
   // Always call hooks at the top level, regardless of content type
   const [isQuizTaking, setIsQuizTaking] = useState(false);
@@ -199,6 +201,7 @@ Python interpreters are available for many operating systems. A global community
         canGoNext={canGoNext}
         canGoPrevious={canGoPrevious}
         onQuizTakingChange={handleQuizTakingChange}
+        courseContent={courseContent}
       />
     );
   }

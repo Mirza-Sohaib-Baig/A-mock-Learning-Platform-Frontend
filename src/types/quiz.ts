@@ -27,6 +27,13 @@ export interface QuizSettings {
   passingScore?: number;
 }
 
+export interface ScormSettings {
+  sco_id?: string;
+  completion_threshold?: number;
+  max_attempts?: number;
+  time_limit?: number;
+}
+
 export interface QuizData {
   content?: {
     type?: string;
@@ -34,9 +41,11 @@ export interface QuizData {
     instructions?: string;
     questions?: QuizQuestion[];
     settings?: QuizSettings;
+    scorm?: ScormSettings;
   };
   questions?: QuizQuestion[];
   settings?: QuizSettings;
+  scorm?: ScormSettings;
   type?: string;
   title?: string;
   description?: string;
