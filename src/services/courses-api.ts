@@ -1,46 +1,7 @@
 import { httpClient } from "@/config/http-client";
+import { Course } from "@/types/course";
 
-// Course types
-export interface Course {
-  courseId: string;
-  title: string;
-  description?: string;
-  bucketUrl?: string;
-  deliveryMode?: string;
-  githubRepoUrl?: string;
-  dateCreated: string;
-  updatedAt: string;
-  imageUrl?: string;
-  duration?: number;
-  level?: string;
-  language?: string;
-  manifest?: any;
-  instructor?: {
-    userId: string;
-    firstName: string;
-    lastName: string;
-    imageUrl?: string;
-    username: string;
-    email: string;
-    phoneNumber?: string;
-    department?: string;
-    joinDate?: string;
-    status: number;
-    customFields?: any;
-    config?: any;
-    auth0UserId?: string;
-    subscriptionIds?: any;
-    stripeSubId?: string;
-    stripeSubExpirationDate?: string;
-    stripeCustomerId?: string;
-    subscriptionProductNames?: string[];
-    subscriptionLastWebhookTimestamp?: string;
-    dateCreated: string;
-    lastActive: string;
-  };
-}
 
-// API Response wrapper
 export interface ApiResponse<T> {
   code: number;
   status: string;
@@ -48,58 +9,82 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-export interface GetCoursesResponse extends Array<Course> {}
-
-export class CoursesApiService {
-  // Get all courses with optional search
-  static async getCourses(
-    params: {
-      search?: string;
-    } = {}
-  ): Promise<Course[]> {
-    const response = await httpClient.get<ApiResponse<Course[]>>("/courses", {
-      params,
-    });
-
-    // Handle API response format
-    let courses: Course[] = [];
-
-    if (response.data.data && Array.isArray(response.data.data)) {
-      courses = response.data.data;
-    } else if (Array.isArray(response.data)) {
-      courses = response.data;
-    }
-
-    // Return courses with proper typing
-    return courses.map((course) => ({
-      courseId: course.courseId,
-      title: course.title,
-      description: course.description || "",
-      bucketUrl: course.bucketUrl || "",
-      deliveryMode: course.deliveryMode || "",
-      githubRepoUrl: course.githubRepoUrl || "",
-      dateCreated: course.dateCreated,
-      updatedAt: course.updatedAt,
-      imageUrl: course.imageUrl || "",
-      duration: course.duration || 0,
-      level: course.level || "",
-      language: course.language || "",
-      manifest: course.manifest,
-      instructor: course.instructor,
-    }));
-  }
-
-  // Get a specific course by ID
-  static async getCourseById(id: string): Promise<Course> {
-    const response = await httpClient.get<ApiResponse<Course>>(
-      `/courses/${id}`
-    );
-
-    if (response.data.data) {
-      return response.data.data;
-    }
-
-    // Handle direct response - this shouldn't happen with the API format you provided
-    throw new Error("Invalid API response format");
-  }
+export interface GetCoursesResponse {
+  data: Course[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
+
+// Get all courses
+export async function getCourses({
+    page,
+    limit,
+    search,
+  }: {
+    page: number;
+    limit: number;
+    search?: string;
+  }): Promise<ApiResponse<GetCoursesResponse>> {
+    const response = await httpClient.get("/courses", {
+      params: { page, limit, search },
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+      },
+    });
+    
+    // Return the response in the same structure as users API
+    return response.data;
+  }
+
+// Get a single course by ID
+export async function getCourseById(id: string): Promise<ApiResponse<Course>> {
+  const response = await httpClient.get(`/courses/${id}`, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  return response.data;
+}
+
+export async function createCourse(payload: {
+  title: string;
+  description?: string;
+  duration?: number;
+  language?: string;
+  instructorId?: string;
+  level?: string;
+  bucketUrl?: string;
+  githubRepoUrl?: string;
+  deliveryMode?: string;
+  imageUrl?: string;
+  manifest?: any;
+}): Promise<ApiResponse<Course>> {
+  const response = await httpClient.post("/courses", payload, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  return response.data;
+}
+
+// Update a course
+export async function updateCourse(id: string, payload: any): Promise<ApiResponse<Course>> {
+  const response = await httpClient.put(`/courses/${id}`, payload, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  return response.data;
+}
+
+// Delete a course
+export async function deleteCourse(courseId: string): Promise<ApiResponse<{ message: string }>> {
+    const response = await httpClient.delete(`/courses/${courseId}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+      },
+    });
+    return response.data;
+  }

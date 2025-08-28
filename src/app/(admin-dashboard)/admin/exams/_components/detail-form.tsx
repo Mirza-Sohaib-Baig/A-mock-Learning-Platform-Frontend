@@ -7,20 +7,20 @@ import * as z from "zod";
 
 import { DatePicker } from "@/components/ui/date-picker";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,10 +88,10 @@ export function DetailForm({
 }: DetailFormProps) {
   // Fetch courses data
   const {
-    data: coursesData = [],
+    data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
-  } = useCourses();
+  } = useCourses({ search: "", page: 1, limit: 100 });
 
   const form = useForm({
     resolver: zodResolver(examDetailSchema),
@@ -119,10 +119,10 @@ export function DetailForm({
   });
 
   // Transform courses data for dropdown
-  const courses = coursesData.map((course) => ({
+  const courses = coursesData?.data?.data ? coursesData.data.data.map((course: any) => ({
     value: course.courseId,
     label: course.title,
-  }));
+  })) : [];
 
   const handleSubmit = (data: any) => {
     console.log("DetailForm handleSubmit called", {

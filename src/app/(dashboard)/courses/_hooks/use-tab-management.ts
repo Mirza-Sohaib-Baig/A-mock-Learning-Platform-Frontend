@@ -3,14 +3,15 @@ import { useCallback, useState } from 'react';
 export interface TabConfig {
   key: string;
   label: string;
+  apiValue: string;
 }
 
 const filterTabs: TabConfig[] = [
-  { key: "all", label: "All Available Courses" },
-  { key: "enrolled", label: "Enrolled Courses" },
-  { key: "popular", label: "Popular Courses" },
-  { key: "top", label: "Top Rated" },
-  { key: "favorites", label: "Favorites" },
+  { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
+  { key: "enrolled", label: "Enrolled Courses", apiValue: "enrolled" },
+  { key: "popular", label: "Popular Courses", apiValue: "popular" },
+  { key: "top-rated", label: "Top Rated", apiValue: "top-rated" },
+  { key: "favorites", label: "Favorites", apiValue: "favorites" },
 ];
 
 interface UseTabManagementReturn {
@@ -21,10 +22,11 @@ interface UseTabManagementReturn {
   setSearch: (search: string) => void;
   clearSearch: () => void;
   getSearchPlaceholder: () => string;
+  getActiveTabApiValue: () => string;
 }
 
 export function useTabManagement(): UseTabManagementReturn {
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useState("all-available");
   const [search, setSearch] = useState("");
 
   const clearSearch = useCallback(() => {
@@ -35,7 +37,15 @@ export function useTabManagement(): UseTabManagementReturn {
     if (activeTab === "favorites") {
       return "Search in favorites...";
     }
+    if (activeTab === "enrolled") {
+      return "Search enrolled courses...";
+    }
     return "Search courses...";
+  }, [activeTab]);
+
+  const getActiveTabApiValue = useCallback(() => {
+    const tab = filterTabs.find(t => t.key === activeTab);
+    return tab?.apiValue || "all-available";
   }, [activeTab]);
 
   return {
@@ -46,5 +56,6 @@ export function useTabManagement(): UseTabManagementReturn {
     setSearch,
     clearSearch,
     getSearchPlaceholder,
+    getActiveTabApiValue,
   };
 } 

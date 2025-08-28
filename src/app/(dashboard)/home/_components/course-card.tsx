@@ -1,12 +1,12 @@
+import { cn } from "@/lib/utils";
 import React from "react";
 import {
-  FaStar,
-  FaRegHeart,
-  FaHeart,
-  FaCrown,
   FaArrowRight,
+  FaCrown,
+  FaHeart,
+  FaRegHeart,
+  FaStar,
 } from "react-icons/fa";
-import { cn } from "@/lib/utils";
 
 interface CourseCardProps {
   course: {
@@ -187,7 +187,7 @@ export function CourseCard({
         <div className="flex items-center gap-3 mb-2">
           <GradientProgressBar percent={progress} />
           <span className="text-xs text-gray-500">{progress}%</span>
-          <span className="text-xs text-gray-500 ml-2 whitespace-nowrap">
+          <span className="text-xs text-gray-500 ml-2 whitespace-nowrap hidden lg:inline">
             {lessons} Lessons • {duration} Hours
           </span>
         </div>
@@ -201,7 +201,7 @@ export function CourseCard({
             <span className="mx-1">•</span>
             <span>{reviews} reviews</span>
           </div>
-          <span className="whitespace-nowrap">
+          <span className="whitespace-nowrap hidden lg:inline">
             {lessons} Lessons • {duration} Hours
           </span>
         </div>
@@ -229,7 +229,7 @@ export function CourseCard({
               </span>
             </button>
           ) : (
-            <span className="whitespace-nowrap text-xs text-gray-500">
+            <span className="whitespace-nowrap text-xs text-gray-500 hidden lg:inline">
               {lessons} Lessons • {duration} Hours
             </span>
           )}

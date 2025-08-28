@@ -1,9 +1,9 @@
 import { httpClient } from "@/config/http-client";
 import type {
-  CourseStatistics,
-  LearnerCourse,
-  LearnerCoursesQueryParams,
-  LearnerCoursesResponse
+    CourseStatistics,
+    LearnerCourse,
+    LearnerCoursesQueryParams,
+    LearnerCoursesResponse
 } from "@/types/course";
 
 // Favorite course interfaces
@@ -27,9 +27,10 @@ export interface FavoriteMetadata {
 
 // Learner Courses API Functions
 export const learnerCoursesApi = {
-  // Get all courses with filtering and pagination
+  // Get all courses with filtering and pagination using the new tab-based endpoint
   getCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
     try {
+      // Use the new unified endpoint with tab parameter
       const response = await httpClient.get('/learner/courses', { params });
       console.log("Raw courses API response:", response.data);
       
@@ -115,10 +116,13 @@ export const learnerCoursesApi = {
     }
   },
 
-  // Get user's favorite courses
+  // Get user's favorite courses - now using the main endpoint with tab parameter
   getFavoriteCourses: async (params: LearnerCoursesQueryParams = {}): Promise<LearnerCoursesResponse> => {
     try {
-      const response = await httpClient.get('/learner/courses/favorites', { params });
+      // Use the main endpoint with tab=favorites instead of separate endpoint
+      const response = await httpClient.get('/learner/courses', { 
+        params: { ...params, tab: 'favorites' }
+      });
       return response.data.data || response.data;
     } catch (error: any) {
       console.error('Error fetching favorite courses:', error);

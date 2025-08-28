@@ -1,19 +1,21 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
 import {
-  BookOpen,
-  CheckCircle,
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  LogOut,
-  PenTool,
-  PlayCircle,
+    BookOpen,
+    CheckCircle,
+    ChevronLeft,
+    ChevronRight,
+    Lock,
+    LogOut,
+    PenTool,
+    PlayCircle,
 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export interface ContentItem {
@@ -49,6 +51,8 @@ export function CourseContentSidebar({
   courseContent,
   onContentSelect,
 }: CourseContentSidebarProps) {
+  const router = useRouter();
+  const { logout } = useAuth();
   const [modules, setModules] = useState<ContentModule[]>(courseContent);
 
   // Update modules when courseContent changes (e.g., progress updates)
@@ -101,9 +105,9 @@ export function CourseContentSidebar({
   };
 
   return (
-    <aside className="w-[280px] h-full bg-[#F4F6F8] rounded-r-[20px] flex flex-col min-w-0">
+    <aside className="w-[280px] h-full bg-[#F4F6F8] rounded-r-[20px] flex flex-col min-h-0">
       {/* Logo */}
-      <div className="px-6 py-5">
+      <div className="px-6 py-5 flex-shrink-0">
         <Image
           src="https://api.builder.io/api/v1/image/assets/TEMP/ca16e5a9f5b6aa4319fec237290d7c0cca34ebe3?width=268"
           alt="Stellar"
@@ -113,10 +117,11 @@ export function CourseContentSidebar({
       </div>
 
       {/* Back to Courses */}
-      <div className="px-3 mb-4">
+      <div className="px-3 mb-4 flex-shrink-0">
         <Button
           variant="ghost"
           className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-start gap-2 text-xs font-medium text-[#7D7D7D] p-0 pl-4"
+          onClick={() => router.push('/courses')}
         >
           <ChevronLeft className="h-3 w-4 text-[#7D7D7D]" />
           Back to Courses
@@ -124,12 +129,12 @@ export function CourseContentSidebar({
       </div>
 
       {/* Course Content Label */}
-      <div className="px-3 mb-2">
+      <div className="px-3 mb-2 flex-shrink-0">
         <span className="text-sm font-normal text-black">Course Content</span>
       </div>
 
       {/* Content Navigation */}
-      <div className="flex-1 px-3 space-y-1 overflow-y-auto">
+      <div className="flex-1 px-3 space-y-1 overflow-y-auto min-h-0">
         {modules.map((module) => (
           <div key={module.id}>
             {/* Module Header */}
@@ -275,10 +280,11 @@ export function CourseContentSidebar({
       </div>
 
       {/* Logout */}
-      <div className="p-6">
+      <div className="p-6 flex-shrink-0">
         <Button
           variant="ghost"
           className="w-full justify-start text-xs font-medium text-[#7D7D7D] p-0"
+          onClick={logout}
         >
           <LogOut className="h-4 w-4 mr-2" />
           Log Out

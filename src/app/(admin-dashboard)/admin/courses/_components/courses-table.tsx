@@ -1,4 +1,3 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -7,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Course } from "@/types/course";
 import { TableRowActions } from "./table-row-actions";
 
@@ -15,6 +15,9 @@ interface CoursesTableProps {
   selectedCourses: string[];
   onSelectCourse: (courseId: string) => void;
   onSelectAll: (selected: boolean) => void;
+  onDeleted: () => void;
+  onCreated?: () => void;
+  onEdit?: (courseId: string) => void;
 }
 
 export function CoursesTable({
@@ -22,6 +25,8 @@ export function CoursesTable({
   selectedCourses,
   onSelectCourse,
   onSelectAll,
+  onDeleted,
+  onEdit,
 }: CoursesTableProps) {
   const allSelected =
     courses.length > 0 && selectedCourses.length === courses.length;
@@ -65,13 +70,15 @@ export function CoursesTable({
                 />
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
-                {course.name}
+                {course.title}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
                 {course.description}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {course.instructor}
+                {course.instructor
+                  ? `${course.instructor.firstName} ${course.instructor.lastName}`
+                  : ""}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {course.enrolledUsers}
@@ -80,7 +87,7 @@ export function CoursesTable({
                 {course.pendingComments}
               </TableCell>
               <TableCell>
-                <TableRowActions course={course} />
+                <TableRowActions course={course} onDeleted={onDeleted} onEdit={onEdit} />
               </TableCell>
             </TableRow>
           ))}

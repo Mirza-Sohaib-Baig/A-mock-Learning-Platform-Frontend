@@ -14,7 +14,7 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-const authPages = ['/signin', '/signup', '/',];
+const authPages = ['/signin', '/signup', '/'];
 
 export function useAuth() {
   const router = useRouter();
@@ -29,6 +29,10 @@ export function useAuth() {
     isLoading: true,
     isAuthenticated: false
   });
+
+
+
+
 
   const fetchUser = useCallback(async (token: string) => {
     try {
@@ -69,6 +73,10 @@ export function useAuth() {
   }, [setUser, setMenues, router]);
 
   const logout = useCallback(() => {
+    // Set flag to prevent auto-authentication on signin page
+    sessionStorage.setItem("isLoggingOut", "true");
+    
+    // Clear all authentication state immediately
     localStorage.removeItem("access_token");
     clearUser();
     setAuthState({
@@ -77,6 +85,13 @@ export function useAuth() {
       isLoading: false,
       isAuthenticated: false
     });
+    
+    // Clear axios authorization header
+    if (httpClient.defaults.headers.common["Authorization"]) {
+      delete httpClient.defaults.headers.common["Authorization"];
+    }
+    
+    // Redirect to signin page
     router.push('/signin');
   }, [clearUser, router]);
 
@@ -106,22 +121,70 @@ export function useAuth() {
     const token = localStorage.getItem("access_token");
 
     console.log('pathname', pathname);
-    if (!token && !authPages.includes(pathname)) {
-      router.push('/signin');
-      return;
-    }
-
-    if (token) {
-      setAuthState(prev => ({ ...prev, token }));
-      fetchUser(token);
-    } else {
+    
+    // Don't redirect immediately, just set the state
+    if (!token) {
       setAuthState(prev => ({
         ...prev,
         isLoading: false,
         isAuthenticated: false
       }));
+      return;
     }
-  }, []); // Empty dependency array - only run once
+
+    // Don't auto-authenticate if user is on auth pages
+    if (authPages.includes(pathname)) {
+      setAuthState(prev => ({
+        ...prev,
+        isLoading: false,
+        isAuthenticated: false
+      }));
+      return;
+    }
+
+    // If we have a token, try to fetch user data
+    setAuthState(prev => ({ ...prev, token }));
+    
+    const fetchUserData = async () => {
+      try {
+        const res = await httpClient.get("/auth/whoami");
+        if (res.data.data) {
+          const userData = res.data.data;
+          setUser(userData);
+          setMenues(userData.roles.includes('admin') ? adminMenues : userMenues);
+          setAuthState(prev => ({
+            ...prev,
+            user: userData,
+            isLoading: false,
+            isAuthenticated: true
+          }));
+        }
+      } catch (error: any) {
+        console.error("Failed to fetch user:", error);
+
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+          toast.error("Authentication failed. Please sign in again.");
+          localStorage.removeItem("access_token");
+          setAuthState(prev => ({
+            ...prev,
+            user: null,
+            token: null,
+            isLoading: false,
+            isAuthenticated: false
+          }));
+          // Don't redirect here, let the component handle it
+        } else {
+          setAuthState(prev => ({
+            ...prev,
+            isLoading: false,
+            isAuthenticated: false
+          }));
+        }
+      }
+    };
+    
+    fetchUserData();
+  }, [pathname, router, setUser, setMenues]); // Include stable dependencies
 
   return {
     ...authState,

@@ -1,23 +1,85 @@
-import { CoursesApiService } from "@/services/courses-api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { getCourses, getCourseById, createCourse, updateCourse, deleteCourse } from "@/services/courses-api";
+import { Course, CourseFilters } from "@/types/course";
 
-// Hook for fetching courses with optional search
-export function useCourses(search?: string) {
+export function useCourses(filters: CourseFilters & { page: number; limit: number }) {
   return useQuery({
-    queryKey: ["courses", search],
-    queryFn: () => CoursesApiService.getCourses({ search }),
+    queryKey: ["courses", filters],
+    queryFn: () => getCourses(filters),
     staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 }
 
-// Hook for fetching a specific course by ID
-export function useCourse(id: string) {
-  return useQuery({
+export function useCourseById(id: string) {
+  const queryClient = useQueryClient();
+
+  const {
+    data: courseResponse,
+    isLoading: loading,
+    error,
+  } = useQuery({
     queryKey: ["course", id],
-    queryFn: () => CoursesApiService.getCourseById(id),
+    queryFn: () => getCourseById(id),
     enabled: !!id,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
+  });
+
+  const updateCourseMutation = useMutation({
+    mutationFn: (data: Partial<Course>) => updateCourse(id, data),
+    onSuccess: () => {
+      toast.success("Course updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["course", id] });
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update course:", error);
+      toast.error("Failed to update course. Please try again.");
+    },
+  });
+
+  return {
+    course: courseResponse?.data,
+    loading,
+    error,
+    updateCourse: updateCourseMutation.mutate,
+    isUpdating: updateCourseMutation.isPending,
+  };
+}
+
+export function useCreateCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createCourse,
+    onSuccess: () => {
+      toast.success("Course created successfully");
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+    },
+    onError: (error) => {
+      console.error("Failed to create course:", error);
+      toast.error("Failed to create course. Please try again.");
+    },
   });
 }
+
+export function useDeleteCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteCourse,
+    onSuccess: () => {
+      toast.success("Course deleted successfully");
+      // Invalidate all courses queries to force refresh
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+    },
+    onError: (error: any) => {
+      console.error("Failed to delete course:", error);
+      if (error?.response?.status === 404) {
+        toast.error("Course not found or already deleted");
+      } else {
+        toast.error("Failed to delete course. Please try again.");
+      }
+    },
+  });
+} 
