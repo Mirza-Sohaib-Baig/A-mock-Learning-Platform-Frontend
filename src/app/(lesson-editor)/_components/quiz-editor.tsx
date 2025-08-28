@@ -1,34 +1,33 @@
 import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import {
-    Bot,
-    CheckCircle,
-    CheckSquare,
-    Circle,
-    FileText,
-    GripVertical,
-    Loader2,
-    MessageSquare,
-    Plus,
-    Sparkles,
-    Trash2,
-    Type
+  CheckCircle,
+  CheckSquare,
+  Circle,
+  FileText,
+  GripVertical,
+  Loader2,
+  MessageSquare,
+  Plus,
+  Sparkles,
+  Trash2,
+  Type
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -500,7 +499,7 @@ export function QuizEditor({
                   <Plus className="w-3 h-3 mr-1" />
                   Multiple Choice
                 </Button>
-                <Button
+                {/* <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -509,8 +508,8 @@ export function QuizEditor({
                 >
                   <Plus className="w-3 h-3 mr-1" />
                   True/False
-                </Button>
-                <Button
+                </Button> */}
+                {/* <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -519,7 +518,7 @@ export function QuizEditor({
                 >
                   <Plus className="w-3 h-3 mr-1" />
                   Fill Blank
-                </Button>
+                </Button> */}
                 <Button
                   type="button"
                   variant="outline"
@@ -530,7 +529,7 @@ export function QuizEditor({
                   <Plus className="w-3 h-3 mr-1" />
                   Short Answer
                 </Button>
-                <Button
+                {/* <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -544,7 +543,7 @@ export function QuizEditor({
                     <Bot className="w-3 h-3 mr-1" />
                   )}
                   AI Help
-                </Button>
+                </Button> */}
               </div>
             </div>
             

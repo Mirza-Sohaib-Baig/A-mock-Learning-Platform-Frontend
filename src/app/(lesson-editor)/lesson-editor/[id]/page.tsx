@@ -19,7 +19,12 @@ import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
-import { deleteFile as deleteFileFromDO, getFile, renameFile, uploadFile } from "@/services/digital-ocean-api";
+import {
+  deleteFile as deleteFileFromDO,
+  getFile,
+  renameFile,
+  uploadFile,
+} from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
 export default function CourseContentPage() {
@@ -27,12 +32,12 @@ export default function CourseContentPage() {
   const params = useParams();
   const courseId = params.id as string;
   const { course, updateCourse, loading, error } = useCourseById(courseId);
-  
+
   // Add state for share modal
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [courseUrl, setCourseUrl] = useState("");
-  
+
   // State for placeholder files and selected file
   const [placeholderFiles, setPlaceholderFiles] = useState<any[]>([]);
   const [selectedFile, setSelectedFile] = useState<{
@@ -44,32 +49,43 @@ export default function CourseContentPage() {
     placeholderId?: string;
   } | null>(null);
 
-// Add this state for file content
-const [selectedFileContent, setSelectedFileContent] = useState<string | any | null>("");
+  // Add this state for file content
+  const [selectedFileContent, setSelectedFileContent] = useState<
+    string | any | null
+  >("");
 
   // Add this useEffect to clear content when selectedFile changes
   useEffect(() => {
     if (selectedFile) {
       setSelectedFileContent(""); // Remove the filler text
     }
-  }, [selectedFile?.moduleIndex, selectedFile?.lessonIndex, selectedFile?.fileIndex]);
+  }, [
+    selectedFile?.moduleIndex,
+    selectedFile?.lessonIndex,
+    selectedFile?.fileIndex,
+  ]);
 
   // Debug logging for quiz files
   useEffect(() => {
-    if (selectedFile && selectedFile.file?.type === 'quiz') {
-      console.log('Quiz file selected:', {
+    if (selectedFile && selectedFile.file?.type === "quiz") {
+      console.log("Quiz file selected:", {
         file: selectedFile.file,
         content: selectedFileContent,
-        fileType: selectedFile.file.type
+        fileType: selectedFile.file.type,
       });
     }
   }, [selectedFile, selectedFileContent]);
 
   // Add state to track which module had a lesson added
-  const [moduleWithNewLesson, setModuleWithNewLesson] = useState<number | null>(null);
+  const [moduleWithNewLesson, setModuleWithNewLesson] = useState<number | null>(
+    null
+  );
 
   // Add state to track which lesson had a file added
-  const [lessonWithNewFile, setLessonWithNewFile] = useState<{moduleIndex: number, lessonIndex: number} | null>(null);
+  const [lessonWithNewFile, setLessonWithNewFile] = useState<{
+    moduleIndex: number;
+    lessonIndex: number;
+  } | null>(null);
 
   const addModule = async () => {
     if (!course?.manifest) return;
@@ -78,17 +94,17 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       const moduleCount = course.manifest.modules.length + 1;
       // Use module count for stable slug generation
       const uniquePathId = `module-${moduleCount}-${Date.now()}`;
-      
+
       const newModule = {
         slug: `module-${moduleCount}`,
         order: moduleCount,
         title: `Module ${moduleCount}`,
-        lessons: []
+        lessons: [],
       };
 
       const updatedManifest = {
         ...course.manifest,
-        modules: [...course.manifest.modules, newModule]
+        modules: [...course.manifest.modules, newModule],
       };
 
       await updateCourse({ manifest: updatedManifest });
@@ -104,15 +120,15 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
     try {
       const currentModule = course.manifest.modules[moduleIndex];
       const lessonCount = currentModule.lessons.length + 1;
-      
+
       // Use lesson count for stable slug generation
       const uniquePathId = `lesson-${lessonCount}`;
-      
+
       const newLesson = {
         slug: `lesson-${lessonCount}`,
         order: Number(lessonCount),
         title: `Lesson ${lessonCount}`,
-        files: []
+        files: [],
       };
 
       const updatedManifest = {
@@ -121,28 +137,32 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           if (index === moduleIndex) {
             return {
               ...module,
-              lessons: [...module.lessons, newLesson]
+              lessons: [...module.lessons, newLesson],
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
-      
+
       // Mark this module as having a new lesson
       setModuleWithNewLesson(moduleIndex);
-      
+
       // Clear the flag after a short delay
       setTimeout(() => setModuleWithNewLesson(null), 100);
-      
+
       toast.success("Lesson created successfully");
     } catch (error) {
       console.error("Error adding lesson:", error);
     }
   };
 
-  const addFile = async (moduleIndex: number, lessonIndex: number, fileType: string) => {
+  const addFile = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    fileType: string
+  ) => {
     if (!course?.manifest || !course.manifest.modules[moduleIndex]) return;
 
     try {
@@ -151,17 +171,21 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       if (course?.manifest) {
         workingManifest = {
           ...course.manifest,
-          modules: course.manifest.modules.map((module: any, mIndex: number) => {
-            return {
-              ...module,
-              lessons: module.lessons.map((lesson: any, lIndex: number) => {
-                return {
-                  ...lesson,
-                  files: lesson.files.filter((file: any) => file.title !== "")
-                };
-              })
-            };
-          })
+          modules: course.manifest.modules.map(
+            (module: any, mIndex: number) => {
+              return {
+                ...module,
+                lessons: module.lessons.map((lesson: any, lIndex: number) => {
+                  return {
+                    ...lesson,
+                    files: lesson.files.filter(
+                      (file: any) => file.title !== ""
+                    ),
+                  };
+                }),
+              };
+            }
+          ),
         };
 
         // Update the database to remove untitled files
@@ -172,7 +196,7 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       // Get the updated lesson after removing untitled files
       const currentModule = workingManifest.modules[moduleIndex];
       const currentLesson = currentModule.lessons[lessonIndex];
-      
+
       if (!currentLesson) {
         console.log("No lesson found");
         return;
@@ -180,21 +204,28 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
       // Use the lesson's unique ID for path generation
       const lessonSlug = currentLesson.slug || currentLesson.id;
-      const baseTitle = `New ${fileType.charAt(0).toUpperCase() + fileType.slice(1)}`;
+      const baseTitle = `New ${
+        fileType.charAt(0).toUpperCase() + fileType.slice(1)
+      }`;
       // Use lesson and file count for stable path generation
       const fileCount = currentLesson.files.length + 1;
       const uniqueTitle = `${baseTitle} ${fileCount}`;
-      const sanitizedTitle = uniqueTitle.toLowerCase().replace(/[^a-z0-9]/g, '-');
-      
+      const sanitizedTitle = uniqueTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "-");
+
       // Use appropriate file extension based on file type
-      const fileExtension = (fileType === 'video' || fileType === 'quiz' || fileType === 'assignment') ? '.json' : '.html';
+      const fileExtension =
+        fileType === "video" || fileType === "quiz" || fileType === "assignment"
+          ? ".json"
+          : ".html";
       const initialPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
 
       const newFile = {
         path: initialPath,
         type: fileType,
         order: currentLesson.files.length + 1,
-        title: ""
+        title: "",
       };
 
       // Add the new file to the working manifest
@@ -208,15 +239,15 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                 if (lIndex === lessonIndex) {
                   return {
                     ...lesson,
-                    files: [...lesson.files, newFile]
+                    files: [...lesson.files, newFile],
                   };
                 }
                 return lesson;
-              })
+              }),
             };
           }
           return module;
-        })
+        }),
       };
 
       // Save to database
@@ -230,17 +261,16 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
         moduleIndex,
         lessonIndex,
         fileIndex: currentLesson.files.length,
-        file: newFile
+        file: newFile,
       });
 
       // Mark this lesson as having a new file
       setLessonWithNewFile({ moduleIndex, lessonIndex });
-      
+
       // Clear the flag after a short delay
       setTimeout(() => setLessonWithNewFile(null), 100);
 
       toast.success("File created successfully");
-
     } catch (error) {
       console.error("Error creating file:", error);
       toast.error("Failed to create file");
@@ -248,16 +278,20 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
   };
 
   // Add state to track attachments marked for deletion
-  const [attachmentsToDelete, setAttachmentsToDelete] = useState<Array<{
-    moduleIndex: number;
-    lessonIndex: number;
-    fileIndex: number;
-    attachmentIndex: number;
-    attachment: any;
-  }>>([]);
+  const [attachmentsToDelete, setAttachmentsToDelete] = useState<
+    Array<{
+      moduleIndex: number;
+      lessonIndex: number;
+      fileIndex: number;
+      attachmentIndex: number;
+      attachment: any;
+    }>
+  >([]);
 
   // Add state to track hidden attachment indexes for the current file
-  const [hiddenAttachmentIndexes, setHiddenAttachmentIndexes] = useState<Set<number>>(new Set());
+  const [hiddenAttachmentIndexes, setHiddenAttachmentIndexes] = useState<
+    Set<number>
+  >(new Set());
 
   // Add isUploading state
   const [isUploading, setIsUploading] = useState(false);
@@ -270,22 +304,29 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
     // Helper function to remove file extension from title
     const removeFileExtension = (filename: string): string => {
-      return filename.replace(/\.[^/.]+$/, ''); // Remove everything after the last dot
+      return filename.replace(/\.[^/.]+$/, ""); // Remove everything after the last dot
     };
 
     try {
       const { moduleIndex, lessonIndex, fileIndex } = selectedFile;
-      const currentFile = course.manifest.modules[moduleIndex].lessons[lessonIndex].files[fileIndex];
-      
+      const currentFile =
+        course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
+          fileIndex
+        ];
+
       // Check for duplicate titles in the same lesson
-      const currentLesson = course.manifest.modules[moduleIndex].lessons[lessonIndex];
+      const currentLesson =
+        course.manifest.modules[moduleIndex].lessons[lessonIndex];
       const existingFiles = currentLesson.files || [];
-      const duplicateFile = existingFiles.find((file: any, index: number) => 
-        file.title === title && index !== fileIndex
+      const duplicateFile = existingFiles.find(
+        (file: any, index: number) =>
+          file.title === title && index !== fileIndex
       );
-      
+
       if (duplicateFile) {
-        toast.error(`A file with the title "${title}" already exists in this lesson`);
+        toast.error(
+          `A file with the title "${title}" already exists in this lesson`
+        );
         return;
       }
 
@@ -294,40 +335,47 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
       // Use lesson slug instead of lesson title for path
       const lessonSlug = currentLesson.slug || currentLesson.id;
-      const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
-      
+      const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "-");
+
       // Check file type first
-      const isVideoFile = currentFile.type === 'video';
-      const isQuizFile = currentFile.type === 'quiz';
-      const isAssignmentFile = currentFile.type === 'assignment';
-      
+      const isVideoFile = currentFile.type === "video";
+      const isQuizFile = currentFile.type === "quiz";
+      const isAssignmentFile = currentFile.type === "assignment";
+
       // Use appropriate file extension based on file type
-      const fileExtension = (isVideoFile || isQuizFile || isAssignmentFile) ? '.json' : '.html';
+      const fileExtension =
+        isVideoFile || isQuizFile || isAssignmentFile ? ".json" : ".html";
       const newPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
-      
+
       // Handle content structure - content can be a string or an object with content and attachments
       let fileContent: string;
       let attachments: any[] = [];
-      
-      if (typeof content === 'object' && content !== null) {
+
+      if (typeof content === "object" && content !== null) {
         // Content is an object with content and attachments
-        fileContent = content.content || '';
+        fileContent = content.content || "";
         attachments = content.attachments || [];
       } else {
         // Content is a string
-        fileContent = content || '';
+        fileContent = content || "";
       }
-      
+
       // Remove the unused variable and simplify:
-      const defaultTitles = ['New Lecture', 'New Video', 'New Quiz', 'New Assignment'];
+      const defaultTitles = [
+        "New Lecture",
+        "New Video",
+        "New Quiz",
+        "New Assignment",
+      ];
       const isNowRealTitle = !defaultTitles.includes(title);
-      const hasContent = isVideoFile ? content && content.content : fileContent && fileContent !== "<p>Enter your content here...</p>";
+      const hasContent = isVideoFile
+        ? content && content.content
+        : fileContent && fileContent !== "<p>Enter your content here...</p>";
       const titleChanged = currentFile.title !== title;
       const pathChanged = currentFile.path !== newPath;
 
       // Create/update file if user has given it a real name OR added content
       if ((titleChanged && isNowRealTitle) || hasContent) {
-        
         if (isVideoFile) {
           // For video files, the content is now a file key from chunked upload
           const cleanTitle = removeFileExtension(title);
@@ -336,12 +384,19 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
             fileType: "video",
             fileTitle: cleanTitle,
             // content is now the file key from chunked upload
-            content: content.path || content // Use the file key as content
+            content: content.path || content, // Use the file key as content
           };
 
           try {
             // Use uploadFile with the file key instead of base64 content
-            await uploadFile(course.courseId, requestData.path, requestData.content, requestData.fileTitle, 'video/mp4', requestData.fileType);
+            await uploadFile(
+              course.courseId,
+              requestData.path,
+              requestData.content,
+              requestData.fileTitle,
+              "video/mp4",
+              requestData.fileType
+            );
           } catch (uploadError) {
             console.error("Error uploading video:", uploadError);
             toast.error("Failed to save video");
@@ -351,11 +406,17 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For quiz files, save as JSON content
           const cleanTitle = removeFileExtension(title);
           const quizContent = JSON.stringify(content, null, 2); // Pretty print JSON
-          
+
           if (pathChanged) {
             // Path changed - use renameFile to move the file
             try {
-              await renameFile(course.courseId, currentFile.path, newPath, quizContent, cleanTitle);
+              await renameFile(
+                course.courseId,
+                currentFile.path,
+                newPath,
+                quizContent,
+                cleanTitle
+              );
             } catch (renameError) {
               console.error("Error renaming quiz file:", renameError);
               toast.error("Failed to save quiz");
@@ -364,9 +425,18 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           } else {
             // Same path, just update content
             try {
-              await uploadFile(course.courseId, newPath, quizContent, cleanTitle, 'application/json');
+              await uploadFile(
+                course.courseId,
+                newPath,
+                quizContent,
+                cleanTitle,
+                "application/json"
+              );
             } catch (uploadError) {
-              console.error("Error uploading quiz to Digital Ocean:", uploadError);
+              console.error(
+                "Error uploading quiz to Digital Ocean:",
+                uploadError
+              );
               toast.error("Failed to save quiz");
             }
           }
@@ -374,11 +444,17 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For assignment files, save as JSON content
           const cleanTitle = removeFileExtension(title);
           const assignmentContent = JSON.stringify(content, null, 2); // Pretty print JSON
-          
+
           if (pathChanged) {
             // Path changed - use renameFile to move the file
             try {
-              await renameFile(course.courseId, currentFile.path, newPath, assignmentContent, cleanTitle);
+              await renameFile(
+                course.courseId,
+                currentFile.path,
+                newPath,
+                assignmentContent,
+                cleanTitle
+              );
             } catch (renameError) {
               console.error("Error renaming assignment file:", renameError);
               toast.error("Failed to save assignment");
@@ -387,9 +463,18 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           } else {
             // Same path, just update content
             try {
-              await uploadFile(course.courseId, newPath, assignmentContent, cleanTitle, 'application/json');
+              await uploadFile(
+                course.courseId,
+                newPath,
+                assignmentContent,
+                cleanTitle,
+                "application/json"
+              );
             } catch (uploadError) {
-              console.error("Error uploading assignment to Digital Ocean:", uploadError);
+              console.error(
+                "Error uploading assignment to Digital Ocean:",
+                uploadError
+              );
               toast.error("Failed to save assignment");
             }
           }
@@ -397,11 +482,17 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For text files, use the existing uploadFile structure
           const cleanTitle = removeFileExtension(title);
           const finalContent = hasContent ? fileContent : `<h1>${title}</h1>`;
-          
+
           if (pathChanged) {
             // Path changed - use renameFile to move the file
             try {
-              await renameFile(course.courseId, currentFile.path, newPath, finalContent, cleanTitle);
+              await renameFile(
+                course.courseId,
+                currentFile.path,
+                newPath,
+                finalContent,
+                cleanTitle
+              );
             } catch (renameError) {
               console.error("Error renaming file:", renameError);
               toast.error("Failed to save file");
@@ -409,7 +500,13 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           } else {
             // Same path, just update content
             try {
-              await uploadFile(course.courseId, newPath, finalContent, cleanTitle, 'text/html');
+              await uploadFile(
+                course.courseId,
+                newPath,
+                finalContent,
+                cleanTitle,
+                "text/html"
+              );
             } catch (uploadError) {
               console.error("Error uploading to Digital Ocean:", uploadError);
               toast.error("Failed to save file");
@@ -432,42 +529,44 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
             // Better filename sanitization
             const sanitizedFilename = attachment.name
               .toLowerCase()
-              .replace(/[^a-z0-9.-]/g, '-') // Replace invalid chars with dash
-              .replace(/-+/g, '-') // Replace multiple dashes with single dash
-              .replace(/^-|-$/g, ''); // Remove leading/trailing dashes
-            
+              .replace(/[^a-z0-9.-]/g, "-") // Replace invalid chars with dash
+              .replace(/-+/g, "-") // Replace multiple dashes with single dash
+              .replace(/^-|-$/g, ""); // Remove leading/trailing dashes
+
             // Create unique attachment path by including file identifier
             // Use the file's sanitized title as a unique identifier
-            const fileIdentifier = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const fileIdentifier = title
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, "-");
             const attachmentPath = `${currentModule.slug}/${currentLesson.slug}/attachments/${fileIdentifier}/${sanitizedFilename}`;
 
-            console.log('Upload details:', {
+            console.log("Upload details:", {
               originalName: attachment.name,
               sanitizedName: sanitizedFilename,
               fileIdentifier: fileIdentifier,
-              fullPath: attachmentPath
+              fullPath: attachmentPath,
             });
-            
+
             // Convert file to base64
             const reader = new FileReader();
             const base64Promise = new Promise<string>((resolve) => {
               reader.onload = () => {
-                const base64 = (reader.result as string).split(',')[1]; // Remove data:application/...;base64, prefix
+                const base64 = (reader.result as string).split(",")[1]; // Remove data:application/...;base64, prefix
                 resolve(base64);
               };
             });
             reader.readAsDataURL(attachment.file);
             const base64Content = await base64Promise;
-            
+
             // Remove file extension from attachment name for the title
             const cleanAttachmentTitle = removeFileExtension(attachment.name);
-            
+
             // Upload attachment to Digital Ocean with public permissions
             const uploadResponse = await uploadFile(
-              course.courseId, 
-              attachmentPath, 
-              base64Content, 
-              cleanAttachmentTitle, 
+              course.courseId,
+              attachmentPath,
+              base64Content,
+              cleanAttachmentTitle,
               attachment.type,
               undefined, // fileType parameter
               true // makePublic - make attachments public
@@ -478,10 +577,13 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
               size: attachment.size,
               type: attachment.type,
               path: attachmentPath, // Use unique path
-              url: uploadResponse.data.url // Store the URL from the response
+              url: uploadResponse.data.url, // Store the URL from the response
             });
           } catch (error) {
-            console.error(`Error uploading attachment ${attachment.name}:`, error);
+            console.error(
+              `Error uploading attachment ${attachment.name}:`,
+              error
+            );
             toast.error(`Failed to upload attachment: ${attachment.name}`);
           }
         }
@@ -501,53 +603,66 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                     files: lesson.files.map((file: any, fIndex: number) => {
                       if (fIndex === fileIndex) {
                         // Get existing attachments that weren't marked for deletion
-                        const existingAttachments = currentFile.attachments || [];
-                        const attachmentsToKeep = existingAttachments.filter((_: any, aIndex: number) => {
-                          return !attachmentsToDelete.some(deletion => 
-                            deletion.moduleIndex === moduleIndex &&
-                            deletion.lessonIndex === lessonIndex &&
-                            deletion.fileIndex === fileIndex &&
-                            deletion.attachmentIndex === aIndex
-                          );
-                        });
-                        
+                        const existingAttachments =
+                          currentFile.attachments || [];
+                        const attachmentsToKeep = existingAttachments.filter(
+                          (_: any, aIndex: number) => {
+                            return !attachmentsToDelete.some(
+                              (deletion) =>
+                                deletion.moduleIndex === moduleIndex &&
+                                deletion.lessonIndex === lessonIndex &&
+                                deletion.fileIndex === fileIndex &&
+                                deletion.attachmentIndex === aIndex
+                            );
+                          }
+                        );
+
                         // Combine kept attachments with new uploaded attachments
-                        const allAttachments = [...attachmentsToKeep, ...uploadedAttachments];
-                        
+                        const allAttachments = [
+                          ...attachmentsToKeep,
+                          ...uploadedAttachments,
+                        ];
+
                         return {
                           ...file,
                           title: title, // Keep original title in manifest
                           path: newPath, // Use the correct path with proper extension
-                          attachments: allAttachments.length > 0 ? allAttachments : undefined
+                          attachments:
+                            allAttachments.length > 0
+                              ? allAttachments
+                              : undefined,
                         };
                       }
                       return file;
-                    })
+                    }),
                   };
                 }
                 return lesson;
-              })
+              }),
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
       toast.success("File saved successfully");
-      
+
       // Update the selectedFile to reflect the new path, attachments, and manifest data
-      const updatedFile = updatedManifest.modules[moduleIndex].lessons[lessonIndex].files[fileIndex];
+      const updatedFile =
+        updatedManifest.modules[moduleIndex].lessons[lessonIndex].files[
+          fileIndex
+        ];
       setSelectedFile({
         ...selectedFile,
         file: {
           ...updatedFile,
           title: title,
           path: newPath, // Use the correct path with proper extension
-          attachments: updatedFile.attachments // Use the fresh attachments from manifest
-        }
+          attachments: updatedFile.attachments, // Use the fresh attachments from manifest
+        },
       });
-      
+
       // Update the selectedFileContent with the new content immediately
       if (isVideoFile) {
         // For video files, reload from Digital Ocean to get the processed video data
@@ -558,7 +673,7 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
               // Parse the JSON content to get video metadata
               const parsedVideoData = JSON.parse(videoData.data.content);
               setSelectedFileContent(parsedVideoData);
-              console.log('Video data reloaded successfully:', parsedVideoData);
+              console.log("Video data reloaded successfully:", parsedVideoData);
             } catch (parseError) {
               console.error("Error parsing reloaded video data:", parseError);
               setSelectedFileContent(null);
@@ -573,14 +688,13 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       } else if (isQuizFile) {
         // For quiz files, use the content that was saved
         setSelectedFileContent(content);
-        console.log('Quiz data updated successfully:', content);
+        console.log("Quiz data updated successfully:", content);
       } else {
         // For text files, use the fileContent that was saved
         setSelectedFileContent(fileContent);
       }
 
       // Don't reload from Digital Ocean - we already have the content
-
     } catch (error) {
       console.error("Error saving file:", error);
       toast.error("Failed to save file");
@@ -590,20 +704,25 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
     // After uploading new attachments, handle deletions
     if (attachmentsToDelete.length > 0) {
-      
       for (const deletionInfo of attachmentsToDelete) {
         const { attachment } = deletionInfo;
-        
+
         if (attachment.path) {
           try {
-            const deleteResult = await deleteFileFromDO(course.courseId, attachment.path);
+            const deleteResult = await deleteFileFromDO(
+              course.courseId,
+              attachment.path
+            );
           } catch (error) {
-            console.error(`Error deleting attachment ${attachment.name}:`, error);
+            console.error(
+              `Error deleting attachment ${attachment.name}:`,
+              error
+            );
             toast.error(`Failed to delete attachment: ${attachment.name}`);
           }
         }
       }
-      
+
       // Clear the deletion list and hidden indexes after processing
       setAttachmentsToDelete([]);
       setHiddenAttachmentIndexes(new Set());
@@ -611,26 +730,31 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
   };
 
   // Add state to store the bucket name
-  const [bucketName, setBucketName] = useState<string>('');
+  const [bucketName, setBucketName] = useState<string>("");
 
   // Extract bucket name from course data
   useEffect(() => {
     if (course?.bucketUrl) {
       try {
         const url = new URL(course.bucketUrl);
-        const bucketFromUrl = url.hostname.split('.')[0];
+        const bucketFromUrl = url.hostname.split(".")[0];
         setBucketName(bucketFromUrl);
       } catch (error) {
-        console.error('Error parsing bucket URL:', error);
+        console.error("Error parsing bucket URL:", error);
       }
     }
   }, [course?.bucketUrl]);
 
   // Update handleSelectFile to remove ALL untitled files when clicking off
-  const handleSelectFile = async (moduleIndex: number, lessonIndex: number, fileIndex: number, file: any) => {
+  const handleSelectFile = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    fileIndex: number,
+    file: any
+  ) => {
     // Clear content immediately when switching files
     setSelectedFileContent(""); // Remove the filler text
-    
+
     // Clear planned deletions when switching files
     setAttachmentsToDelete([]);
     setHiddenAttachmentIndexes(new Set());
@@ -645,11 +769,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
             lessons: module.lessons.map((lesson: any, lIndex: number) => {
               return {
                 ...lesson,
-                files: lesson.files.filter((file: any) => file.title !== "")
+                files: lesson.files.filter((file: any) => file.title !== ""),
               };
-            })
+            }),
           };
-        })
+        }),
       };
 
       // Update the database
@@ -658,10 +782,14 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
     }
 
     // Check if this is a placeholder file
-    const placeholder = placeholderFiles.find(p => 
-      p.moduleIndex === moduleIndex && 
-      p.lessonIndex === lessonIndex && 
-      p.fileIndex === fileIndex - (course?.manifest?.modules[moduleIndex]?.lessons[lessonIndex]?.files?.length || 0)
+    const placeholder = placeholderFiles.find(
+      (p) =>
+        p.moduleIndex === moduleIndex &&
+        p.lessonIndex === lessonIndex &&
+        p.fileIndex ===
+          fileIndex -
+            (course?.manifest?.modules[moduleIndex]?.lessons[lessonIndex]?.files
+              ?.length || 0)
     );
 
     if (placeholder) {
@@ -671,26 +799,26 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
         fileIndex,
         file: placeholder.file,
         isPlaceholder: true,
-        placeholderId: placeholder.id
+        placeholderId: placeholder.id,
       });
     } else {
       // It's a regular file - load content from Digital Ocean
       setSelectedFile({ moduleIndex, lessonIndex, fileIndex, file });
-      
+
       // Check if this is an unsaved file (empty title) - don't try to load content
       if (file.title === "") {
         setSelectedFileContent(""); // Remove the filler text
         return;
       }
-      
+
       try {
         const fileResponse = await getFile(courseId, file.path);
-        
+
         // Check file type and handle accordingly
-        const isVideoFile = file.type === 'video';
-        const isQuizFile = file.type === 'quiz';
-        const isAssignmentFile = file.type === 'assignment';
-        
+        const isVideoFile = file.type === "video";
+        const isQuizFile = file.type === "quiz";
+        const isAssignmentFile = file.type === "assignment";
+
         if (isVideoFile) {
           // For video files, parse the JSON content to get video metadata
           try {
@@ -704,28 +832,31 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For quiz files, parse the JSON content to get quiz data
           try {
             const quizData = JSON.parse(fileResponse.data.content);
-            console.log('Raw quiz data loaded:', quizData);
-            
+            console.log("Raw quiz data loaded:", quizData);
+
             // Extract quiz questions from the nested structure
             if (quizData.content && quizData.content.questions) {
               // New structure: { content: { questions: [...], settings: {...} }, attachments: [...] }
               setSelectedFileContent(quizData.content);
-              console.log('Quiz data extracted successfully:', quizData.content);
+              console.log(
+                "Quiz data extracted successfully:",
+                quizData.content
+              );
             } else if (quizData.questions) {
               // Direct structure: { questions: [...], settings: {...} }
               setSelectedFileContent(quizData);
-              console.log('Quiz data loaded directly:', quizData);
+              console.log("Quiz data loaded directly:", quizData);
             } else {
               // Fallback: use the entire data
               setSelectedFileContent(quizData);
-              console.log('Quiz data used as-is:', quizData);
+              console.log("Quiz data used as-is:", quizData);
             }
           } catch (parseError) {
             console.error("Error parsing quiz data:", parseError);
             // If parsing fails, try to load from file.questions if available
             if (file.questions) {
               setSelectedFileContent({ questions: file.questions });
-              console.log('Quiz data loaded from manifest:', file.questions);
+              console.log("Quiz data loaded from manifest:", file.questions);
             } else {
               setSelectedFileContent(null);
             }
@@ -734,21 +865,24 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           // For assignment files, parse the JSON content to get assignment data
           try {
             const assignmentData = JSON.parse(fileResponse.data.content);
-            console.log('Raw assignment data loaded:', assignmentData);
-            
+            console.log("Raw assignment data loaded:", assignmentData);
+
             // Extract assignment data from the nested structure
             if (assignmentData.content && assignmentData.content.description) {
               // New structure: { content: { description, instructions, requirements, settings }, attachments: [...] }
               setSelectedFileContent(assignmentData.content);
-              console.log('Assignment data extracted successfully:', assignmentData.content);
+              console.log(
+                "Assignment data extracted successfully:",
+                assignmentData.content
+              );
             } else if (assignmentData.description) {
               // Direct structure: { description, instructions, requirements, settings }
               setSelectedFileContent(assignmentData);
-              console.log('Assignment data loaded directly:', assignmentData);
+              console.log("Assignment data loaded directly:", assignmentData);
             } else {
               // Fallback: use the entire data
               setSelectedFileContent(assignmentData);
-              console.log('Assignment data used as-is:', assignmentData);
+              console.log("Assignment data used as-is:", assignmentData);
             }
           } catch (parseError) {
             console.error("Error parsing assignment data:", parseError);
@@ -758,9 +892,9 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                 description: file.description || "",
                 instructions: file.instructions || "",
                 requirements: file.requirements || [],
-                settings: file.settings || {}
+                settings: file.settings || {},
               });
-              console.log('Assignment data loaded from manifest:', file);
+              console.log("Assignment data loaded from manifest:", file);
             } else {
               setSelectedFileContent(null);
             }
@@ -772,17 +906,20 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       } catch (error) {
         console.error("Error loading file content:", error);
         // Set default content if file doesn't exist yet
-        const isVideoFile = file.type === 'video';
-        const isQuizFile = file.type === 'quiz';
-        const isAssignmentFile = file.type === 'assignment';
-        
+        const isVideoFile = file.type === "video";
+        const isQuizFile = file.type === "quiz";
+        const isAssignmentFile = file.type === "assignment";
+
         if (isVideoFile) {
           setSelectedFileContent(null);
         } else if (isQuizFile) {
           // For quiz files, try to load from manifest if available
           if (file.questions) {
             setSelectedFileContent({ questions: file.questions });
-            console.log('Quiz data loaded from manifest (fallback):', file.questions);
+            console.log(
+              "Quiz data loaded from manifest (fallback):",
+              file.questions
+            );
           } else {
             // Try to create a basic quiz structure
             setSelectedFileContent({
@@ -791,10 +928,10 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                 timeLimit: 0,
                 passingScore: 70,
                 allowRetakes: true,
-                shuffleQuestions: false
-              }
+                shuffleQuestions: false,
+              },
             });
-            console.log('Created empty quiz structure for new quiz');
+            console.log("Created empty quiz structure for new quiz");
           }
         } else if (isAssignmentFile) {
           // For assignment files, try to load from manifest if available
@@ -803,9 +940,12 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
               description: file.description || "",
               instructions: file.instructions || "",
               requirements: file.requirements || [],
-              settings: file.settings || {}
+              settings: file.settings || {},
             });
-            console.log('Assignment data loaded from manifest (fallback):', file);
+            console.log(
+              "Assignment data loaded from manifest (fallback):",
+              file
+            );
           } else {
             // Try to create a basic assignment structure
             setSelectedFileContent({
@@ -813,16 +953,18 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
               instructions: "",
               requirements: [],
               settings: {
-                dueDate: '',
+                dueDate: "",
                 timeLimit: 0,
                 maxAttempts: 1,
                 allowLateSubmission: false,
                 latePenalty: 0,
                 groupAssignment: false,
-                maxGroupSize: 1
-              }
+                maxGroupSize: 1,
+              },
             });
-            console.log('Created empty assignment structure for new assignment');
+            console.log(
+              "Created empty assignment structure for new assignment"
+            );
           }
         } else {
           setSelectedFileContent(""); // Remove the filler text
@@ -836,7 +978,7 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
     // Clear planned deletions when canceling
     setAttachmentsToDelete([]);
     setHiddenAttachmentIndexes(new Set());
-    
+
     // Remove ALL untitled files when canceling
     if (course?.manifest) {
       const updatedManifest = {
@@ -847,18 +989,18 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
             lessons: module.lessons.map((lesson: any, lIndex: number) => {
               return {
                 ...lesson,
-                files: lesson.files.filter((file: any) => file.title !== "")
+                files: lesson.files.filter((file: any) => file.title !== ""),
               };
-            })
+            }),
           };
-        })
+        }),
       };
 
       // Update the database
       updateCourse({ manifest: updatedManifest });
       console.log("Removed all untitled files on cancel");
     }
-    
+
     setSelectedFile(null);
   };
 
@@ -871,7 +1013,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
       setAttachmentsToDelete([]);
       setHiddenAttachmentIndexes(new Set());
     }
-  }, [selectedFile?.moduleIndex, selectedFile?.lessonIndex, selectedFile?.fileIndex]);
+  }, [
+    selectedFile?.moduleIndex,
+    selectedFile?.lessonIndex,
+    selectedFile?.fileIndex,
+  ]);
 
   const updateModuleTitle = async (moduleIndex: number, newTitle: string) => {
     if (!course?.manifest) return;
@@ -883,11 +1029,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
           if (index === moduleIndex) {
             return {
               ...module,
-              title: newTitle
+              title: newTitle,
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
@@ -896,7 +1042,11 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
     }
   };
 
-  const updateLessonTitle = async (moduleIndex: number, lessonIndex: number, newTitle: string) => {
+  const updateLessonTitle = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    newTitle: string
+  ) => {
     if (!course?.manifest) return;
 
     try {
@@ -910,15 +1060,15 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                 if (lIndex === lessonIndex) {
                   return {
                     ...lesson,
-                    title: newTitle
+                    title: newTitle,
                   };
                 }
                 return lesson;
-              })
+              }),
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
@@ -927,42 +1077,60 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
     }
   };
 
-  const deleteFile = async (moduleIndex: number, lessonIndex: number, fileIndex: number) => {
+  const deleteFile = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    fileIndex: number
+  ) => {
     if (!course?.manifest) return;
 
     try {
-      const currentFile = course.manifest.modules[moduleIndex].lessons[lessonIndex].files[fileIndex];
+      const currentFile =
+        course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
+          fileIndex
+        ];
       const currentModule = course.manifest.modules[moduleIndex];
       const currentLesson = currentModule.lessons[lessonIndex];
-      
-      
+
       // Delete main file from Digital Ocean
       if (currentFile.path) {
         try {
-          const deleteResult = await deleteFileFromDO(course.courseId, currentFile.path);
+          const deleteResult = await deleteFileFromDO(
+            course.courseId,
+            currentFile.path
+          );
         } catch (error) {
           console.error("Error deleting main file from Digital Ocean:", error);
         }
       }
-      
+
       // Delete attachments using manifest data
       if (currentFile.attachments && currentFile.attachments.length > 0) {
         for (const attachment of currentFile.attachments) {
           if (attachment.path) {
             try {
-              const deleteResult = await deleteFileFromDO(course.courseId, attachment.path);
+              const deleteResult = await deleteFileFromDO(
+                course.courseId,
+                attachment.path
+              );
             } catch (error) {
-              console.error(`Error deleting attachment ${attachment.name}:`, error);
-              console.error(`Error details:`, (error as any).response?.data || (error as Error).message);
+              console.error(
+                `Error deleting attachment ${attachment.name}:`,
+                error
+              );
+              console.error(
+                `Error details:`,
+                (error as any).response?.data || (error as Error).message
+              );
             }
           } else {
-            console.log('❌ No path found for attachment:', attachment);
+            console.log("❌ No path found for attachment:", attachment);
           }
         }
       } else {
-        console.log('No attachments found in manifest for this file');
+        console.log("No attachments found in manifest for this file");
       }
-      
+
       // Remove file from manifest
       const updatedManifest = {
         ...course.manifest,
@@ -974,15 +1142,17 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
                 if (lIndex === lessonIndex) {
                   return {
                     ...lesson,
-                    files: lesson.files.filter((_: any, fIndex: number) => fIndex !== fileIndex)
+                    files: lesson.files.filter(
+                      (_: any, fIndex: number) => fIndex !== fileIndex
+                    ),
                   };
                 }
                 return lesson;
-              })
+              }),
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
@@ -995,22 +1165,110 @@ const [selectedFileContent, setSelectedFileContent] = useState<string | any | nu
 
   // Add these delete functions after the existing deleteFile function
 
-const deleteModule = async (moduleIndex: number) => {
-  if (!course?.manifest) return;
+  const deleteModule = async (moduleIndex: number) => {
+    if (!course?.manifest) return;
 
-  try {
-    const currentModule = course.manifest.modules[moduleIndex];
-    
-    // Always clear selected file when deleting a module (indices will change)
-    if (selectedFile) {
-      setSelectedFile(null);
-      setSelectedFileContent("");
+    try {
+      const currentModule = course.manifest.modules[moduleIndex];
+
+      // Always clear selected file when deleting a module (indices will change)
+      if (selectedFile) {
+        setSelectedFile(null);
+        setSelectedFileContent("");
+      }
+
+      // Delete all files, attachments, and lesson folders in this module
+      for (const lesson of currentModule.lessons || []) {
+        // Delete all files in this lesson
+        for (const file of lesson.files || []) {
+          // Delete main file from Digital Ocean
+          if (file.path) {
+            try {
+              await deleteFileFromDO(course.courseId, file.path);
+            } catch (error) {
+              console.error("Error deleting file from Digital Ocean:", error);
+            }
+          }
+
+          // Delete attachments
+          if (file.attachments && file.attachments.length > 0) {
+            for (const attachment of file.attachments) {
+              if (attachment.path) {
+                try {
+                  await deleteFileFromDO(course.courseId, attachment.path);
+                } catch (error) {
+                  console.error(
+                    `Error deleting attachment ${attachment.name}:`,
+                    error
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        // Delete the lesson folder itself (if it exists)
+        const lessonFolderPath = `${currentModule.slug}/${lesson.slug}`;
+        try {
+          await deleteFileFromDO(course.courseId, lessonFolderPath);
+        } catch (error) {
+          console.error(
+            `Error deleting lesson folder ${lessonFolderPath}:`,
+            error
+          );
+        }
+      }
+
+      // Delete the module folder itself (if it exists)
+      try {
+        await deleteFileFromDO(course.courseId, currentModule.slug);
+      } catch (error) {
+        console.error(
+          `Error deleting module folder ${currentModule.slug}:`,
+          error
+        );
+      }
+
+      // Remove module from manifest and reorder remaining modules
+      const updatedManifest = {
+        ...course.manifest,
+        modules: course.manifest.modules
+          .filter((_: any, index: number) => index !== moduleIndex)
+          .map((module: any, newIndex: number) => {
+            const newOrder = newIndex + 1;
+            const isDefaultTitle = !module.title.match(/^Module \d+$/);
+
+            return {
+              ...module,
+              order: newOrder,
+              title: isDefaultTitle ? module.title : `Module ${newOrder}`,
+            };
+          }),
+      };
+
+      await updateCourse({ manifest: updatedManifest });
+      toast.success("Module deleted successfully");
+    } catch (error) {
+      console.error("Error deleting module:", error);
+      toast.error("Failed to delete module");
     }
-    
-    // Delete all files, attachments, and lesson folders in this module
-    for (const lesson of currentModule.lessons || []) {
-      // Delete all files in this lesson
-      for (const file of lesson.files || []) {
+  };
+
+  const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
+    if (!course?.manifest) return;
+
+    try {
+      const currentLesson =
+        course.manifest.modules[moduleIndex].lessons[lessonIndex];
+
+      // Clear selected file if it's in the same module (any lesson in that module)
+      if (selectedFile && selectedFile.moduleIndex === moduleIndex) {
+        setSelectedFile(null);
+        setSelectedFileContent("");
+      }
+
+      // Delete all files and attachments in this lesson
+      for (const file of currentLesson.files || []) {
         // Delete main file from Digital Ocean
         if (file.path) {
           try {
@@ -1019,7 +1277,7 @@ const deleteModule = async (moduleIndex: number) => {
             console.error("Error deleting file from Digital Ocean:", error);
           }
         }
-        
+
         // Delete attachments
         if (file.attachments && file.attachments.length > 0) {
           for (const attachment of file.attachments) {
@@ -1027,148 +1285,83 @@ const deleteModule = async (moduleIndex: number) => {
               try {
                 await deleteFileFromDO(course.courseId, attachment.path);
               } catch (error) {
-                console.error(`Error deleting attachment ${attachment.name}:`, error);
+                console.error(
+                  `Error deleting attachment ${attachment.name}:`,
+                  error
+                );
               }
             }
           }
         }
       }
-      
-      // Delete the lesson folder itself (if it exists)
-      const lessonFolderPath = `${currentModule.slug}/${lesson.slug}`;
-      try {
-        await deleteFileFromDO(course.courseId, lessonFolderPath);
-      } catch (error) {
-        console.error(`Error deleting lesson folder ${lessonFolderPath}:`, error);
-      }
-    }
-    
-    // Delete the module folder itself (if it exists)
-    try {
-      await deleteFileFromDO(course.courseId, currentModule.slug);
-    } catch (error) {
-      console.error(`Error deleting module folder ${currentModule.slug}:`, error);
-    }
-    
-    // Remove module from manifest and reorder remaining modules
-    const updatedManifest = {
-      ...course.manifest,
-      modules: course.manifest.modules
-        .filter((_: any, index: number) => index !== moduleIndex)
-        .map((module: any, newIndex: number) => {
-          const newOrder = newIndex + 1;
-          const isDefaultTitle = !module.title.match(/^Module \d+$/);
-          
-          return {
-            ...module,
-            order: newOrder,
-            title: isDefaultTitle ? module.title : `Module ${newOrder}`
-          };
-        })
-    };
 
-    await updateCourse({ manifest: updatedManifest });
-    toast.success("Module deleted successfully");
-  } catch (error) {
-    console.error("Error deleting module:", error);
-    toast.error("Failed to delete module");
-  }
-};
+      // Remove lesson from manifest and reorder remaining lessons
+      const updatedManifest = {
+        ...course.manifest,
+        modules: course.manifest.modules.map((module: any, mIndex: number) => {
+          if (mIndex === moduleIndex) {
+            return {
+              ...module,
+              lessons: module.lessons
+                .filter((_: any, lIndex: number) => lIndex !== lessonIndex)
+                .map((lesson: any, newIndex: number) => {
+                  const newOrder = newIndex + 1;
+                  const isDefaultTitle = !lesson.title.match(/^Lesson \d+$/);
 
-const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
-  if (!course?.manifest) return;
-
-  try {
-    const currentLesson = course.manifest.modules[moduleIndex].lessons[lessonIndex];
-    
-    // Clear selected file if it's in the same module (any lesson in that module)
-    if (selectedFile && selectedFile.moduleIndex === moduleIndex) {
-      setSelectedFile(null);
-      setSelectedFileContent("");
-    }
-    
-    // Delete all files and attachments in this lesson
-    for (const file of currentLesson.files || []) {
-      // Delete main file from Digital Ocean
-      if (file.path) {
-        try {
-          await deleteFileFromDO(course.courseId, file.path);
-        } catch (error) {
-          console.error("Error deleting file from Digital Ocean:", error);
-        }
-      }
-      
-      // Delete attachments
-      if (file.attachments && file.attachments.length > 0) {
-        for (const attachment of file.attachments) {
-          if (attachment.path) {
-            try {
-              await deleteFileFromDO(course.courseId, attachment.path);
-            } catch (error) {
-              console.error(`Error deleting attachment ${attachment.name}:`, error);
-            }
+                  return {
+                    ...lesson,
+                    order: newOrder,
+                    title: isDefaultTitle ? lesson.title : `Lesson ${newOrder}`,
+                  };
+                }),
+            };
           }
-        }
-      }
-    }
-    
-    // Remove lesson from manifest and reorder remaining lessons
-    const updatedManifest = {
-      ...course.manifest,
-      modules: course.manifest.modules.map((module: any, mIndex: number) => {
-        if (mIndex === moduleIndex) {
-          return {
-            ...module,
-            lessons: module.lessons
-              .filter((_: any, lIndex: number) => lIndex !== lessonIndex)
-              .map((lesson: any, newIndex: number) => {
-                const newOrder = newIndex + 1;
-                const isDefaultTitle = !lesson.title.match(/^Lesson \d+$/);
-                
-                return {
-                  ...lesson,
-                  order: newOrder,
-                  title: isDefaultTitle ? lesson.title : `Lesson ${newOrder}`
-                };
-              })
-          };
-        }
-        return module;
-      })
-    };
+          return module;
+        }),
+      };
 
-    await updateCourse({ manifest: updatedManifest });
-    toast.success("Lesson deleted successfully");
-  } catch (error) {
-    console.error("Error deleting lesson:", error);
-    toast.error("Failed to delete lesson");
-  }
-};
+      await updateCourse({ manifest: updatedManifest });
+      toast.success("Lesson deleted successfully");
+    } catch (error) {
+      console.error("Error deleting lesson:", error);
+      toast.error("Failed to delete lesson");
+    }
+  };
 
   // Update the deleteAttachment function to mark attachments as hidden
-  const deleteAttachment = async (moduleIndex: number, lessonIndex: number, fileIndex: number, attachmentIndex: number) => {
+  const deleteAttachment = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    fileIndex: number,
+    attachmentIndex: number
+  ) => {
     if (!course?.manifest) return;
 
-    const currentFile = course.manifest.modules[moduleIndex].lessons[lessonIndex].files[fileIndex];
+    const currentFile =
+      course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
+        fileIndex
+      ];
     const attachment = currentFile.attachments?.[attachmentIndex];
-    
+
     if (!attachment) {
       console.error("Attachment not found");
       return;
     }
 
-
     // Add to the list of attachments to delete
-    setAttachmentsToDelete(prev => [...prev, {
-      moduleIndex,
-      lessonIndex,
-      fileIndex,
-      attachmentIndex,
-      attachment
-    }]);
+    setAttachmentsToDelete((prev) => [
+      ...prev,
+      {
+        moduleIndex,
+        lessonIndex,
+        fileIndex,
+        attachmentIndex,
+        attachment,
+      },
+    ]);
 
     // Mark this attachment as hidden for deletion
-    setHiddenAttachmentIndexes(prev => new Set([...prev, attachmentIndex]));
+    setHiddenAttachmentIndexes((prev) => new Set([...prev, attachmentIndex]));
   };
 
   // Add the order update functions
@@ -1178,18 +1371,21 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
     try {
       const updatedManifest = {
         ...course.manifest,
-        modules: reorderedModules
+        modules: reorderedModules,
       };
 
       await updateCourse({ manifest: updatedManifest });
-      console.log('✅ Module order updated successfully');
+      console.log("✅ Module order updated successfully");
     } catch (error) {
       console.error("Error updating module order:", error);
       toast.error("Failed to update module order");
     }
   };
 
-  const updateLessonOrder = async (moduleIndex: number, reorderedLessons: any[]) => {
+  const updateLessonOrder = async (
+    moduleIndex: number,
+    reorderedLessons: any[]
+  ) => {
     if (!course?.manifest) return;
 
     try {
@@ -1199,22 +1395,26 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
           if (index === moduleIndex) {
             return {
               ...module,
-              lessons: reorderedLessons
+              lessons: reorderedLessons,
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
-      console.log('✅ Lesson order updated successfully');
+      console.log("✅ Lesson order updated successfully");
     } catch (error) {
       console.error("Error updating lesson order:", error);
       toast.error("Failed to update lesson order");
     }
   };
 
-  const updateFileOrder = async (moduleIndex: number, lessonIndex: number, reorderedFiles: any[]) => {
+  const updateFileOrder = async (
+    moduleIndex: number,
+    lessonIndex: number,
+    reorderedFiles: any[]
+  ) => {
     if (!course?.manifest) return;
 
     try {
@@ -1228,19 +1428,19 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
                 if (lessonIdx === lessonIndex) {
                   return {
                     ...lesson,
-                    files: reorderedFiles
+                    files: reorderedFiles,
                   };
                 }
                 return lesson;
-              })
+              }),
             };
           }
           return module;
-        })
+        }),
       };
 
       await updateCourse({ manifest: updatedManifest });
-      console.log('✅ File order updated successfully');
+      console.log("✅ File order updated successfully");
     } catch (error) {
       console.error("Error updating file order:", error);
       toast.error("Failed to update file order");
@@ -1249,7 +1449,7 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
 
   // Set the course URL on client side
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       setCourseUrl(`${window.location.origin}/lesson-editor/${courseId}`);
     }
   }, [courseId]);
@@ -1260,7 +1460,7 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
       await navigator.clipboard.writeText(courseUrl);
       setCopied(true);
       toast.success("Course URL copied to clipboard!");
-      
+
       // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
@@ -1286,8 +1486,12 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
           <div className="text-red-600 text-6xl mb-4">⚠️</div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Course</h2>
-          <p className="text-gray-600 mb-4">Failed to load the course. Please try again.</p>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Error Loading Course
+          </h2>
+          <p className="text-gray-600 mb-4">
+            Failed to load the course. Please try again.
+          </p>
           <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
       </div>
@@ -1299,18 +1503,24 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
           <div className="text-gray-600 text-6xl mb-4">📚</div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Course Not Found</h2>
-          <p className="text-gray-600 mb-4">The course you're looking for doesn't exist.</p>
-          <Button onClick={() => router.push('/admin/courses')}>Back to Courses</Button>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Course Not Found
+          </h2>
+          <p className="text-gray-600 mb-4">
+            The course you're looking for doesn't exist.
+          </p>
+          <Button onClick={() => router.push("/admin/courses")}>
+            Back to Courses
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <CourseContentSidebar 
-        courseId={courseId} 
+    <div className="flex bg-gray-50 min-h-svh relative">
+      <CourseContentSidebar
+        courseId={courseId}
         onAddModule={addModule}
         onAddLesson={addLesson}
         onAddFile={addFile}
@@ -1334,7 +1544,7 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.push('/admin/courses')}
+                onClick={() => router.push("/admin/courses")}
                 className="text-gray-600 hover:text-gray-900"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -1343,12 +1553,16 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
               <div className="flex items-center gap-2">
                 <Eye className="h-4 w-4 text-blue-600" />
                 <h5 className="font-semibold text-base text-black">
-                  {course?.title || 'Course Content'} - Content Editor
+                  {course?.title || "Course Content"} - Content Editor
                 </h5>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShareModalOpen(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShareModalOpen(true)}
+              >
                 Save Draft
               </Button>
               <Button size="sm" onClick={() => setShareModalOpen(true)}>
@@ -1358,19 +1572,26 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
             </div>
           </div>
         </Header>
-        
+
         <div className="flex-1 p-6">
           <Tabs className="flex flex-col h-full" defaultValue="lesson">
             <div className="flex justify-between items-center mb-6">
-              <TabsList className="rounded-lg bg-gray-100 p-1">
-                <TabsTrigger className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm" value="lesson">
+              <TabsList className="rounded-lg bg-gray-100 p-1 h-12">
+                <TabsTrigger
+                  className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm"
+                  value="lesson"
+                >
                   <Edit3 className="h-4 w-4 mr-2" />
                   Content Editor
                 </TabsTrigger>
-                <TabsTrigger className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm" value="exam">
+                {/* TODO: Add exam tab */}
+                {/* <TabsTrigger
+                  className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm"
+                  value="exam"
+                >
                   <FileText className="h-4 w-4 mr-2" />
                   Exams
-                </TabsTrigger>
+                </TabsTrigger> */}
               </TabsList>
               <div className="flex gap-3">
                 <Select defaultValue="self-paced">
@@ -1379,62 +1600,74 @@ const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="self-paced">Self-paced</SelectItem>
-                    <SelectItem value="instructor-led">Instructor-led</SelectItem>
+                    <SelectItem value="instructor-led">
+                      Instructor-led
+                    </SelectItem>
                     <SelectItem value="cohort">Cohort</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
-              
-              <TabsContent value="lesson" className="flex-1 flex flex-col min-h-0">
-                {selectedFile ? (
-                  <div className="flex-1 flex flex-col min-h-0">
-                    <LessonEditor 
-                      key={`${selectedFile.moduleIndex}-${selectedFile.lessonIndex}-${selectedFile.fileIndex}`}
-                      file={selectedFile.file}
-                      onSave={saveFile}
-                      onCancel={cancelFile}
-                      isPlaceholder={selectedFile.isPlaceholder}
-                      initialContent={selectedFileContent}
-                      onDeleteAttachment={(attachmentIndex) => 
-                        deleteAttachment(selectedFile.moduleIndex, selectedFile.lessonIndex, selectedFile.fileIndex, attachmentIndex)
-                      }
-                      hiddenAttachmentIndexes={hiddenAttachmentIndexes}
-                      courseId={courseId}
-                      isUploading={isUploading}
-                      bucketName={bucketName}
-                    />
-                  </div>
-                ) : (
-                  <div className="text-center text-gray-500 py-12">
-                    <div className="max-w-md mx-auto">
-                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <FileText className="w-8 h-8 text-gray-400" />
-                      </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">
-                        Course Content Overview
-                      </h3>
-                      <p className="text-gray-500 mb-4">
-                        Select a lesson from the sidebar to view and edit content, or create new modules, lessons, and files to build your course.
+
+            <TabsContent
+              value="lesson"
+              className="flex-1 flex flex-col min-h-0"
+            >
+              {selectedFile ? (
+                <div className="flex-1 flex flex-col min-h-0">
+                  <LessonEditor
+                    key={`${selectedFile.moduleIndex}-${selectedFile.lessonIndex}-${selectedFile.fileIndex}`}
+                    file={selectedFile.file}
+                    onSave={saveFile}
+                    onCancel={cancelFile}
+                    isPlaceholder={selectedFile.isPlaceholder}
+                    initialContent={selectedFileContent}
+                    onDeleteAttachment={(attachmentIndex) =>
+                      deleteAttachment(
+                        selectedFile.moduleIndex,
+                        selectedFile.lessonIndex,
+                        selectedFile.fileIndex,
+                        attachmentIndex
+                      )
+                    }
+                    hiddenAttachmentIndexes={hiddenAttachmentIndexes}
+                    courseId={courseId}
+                    isUploading={isUploading}
+                    bucketName={bucketName}
+                  />
+                </div>
+              ) : (
+                <div className="text-center text-gray-500 py-12">
+                  <div className="max-w-md mx-auto">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <FileText className="w-8 h-8 text-gray-400" />
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">
+                      Course Content Overview
+                    </h3>
+                    <p className="text-gray-500 mb-4">
+                      Select a lesson from the sidebar to view and edit content,
+                      or create new modules, lessons, and files to build your
+                      course.
+                    </p>
+                    <div className="flex flex-col gap-2 text-sm text-gray-400">
+                      <p>
+                        • Use the sidebar to navigate through course structure
                       </p>
-                      <div className="flex flex-col gap-2 text-sm text-gray-400">
-                        <p>• Use the sidebar to navigate through course structure</p>
-                        <p>• Click on any file to view and edit its content</p>
-                        <p>• Add new modules, lessons, and files as needed</p>
-                      </div>
+                      <p>• Click on any file to view and edit its content</p>
+                      <p>• Add new modules, lessons, and files as needed</p>
                     </div>
                   </div>
-                )}
-              </TabsContent>
-              
+                </div>
+              )}
+            </TabsContent>
 
-              
-              <TabsContent value="exam" className="flex-1">
-                <ExamContent />
-              </TabsContent>
-            </Tabs>
-          </div>
-        </main>
+            <TabsContent value="exam" className="flex-1">
+              <ExamContent />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
 
       <ShareModal
         open={shareModalOpen}

@@ -1,44 +1,44 @@
 import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useManifest } from "@/hooks/use-manifest";
 import { cn } from "@/lib/utils";
 import {
-    closestCenter,
-    DndContext,
-    DragEndEvent,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
 } from '@dnd-kit/core';
 import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
@@ -538,7 +538,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
 
   return (
     <>
-      <aside className={cn("w-[270px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0", { "w-15": isCollapsed })}>
+      <aside className={cn("w-[270px] min-h-svh bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0", { "w-15": isCollapsed })}>
         <div className="flex justify-center items-center">
           <Image src="/images/logo.png" alt="logo" width={140} height={29} className={cn("py-4 px-6 w-full max-w-[200px] mx-auto", { hidden: isCollapsed })} />
           <Image src="/images/icon.png" alt="logo" width={50} height={50} className={cn("size-10 mt-4", { hidden: !isCollapsed })} />
@@ -577,7 +577,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
         
         <nav className="flex flex-col gap-2 px-4 h-[calc(100vh-220px)] mt-5 overflow-y-auto overflow-x-hidden">
           {manifest?.modules && manifest.modules.length > 0 ? (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(event) => { console.log('🎯 Drag started:', event); }} onDragEnd={(event: DragEndEvent) => {
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(event: any) => { console.log('🎯 Drag started:', event); }} onDragEnd={(event: DragEndEvent) => {
               console.log('🎯 Drag ended:', event);
               const { active, over } = event;
               if (active.id !== over?.id && over) {
