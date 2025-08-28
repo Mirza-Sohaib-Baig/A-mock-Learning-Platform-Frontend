@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useCourses } from "@/hooks/use-courses";
+import { useCoursesList } from "@/hooks/use-courses";
 
 // Validation schema
 const examDetailSchema = z.object({
@@ -91,7 +91,19 @@ export function DetailForm({
     data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
-  } = useCourses({ search: "", page: 1, limit: 100 });
+  } = useCoursesList();
+
+  // Debug logging
+  console.log("Courses data debug:", {
+    coursesData,
+    isLoadingCourses,
+    coursesError,
+    isArray: Array.isArray(coursesData),
+    length: coursesData?.length,
+    type: typeof coursesData,
+    keys: coursesData ? Object.keys(coursesData) : null,
+    fullData: JSON.stringify(coursesData, null, 2)
+  });
 
   const form = useForm({
     resolver: zodResolver(examDetailSchema),
@@ -119,10 +131,49 @@ export function DetailForm({
   });
 
   // Transform courses data for dropdown
-  const courses = coursesData?.data?.data ? coursesData.data.data.map((course: any) => ({
-    value: course.courseId,
-    label: course.title,
-  })) : [];
+  const courses = React.useMemo(() => {
+    console.log("Transforming courses data:", coursesData);
+    
+    if (!coursesData) {
+      console.log("No courses data available");
+      return [];
+    }
+    
+    if (Array.isArray(coursesData)) {
+      console.log("coursesData is an array, length:", coursesData.length);
+      return coursesData.map((course: { courseId: string; title: string }) => ({
+        value: course.courseId,
+        label: course.title,
+      }));
+    }
+    
+    // If it's an object, check if it has a data property
+    if (typeof coursesData === 'object' && coursesData !== null) {
+      console.log("coursesData is an object, keys:", Object.keys(coursesData));
+      
+      // Check if it has a data property that might contain the array
+      if ('data' in coursesData && Array.isArray(coursesData.data)) {
+        console.log("Found data property with array, length:", coursesData.data.length);
+        return coursesData.data.map((course: { courseId: string; title: string }) => ({
+          value: course.courseId,
+          label: course.title,
+        }));
+      }
+      
+      // If it's directly an array-like object, try to convert it
+      if ('length' in coursesData && typeof coursesData.length === 'number') {
+        console.log("Object has length property, trying to convert to array");
+        const arrayData = Array.from(coursesData as any);
+        return arrayData.map((course: { courseId: string; title: string }) => ({
+          value: course.courseId,
+          label: course.title,
+        }));
+      }
+    }
+    
+    console.log("Could not transform courses data, returning empty array");
+    return [];
+  }, [coursesData]);
 
   const handleSubmit = (data: any) => {
     console.log("DetailForm handleSubmit called", {

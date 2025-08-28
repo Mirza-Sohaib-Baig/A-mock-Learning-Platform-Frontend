@@ -92,8 +92,8 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
   // Students dropdown state
   const [studentsOpen, setStudentsOpen] = useState(false);
 
-  // Get update mutation using the course ID
-  const { updateCourse, isUpdating } = useCourseById(course?.courseId || "");
+  // Get full course data and update mutation using the course ID
+  const { course: fullCourseData, updateCourse, isUpdating, loading: courseLoading } = useCourseById(course?.courseId || "");
   const { instructors, loading: instructorsLoading } = useInstructors(open);
   const { students, loading: studentsLoading } = useStudents(open);
 
@@ -116,36 +116,46 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       setImagePreview(null);
       setError(null);
       setStudentsOpen(false);
+      setUpdateInitiated(false);
     }
   }, [open, reset]);
 
-  // Populate form when course data is available
+  // Populate form when full course data is available
   useEffect(() => {
-    if (course && open) {
+    if (fullCourseData && open) {
+      // Extract enrolled student IDs from the full course data
+      const enrolledStudentIds = fullCourseData.enrolledStudents?.map(student => student.userId) || [];
+      console.log("Full course data:", fullCourseData);
+      console.log("Enrolled students:", fullCourseData.enrolledStudents);
+      console.log("Enrolled student IDs:", enrolledStudentIds);
+      
       reset({
-        courseTitle: course.title || "",
-        courseDescription: course.description || "",
-        duration: course.duration?.toString() || "",
-        language: course.language || "",
-        instructor: course.instructor?.userId || "",
-        students: [], // TODO: Add students when backend provides this data
-        level: course.level || "",
-        bucketUrl: course.bucketUrl || "",
-        githubUrl: course.githubRepoUrl || "",
-        deliveryMode: course.deliveryMode || "",
+        courseTitle: fullCourseData.title || "",
+        courseDescription: fullCourseData.description || "",
+        duration: fullCourseData.duration?.toString() || "",
+        language: fullCourseData.language || "",
+        instructor: fullCourseData.instructor?.userId || "",
+        students: enrolledStudentIds, // Use enrolled students
+        level: fullCourseData.level || "",
+        bucketUrl: fullCourseData.bucketUrl || "",
+        githubUrl: fullCourseData.githubRepoUrl || "",
+        deliveryMode: fullCourseData.deliveryMode || "",
       });
       
-      if (course.imageUrl) {
-        setImagePreview(course.imageUrl);
+      if (fullCourseData.imageUrl) {
+        setImagePreview(fullCourseData.imageUrl);
       }
     }
-  }, [course, open, reset]);
+  }, [fullCourseData, open, reset]);
 
   const onSubmit = async (data: FormData) => {
-    if (!course?.courseId) return;
+    if (!fullCourseData?.courseId) {
+      setError("Course ID is missing");
+      return;
+    }
     
     setError(null);
-    let imageUrl: string | undefined = course?.imageUrl || undefined;
+    let imageUrl: string | undefined = fullCourseData?.imageUrl || undefined;
     const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
     // Handle image upload if a new file is selected
@@ -164,7 +174,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
       instructorId: data.instructor,
-      students: data.students || [],
+      students: Array.isArray(data.students) ? data.students : [],
       level: data.level,
       bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
@@ -172,17 +182,22 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       imageUrl: imageUrl,
     };
 
+    setUpdateInitiated(true);
     updateCourse(courseData);
   };
 
+  // Track if an update operation was initiated
+  const [updateInitiated, setUpdateInitiated] = useState(false);
+
   // Close modal on successful update
   useEffect(() => {
-    if (isUpdating === false && course) {
+    if (isUpdating === false && fullCourseData && updateInitiated) {
       // Check if the update was successful (no error state)
+      setUpdateInitiated(false);
       onOpenChange(false);
       if (onUpdated) onUpdated();
     }
-  }, [isUpdating, course, onOpenChange, onUpdated]);
+  }, [isUpdating, fullCourseData, onOpenChange, onUpdated, updateInitiated]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -191,7 +206,11 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
           <DialogTitle className="text-2xl font-semibold text-gray-900">Edit Course</DialogTitle>
           <p className="text-sm text-gray-500 mt-1">Update course information and settings</p>
         </DialogHeader>
-        {!course ? (
+        {!fullCourseData && courseLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500">Loading course data...</div>
+          </div>
+        ) : !fullCourseData ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-500">Course not found</div>
           </div>
@@ -255,33 +274,33 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 control={control}
                 render={({ field }) => (
                   <div className="space-y-3">
-                    {/* Selected Students Display */}
-                    {field.value && field.value.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {field.value.map((studentId) => {
-                          const student = students.find(s => s.userId === studentId);
-                          return student ? (
-                            <Badge
-                              key={studentId}
-                              variant="secondary"
-                              className="flex items-center gap-1 px-2 py-1"
+                                      {/* Selected Students Display */}
+                  {field.value && Array.isArray(field.value) && field.value.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {field.value.map((studentId) => {
+                        const student = students.find(s => s.userId === studentId);
+                        return student ? (
+                          <Badge
+                            key={studentId}
+                            variant="secondary"
+                            className="flex items-center gap-1 px-2 py-1"
+                          >
+                            {student.fullName}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newValue = field.value?.filter(id => id !== studentId) || [];
+                                field.onChange(newValue);
+                              }}
+                              className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
                             >
-                              {student.fullName}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const newValue = field.value?.filter(id => id !== studentId) || [];
-                                  field.onChange(newValue);
-                                }}
-                                className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            </Badge>
-                          ) : null;
-                        })}
-                      </div>
-                    )}
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
 
                     {/* Students Dropdown */}
                     <Popover open={studentsOpen} onOpenChange={setStudentsOpen}>
@@ -292,9 +311,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                           aria-expanded={studentsOpen}
                           className="w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                         >
-                          {field.value && field.value.length > 0
-                            ? `${field.value.length} student${field.value.length === 1 ? '' : 's'} selected`
-                            : "Select students..."}
+                                                  {field.value && Array.isArray(field.value) && field.value.length > 0
+                          ? `${field.value.length} student${field.value.length === 1 ? '' : 's'} selected`
+                          : "Select students..."}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -312,21 +331,21 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                                 students.map((student) => (
                                   <CommandItem
                                     key={student.userId}
-                                    onSelect={() => {
-                                      const currentValue = field.value || [];
-                                      const isSelected = currentValue.includes(student.userId);
-                                      
-                                      if (isSelected) {
-                                        field.onChange(currentValue.filter(id => id !== student.userId));
-                                      } else {
-                                        field.onChange([...currentValue, student.userId]);
-                                      }
-                                    }}
+                                                                      onSelect={() => {
+                                    const currentValue = Array.isArray(field.value) ? field.value : [];
+                                    const isSelected = currentValue.includes(student.userId);
+                                    
+                                    if (isSelected) {
+                                      field.onChange(currentValue.filter(id => id !== student.userId));
+                                    } else {
+                                      field.onChange([...currentValue, student.userId]);
+                                    }
+                                  }}
                                     className="flex items-center gap-2 cursor-pointer"
                                   >
                                     <div className="flex items-center gap-2 flex-1">
                                       <div className="flex items-center justify-center w-4 h-4">
-                                        {field.value?.includes(student.userId) ? (
+                                        {Array.isArray(field.value) && field.value.includes(student.userId) ? (
                                           <Check className="h-4 w-4 text-blue-600" />
                                         ) : (
                                           <div className="w-4 h-4 border-2 border-gray-300 rounded" />

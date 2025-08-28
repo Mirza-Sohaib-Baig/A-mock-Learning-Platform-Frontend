@@ -74,6 +74,23 @@ export default function EditProctoredExamPage({
     categoriesError,
   } = useProctoredExam(examId);
 
+  // Debug exam data
+  console.log("Exam data debug:", {
+    exam,
+    examCourseId: exam?.courseId,
+    examTitle: exam?.title,
+    examId: exam?.examId,
+    examKeys: exam ? Object.keys(exam) : null,
+    fullExamData: exam ? JSON.stringify(exam, null, 2) : null
+  });
+
+  // Debug course info
+  console.log("Course info debug:", {
+    courseInfo,
+    courseName: courseInfo?.name || `Course ${exam?.courseId || ''}`,
+    courseId: courseInfo?.id || exam?.courseId || ''
+  });
+
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
 
@@ -94,24 +111,33 @@ export default function EditProctoredExamPage({
 
   // Set course info when exam data is loaded
   useEffect(() => {
-    if (exam?.courseId && coursesData?.data?.data && coursesData.data.data.length > 0) {
-      const course = coursesData.data.data.find((c: any) => c.courseId === exam.courseId);
-      if (course) {
-        const info = {
-          name: course.title,
-          id: course.courseId,
-        };
-        console.log("Setting courseInfo from API data:", info);
-        setCourseInfo(info);
-      } else {
-        // Fallback if course not found in API data
-        const fallbackInfo = {
-          name: `Course ${exam.courseId}`,
-          id: exam.courseId,
-        };
-        console.log("Setting courseInfo fallback:", fallbackInfo);
-        setCourseInfo(fallbackInfo);
+    if (exam?.courseId) {
+      // First try to find the course in the courses data
+      if (coursesData?.data?.data && coursesData.data.data.length > 0) {
+        const course = coursesData.data.data.find((c: any) => c.courseId === exam.courseId);
+        
+        if (course) {
+          const info = {
+            name: course.title,
+            id: course.courseId,
+          };
+          setCourseInfo(info);
+          return;
+        }
       }
+      
+      // If course not found in API data, create a fallback using the courseId
+      const fallbackInfo = {
+        name: `Course ${exam.courseId}`,
+        id: exam.courseId,
+      };
+      setCourseInfo(fallbackInfo);
+    } else {
+      // Set a default fallback even if no courseId
+      setCourseInfo({
+        name: "Course",
+        id: "",
+      });
     }
   }, [exam?.courseId, coursesData]);
 
@@ -146,7 +172,7 @@ export default function EditProctoredExamPage({
     }
   };
 
-  const handleUpdateProctoredExam = (formData: {
+  const handleCreateProctoredExam = async (formData: {
     examTitle: string;
     examCategory: string;
     noOfAttempt: string;
@@ -158,11 +184,24 @@ export default function EditProctoredExamPage({
     date: Date;
     description: string;
   }) => {
-    console.log("handleUpdateProctoredExam called", {
+    console.log("handleCreateProctoredExam called", {
       isExamCreated,
       examId,
       formData,
     });
+
+    // Get course name from courses data
+    let courseName = "Course";
+    console.log("Looking for course with ID:", formData.course);
+    console.log("Available courses:", coursesData?.data?.data);
+    if (coursesData?.data?.data && coursesData.data.data.length > 0) {
+      const course = coursesData.data.data.find((c: any) => c.courseId === formData.course);
+      console.log("Found course:", course);
+      if (course) {
+        courseName = course.title;
+        console.log("Using course name:", courseName);
+      }
+    }
 
     if (isExamCreated) {
       // Update existing exam details
@@ -177,46 +216,105 @@ export default function EditProctoredExamPage({
             examCategory: formData.examCategory as
               | "final"
               | "midterm"
-              | "quiz"
               | "assignment"
-              | "practical"
-              | "project"
-              | "homework",
-            courseId: formData.course,
-            duration: parseInt(formData.duration),
+              | "project",
+            passingScore: parseInt(formData.passingScore),
+            examScore: parseInt(formData.examScore),
             examDate: formData.date.toISOString(),
             maxAttempts: parseInt(formData.noOfAttempt),
-            passingScore: parseInt(formData.passingScore),
             instructions: formData.examInstructions,
-            examScore: parseInt(formData.examScore),
+            duration: parseInt(formData.duration),
+            courseId: formData.course,
           },
         },
         {
-          onSuccess: () => {
-            console.log("Proctored exam details updated successfully");
-            const currentIndex = examTabs[ExamType.PROCTORED].findIndex(
-              (tab) => tab.value === activeTab
-            );
-            if (currentIndex < examTabs[ExamType.PROCTORED].length - 1) {
-              setActiveTab(
-                examTabs[ExamType.PROCTORED][currentIndex + 1].value
-              );
-            }
+          onSuccess: (response) => {
+            console.log("Proctored exam updated successfully:", response);
+            // Save course info to localStorage
+            console.log("Saving to localStorage - courseId:", formData.course, "courseName:", courseName);
+            localStorage.setItem('currentExamCourseId', formData.course);
+            localStorage.setItem('currentExamCourseName', courseName);
+            console.log("localStorage after saving:", {
+              courseId: localStorage.getItem('currentExamCourseId'),
+              courseName: localStorage.getItem('currentExamCourseName')
+            });
+            handleNext();
           },
-          onError: (error: any) => {
-            console.error("Failed to update proctored exam details:", error);
-            // Fallback: move to next tab even if update fails
-            const currentIndex = examTabs[ExamType.PROCTORED].findIndex(
-              (tab) => tab.value === activeTab
-            );
-            if (currentIndex < examTabs[ExamType.PROCTORED].length - 1) {
-              setActiveTab(
-                examTabs[ExamType.PROCTORED][currentIndex + 1].value
-              );
-            }
+          onError: (error) => {
+            console.error("Failed to update proctored exam:", error);
+            toast.error("Failed to update exam details. Please try again.");
           },
         }
       );
+    } else {
+      // Create new exam
+      console.log("Creating proctored exam with data:", {
+        title: formData.examTitle,
+        courseId: formData.course,
+        duration: parseInt(formData.duration),
+        examType: "proctored",
+        examCategory: formData.examCategory as
+          | "final"
+          | "midterm"
+          | "assignment"
+          | "project",
+        passingScore: parseInt(formData.passingScore),
+        examDate: formData.date.toISOString(),
+        maxAttempts: parseInt(formData.noOfAttempt),
+        instructions: formData.examInstructions,
+        description: formData.description,
+        examScore: parseInt(formData.examScore),
+      });
+
+      createExam.mutate(
+        {
+          title: formData.examTitle,
+          courseId: formData.course,
+          duration: parseInt(formData.duration),
+          examType: "proctored",
+          examCategory: formData.examCategory as
+            | "final"
+            | "midterm"
+            | "assignment"
+            | "project",
+          passingScore: parseInt(formData.passingScore),
+          examDate: formData.date.toISOString(),
+          maxAttempts: parseInt(formData.noOfAttempt),
+          instructions: formData.examInstructions,
+          description: formData.description,
+          examScore: parseInt(formData.examScore),
+        },
+        {
+          onSuccess: (response) => {
+            console.log("Proctored exam created successfully:", response);
+            const newExamId = response.data.examId;
+            console.log("Setting examId to:", newExamId);
+            setIsExamCreated(true);
+            // Save course info to localStorage
+            console.log("Saving to localStorage - courseId:", formData.course, "courseName:", courseName);
+            localStorage.setItem('currentExamCourseId', formData.course);
+            localStorage.setItem('currentExamCourseName', courseName);
+            console.log("localStorage after saving:", {
+              courseId: localStorage.getItem('currentExamCourseId'),
+              courseName: localStorage.getItem('currentExamCourseName')
+            });
+            handleNext();
+          },
+          onError: (error) => {
+            console.error("Failed to create proctored exam:", error);
+            toast.error("Failed to create exam. Please try again.");
+          },
+        }
+      );
+      
+      // Test localStorage saving immediately
+      console.log("Testing localStorage saving immediately - courseId:", formData.course, "courseName:", courseName);
+      localStorage.setItem('testCourseId', formData.course);
+      localStorage.setItem('testCourseName', courseName);
+      console.log("Test localStorage values:", {
+        testCourseId: localStorage.getItem('testCourseId'),
+        testCourseName: localStorage.getItem('testCourseName')
+      });
     }
   };
 
@@ -282,7 +380,7 @@ export default function EditProctoredExamPage({
               key={`details-${examId}-${exam?.title || ""}-${
                 exam?.examType || ""
               }`}
-              onSubmit={handleUpdateProctoredExam}
+              onSubmit={handleCreateProctoredExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
               savedExamData={exam}
@@ -291,6 +389,7 @@ export default function EditProctoredExamPage({
 
           <TabsContent value="questions" className="h-full">
             <div className="space-y-6">
+
               <QuestionsHeader
                 onCreateQuestion={(data) =>
                   createQuestion.mutate({ examId: examId!, data })
@@ -303,9 +402,18 @@ export default function EditProctoredExamPage({
                   // Refetch question library when a new question is created
                   refetchQuestions();
                 }}
-                courseName={courseInfo?.name}
-                courseId={courseInfo?.id}
+                courseName={courseInfo?.name || "Course"}
+                courseId={courseInfo?.id || ""}
               />
+              {/* Debug logging */}
+              {(() => {
+                console.log("QuestionsHeader props debug:", {
+                  courseInfo,
+                  courseName: courseInfo?.name,
+                  courseId: courseInfo?.id
+                });
+                return null;
+              })()}
 
               {/* Exam Questions Section */}
               <ExamQuestionsSection

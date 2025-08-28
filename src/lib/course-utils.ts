@@ -1,4 +1,5 @@
-import { getCourses as getCoursesApi } from "@/services/courses-api";
+
+import { getCoursesList } from "@/services/courses-api";
 
 // Cache for course data to avoid repeated API calls
 let courseCache: Array<{ courseId: string; title: string }> = [];
@@ -14,9 +15,8 @@ async function getCourses() {
   }
 
   try {
-    const response = await getCoursesApi({ page: 1, limit: 100 });
-    const courses = response.data?.data || [];
-    courseCache = courses.map((course) => ({
+    const courses = await getCoursesList();
+    courseCache = courses.map((course: any) => ({
       courseId: course.courseId,
       title: course.title,
     }));
@@ -38,13 +38,14 @@ export async function getCourseName(courseId: string): Promise<string> {
 export async function getCourseInfo(
   courseId: string
 ): Promise<{ name: string; id: string } | null> {
-  if (!courseId) return null;
+  if (!courseId) {
+    return null;
+  }
 
   const courses = await getCourses();
   const course = courses.find((c) => c.courseId === courseId);
 
   if (!course) {
-    console.warn(`Course not found for ID: ${courseId}`);
     return null;
   }
 

@@ -81,12 +81,8 @@ export default function Courses() {
   // Handle edit course
   const handleEditCourse = (courseId: string) => {
     const course = courses.find((c: any) => c.courseId === courseId);
-    
-    // Set the course first, then open the modal with a small delay
     setEditingCourse(course);
-    setTimeout(() => {
-      setEditModalOpen(true);
-    }, 0);
+    setEditModalOpen(true);
   };
 
   // Refetch when filters or pagination changes

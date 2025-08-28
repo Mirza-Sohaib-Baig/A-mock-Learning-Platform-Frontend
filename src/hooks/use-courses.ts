@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { getCourses, getCourseById, createCourse, updateCourse, deleteCourse } from "@/services/courses-api";
+import { createCourse, deleteCourse, getCourseById, getCourses, getCoursesList, updateCourse } from "@/services/courses-api";
 import { Course, CourseFilters } from "@/types/course";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 export function useCourses(filters: CourseFilters & { page: number; limit: number }) {
   return useQuery({
@@ -9,6 +9,17 @@ export function useCourses(filters: CourseFilters & { page: number; limit: numbe
     queryFn: () => getCourses(filters),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+}
+
+export function useCoursesList() {
+  console.log("useCoursesList hook called");
+  const result = useQuery({
+    queryKey: ["courses-list"],
+    queryFn: () => getCoursesList(),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+  console.log("useCoursesList result:", result);
+  return result;
 }
 
 export function useCourseById(id: string) {
