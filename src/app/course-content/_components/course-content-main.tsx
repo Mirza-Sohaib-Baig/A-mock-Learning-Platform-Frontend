@@ -162,6 +162,7 @@ Python interpreters are available for many operating systems. A global community
         onPrevious={onPrevious}
         canGoNext={canGoNext}
         canGoPrevious={canGoPrevious}
+        contentData={contentData}
       />
     );
   }

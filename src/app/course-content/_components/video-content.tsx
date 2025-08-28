@@ -1,8 +1,11 @@
 "use client";
 
-import { Play, Clock, Globe, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
+import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-api";
+import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
+import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface VideoContentProps {
   title: string;
@@ -12,6 +15,7 @@ interface VideoContentProps {
   onPrevious?: () => void;
   canGoNext?: boolean;
   canGoPrevious?: boolean;
+  contentData?: any; // Add contentData prop to receive video data
 }
 
 export function VideoContent({
@@ -22,9 +26,76 @@ export function VideoContent({
   onPrevious,
   canGoNext = false,
   canGoPrevious = false,
+  contentData,
 }: VideoContentProps) {
+  const params = useParams();
+  const courseId = params.courseId as string;
+  const [videoData, setVideoData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'transcript'>('overview');
+  const [transcript, setTranscript] = useState<MuxTranscript | null>(null);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
+  const [enhancedTranscription, setEnhancedTranscription] = useState<TranscriptionResult | null>(null);
+
+  // Use contentData if provided, otherwise fetch it
+  useEffect(() => {
+    if (contentData) {
+      setVideoData(contentData);
+      return;
+    }
+
+    // If no contentData provided, we can't fetch video
+    setError("No video data available");
+  }, [contentData]);
+
+  // Fetch enhanced transcript when video data is available
+  useEffect(() => {
+    const fetchEnhancedTranscription = async () => {
+      if (!videoData?.playbackId) return;
+
+      setTranscriptLoading(true);
+      try {
+        console.log('Fetching enhanced transcription for playback ID:', videoData.playbackId);
+        
+        // Try enhanced transcription service first
+        const enhancedResult = await videoTranscriptionService.getMuxTranscription(videoData.playbackId);
+        setEnhancedTranscription(enhancedResult);
+        console.log('Enhanced transcription fetched successfully:', enhancedResult);
+        
+        // Also fetch basic MUX transcript as fallback
+        const transcripts = await muxTranscriptService.getTranscriptByPlaybackId(videoData.playbackId);
+        if (transcripts && transcripts.length > 0) {
+          setTranscript(transcripts[0]);
+        }
+        
+      } catch (err) {
+        console.error('Error fetching enhanced transcription:', err);
+        // Fallback to basic MUX transcript
+        try {
+          const transcripts = await muxTranscriptService.getTranscriptByPlaybackId(videoData.playbackId);
+          if (transcripts && transcripts.length > 0) {
+            setTranscript(transcripts[0]);
+          }
+        } catch (fallbackErr) {
+          console.error('Fallback transcript also failed:', fallbackErr);
+        }
+      } finally {
+        setTranscriptLoading(false);
+      }
+    };
+
+    fetchEnhancedTranscription();
+  }, [videoData?.playbackId]);
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+  };
+
   return (
-    <div className="flex-1 bg-white flex flex-col">
+    <div className="flex-1 bg-white flex flex-col overflow-auto">
       {/* Main Video Content */}
       <div className="px-6 pt-6 pb-0">
         {/* Video Title */}
@@ -37,7 +108,9 @@ export function VideoContent({
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
               <Clock className="w-[13px] h-[13px] text-[#666666]" />
-              <span className="text-xs font-medium text-black ml-2">{duration}</span>
+              <span className="text-xs font-medium text-black ml-2">
+                {videoData?.duration ? formatDuration(videoData.duration) : duration}
+              </span>
             </div>
             <span className="text-[11px] font-medium text-[#666666] mt-1">Total Duration</span>
           </div>
@@ -61,65 +134,223 @@ export function VideoContent({
 
         {/* Video Player */}
         <div className="relative w-[750px] h-[348px] rounded-[10px] overflow-hidden mb-6">
-          <Image
-            src="https://api.builder.io/api/v1/image/assets/TEMP/0f2afa96c16c0f4e2e7a759df02ef69401476292?width=1500"
-            alt="Video thumbnail"
-            fill
-            className="object-cover"
-          />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-[58px] h-[58px] bg-white/78 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/90 transition-colors">
-              <Play className="w-6 h-6 text-white fill-white ml-1" />
+          {loading ? (
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+              <div className="text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-600" />
+                <p className="text-sm text-gray-600">Loading video...</p>
+              </div>
             </div>
-          </div>
+          ) : error ? (
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+              <div className="text-center text-gray-500">
+                <p className="text-sm">{error}</p>
+              </div>
+            </div>
+          ) : videoData?.playbackId ? (
+            // MUX Video Player
+            <div className="w-full h-full">
+              <iframe
+                src={`https://stream.mux.com/${videoData.playbackId}/high.mp4`}
+                className="w-full h-full rounded-[10px]"
+                frameBorder="0"
+                allowFullScreen
+                title={videoData.fileName || title}
+                scrolling="no"
+                style={{ width: '100%', height: '100%', border: 'none' }}
+              />
+            </div>
+          ) : (
+            // Fallback placeholder
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+              <div className="text-center text-gray-500">
+                <Play className="h-12 w-12 mx-auto mb-2" />
+                <p className="text-sm">Video not available</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Tabs */}
         <div className="w-[750px] h-[45px] bg-[#F2F4F5] rounded-[5px] p-[3px] flex items-center gap-[3px] mb-6">
-          <div className="flex h-[37px] px-[30px] items-center justify-center bg-white rounded-[5px]">
-            <span className="text-[11px] font-bold text-[#333333]">Overview</span>
-          </div>
-          <div className="flex h-[37px] px-[30px] items-center justify-center bg-[#F2F4F5] rounded-[5px]">
-            <span className="text-[11px] font-medium text-[#666666]">Video Transcript</span>
-          </div>
+          <button
+            onClick={() => setActiveTab('overview')}
+            className={`flex h-[37px] px-[30px] items-center justify-center rounded-[5px] transition-colors ${
+              activeTab === 'overview'
+                ? 'bg-white'
+                : 'bg-[#F2F4F5]'
+            }`}
+          >
+            <span className={`text-[11px] font-medium ${
+              activeTab === 'overview'
+                ? 'text-[#333333] font-bold'
+                : 'text-[#666666]'
+            }`}>
+              Overview
+            </span>
+          </button>
+          <button
+            onClick={() => setActiveTab('transcript')}
+            className={`flex h-[37px] px-[30px] items-center justify-center rounded-[5px] transition-colors ${
+              activeTab === 'transcript'
+                ? 'bg-white'
+                : 'bg-[#F2F4F5]'
+            }`}
+          >
+            <span className={`text-[11px] font-medium ${
+              activeTab === 'transcript'
+                ? 'text-[#333333] font-bold'
+                : 'text-[#666666]'
+            }`}>
+              Video Transcript
+            </span>
+          </button>
         </div>
 
-        {/* Video Details */}
-        <div className="flex gap-[60px] mb-8">
-          <div className="w-[185px] space-y-[10px]">
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Skill Level:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">All Levels</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">learner Viewed:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">{viewCount}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Languages:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">EN, JP</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Captions:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Yes</span>
-            </div>
-          </div>
+        {/* Tab Content */}
+        {activeTab === 'overview' ? (
+          <>
+            {/* Video Details */}
+            <div className="flex gap-[60px] mb-8">
+              <div className="w-[185px] space-y-[10px]">
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Skill Level:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.difficultyLevel || "All Levels"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">learner Viewed:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">{viewCount}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Languages:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.language || "EN, JP"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Captions:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.captions ? "Yes" : "No"}
+                  </span>
+                </div>
+              </div>
 
-          <div className="w-[155px] space-y-[10px]">
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Lecture:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">26</span>
+              <div className="w-[155px] space-y-[10px]">
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Lecture:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.lectureNumber || "1"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Duration:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.duration ? formatDuration(videoData.duration) : duration}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">Certification:</span>
+                  <span className="text-xs font-medium text-[#666666] leading-[19px]">
+                    {videoData?.certification ? "Yes" : "No"}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Duration:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">{duration}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Certification:</span>
-              <span className="text-xs font-medium text-[#666666] leading-[19px]">Yes</span>
-            </div>
+
+            {/* Video Description */}
+            {videoData?.description && (
+              <div className="mb-8">
+                <h3 className="text-sm font-semibold text-black mb-3">Description</h3>
+                <p className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
+                  {videoData.description}
+                </p>
+              </div>
+            )}
+          </>
+        ) : (
+          /* Video Transcript Tab */
+          <div className="mb-8">
+            {transcriptLoading ? (
+              <div className="text-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-blue-600" />
+                <p className="text-sm text-gray-600">Loading transcript...</p>
+              </div>
+            ) : enhancedTranscription ? (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-black">Video Transcript</h3>
+                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                    <span>Language: {enhancedTranscription.language.toUpperCase()}</span>
+                    <span>•</span>
+                    <span>Confidence: {Math.round(enhancedTranscription.confidence * 100)}%</span>
+                  </div>
+                </div>
+                
+                {/* Note about placeholder data */}
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-xs text-blue-700">
+                    <strong>Note:</strong> This is placeholder transcript data. To get real video transcription, you need to:
+                  </p>
+                  <ul className="text-xs text-blue-600 mt-1 ml-4 list-disc">
+                    <li>Enable MUX transcription when uploading video</li>
+                    <li>Use OpenAI Whisper API for better accuracy</li>
+                    <li>Or integrate Google Speech-to-Text services</li>
+                  </ul>
+                </div>
+                
+                <div className="space-y-4">
+                  <p className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
+                    {enhancedTranscription.text}
+                  </p>
+                  
+                  {/* Detailed Transcript - Complete Conversation */}
+                  <div className="mt-6">
+                    <h4 className="text-sm font-semibold text-black mb-3">Detailed Transcript</h4>
+                    <div className="bg-white rounded-lg border border-gray-200 p-4 max-h-96 overflow-y-auto">
+                      <div className="space-y-3">
+                        {enhancedTranscription.segments && enhancedTranscription.segments.length > 0 ? (
+                          enhancedTranscription.segments.map((segment: any, index: number) => (
+                            <div key={index} className="mb-2">
+                              <span className="text-xs text-gray-500">
+                                [{Math.floor(segment.start / 60)}:{(segment.start % 60).toString().padStart(2, '0')}]
+                              </span>
+                              <span className="text-sm text-gray-700 ml-2">
+                                {segment.text}
+                              </span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-sm text-gray-700 leading-relaxed">
+                            {enhancedTranscription.text.split('.').map((sentence: string, index: number) => (
+                              <p key={index} className="mb-2">
+                                {sentence.trim()}
+                                {sentence.trim() && '.'}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : transcript ? (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="text-sm font-semibold text-black mb-3">Video Transcript</h3>
+                <p className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
+                  {transcript.text}
+                </p>
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <p className="text-sm">No transcript available for this video.</p>
+                <p className="text-xs mt-1">Transcript will be automatically generated when available.</p>
+              </div>
+            )}
           </div>
-        </div>
+        )}
       </div>
 
       {/* Navigation Buttons */}
