@@ -113,8 +113,8 @@ export default function EditProctoredExamPage({
   useEffect(() => {
     if (exam?.courseId) {
       // First try to find the course in the courses data
-      if (coursesData?.data?.data && coursesData.data.data.length > 0) {
-        const course = coursesData.data.data.find((c: any) => c.courseId === exam.courseId);
+      if (coursesData?.data?.items && coursesData.data.items.length > 0) {
+        const course = coursesData.data.items.find((c: any) => c.courseId === exam.courseId);
         
         if (course) {
           const info = {
@@ -193,9 +193,9 @@ export default function EditProctoredExamPage({
     // Get course name from courses data
     let courseName = "Course";
     console.log("Looking for course with ID:", formData.course);
-    console.log("Available courses:", coursesData?.data?.data);
-    if (coursesData?.data?.data && coursesData.data.data.length > 0) {
-      const course = coursesData.data.data.find((c: any) => c.courseId === formData.course);
+    console.log("Available courses:", coursesData?.data?.items);
+    if (coursesData?.data?.items && coursesData.data.items.length > 0) {
+      const course = coursesData.data.items.find((c: any) => c.courseId === formData.course);
       console.log("Found course:", course);
       if (course) {
         courseName = course.title;
@@ -436,7 +436,7 @@ export default function EditProctoredExamPage({
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} />
+            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

@@ -295,7 +295,7 @@ export default function PracticeAssignmentPage() {
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} />
+            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

@@ -1,20 +1,20 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { ExamType } from "@/types/exam-type";
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
-import { DetailForm } from "../_components/detail-form";
-import { Editor } from "../_components/editor";
-import Preview from "../_components/preview";
-import { ActionButtons } from "../_components/action-buttons";
-import { TimeslotsSection } from "../_components/timeslots-section";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
+import { ExamType } from "@/types/exam-type";
 import { CreatePracticumExamRequest } from "@/types/practicum-exam";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
+import React, { useRef, useState } from "react";
+import { ActionButtons } from "../_components/action-buttons";
+import { DetailForm } from "../_components/detail-form";
+import { Editor } from "../_components/editor";
+import Preview from "../_components/preview";
+import { TimeslotsSection } from "../_components/timeslots-section";
 
 
 const assessmentContent = `
@@ -478,7 +478,7 @@ export default function PracticumExamPage() {
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} />
+            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">
