@@ -185,7 +185,10 @@ export function UploadableAvatar({
             {/* Current Avatar Preview */}
             <div className="flex justify-center">
               <Avatar className="size-24">
-                <AvatarImage src={fullImageUrl || ""} />
+                <AvatarImage
+                  src={fullImageUrl || ""}
+                  className="object-cover"
+                />
                 <AvatarFallback className="text-lg">
                   {firstName?.[0]?.toUpperCase() || ""}
                   {lastName?.[0]?.toUpperCase() || ""}
