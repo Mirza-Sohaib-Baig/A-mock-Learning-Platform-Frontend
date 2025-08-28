@@ -4,24 +4,17 @@ import { GoogleDrive } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
-import { Pencil } from "lucide-react";
 import { FaLinkedinIn } from "react-icons/fa";
 import { GiEarthAmerica } from "react-icons/gi";
 import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
+import { ProfileInfoModal } from "../_components/profile-inof-modal";
 import { UploadableAvatar } from "../_components/uploadable-avatar";
 
 function LoadingSkeleton() {
   return (
     <InfoCard>
-      <InfoCardContent className="flex items-center gap-4">
-        <Skeleton className="size-14 rounded-full" />
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-48" />
-        </div>
-      </InfoCardContent>
       <InfoCardContent className="space-y-2">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-3 w-40" />
@@ -116,35 +109,11 @@ export default function UserInformationPage() {
 
       <div className="flex items-center justify-between mb-2 mt-4">
         <PageContentTitle>Profile Information</PageContentTitle>
-        <Button size="sm" variant="ghost">
-          <Pencil /> Edit
-        </Button>
+        <ProfileInfoModal />
       </div>
 
       {isLoading ? (
-        <InfoCard>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-7 rounded-full" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-            <Skeleton className="h-4 w-48" />
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-7 rounded-full" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-            <Skeleton className="h-4 w-40" />
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-7 rounded-full" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-            <Skeleton className="h-4 w-44" />
-          </InfoCardContent>
-        </InfoCard>
+        <LoadingSkeleton />
       ) : (
         <InfoCard>
           <InfoCardContent className="flex items-center gap-4 justify-between">
