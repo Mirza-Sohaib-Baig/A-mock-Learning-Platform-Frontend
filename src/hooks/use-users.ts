@@ -1,7 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CreateUserRequest, UpdateUserRequest, UsersApiService } from "@/services/users-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UsersApiService, CreateUserRequest, UpdateUserRequest, UpdateUserStatusRequest } from "@/services/users-api";
-import { User } from "@/types/user";
 
 interface UseUsersOptions {
   page?: number;
@@ -102,7 +101,7 @@ export function useUsers(options: UseUsersOptions = {}) {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success("CSV export completed successfully");
     },
     onError: (error) => {
@@ -152,4 +151,14 @@ export function useUserById(id: string) {
     loading,
     error,
   };
+}
+
+export function useQuickStats() {
+  return useQuery({
+    queryKey: ['quick-stats'],
+    queryFn: () => UsersApiService.getQuickStats(),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
 } 

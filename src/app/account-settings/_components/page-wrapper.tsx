@@ -1,6 +1,6 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { LearningGoals } from "./learning-goals";
 import { ProfileCompletionCard } from "./profile-completion-card";
+import { QuickStatsCard } from "./quick-stats-card";
 
 export function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -10,27 +10,7 @@ export function PageWrapper({ children }: { children: React.ReactNode }) {
         {/* profile completion */}
         <ProfileCompletionCard />
         {/* Quick stats */}
-        <div>
-          <p className="font-semibold mb-2">Quick Stats</p>
-          <Card className="shadow-none bg-tertiary py-4">
-            <CardContent className="space-y-3">
-              <p className="text-sm flex items-center justify-between">
-                Course Completed
-                <span className="bg-gradient-faded px-2 rounded-full">10</span>
-              </p>
-              <p className="text-sm flex items-center justify-between">
-                Certificates Earned
-                <span className="bg-gradient-faded px-2 rounded-full">2</span>
-              </p>
-              <p className="text-sm flex items-center justify-between">
-                Study Streak
-                <span className="bg-gradient-faded px-2 rounded-full">
-                  5 days
-                </span>
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <QuickStatsCard />
         {/* learning goal */}
         <div className="space-y-2">
           <p className="font-semibold mb-2">Set a weekly learning goal</p>

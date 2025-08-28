@@ -1,4 +1,5 @@
 import { httpClient } from "@/config/http-client";
+import { QuickStats } from "@/types/auth";
 import { User } from "@/types/user";
 import { RolesApiService } from "./roles-api";
 
@@ -98,7 +99,7 @@ export class UsersApiService {
     const response = await httpClient.get<ApiResponse<GetUsersResponse>>("/users", {
       params,
     });
-    
+
     // Map the response to ensure proper role information
     const usersData = response.data.data;
     if (usersData.items) {
@@ -107,7 +108,7 @@ export class UsersApiService {
         usersData.items.map(async (user) => {
           // Ensure proper role information - prioritize roles array from API response
           let roleName: string | undefined;
-          
+
           // If roles array is available in the API response, use it and ignore roleId completely
           if (user.roles && user.roles.length > 0) {
             roleName = user.roles[0].name;
@@ -120,12 +121,12 @@ export class UsersApiService {
           else if (user.roleId) {
             roleName = await this.getRoleNameById(user.roleId);
           }
-          
+
           // Combine firstName and lastName into fullName if not already present
-          const fullName = user.fullName || 
-                          user.name || 
-                          `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
-          
+          const fullName = user.fullName ||
+            user.name ||
+            `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+
           // Convert status to proper format (1/0 -> Active/Inactive)
           let status: "Active" | "Inactive" = "Active";
           if (user.status !== undefined) {
@@ -135,7 +136,7 @@ export class UsersApiService {
               status = user.status as "Active" | "Inactive";
             }
           }
-          
+
           return {
             ...user,
             name: fullName, // Ensure name field is available
@@ -145,10 +146,10 @@ export class UsersApiService {
           };
         })
       );
-      
+
       usersData.items = processedUsers;
     }
-    
+
     return usersData;
   }
 
@@ -156,10 +157,10 @@ export class UsersApiService {
   static async getUserById(id: string): Promise<User> {
     const response = await httpClient.get<ApiResponse<User>>(`/users/${id}`);
     const user = response.data.data;
-    
+
     // Ensure proper role information - prioritize roles array from API response
     let roleName: string | undefined;
-    
+
     // If roles array is available in the API response, use it and ignore roleId completely
     if (user.roles && user.roles.length > 0) {
       roleName = user.roles[0].name;
@@ -172,12 +173,12 @@ export class UsersApiService {
     else if (user.roleId) {
       roleName = await this.getRoleNameById(user.roleId);
     }
-    
+
     // Combine firstName and lastName into fullName if not already present
-    const fullName = user.fullName || 
-                    user.name || 
-                    `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
-    
+    const fullName = user.fullName ||
+      user.name ||
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+
     // Convert status to proper format (1/0 -> Active/Inactive)
     let status: "Active" | "Inactive" = "Active";
     if (user.status !== undefined) {
@@ -187,7 +188,7 @@ export class UsersApiService {
         status = user.status as "Active" | "Inactive";
       }
     }
-    
+
     return {
       ...user,
       name: fullName,
@@ -213,5 +214,15 @@ export class UsersApiService {
       responseType: 'blob',
     });
     return response.data;
+  }
+
+  static async getQuickStats(): Promise<QuickStats> {
+    try {
+      const response = await httpClient.get('/users/quick-stats');
+      return response.data.data;
+    } catch (error: any) {
+      console.error('Error fetching quick stats:', error);
+      throw error;
+    }
   }
 } 
