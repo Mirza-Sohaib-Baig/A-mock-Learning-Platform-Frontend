@@ -10,13 +10,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { LinkCard } from "../../_components/link-card";
 import {
-    OnboardingAnswer,
-    OnboardingQuiz,
+  OnboardingAnswer,
+  OnboardingQuiz,
 } from "../../_components/onboarding-quiz";
 
 export default function GuageAssesmentPage() {
   const [showQuiz, setShowQuiz] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
   const { data: profileQuestions } = useProfileQuestions();
@@ -37,32 +36,27 @@ export default function GuageAssesmentPage() {
       weight: question.weight,
     }));
 
-  const handleSubmit = async (answers: Record<string, OnboardingAnswer>) => {
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-
+  // Handle individual answer submission (called on each "Next" click)
+  const handleAnswerSubmit = async (
+    questionId: string,
+    answer: OnboardingAnswer
+  ) => {
     try {
-      // Save each answer to the backend (these are optional questions)
-      const answerPromises = Object.entries(answers).map(
-        ([questionId, answer]) =>
-          answerQuestion.mutateAsync({
-            questionId,
-            answerValue: answer.answer,
-            answerMetadata: {},
-          })
-      );
-
-      await Promise.all(answerPromises);
-
-      toast.success("Assessment completed successfully!");
-      router.push("/home");
+      await answerQuestion.mutateAsync({
+        questionId,
+        answerValue: answer.answer,
+        answerMetadata: {},
+      });
     } catch (error) {
-      toast.error("Failed to save assessment. Please try again.");
-      console.error("Error saving answers:", error);
-    } finally {
-      setIsSubmitting(false);
+      console.error("Error saving answer:", error);
+      throw error; // Re-throw to be handled by the quiz component
     }
+  };
+
+  // Handle final completion (just navigation, no additional API calls)
+  const handleSubmit = async (answers: Record<string, OnboardingAnswer>) => {
+    toast.success("Assessment completed successfully!");
+    router.push("/home");
   };
 
   return (
@@ -107,6 +101,7 @@ export default function GuageAssesmentPage() {
             <OnboardingQuiz
               questions={optionalQuestions}
               onSubmit={handleSubmit}
+              onAnswerSubmit={handleAnswerSubmit}
             />
           )}
         </div>

@@ -1,24 +1,22 @@
 "use client";
 import { useAnswerQuestion, useProfileQuestions } from "@/hooks/use-profile";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "sonner";
 import {
-    OnboardingAnswer,
-    OnboardingQuiz,
+  OnboardingAnswer,
+  OnboardingQuiz,
 } from "../_components/onboarding-quiz";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: profileQuestions, isLoading: questionsLoading } =
     useProfileQuestions();
   const answerQuestion = useAnswerQuestion();
 
-  // Filter to only active questions and map to the format expected by OnboardingQuiz
+  // Filter to only active AND required questions
   const activeQuestions = (profileQuestions || [])
-    .filter((question) => question.isActive)
+    .filter((question) => question.isActive && question.isRequired)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((question, index) => ({
       id: question.id,
@@ -31,32 +29,27 @@ export default function OnboardingPage() {
       weight: question.weight,
     }));
 
-  const handleSubmit = async (answers: Record<string, OnboardingAnswer>) => {
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-
+  // Handle individual answer submission (called on each "Next" click)
+  const handleAnswerSubmit = async (
+    questionId: string,
+    answer: OnboardingAnswer
+  ) => {
     try {
-      // Save each answer to the backend
-      const answerPromises = Object.entries(answers).map(
-        ([questionId, answer]) =>
-          answerQuestion.mutateAsync({
-            questionId,
-            answerValue: answer.answer,
-            answerMetadata: {},
-          })
-      );
-
-      await Promise.all(answerPromises);
-
-      toast.success("Profile questions saved successfully!");
-      router.push("/signup/onboarding/guage-assesment");
+      await answerQuestion.mutateAsync({
+        questionId,
+        answerValue: answer.answer,
+        answerMetadata: {},
+      });
     } catch (error) {
-      toast.error("Failed to save profile questions. Please try again.");
-      console.error("Error saving answers:", error);
-    } finally {
-      setIsSubmitting(false);
+      console.error("Error saving answer:", error);
+      throw error; // Re-throw to be handled by the quiz component
     }
+  };
+
+  // Handle final completion (just navigation, no additional API calls)
+  const handleSubmit = async (answers: Record<string, OnboardingAnswer>) => {
+    toast.success("Profile questions completed successfully!");
+    router.push("/signup/onboarding/guage-assesment");
   };
 
   if (questionsLoading) {
@@ -70,13 +63,13 @@ export default function OnboardingPage() {
     );
   }
 
-  // Show message if no questions available
+  // Show message if no required questions available
   if (!profileQuestions || activeQuestions.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <p className="text-muted-foreground mb-4">
-            No profile questions available.
+            No required profile questions available.
           </p>
           <button
             onClick={() => router.push("/signup/onboarding/guage-assesment")}
@@ -91,7 +84,11 @@ export default function OnboardingPage() {
 
   return (
     <div className="h-full">
-      <OnboardingQuiz onSubmit={handleSubmit} questions={activeQuestions} />
+      <OnboardingQuiz
+        onSubmit={handleSubmit}
+        onAnswerSubmit={handleAnswerSubmit}
+        questions={activeQuestions}
+      />
     </div>
   );
 }
