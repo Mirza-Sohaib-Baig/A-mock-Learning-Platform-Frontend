@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { LearningGoals } from "./learning-goals";
+import { ProfileCompletionCard } from "./profile-completion-card";
 
 export function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -8,15 +8,7 @@ export function PageWrapper({ children }: { children: React.ReactNode }) {
       <div className="lg:col-span-9 col-span-12 px-6 py-4">{children}</div>
       <div className="lg:col-span-3 col-span-12 p-6 border-l space-y-4">
         {/* profile completion */}
-        <Card className="border-none shadow-none bg-gradient-faded rounded-lg">
-          <CardContent className="space-y-4">
-            <h5 className="flex items-center justify-between">
-              <span className="font-semibold">Profile Completion</span>
-              <span className="text-sm">50%</span>
-            </h5>
-            <Progress value={50} progressClassName="bg-gradient" />
-          </CardContent>
-        </Card>
+        <ProfileCompletionCard />
         {/* Quick stats */}
         <div>
           <p className="font-semibold mb-2">Quick Stats</p>
