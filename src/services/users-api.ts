@@ -203,6 +203,31 @@ export class UsersApiService {
     await httpClient.delete(`/users/${id}`);
   }
 
+  // Delete current user's account
+  static async deleteCurrentUser(confirmation: string): Promise<{ message: string }> {
+    try {
+      const response = await httpClient.delete("/users/me", {
+        data: { confirmation }
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error("Error deleting current user account:", error);
+
+      // Handle specific error cases
+      if (error.response?.status === 401) {
+        throw new Error("Authentication required. Please log in again.");
+      } else if (error.response?.status === 403) {
+        throw new Error("You do not have permission to delete this account.");
+      } else if (error.response?.status === 400) {
+        throw new Error("Invalid confirmation. Please type 'DELETE' to confirm.");
+      } else if (error.response?.status >= 500) {
+        throw new Error("Server error occurred. Please try again later.");
+      } else {
+        throw new Error("Failed to delete account. Please try again.");
+      }
+    }
+  }
+
   // Reset user password
   static async resetPassword(id: string): Promise<void> {
     await httpClient.post<ApiResponse<void>>(`/users/${id}/reset-password`);
