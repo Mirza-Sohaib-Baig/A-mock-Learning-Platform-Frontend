@@ -13,7 +13,7 @@ export function QuickStatsCard() {
       <p className="font-semibold mb-2">Quick Stats</p>
       <Card className="shadow-none bg-tertiary py-4">
         <CardContent className="space-y-3">
-          <p className="text-sm flex items-center justify-between">
+          <div className="text-sm flex items-center justify-between">
             Course Completed
             <Badge className="bg-gradient-faded px-2 rounded-full text-foreground">
               {isLoadingStats ? (
@@ -22,8 +22,8 @@ export function QuickStatsCard() {
                 quickStats?.coursesCompleted ?? 0
               )}
             </Badge>
-          </p>
-          <p className="text-sm flex items-center justify-between">
+          </div>
+          <div className="text-sm flex items-center justify-between">
             Certificates Earned
             <Badge className="bg-gradient-faded px-2 rounded-full text-foreground">
               {isLoadingStats ? (
@@ -32,8 +32,8 @@ export function QuickStatsCard() {
                 quickStats?.certificatesEarned ?? 0
               )}
             </Badge>
-          </p>
-          <p className="text-sm flex items-center justify-between">
+          </div>
+          <div className="text-sm flex items-center justify-between">
             Study Streak
             <Badge className="bg-gradient-faded px-2 rounded-full text-foreground">
               {isLoadingStats ? (
@@ -42,7 +42,7 @@ export function QuickStatsCard() {
                 `${quickStats?.studyStreak ?? 0} days`
               )}
             </Badge>
-          </p>
+          </div>
         </CardContent>
       </Card>
     </div>
