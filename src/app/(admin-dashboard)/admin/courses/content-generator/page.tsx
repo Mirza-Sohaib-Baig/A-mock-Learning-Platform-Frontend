@@ -14,6 +14,17 @@ export default function ContentGenerator() {
   const title = searchParams.get("title");
   const description = searchParams.get("description");
 
+  const handleProceed = () => {
+    console.log("Proceed");
+    router.push(`/lesson-editor/${courseId}`);
+  };
+
+  const handleSaveAndExit = () => {
+    console.log("Save and Exit");
+    /* TODO: Save the content to the database */
+    router.push("/admin/courses");
+  };
+
   return (
     <React.Fragment>
       <Header>
@@ -25,10 +36,16 @@ export default function ContentGenerator() {
             <MoreHorizontal />
           </Button>
           <div className="flex items-center gap-3">
-            <Button variant="secondary" className="w-25">
+            <Button
+              variant="secondary"
+              className="w-25"
+              onClick={handleSaveAndExit}
+            >
               Save & Exit
             </Button>
-            <Button className="w-30">Proceed</Button>
+            <Button className="w-30" onClick={handleProceed}>
+              Proceed
+            </Button>
           </div>
         </div>
         {/* this will be the chat window */}
