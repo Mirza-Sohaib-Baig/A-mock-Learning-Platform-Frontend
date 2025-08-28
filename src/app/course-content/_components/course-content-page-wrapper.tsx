@@ -17,7 +17,7 @@ export function CourseContentPageWrapper({
   children: React.ReactNode;
 }) {
   const { courseId } = useParams();
-  const { setCourseContent, setCourseId, setActiveFileIndex, setActiveFile } =
+  const { setCourseContent, setCourseId, setActiveFileIndex, setActiveFile, activeFileIndex } =
     useCourseContentState();
   const [fileIndex, setFileIndex] = useQueryState("file");
 
@@ -33,6 +33,13 @@ export function CourseContentPageWrapper({
       setCourseId(courseData.data.courseId);
     }
   }, [isSuccess, courseData, setCourseContent, setCourseId]);
+
+  // Update URL when activeFileIndex changes
+  useEffect(() => {
+    if (activeFileIndex !== undefined && activeFileIndex !== Number(fileIndex)) {
+      setFileIndex(activeFileIndex.toString());
+    }
+  }, [activeFileIndex, fileIndex, setFileIndex]);
 
   const courseContent = useMemo(() => {
     if (!courseData) return [];
@@ -60,22 +67,16 @@ export function CourseContentPageWrapper({
   const onContentSelect = (content: ContentItem, index: number) => {
     console.log("content", content);
     console.log("index", index);
-    if (!index) {
-      setFileIndex("0");
-      setActiveFileIndex(0);
-      setActiveFile(content);
-    } else {
-      setFileIndex(index.toString());
-      setActiveFileIndex(index);
-      setActiveFile(content);
-    }
+    setFileIndex(index.toString());
+    setActiveFileIndex(index);
+    setActiveFile(content);
   };
 
   return (
     <div className="flex h-screen overflow-hidden">
       <CourseContentSidebar
         courseContent={courseContent}
-        onContentSelect={() => {}}
+        onContentSelect={onContentSelect}
       />
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
