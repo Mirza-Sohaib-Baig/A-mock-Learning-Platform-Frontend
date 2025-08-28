@@ -55,7 +55,7 @@
   --popover-foreground: oklch(0.141 0.005 285.823);
   --primary: #0c5fed;
   --primary-foreground: #ffffff;
-  --secondary: #333333;
+  --secondary: #232731;
   --secondary-foreground: #ffffff;
   --tertiary: oklch(0.967 0.001 286.375);
   --tertiary-foreground: oklch(0.21 0.006 285.885);
@@ -143,7 +143,11 @@
   }
 
   .text-gradient {
-    background: linear-gradient(186deg, rgba(21, 91, 233, 0.85) 19.57%, rgba(189, 35, 239, 0.85) 180.78%);
+    background: linear-gradient(
+      186deg,
+      rgba(21, 91, 233, 0.85) 19.57%,
+      rgba(189, 35, 239, 0.85) 180.78%
+    );
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -237,7 +241,7 @@
   position: relative;
   margin: 20px auto;
   padding: 20px;
-  font-family: 'Poppins', -apple-system, Roboto, Helvetica, sans-serif;
+  font-family: "Poppins", -apple-system, Roboto, Helvetica, sans-serif;
 }
 
 .lecture-header-section {
@@ -268,8 +272,8 @@
   width: 100%;
   height: 100%;
   border-radius: 10px;
-  border: 1px solid #E4E4E4;
-  background: #FFF;
+  border: 1px solid #e4e4e4;
+  background: #fff;
   position: relative;
 }
 
@@ -325,7 +329,7 @@
   width: 230px;
   height: 306px;
   border-radius: 10px;
-  background: #F4F6F8;
+  background: #f4f6f8;
   padding: 27px 20px;
   display: flex;
   flex-direction: column;
@@ -336,7 +340,7 @@
   width: 514px;
   height: 306px;
   border-radius: 10px;
-  background: #F4F6F8;
+  background: #f4f6f8;
   padding: 27px 20px;
   display: flex;
   flex-direction: column;
@@ -382,7 +386,7 @@
 }
 
 .navigation-button span {
-  font-family: 'Poppins', -apple-system, Roboto, Helvetica, sans-serif;
+  font-family: "Poppins", -apple-system, Roboto, Helvetica, sans-serif;
   font-size: 12px;
   font-weight: 400;
   position: absolute;
@@ -392,20 +396,20 @@
 }
 
 .back-button {
-  border: 1px solid #EAECEF;
-  background: #FFF;
+  border: 1px solid #eaecef;
+  background: #fff;
 }
 
 .back-button span {
-  color: #6B7987;
+  color: #6b7987;
 }
 
 .next-button {
-  background: #0C5FED;
+  background: #0c5fed;
 }
 
 .next-button span {
-  color: #FFF;
+  color: #fff;
 }
 
 .navigation-button:disabled {

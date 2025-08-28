@@ -365,4 +365,20 @@ export class ProfileAPI {
       throw error;
     }
   }
+
+  // Data Management
+  static async downloadUserData(): Promise<Blob> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/download-data`, {
+        responseType: 'blob',
+        headers: {
+          'Accept': 'application/pdf',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error downloading user data:", error);
+      throw error;
+    }
+  }
 } 

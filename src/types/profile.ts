@@ -61,6 +61,7 @@ export interface UserProfile {
   websiteUrl?: string;
   portfolioUrl?: string;
   phone?: string;
+  username?: string;
   resumePath?: string | null;
   skillsAndInterests: string[];
   careerStage?: string;
@@ -138,6 +139,8 @@ export interface UpdateProfileRequest {
   websiteUrl?: string;
   portfolioUrl?: string;
   phone?: string;
+  username?: string;
+  email?: string;
   skillsAndInterests?: string[];
   careerStage?: string;
 }

@@ -7,15 +7,14 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, LogOut } from "lucide-react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { MenueItem } from "./menue-item";
 // import { useUser } from "@/hooks/use-user";
 
 export function Sidebar() {
-  const { menues, isCollapsed, toggleSidebar, setMenues } = useSidebar();
+  const { menues, isCollapsed, toggleSidebar } = useSidebar();
   // const user = useUser((state) => state.user);
-  const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
 

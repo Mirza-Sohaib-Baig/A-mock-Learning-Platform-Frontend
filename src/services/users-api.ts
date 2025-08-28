@@ -1,4 +1,5 @@
 import { httpClient } from "@/config/http-client";
+import { QuickStats } from "@/types/auth";
 import { InstructorsResponse, User } from "@/types/user";
 import { RolesApiService } from "./roles-api";
 
@@ -98,17 +99,17 @@ export class UsersApiService {
     const response = await httpClient.get("/users", {
       params,
     });
-    
-    // Extract the actual data from the wrapped API response
+
+    // Extract the actual data from the wrapped API response and map to ensure proper role information
     const usersData = response.data.data;
-    
+
     // Calculate missing pagination fields if they don't exist
     if (usersData.items) {
       // Calculate totalPages if not provided
       if (!usersData.totalPages && usersData.total && params.limit) {
         usersData.totalPages = Math.ceil(usersData.total / params.limit);
       }
-      
+
       // Set current page if not provided
       if (!usersData.page && params.page) {
         usersData.page = params.page;
@@ -118,7 +119,7 @@ export class UsersApiService {
         usersData.items.map(async (user: any) => {
           // Ensure proper role information - prioritize roles array from API response
           let roleName: string | undefined;
-          
+
           // If roles array is available in the API response, use it and ignore roleId completely
           if (user.roles && user.roles.length > 0) {
             roleName = user.roles[0].name;
@@ -131,12 +132,12 @@ export class UsersApiService {
           else if (user.roleId) {
             roleName = await this.getRoleNameById(user.roleId);
           }
-          
+
           // Combine firstName and lastName into fullName if not already present
-          const fullName = user.fullName || 
-                          user.name || 
-                          `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
-          
+          const fullName = user.fullName ||
+            user.name ||
+            `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+
           // Convert status to proper format (1/0 -> Active/Inactive)
           let status: "Active" | "Inactive" = "Active";
           if (user.status !== undefined) {
@@ -146,7 +147,7 @@ export class UsersApiService {
               status = user.status as "Active" | "Inactive";
             }
           }
-          
+
           return {
             ...user,
             id: user.userId, // Map userId to id for frontend compatibility
@@ -158,10 +159,10 @@ export class UsersApiService {
           };
         })
       );
-      
+
       usersData.items = processedUsers;
     }
-    
+
     return usersData;
   }
 
@@ -175,10 +176,10 @@ export class UsersApiService {
   static async getUserById(id: string): Promise<User> {
     const response = await httpClient.get(`/users/${id}`);
     const user = response.data.data;
-    
+
     // Ensure proper role information - prioritize roles array from API response
     let roleName: string | undefined;
-    
+
     // If roles array is available in the API response, use it and ignore roleId completely
     if (user.roles && user.roles.length > 0) {
       roleName = user.roles[0].name;
@@ -191,12 +192,12 @@ export class UsersApiService {
     else if (user.roleId) {
       roleName = await this.getRoleNameById(user.roleId);
     }
-    
+
     // Combine firstName and lastName into fullName if not already present
-    const fullName = user.fullName || 
-                    user.name || 
-                    `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
-    
+    const fullName = user.fullName ||
+      user.name ||
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() || "";
+
     // Convert status to proper format (1/0 -> Active/Inactive)
     let status: "Active" | "Inactive" = "Active";
     if (user.status !== undefined) {
@@ -206,7 +207,7 @@ export class UsersApiService {
         status = user.status as "Active" | "Inactive";
       }
     }
-    
+
     return {
       ...user,
       name: fullName,
@@ -221,6 +222,31 @@ export class UsersApiService {
     await httpClient.delete(`/users/${id}`);
   }
 
+  // Delete current user's account
+  static async deleteCurrentUser(confirmation: string): Promise<{ message: string }> {
+    try {
+      const response = await httpClient.delete("/users/me", {
+        data: { confirmation }
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error("Error deleting current user account:", error);
+
+      // Handle specific error cases
+      if (error.response?.status === 401) {
+        throw new Error("Authentication required. Please log in again.");
+      } else if (error.response?.status === 403) {
+        throw new Error("You do not have permission to delete this account.");
+      } else if (error.response?.status === 400) {
+        throw new Error("Invalid confirmation. Please type 'DELETE' to confirm.");
+      } else if (error.response?.status >= 500) {
+        throw new Error("Server error occurred. Please try again later.");
+      } else {
+        throw new Error("Failed to delete account. Please try again.");
+      }
+    }
+  }
+
   // Reset user password
   static async resetPassword(id: string): Promise<void> {
     await httpClient.post<ApiResponse<void>>(`/users/${id}/reset-password`);
@@ -232,5 +258,15 @@ export class UsersApiService {
       responseType: 'blob',
     });
     return response.data;
+  }
+
+  static async getQuickStats(): Promise<QuickStats> {
+    try {
+      const response = await httpClient.get('/users/quick-stats');
+      return response.data.data;
+    } catch (error: any) {
+      console.error('Error fetching quick stats:', error);
+      throw error;
+    }
   }
 } 
