@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
+import { DownloadDataButton } from "./_components/download-data-button";
 
 export default function PrivacyPage() {
   return (
@@ -40,7 +41,7 @@ export default function PrivacyPage() {
               Get a copy of all your account data
             </p>
           </div>
-          <Button className="w-25">Download</Button>
+          <DownloadDataButton className="w-25" />
         </InfoCardContent>
         <InfoCardContent className="flex items-center justify-between">
           <div className="space-y-1">

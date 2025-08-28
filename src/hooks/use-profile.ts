@@ -511,4 +511,25 @@ export function useDeleteBannerImage() {
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.bannerImage() });
     },
   });
+}
+
+export function useDownloadUserData() {
+  return useMutation({
+    mutationFn: ProfileAPI.downloadUserData,
+    onSuccess: (blob) => {
+      // Create download link and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'my-portfolio.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    },
+    onError: (error: any) => {
+      console.error("Failed to download user data:", error);
+      // The error will be handled in the component
+    },
+  });
 } 
