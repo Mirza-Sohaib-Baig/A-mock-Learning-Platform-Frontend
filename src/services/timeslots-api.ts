@@ -159,6 +159,9 @@ export class TimeslotsApiService {
           } else if (Array.isArray(response.data)) {
             pageTimeslots = response.data;
             console.log(`🚀 API: Page ${currentPage} using response.data (direct array format)`);
+          } else {
+            console.log(`🚀 API: Page ${currentPage} - No valid data structure found:`, response.data);
+            pageTimeslots = [];
           }
           
           allTimeslots.push(...pageTimeslots);

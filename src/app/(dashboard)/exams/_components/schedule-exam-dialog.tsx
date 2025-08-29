@@ -24,7 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAvailableTimeslots, useExamBooking, useRescheduleExam } from "@/hooks/use-exam-booking";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
-import { learnerCoursesApi } from "@/services/learner-courses-api";
+import { CoursesListApiService } from "@/services/courses-list-api";
 import { TimeslotsApiService } from "@/services/timeslots-api";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Calendar, Clock, Lightbulb } from "lucide-react";
@@ -93,14 +93,21 @@ export default function ScheduleExamDialog({
     }
   }, [open, defaultSelectedCourse, defaultSelectedExam]);
 
-  // Fetch learner's enrolled courses with fresh data (no caching)
+  // Ensure selectedCourse is never undefined
+  useEffect(() => {
+    if (selectedCourse === undefined) {
+      setSelectedCourse("");
+    }
+  }, [selectedCourse]);
+
+  // Fetch courses list with fresh data (no caching)
   const {
     data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
   } = useQuery({
     queryKey: ["schedule-dialog-courses", open],
-    queryFn: () => learnerCoursesApi.getCourses(),
+    queryFn: () => CoursesListApiService.getCoursesList(),
     enabled: open,
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't cache data
@@ -114,7 +121,7 @@ export default function ScheduleExamDialog({
 
   console.log("🔍 Debug courses:", {
     coursesData,
-    coursesCount: coursesData?.courses?.length,
+    coursesCount: coursesData?.length,
     coursesError
   });
 
@@ -159,9 +166,12 @@ export default function ScheduleExamDialog({
           true // fetchAll = true
         );
         console.log("📅 Raw timeslots response:", response);
+        console.log("📅 Raw timeslots response length:", response.length);
         
         // Format timeslots for UI display
         const formattedSlots = response.map((timeslot: any) => {
+          console.log("🔍 Processing timeslot:", timeslot);
+          
           // Combine date and time for display
           const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
 
@@ -198,6 +208,7 @@ export default function ScheduleExamDialog({
         const cleanFormattedSlots = formattedSlots.map(({ startDateTime, ...slot }) => slot);
         
         console.log("🎯 Formatted and sorted timeslots:", cleanFormattedSlots);
+        console.log("🎯 Final timeslots count:", cleanFormattedSlots.length);
         return cleanFormattedSlots;
       } catch (error) {
         console.error("❌ Error fetching timeslots:", error);
@@ -234,7 +245,14 @@ export default function ScheduleExamDialog({
 
   // Filter timeslots for the selected exam (only for new bookings)
   const timeslots = selectedExam && !isReschedule
-    ? allTimeslots.filter((slot: any) => slot.examId === selectedExam)
+    ? allTimeslots.filter((slot: any) => {
+        console.log("🔍 Filtering timeslot:", {
+          slotExamId: slot.examId,
+          selectedExam,
+          matches: slot.examId === selectedExam
+        });
+        return slot.examId === selectedExam;
+      })
     : [];
 
   // For rescheduling, use the reschedule timeslots data (already filtered by API)
@@ -324,17 +342,17 @@ export default function ScheduleExamDialog({
   const examRescheduleMutation = useRescheduleExam();
 
   // Transform courses data for dropdown
-  const courses = coursesData?.courses.map((course: any) => ({
+  const courses = coursesData?.map((course: any) => ({
     value: course.courseId,
     label: course.title,
-  }));
+  })) || [];
 
   console.log("🔍 Debug courses dropdown:", {
-    courses: courses?.slice(0, 3), // Show first 3 for debugging
+    courses: courses, // Show all courses
     selectedCourse,
     selectedCourseType: typeof selectedCourse,
-    courseData: coursesData?.courses?.find(c => c.courseId === selectedCourse),
-    allCourseIds: coursesData?.courses?.map(c => c.courseId)
+    courseData: coursesData?.find(c => c.courseId === selectedCourse),
+    allCourseIds: coursesData?.map(c => c.courseId)
   });
 
   // Handle defaultSelectedCourse - it might be a title instead of courseId
@@ -342,17 +360,17 @@ export default function ScheduleExamDialog({
     if (
       defaultSelectedCourse &&
       coursesData &&
-      coursesData.courses.length > 0
+      coursesData.length > 0
     ) {
       // Check if defaultSelectedCourse is already a courseId
-      const courseById = coursesData?.courses.find(
+      const courseById = coursesData?.find(
         (course: any) => course.courseId === defaultSelectedCourse
       );
       if (courseById) {
         setSelectedCourse(defaultSelectedCourse);
       } else {
         // Try to find by title
-        const courseByTitle = coursesData?.courses.find(
+        const courseByTitle = coursesData?.find(
           (course: any) => course.title === defaultSelectedCourse
         );
         if (courseByTitle) {
@@ -418,9 +436,11 @@ export default function ScheduleExamDialog({
       selectedExam,
       selectedTimeSlot,
       allTimeslotsCount: allTimeslots.length,
-      timeslotsCount: timeslots.length
+      timeslotsCount: timeslots.length,
+      availableExamsCount: availableExams.length,
+      availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
     });
-  }, [selectedCourse, selectedExam, selectedTimeSlot, allTimeslots, timeslots]);
+  }, [selectedCourse, selectedExam, selectedTimeSlot, allTimeslots, timeslots, availableExams]);
 
   // Auto-select first available timeslot when timeslots load
   useEffect(() => {
@@ -571,15 +591,14 @@ export default function ScheduleExamDialog({
             <Skeleton className="h-10 w-full" />
           ) : coursesError ? (
             <div className="text-sm text-red-500 p-3 bg-red-50 rounded-md">
-              Failed to load your enrolled courses. Please try again.
+              Failed to load courses. Please try again.
             </div>
           ) : (
             <div className="space-y-1">
               <Select
-                value={selectedCourse}
+                value={selectedCourse || ""}
                 onValueChange={(value) => setSelectedCourse(value)}
                 disabled={!!defaultSelectedCourse || isReschedule}
-                defaultValue={defaultSelectedCourse}
               >
                 <SelectTrigger
                   className={`min-w-55 ${
@@ -589,13 +608,14 @@ export default function ScheduleExamDialog({
                   <SelectValue placeholder="Select a course" />
                 </SelectTrigger>
                 <SelectContent>
-                  {courses?.length === 0 ? (
-                    <SelectItem value="no-courses" disabled>
-                      No enrolled courses found
+
+                  {courses.length === 0 ? (
+                    <SelectItem key="no-courses" value="no-courses" disabled>
+                      No courses found
                     </SelectItem>
                   ) : (
-                    courses?.map((course: any) => (
-                      <SelectItem key={course.value} value={course.value}>
+                    courses.map((course: any, index: number) => (
+                      <SelectItem key={`${course.value}-${index}`} value={course.value}>
                         {course.label}
                       </SelectItem>
                     ))
@@ -659,24 +679,26 @@ export default function ScheduleExamDialog({
                     <QuizRadioGroup
                       value={selectedExam}
                       onValueChange={(value) => {
-                        if (!isReschedule) {
-                          console.log("🎯 Exam selected:", {
-                            value,
-                            type: typeof value,
-                            availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
-                          });
+                        console.log("🎯 Exam selected:", {
+                          value,
+                          type: typeof value,
+                          previousValue: selectedExam,
+                          availableExams: availableExams.map(e => ({ id: e.examId, title: e.title }))
+                        });
+                        // Ensure only one exam can be selected at a time
+                        if (value !== selectedExam) {
                           setSelectedExam(value);
                         }
                       }}
                     >
-                      {availableExams.map((exam) => (
+                      {availableExams.map((exam, index) => (
                         <QuizRadioGroupItem
                           className={`p-3 text-left transition-all hover:bg-gray-50 ${
                             validationErrors.exam ? "border-red-200" : ""
                           } ${availableExams.length > 1 ? "mx-1 mb-1" : ""} ${
                             isReschedule && exam.examId !== defaultSelectedExam ? "opacity-50 cursor-not-allowed" : ""
                           }`}
-                          key={exam.examId}
+                          key={`${exam.examId}-${index}`}
                           value={exam.examId}
                           disabled={isReschedule && exam.examId !== defaultSelectedExam}
                         >
