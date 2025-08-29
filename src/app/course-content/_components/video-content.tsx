@@ -41,13 +41,28 @@ export function VideoContent({
   // Use contentData if provided, otherwise fetch it
   useEffect(() => {
     if (contentData) {
+      console.log('VideoContent - Received contentData:', contentData);
       setVideoData(contentData);
       return;
     }
 
     // If no contentData provided, we can't fetch video
+    console.log('VideoContent - No contentData provided');
     setError("No video data available");
   }, [contentData]);
+
+  // Debug: Log video data changes
+  useEffect(() => {
+    console.log('VideoContent - videoData changed:', videoData);
+    console.log('VideoContent - videoData structure:', {
+      playbackId: videoData?.playbackId,
+      url: videoData?.url,
+      fileUrl: videoData?.fileUrl,
+      fileName: videoData?.fileName,
+      duration: videoData?.duration,
+      type: typeof videoData
+    });
+  }, [videoData]);
 
   // Fetch enhanced transcript when video data is available
   useEffect(() => {
@@ -160,12 +175,49 @@ export function VideoContent({
                 style={{ width: '100%', height: '100%', border: 'none' }}
               />
             </div>
+          ) : videoData?.url ? (
+            // Direct video URL
+            <div className="w-full h-full">
+              <video
+                src={videoData.url}
+                className="w-full h-full rounded-[10px]"
+                controls
+                title={videoData.fileName || title}
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          ) : videoData?.fileUrl ? (
+            // File URL from DigitalOcean
+            <div className="w-full h-full">
+              <video
+                src={videoData.fileUrl}
+                className="w-full h-full rounded-[10px]"
+                controls
+                title={videoData.fileName || title}
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          ) : videoData?.content ? (
+            // Video content as string (might be a URL)
+            <div className="w-full h-full">
+              <video
+                src={videoData.content}
+                className="w-full h-full rounded-[10px]"
+                controls
+                title={videoData.fileName || title}
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
           ) : (
-            // Fallback placeholder
+            // Fallback placeholder with debug info
             <div className="w-full h-full bg-gray-100 flex items-center justify-center">
               <div className="text-center text-gray-500">
                 <Play className="h-12 w-12 mx-auto mb-2" />
                 <p className="text-sm">Video not available</p>
+                <p className="text-xs mt-2">Debug: {JSON.stringify(videoData)}</p>
               </div>
             </div>
           )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
 import { getFile } from "@/services/digital-ocean-api";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
@@ -12,26 +13,15 @@ export default function CourseContentPage() {
   const [loading, setLoading] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
 
-  // Create a flat list of all content items for navigation
+  // Create a flat list of all content items for navigation using utility function
   const allContentItems = useMemo(() => {
-    if (!courseContent || !courseContent.modules) return [];
-    
-    const items: any[] = [];
-    courseContent.modules.forEach((module: any) => {
-      module.lessons?.forEach((lesson: any) => {
-        lesson.files?.forEach((file: any) => {
-          items.push({
-            id: file.path,
-            title: file.title,
-            type: file.type,
-            duration: file.meta?.duration_sec?.toString(),
-            completed: false,
-            locked: false,
-            active: false,
-          });
-        });
-      });
-    });
+    const items = getAllContentItems(courseContent);
+    console.log('All content items:', items.map(item => ({ 
+      id: item.id, 
+      title: item.title, 
+      type: item.type,
+      hasFile: !!item.file 
+    })));
     return items;
   }, [courseContent]);
 
@@ -44,42 +34,110 @@ export default function CourseContentPage() {
     const fetchContent = async () => {
       if (!activeFile || !courseId) return;
 
+      console.log('Fetching content for:', activeFile);
+      console.log('ActiveFile details:', {
+        id: activeFile.id,
+        title: activeFile.title,
+        type: activeFile.type,
+        hasFile: !!activeFile.file,
+        fileType: activeFile.file?.type,
+        filePath: activeFile.file?.path,
+        hasLesson: !!activeFile.lesson,
+        lessonTitle: activeFile.lesson?.title
+      });
       setLoading(true);
       try {
-        const response = await getFile(courseId, activeFile.id);
-        
-        if (response.code === 200 && response.data) {
-          const content = response.data.content;
-          const contentType = response.data.contentType;
+        // Check if activeFile has a specific file reference
+        if (activeFile.file) {
+          console.log('Using specific file reference:', activeFile.file);
+          // Use the specific file reference
+          const file = activeFile.file;
           
-          let parsedContent = content;
-          
-          // Parse content based on type and file extension
-          if (contentType === 'application/json' || activeFile.id.endsWith('.json')) {
-            try {
-              parsedContent = JSON.parse(content);
-            } catch (e) {
-              console.error('Failed to parse JSON content:', e);
-              parsedContent = content;
-            }
-          }
-          
-          // Handle HTML content that might contain JSON
-          if (contentType === 'text/html' && typeof content === 'string') {
-            try {
-              // Check if HTML content contains JSON
-              if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
-                parsedContent = JSON.parse(content);
+          if (file.type === 'video') {
+            // Handle video content
+            const response = await getFile(courseId, file.path);
+            if (response.code === 200 && response.data) {
+              let videoData: any = response.data.content;
+              if (typeof videoData === 'string') {
+                try {
+                  videoData = JSON.parse(videoData);
+                } catch (e) {
+                  console.error('Failed to parse video data:', e);
+                  // If parsing fails, treat as direct video URL
+                  videoData = { url: response.data.content };
+                }
               }
-            } catch (e) {
-              // If parsing fails, keep as HTML
-              parsedContent = content;
+              console.log('Setting video content:', videoData);
+              setContentData(videoData);
+            } else {
+              throw new Error('Failed to load video content');
+            }
+          } else if (file.type === 'reading' && file.defaultContent) {
+            // Use default content for reading files
+            console.log('Setting reading content:', file.defaultContent);
+            setContentData(file.defaultContent);
+          } else {
+            // Load content from API for other file types
+            const response = await getFile(courseId, file.path);
+            if (response.code === 200 && response.data) {
+              let content = response.data.content;
+              
+              // Parse content based on type and file extension
+              if (file.path.endsWith('.json')) {
+                try {
+                  content = JSON.parse(content);
+                } catch (e) {
+                  console.error('Failed to parse JSON content:', e);
+                }
+              }
+              
+              // Handle HTML content that might contain JSON
+              if (typeof content === 'string') {
+                try {
+                  // Check if HTML content contains JSON
+                  if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+                    content = JSON.parse(content);
+                  }
+                } catch (e) {
+                  // If parsing fails, keep as HTML
+                  console.log('Content is HTML, keeping as string');
+                }
+              }
+              
+              console.log('Setting API content:', content);
+              setContentData(content);
+            } else {
+              throw new Error('Failed to load content from API');
             }
           }
-          
-          setContentData(parsedContent);
         } else {
-          throw new Error('Failed to fetch content from API');
+          // Fallback to old logic for backward compatibility
+          let targetLesson: any = null;
+          
+          if (courseContent && courseContent.modules) {
+            for (const module of courseContent.modules) {
+              for (const lesson of module.lessons) {
+                const displayFile = lesson.files?.find((file: any) => 
+                  file.path === activeFile.id || 
+                  file.title === activeFile.title
+                );
+                if (displayFile) {
+                  targetLesson = lesson;
+                  break;
+                }
+              }
+              if (targetLesson) break;
+            }
+          }
+
+          if (!targetLesson) {
+            throw new Error('Lesson not found for this file');
+          }
+
+          // Use the utility function to load lesson content
+          const content = await loadLessonContent(courseId, targetLesson, getFile);
+          console.log('Setting lesson content:', content);
+          setContentData(content);
         }
       } catch (error) {
         console.error('Error fetching content:', error);
@@ -90,41 +148,43 @@ export default function CourseContentPage() {
     };
 
     fetchContent();
-  }, [activeFile, courseId]);
+  }, [activeFile, courseId, courseContent]);
 
   // Get the first content item if no active file is set
   useEffect(() => {
-    if (!activeFile && courseContent && courseContent.modules && courseContent.modules.length > 0) {
-      const firstModule = courseContent.modules[0];
-      if (firstModule.lessons && firstModule.lessons.length > 0) {
-        const firstLesson = firstModule.lessons[0];
-        if (firstLesson.files && firstLesson.files.length > 0) {
-          const firstFile = firstLesson.files[0];
-          // Set the first file as active
-          setActiveFile({
-            id: firstFile.path,
-            title: firstFile.title,
-            type: firstFile.type as "reading" | "video" | "assignment" | "exam",
-            duration: firstFile.meta?.duration_sec?.toString(),
-            completed: false,
-            locked: false,
-            active: true,
-          });
-          setActiveFileIndex(0);
-        }
-      }
+    if (!activeFile && allContentItems.length > 0) {
+      const firstItem = allContentItems[0];
+      setActiveFile({
+        id: firstItem.id,
+        title: firstItem.title,
+        type: firstItem.type as "reading" | "video" | "assignment" | "exam",
+        duration: firstItem.duration,
+        completed: false,
+        locked: false,
+        active: true,
+        file: firstItem.file, // Pass the file reference
+        lesson: firstItem.lesson, // Pass the lesson reference
+      });
+      setActiveFileIndex(0);
     }
-  }, [activeFile, courseContent, setActiveFile, setActiveFileIndex]);
+  }, [activeFile, allContentItems, setActiveFile, setActiveFileIndex]);
 
   const handleNext = () => {
     if (canGoNext && allContentItems[activeFileIndex + 1]) {
       const nextItem = allContentItems[activeFileIndex + 1];
       setActiveFile({
-        ...nextItem,
+        id: nextItem.id,
+        title: nextItem.title,
+        type: nextItem.type as "reading" | "video" | "assignment" | "exam",
+        duration: nextItem.duration,
+        completed: false,
+        locked: false,
         active: true,
+        file: nextItem.file, // Pass the file reference
+        lesson: nextItem.lesson, // Pass the lesson reference
       });
       setActiveFileIndex(activeFileIndex + 1);
-      console.log('Navigating to next item:', nextItem.title);
+      console.log('Navigating to next item:', nextItem.title, 'with file:', nextItem.file);
     }
   };
 
@@ -132,11 +192,18 @@ export default function CourseContentPage() {
     if (canGoPrevious && allContentItems[activeFileIndex - 1]) {
       const previousItem = allContentItems[activeFileIndex - 1];
       setActiveFile({
-        ...previousItem,
+        id: previousItem.id,
+        title: previousItem.title,
+        type: previousItem.type as "reading" | "video" | "assignment" | "exam",
+        duration: previousItem.duration,
+        completed: false,
+        locked: false,
         active: true,
+        file: previousItem.file, // Pass the file reference
+        lesson: previousItem.lesson, // Pass the lesson reference
       });
       setActiveFileIndex(activeFileIndex - 1);
-      console.log('Navigating to previous item:', previousItem.title);
+      console.log('Navigating to previous item:', previousItem.title, 'with file:', previousItem.file);
     }
   };
 
