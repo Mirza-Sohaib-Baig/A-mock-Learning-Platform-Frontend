@@ -57,11 +57,11 @@ export function CourseContentPageWrapper({
         if (activeItem.lesson) {
           activeLessonId = activeItem.lesson.slug;
           // Find the module that contains this lesson
-          const module = courseData.data.manifest.modules.find(m => 
+          const courseModule = courseData.data.manifest.modules.find(m => 
             m.lessons.some(l => l.slug === activeLessonId)
           );
-          if (module) {
-            activeModuleId = module.slug;
+          if (courseModule) {
+            activeModuleId = courseModule.slug;
           }
         }
       }

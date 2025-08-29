@@ -126,7 +126,7 @@ export function CourseContentDisplay({ content }: CourseContentDisplayProps) {
                     {section.topics.map((topic, topicIndex) => (
                       <div key={topicIndex} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
                         <div className="w-1.5 h-1.5 bg-purple-500 rounded-full" />
-                        <span className="text-gray-700">{topic}</span>
+                        <span className="text-gray-700">{typeof topic === 'string' ? topic : topic.name}</span>
                       </div>
                     ))}
                   </div>
