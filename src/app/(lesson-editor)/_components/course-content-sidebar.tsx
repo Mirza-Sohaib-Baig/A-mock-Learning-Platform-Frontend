@@ -1,44 +1,44 @@
 import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useManifest } from "@/hooks/use-manifest";
 import { cn } from "@/lib/utils";
 import {
-    closestCenter,
-    DndContext,
-    DragEndEvent,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
 } from '@dnd-kit/core';
 import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
@@ -217,7 +217,7 @@ const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, select
       <div className="flex items-start gap-2 flex-1" onClick={handleClick}>
         <div className="size-5">{getContentIcon(file.type)}</div>
         <div className="text-sm leading-4 flex-1">
-          <span className="text-gray-900">{file.title}</span>
+          <span className="text-gray-900 cursor-pointer truncate">{file.title}</span>
         </div>
       </div>
       
@@ -256,11 +256,11 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
           </div>
           
           {/* Main content area - clickable */}
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-1 min-w-0 truncate">
             {editingLesson?.moduleIndex === moduleIndex && editingLesson?.lessonIndex === lessonIndex ? (
               <Input value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') handleCancelEdit(); }} onBlur={handleSaveTitle} onClick={(e) => e.stopPropagation()} className="h-6 text-sm w-32" autoFocus />
             ) : (
-              <span className="flex-1 truncate">{lesson.title}</span>
+              <span className="flex-1 truncate max-w-[165px]" title={lesson.title}>{lesson.title}</span>
             )}
           </div>
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
@@ -340,11 +340,11 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
           </div>
           
           {/* Main content area - clickable */}
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-1 min-w-0 truncate">
             {editingModule === moduleIndex ? (
               <Input value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') handleCancelEdit(); }} onBlur={handleSaveTitle} onClick={(e) => e.stopPropagation()} className="h-6 text-sm w-32" autoFocus />
             ) : (
-              <span className="flex-1 truncate">{module.title}</span>
+              <span className="flex-1 truncate max-w-[170px]" title={module.title}>{module.title}</span>
             )}
           </div>
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
@@ -541,7 +541,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
 
   return (
     <>
-      <aside className={cn("w-[270px] min-h-svh bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0", { "w-15": isCollapsed })}>
+      <aside className={cn("w-[340px] min-h-svh bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 sticky top-0", { "w-15": isCollapsed })}>
         <div className="flex justify-center items-center">
           <Image src="/images/logo.png" alt="logo" width={140} height={29} className={cn("py-4 px-6 w-full max-w-[200px] mx-auto", { hidden: isCollapsed })} />
           <Image src="/images/icon.png" alt="logo" width={50} height={50} className={cn("size-10 mt-4", { hidden: !isCollapsed })} />

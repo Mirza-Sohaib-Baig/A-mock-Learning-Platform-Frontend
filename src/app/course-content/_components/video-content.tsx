@@ -110,7 +110,7 @@ export function VideoContent({
   };
 
   return (
-    <div className="flex-1 bg-white flex flex-col overflow-auto">
+    <div className="flex-1 bg-white flex flex-col overflow-auto h-full pb-0">
       {/* Main Video Content */}
       <div className="px-6 pt-6 pb-0">
         {/* Video Title */}
@@ -148,7 +148,7 @@ export function VideoContent({
         </div>
 
         {/* Video Player */}
-        <div className="relative w-[750px] h-[348px] rounded-[10px] overflow-hidden mb-6">
+        <div className="rounded-[10px] w-full aspect-video overflow-hidden mb-6">
           {loading ? (
             <div className="w-full h-full bg-gray-100 flex items-center justify-center">
               <div className="text-center">
@@ -406,22 +406,24 @@ export function VideoContent({
       </div>
 
       {/* Navigation Buttons */}
-      <div className="flex justify-between px-6 py-6 mt-auto">
-        <Button
-          variant="outline"
-          className="w-[100px] h-[30px] bg-white border border-[#EAECEF] rounded-[5px] text-xs font-medium text-[#6B7987] disabled:opacity-50"
-          onClick={onPrevious}
-          disabled={!canGoPrevious}
-        >
-          Back
-        </Button>
-        <Button
-          className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
-          onClick={onNext}
-          disabled={!canGoNext}
-        >
-          Next
-        </Button>
+      <div className="bg-white border-t border-gray-100 px-6 py-6">
+        <div className="flex justify-between">
+          <Button
+            variant="outline"
+            className="w-[100px] h-[30px] bg-white border border-[#EAECEF] rounded-[5px] text-xs font-medium text-[#6B7987] disabled:opacity-50"
+            onClick={onPrevious}
+            disabled={!canGoPrevious}
+          >
+            Back
+          </Button>
+          <Button
+            className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
+            onClick={onNext}
+            disabled={!canGoNext}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </div>
   );
