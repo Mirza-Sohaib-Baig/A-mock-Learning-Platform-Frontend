@@ -3,14 +3,33 @@
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAICourseGeneration } from "@/hooks/use-ai-course-generation";
-import { MoreHorizontal, Paperclip, Save, Send, Sparkles } from "lucide-react";
+import { MoreHorizontal, Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChatMessage } from "../_components/chat-message";
-import { CourseContentDisplay } from "../_components/course-content-display";
+
+// Loading message component
+function LoadingMessage() {
+  return (
+    <div className="flex gap-3 justify-start">
+      <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
+        <Sparkles className="h-4 w-4 text-blue-600" />
+      </div>
+      <div className="bg-white border rounded-lg p-4 max-w-[85%]">
+        <div className="flex items-center gap-2">
+          <div className="flex space-x-1">
+            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          </div>
+          <span className="text-sm text-gray-500">AI is thinking...</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ContentGenerator() {
   const router = useRouter();
@@ -20,7 +39,7 @@ export default function ContentGenerator() {
   const description = searchParams.get("description");
   
   const [prompt, setPrompt] = useState("");
-  const [activeTab, setActiveTab] = useState("chat");
+  const [isLoading, setIsLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -33,18 +52,23 @@ export default function ContentGenerator() {
     modifyContent,
     saveContent,
     isContentReady,
+    addUserMessage,
   } = useAICourseGeneration();
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, isLoading]);
 
   const handleSendPrompt = async () => {
     if (!prompt.trim() || !courseId || !title || !description) return;
 
     const userPrompt = prompt.trim();
     setPrompt("");
+    setIsLoading(true);
+
+    // Add user message immediately
+    addUserMessage(userPrompt);
 
     try {
       if (!currentContent) {
@@ -66,6 +90,9 @@ export default function ContentGenerator() {
       }
     } catch (error) {
       console.error("Error processing prompt:", error);
+      toast.error("Failed to process your request. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -124,86 +151,60 @@ export default function ContentGenerator() {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="chat" className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4" />
-              AI Chat
-            </TabsTrigger>
-            <TabsTrigger value="content" className="flex items-center gap-2">
-              <Save className="h-4 w-4" />
-              Generated Content
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="chat" className="flex-1 flex flex-col">
-            {/* Chat Messages */}
-            <div className="flex-1 overflow-y-auto space-y-4 p-4 border rounded-lg">
-              {messages.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-gray-500">
-                  <div className="text-center">
-                    <Sparkles className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                    <h3 className="text-lg font-medium mb-2">AI Course Generator</h3>
-                    <p className="text-sm">
-                      Start by describing what kind of course you want to create.
-                      <br />
-                      Be specific about topics, difficulty level, and learning objectives.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                messages.map((message, index) => (
-                  <ChatMessage key={index} message={message} />
-                ))
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Chat Input */}
-            <div className="flex items-center gap-2 border border-input rounded-full p-1 mt-4">
-              <Button size="icon" variant="secondary" className="rounded-full">
-                <Paperclip />
-              </Button>
-              <Input
-                placeholder="Describe your course or ask for modifications..."
-                className="border-none flex-1 shadow-none"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyPress={handleKeyPress}
-                disabled={isGenerating || isModifying}
-              />
-              <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full bg-gradient"
-                onClick={handleSendPrompt}
-                disabled={!prompt.trim() || isGenerating || isModifying}
-              >
-                {isGenerating || isModifying ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="content" className="flex-1 overflow-y-auto">
-            {currentContent ? (
-              <CourseContentDisplay content={currentContent} />
-            ) : (
+        <div className="flex-1 flex flex-col">
+          {/* Chat Messages */}
+          <div className="flex-1 overflow-y-auto space-y-4 p-4 border rounded-lg">
+            {messages.length === 0 && !isLoading ? (
               <div className="flex items-center justify-center h-full text-gray-500">
                 <div className="text-center">
                   <Sparkles className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <h3 className="text-lg font-medium mb-2">No Content Generated Yet</h3>
+                  <h3 className="text-lg font-medium mb-2">AI Course Generator</h3>
                   <p className="text-sm">
-                    Switch to the AI Chat tab and start generating your course content.
+                    Start by describing what kind of course you want to create.
+                    <br />
+                    Be specific about topics, difficulty level, and learning objectives.
                   </p>
                 </div>
               </div>
+            ) : (
+              <>
+                {messages.map((message, index) => (
+                  <ChatMessage key={index} message={message} />
+                ))}
+                {isLoading && <LoadingMessage />}
+              </>
             )}
-          </TabsContent>
-        </Tabs>
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Chat Input */}
+          <div className="flex items-center gap-2 border border-input rounded-full p-1 mt-4">
+            <Button size="icon" variant="secondary" className="rounded-full">
+              <Paperclip />
+            </Button>
+            <Input
+              placeholder="Describe your course or ask for modifications..."
+              className="border-none flex-1 shadow-none"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyPress={handleKeyPress}
+              disabled={isGenerating || isModifying || isLoading}
+            />
+            <Button
+              size="icon"
+              variant="secondary"
+              className="rounded-full bg-gradient"
+              onClick={handleSendPrompt}
+              disabled={!prompt.trim() || isGenerating || isModifying || isLoading}
+            >
+              {isGenerating || isModifying || isLoading ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
       </div>
     </React.Fragment>
   );

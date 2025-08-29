@@ -24,23 +24,15 @@ export function useAICourseGeneration() {
       setConversationId(data.conversationId);
       setCurrentContent(data.generatedContent);
       
-      // Add messages to conversation
-      const newMessages: ConversationMessage[] = [
-        {
-          role: "user",
-          content: variables.userPrompt,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          role: "assistant",
-          content: data.message,
-          timestamp: new Date().toISOString(),
-          contentSnapshot: data.generatedContent,
-        },
-      ];
+      // Add assistant message to existing messages (user message should already be there)
+      const assistantMessage: ConversationMessage = {
+        role: "assistant",
+        content: data.message,
+        timestamp: new Date().toISOString(),
+        contentSnapshot: data.generatedContent,
+      };
       
-      console.log("Setting messages:", newMessages);
-      setMessages(newMessages);
+      setMessages(prev => [...prev, assistantMessage]);
       toast.success("Course content generated successfully!");
     },
     onError: (error: any) => {
@@ -56,22 +48,15 @@ export function useAICourseGeneration() {
     onSuccess: (data, variables) => {
       setCurrentContent(data.modifiedContent);
       
-      // Add new messages to conversation
-      const newMessages: ConversationMessage[] = [
-        {
-          role: "user",
-          content: variables.userPrompt,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          role: "assistant",
-          content: data.message,
-          timestamp: new Date().toISOString(),
-          contentSnapshot: data.modifiedContent,
-        },
-      ];
+      // Add assistant message to existing messages (user message should already be there)
+      const assistantMessage: ConversationMessage = {
+        role: "assistant",
+        content: data.message,
+        timestamp: new Date().toISOString(),
+        contentSnapshot: data.modifiedContent,
+      };
       
-      setMessages(prev => [...prev, ...newMessages]);
+      setMessages(prev => [...prev, assistantMessage]);
       toast.success("Course content modified successfully!");
     },
     onError: (error: any) => {
@@ -105,6 +90,16 @@ export function useAICourseGeneration() {
       setCurrentContent(conversation.currentContent);
     }
   }, [conversation]);
+
+  // Add user message immediately
+  const addUserMessage = useCallback((content: string) => {
+    const userMessage: ConversationMessage = {
+      role: "user",
+      content,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages(prev => [...prev, userMessage]);
+  }, []);
 
   // Generate initial content
   const generateContent = useCallback(async (request: GenerateContentRequest) => {
@@ -169,6 +164,7 @@ export function useAICourseGeneration() {
     modifyContent,
     saveContent,
     resetConversation,
+    addUserMessage,
     
     // Utilities
     isContentReady,
