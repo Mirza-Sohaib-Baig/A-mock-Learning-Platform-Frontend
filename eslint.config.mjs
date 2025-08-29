@@ -21,6 +21,8 @@ const eslintConfig = [
       "react/no-unescaped-entities": "warn",
       // allow empty object type
       "@typescript-eslint/no-empty-object-type": "warn",
+      // Disable the problematic rule causing regex error
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
 ];

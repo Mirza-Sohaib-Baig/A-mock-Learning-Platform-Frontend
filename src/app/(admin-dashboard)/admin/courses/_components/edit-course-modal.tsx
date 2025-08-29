@@ -155,7 +155,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
     }
     
     setError(null);
-    let imageUrl: string | undefined = fullCourseData?.imageUrl || undefined;
+    const imageUrl: string | undefined = fullCourseData?.imageUrl || undefined;
     const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
     // Handle image upload if a new file is selected

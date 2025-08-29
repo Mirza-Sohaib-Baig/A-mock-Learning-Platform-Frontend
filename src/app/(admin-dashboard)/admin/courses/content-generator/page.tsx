@@ -175,15 +175,15 @@ export default function ContentGenerator() {
       }
 
       // Save each lesson file as draft in background
-      for (const module of courseStructure.modules) {
-        for (const lesson of module.lessons) {
+      for (const courseModule of courseStructure.modules) {
+        for (const lesson of courseModule.lessons) {
           for (const file of lesson.files) {
             try {
               // Create default content for this lesson
               const defaultContent = createDefaultLessonContent(lesson.title, lesson.description);
               
               // Generate file path
-              const filePath = `${module.slug}/${lesson.slug}/${file.path}.html`;
+              const filePath = `${courseModule.slug}/${lesson.slug}/${file.path}.html`;
               
               // Upload file content to Digital Ocean
               await uploadFile(

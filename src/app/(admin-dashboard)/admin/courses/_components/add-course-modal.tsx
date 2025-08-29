@@ -116,7 +116,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
 
   const onSubmit = async (data: FormData) => {
     setError(null);
-    let imageUrl: string | undefined = undefined;
+    const imageUrl: string | undefined = undefined;
     const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
     // Handle image upload if a file is selected
