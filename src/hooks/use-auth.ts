@@ -30,10 +30,6 @@ export function useAuth() {
     isAuthenticated: false
   });
 
-
-
-
-
   const fetchUser = useCallback(async (token: string) => {
     try {
       const res = await httpClient.get("/auth/whoami");
@@ -75,7 +71,7 @@ export function useAuth() {
   const logout = useCallback(() => {
     // Set flag to prevent auto-authentication on signin page
     sessionStorage.setItem("isLoggingOut", "true");
-    
+
     // Clear all authentication state immediately
     localStorage.removeItem("access_token");
     clearUser();
@@ -85,12 +81,12 @@ export function useAuth() {
       isLoading: false,
       isAuthenticated: false
     });
-    
+
     // Clear axios authorization header
     if (httpClient.defaults.headers.common["Authorization"]) {
       delete httpClient.defaults.headers.common["Authorization"];
     }
-    
+
     // Redirect to signin page
     router.push('/signin');
   }, [clearUser, router]);
@@ -121,7 +117,7 @@ export function useAuth() {
     const token = localStorage.getItem("access_token");
 
     console.log('pathname', pathname);
-    
+
     // Don't redirect immediately, just set the state
     if (!token) {
       setAuthState(prev => ({
@@ -144,7 +140,7 @@ export function useAuth() {
 
     // If we have a token, try to fetch user data
     setAuthState(prev => ({ ...prev, token }));
-    
+
     const fetchUserData = async () => {
       try {
         const res = await httpClient.get("/auth/whoami");
@@ -182,9 +178,9 @@ export function useAuth() {
         }
       }
     };
-    
+
     fetchUserData();
-  }, [pathname, router, setUser, setMenues]); // Include stable dependencies
+  }, [pathname]); // Only depend on pathname, remove unstable dependencies
 
   return {
     ...authState,

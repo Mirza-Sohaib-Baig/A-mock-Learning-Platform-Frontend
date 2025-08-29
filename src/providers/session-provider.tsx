@@ -7,16 +7,17 @@ import { ReactNode } from "react";
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  
-  // Only call useAuth if we're not on an auth page to prevent hook issues
-  const isAuthPage = ['/signin', '/signup', '/'].includes(pathname);
-  
+  const { isLoading } = useAuth();
+
+  // Always call useAuth to maintain hook order, but conditionally use its values
+  const isAuthPage = ["/signin", "/signup", "/"].includes(pathname);
+
+  // On auth pages, don't show loading state
   if (isAuthPage) {
     return <>{children}</>;
   }
-  
-  const { isLoading } = useAuth();
-  
+
+  // On non-auth pages, show loading state if auth is still loading
   if (isLoading) {
     return <LoadingSpinner />;
   }
