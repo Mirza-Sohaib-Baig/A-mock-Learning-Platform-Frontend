@@ -30,9 +30,14 @@ export interface CourseContent {
   difficultyLevel: "beginner" | "intermediate" | "advanced";
 }
 
+export interface CourseTopic {
+  name: string;
+  description: string;
+}
+
 export interface CourseSection {
   section: string;
-  topics: string[];
+  topics: (string | CourseTopic)[];
   description: string;
 }
 

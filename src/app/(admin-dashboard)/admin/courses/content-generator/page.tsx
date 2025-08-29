@@ -4,6 +4,8 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAICourseGeneration } from "@/hooks/use-ai-course-generation";
+import { useCourseById } from "@/hooks/use-courses";
+import { convertAIContentToCourseStructure } from "@/lib/ai-content-utils";
 import { MoreHorizontal, Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
@@ -40,6 +42,7 @@ export default function ContentGenerator() {
   
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isCreatingStructure, setIsCreatingStructure] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -54,6 +57,8 @@ export default function ContentGenerator() {
     isContentReady,
     addUserMessage,
   } = useAICourseGeneration();
+
+  const { course, updateCourse } = useCourseById(courseId || "");
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -117,9 +122,31 @@ export default function ContentGenerator() {
     }
   };
 
-  const handleProceed = () => {
-    if (!courseId) return;
-    router.push(`/lesson-editor/${courseId}`);
+  const handleProceed = async () => {
+    if (!courseId || !currentContent) {
+      toast.error("No content to proceed with");
+      return;
+    }
+
+    setIsCreatingStructure(true);
+
+    try {
+      // Convert AI content to course structure using shared utility
+      const courseStructure = convertAIContentToCourseStructure(currentContent, title || undefined);
+      
+      // Update course with the new structure
+      await updateCourse({ manifest: courseStructure });
+      
+      toast.success("Course structure created successfully!");
+      
+      // Redirect to lesson editor
+      router.push(`/lesson-editor/${courseId}`);
+    } catch (error) {
+      console.error("Error creating course structure:", error);
+      toast.error("Failed to create course structure. Please try again.");
+    } finally {
+      setIsCreatingStructure(false);
+    }
   };
 
   return (
@@ -144,9 +171,9 @@ export default function ContentGenerator() {
             <Button 
               className="w-30" 
               onClick={handleProceed}
-              disabled={!isContentReady()}
+              disabled={!isContentReady() || isCreatingStructure}
             >
-              Proceed
+              {isCreatingStructure ? "Creating Structure..." : "Proceed"}
             </Button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { normalizeTopicStructure } from "@/lib/ai-content-utils";
 import { ConversationMessage, CourseContent } from "@/services/ai-course-generation-api";
 import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, BookOpen, Bot, CheckCircle, Clock, Target, User, Users } from "lucide-react";
@@ -106,12 +107,17 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 <div className="pl-8">
                   <h5 className="font-medium text-gray-800 text-xs mb-1">Topics:</h5>
                   <div className="space-y-1">
-                    {section.topics.map((topic, topicIndex) => (
-                      <div key={topicIndex} className="flex items-center gap-2">
-                        <div className="w-1 h-1 bg-purple-500 rounded-full" />
-                        <span className="text-xs text-gray-700">{topic}</span>
-                      </div>
-                    ))}
+                    {section.topics.map((topic: any, topicIndex) => {
+                      // Normalize topic structure from both APIs
+                      const normalizedTopic = normalizeTopicStructure(topic);
+                      
+                      return (
+                        <div key={topicIndex} className="flex items-center gap-2">
+                          <div className="w-1 h-1 bg-purple-500 rounded-full" />
+                          <span className="text-xs text-gray-700">{normalizedTopic.name}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
