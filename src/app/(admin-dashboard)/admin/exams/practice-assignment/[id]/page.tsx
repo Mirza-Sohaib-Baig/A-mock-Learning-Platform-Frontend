@@ -91,8 +91,8 @@ export default function EditPracticeAssignmentPage({
 
   // Set course info when exam data is loaded
   useEffect(() => {
-    if (exam?.courseId && coursesData?.data?.data && coursesData.data.data.length > 0) {
-      const course = coursesData.data.data.find((c: any) => c.courseId === exam.courseId);
+    if (exam?.courseId && coursesData?.data?.items && coursesData.data.items.length > 0) {
+      const course = coursesData.data.items.find((c: any) => c.courseId === exam.courseId);
       if (course) {
         setCourseInfo({
           name: course.title,
@@ -336,7 +336,7 @@ export default function EditPracticeAssignmentPage({
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} />
+            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

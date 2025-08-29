@@ -1,73 +1,73 @@
 "use client";
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
 } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
 } from "@/components/ui/table";
 import {
-  useCreateTimeslot,
-  useDeleteTimeslot,
-  useExamTimeslots,
-  useGenerateTimeslots,
-  useUpdateTimeslot,
+    useCreateTimeslot,
+    useDeleteTimeslot,
+    useExamTimeslots,
+    useGenerateTimeslots,
+    useUpdateTimeslot,
 } from "@/hooks/use-exam-timeslots";
 import {
-  CreateTimeslotRequest,
-  ExamTimeslot,
-  GenerateTimeslotsRequest,
-  TimeslotQueryParams,
+    CreateTimeslotRequest,
+    ExamTimeslot,
+    GenerateTimeslotsRequest,
+    TimeslotQueryParams,
 } from "@/services/exam-timeslots-api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  AlertTriangle,
-  Calendar,
-  Edit,
-  Plus,
-  RefreshCw,
-  Trash2,
-  Users,
-  Wand2,
+    AlertTriangle,
+    Calendar,
+    Edit,
+    Plus,
+    RefreshCw,
+    Trash2,
+    Users,
+    Wand2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -108,13 +108,13 @@ function ClientOnly({ children }: { children: React.ReactNode }) {
 
 interface TimeslotsSectionProps {
   examId?: string;
+  examDuration?: number; // Duration in minutes from exam details
 }
 
 // Form schemas
 const createTimeslotSchema = z.object({
   date: z.string().min(1, "Date is required"),
   startTime: z.string().min(1, "Start time is required"),
-  endTime: z.string().min(1, "End time is required"),
   maxCapacity: z.number().min(1, "Capacity must be at least 1"),
   status: z.string().optional(),
 });
@@ -124,7 +124,6 @@ const generateTimeslotsSchema = z.object({
   endDate: z.string().min(1, "End date is required"),
   startTime: z.string().min(1, "Start time is required"),
   endTime: z.string().min(1, "End time is required"),
-  slotDuration: z.number().min(15, "Duration must be at least 15 minutes"),
   breakTime: z.number().min(0, "Break time cannot be negative"),
   maxCapacity: z.number().min(1, "Capacity must be at least 1"),
   daysOfWeek: z.array(z.number()).min(1, "Select at least one day"),
@@ -133,11 +132,23 @@ const generateTimeslotsSchema = z.object({
 type CreateTimeslotForm = z.infer<typeof createTimeslotSchema>;
 type GenerateTimeslotsForm = z.infer<typeof generateTimeslotsSchema>;
 
-export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
+export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps) {
   // Test if component is mounting
   useEffect(() => {
     // Component mounted
   }, [examId]);
+
+  // Function to calculate end time based on start time and exam duration
+  const calculateEndTime = (startTime: string): string => {
+    if (!startTime || !examDuration) return "";
+    
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const startDate = new Date();
+    startDate.setHours(hours, minutes, 0, 0);
+    
+    const endDate = new Date(startDate.getTime() + examDuration * 60 * 1000);
+    return endDate.toTimeString().slice(0, 5);
+  };
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
@@ -205,7 +216,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
     defaultValues: {
       date: "",
       startTime: "",
-      endTime: "",
       maxCapacity: 30,
       status: "available",
     },
@@ -226,16 +236,10 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   // Set default date values after component mounts to prevent hydration issues
   useEffect(() => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const tomorrowPlusOneHour = new Date(
-      Date.now() + 24 * 60 * 60 * 1000 + 60 * 60 * 1000
-    );
+    const defaultStartTime = "09:00";
 
     createForm.setValue("date", tomorrow.toISOString().slice(0, 10));
-    createForm.setValue("startTime", tomorrow.toISOString().slice(11, 16));
-    createForm.setValue(
-      "endTime",
-      tomorrowPlusOneHour.toISOString().slice(11, 16)
-    );
+    createForm.setValue("startTime", defaultStartTime);
   }, [createForm]);
 
   const generateForm = useForm<GenerateTimeslotsForm>({
@@ -249,7 +253,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
         .slice(0, 10),
       startTime: "09:00",
       endTime: "17:00",
-      slotDuration: 60,
       breakTime: 15,
       maxCapacity: 30,
       daysOfWeek: [1, 2, 3, 4, 5], // Monday to Friday
@@ -260,7 +263,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
     resolver: zodResolver(createTimeslotSchema),
     defaultValues: {
       startTime: "",
-      endTime: "",
       maxCapacity: 30,
       status: "available",
     },
@@ -273,10 +275,17 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       return;
     }
 
+    if (!examDuration) {
+      toast.error("Exam duration is required. Please set the exam duration in the exam details tab.");
+      return;
+    }
+
+    const calculatedEndTime = calculateEndTime(data.startTime);
+
     const timeslot: CreateTimeslotRequest = {
       date: data.date,
       startTime: data.startTime,
-      endTime: data.endTime,
+      endTime: calculatedEndTime,
       maxCapacity: data.maxCapacity,
       status: data.status || "available",
     };
@@ -298,12 +307,17 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       return;
     }
 
+    if (!examDuration) {
+      toast.error("Exam duration is required. Please set the exam duration in the exam details tab.");
+      return;
+    }
+
     const request: GenerateTimeslotsRequest = {
       startDate: data.startDate,
       endDate: data.endDate,
       startTime: data.startTime,
       endTime: data.endTime,
-      slotDuration: data.slotDuration,
+      slotDuration: examDuration, // Use exam duration instead of form field
       breakTime: data.breakTime,
       maxCapacity: data.maxCapacity,
       daysOfWeek: data.daysOfWeek,
@@ -323,10 +337,17 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
   const handleUpdateTimeslot = (data: CreateTimeslotForm) => {
     if (!editingTimeslot) return;
 
+    if (!examDuration) {
+      toast.error("Exam duration is required. Please set the exam duration in the exam details tab.");
+      return;
+    }
+
+    const calculatedEndTime = calculateEndTime(data.startTime);
+
     const updates: any = {
       date: data.date,
       startTime: data.startTime,
-      endTime: data.endTime,
+      endTime: calculatedEndTime,
       maxCapacity: data.maxCapacity,
       status: data.status || "available",
     };
@@ -380,7 +401,6 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
       editForm.reset({
         date: editingTimeslot.date,
         startTime: editingTimeslot.startTime.slice(0, 5),
-        endTime: editingTimeslot.endTime.slice(0, 5),
         maxCapacity: editingTimeslot.maxCapacity,
         status: editingTimeslot.status,
       });
@@ -491,25 +511,25 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={generateForm.control}
-                      name="slotDuration"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Slot Duration (min)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) =>
-                                field.onChange(parseInt(e.target.value))
-                              }
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                    <div className="space-y-2">
+                      <FormLabel>Slot Duration (min)</FormLabel>
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          type="number"
+                          value={examDuration || 0}
+                          disabled
+                          className="bg-gray-50"
+                        />
+                        <span className="text-sm text-gray-500">
+                          {examDuration ? "(from exam details)" : "(set in exam details tab)"}
+                        </span>
+                      </div>
+                      {!examDuration && (
+                        <p className="text-xs text-amber-600">
+                          Please set the exam duration in the exam details tab first
+                        </p>
                       )}
-                    />
+                    </div>
                     <FormField
                       control={generateForm.control}
                       name="breakTime"
@@ -552,10 +572,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                   <DialogFooter>
                     <Button
                       type="submit"
-                      disabled={generateTimeslotsMutation.isPending}
+                      disabled={generateTimeslotsMutation.isPending || !examDuration}
                     >
                       {generateTimeslotsMutation.isPending
                         ? "Generating..."
+                        : !examDuration
+                        ? "Set Exam Duration First"
                         : "Generate"}
                     </Button>
                   </DialogFooter>
@@ -610,19 +632,25 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={createForm.control}
-                      name="endTime"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>End Time</FormLabel>
-                          <FormControl>
-                            <Input type="time" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                    <div className="space-y-2">
+                      <FormLabel>End Time</FormLabel>
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          type="time"
+                          value={calculateEndTime(createForm.watch("startTime"))}
+                          disabled
+                          className="bg-gray-50"
+                        />
+                        <span className="text-sm text-gray-500">
+                          (calculated)
+                        </span>
+                      </div>
+                      {!examDuration && (
+                        <p className="text-xs text-amber-600">
+                          Please set the exam duration in the exam details tab first
+                        </p>
                       )}
-                    />
+                    </div>
                   </div>
                   <FormField
                     control={createForm.control}
@@ -646,10 +674,12 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                   <DialogFooter>
                     <Button
                       type="submit"
-                      disabled={createTimeslotMutation.isPending}
+                      disabled={createTimeslotMutation.isPending || !examDuration}
                     >
                       {createTimeslotMutation.isPending
                         ? "Creating..."
+                        : !examDuration
+                        ? "Set Exam Duration First"
                         : "Create"}
                     </Button>
                   </DialogFooter>
@@ -1073,19 +1103,25 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={editForm.control}
-                  name="endTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End Time</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                <div className="space-y-2">
+                  <FormLabel>End Time</FormLabel>
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      type="time"
+                      value={calculateEndTime(editForm.watch("startTime"))}
+                      disabled
+                      className="bg-gray-50"
+                    />
+                    <span className="text-sm text-gray-500">
+                      (calculated)
+                    </span>
+                  </div>
+                  {!examDuration && (
+                    <p className="text-xs text-amber-600">
+                      Please set the exam duration in the exam details tab first
+                    </p>
                   )}
-                />
+                </div>
               </div>
               <FormField
                 control={editForm.control}
@@ -1109,9 +1145,13 @@ export function TimeslotsSection({ examId }: TimeslotsSectionProps) {
               <DialogFooter>
                 <Button
                   type="submit"
-                  disabled={updateTimeslotMutation.isPending}
+                  disabled={updateTimeslotMutation.isPending || !examDuration}
                 >
-                  {updateTimeslotMutation.isPending ? "Updating..." : "Update"}
+                  {updateTimeslotMutation.isPending 
+                    ? "Updating..." 
+                    : !examDuration
+                    ? "Set Exam Duration First"
+                    : "Update"}
                 </Button>
               </DialogFooter>
             </form>

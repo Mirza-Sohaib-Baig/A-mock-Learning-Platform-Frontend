@@ -87,9 +87,7 @@ export default function Courses() {
 
     // Set the course first, then open the modal with a small delay
     setEditingCourse(course);
-    setTimeout(() => {
-      setEditModalOpen(true);
-    }, 0);
+    setEditModalOpen(true);
   };
 
   // Refetch when filters or pagination changes

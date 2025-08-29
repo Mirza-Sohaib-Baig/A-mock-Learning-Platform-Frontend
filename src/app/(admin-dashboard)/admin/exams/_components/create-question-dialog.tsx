@@ -2,26 +2,26 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -90,7 +90,7 @@ export function CreateQuestionDialog({
 
   // Check AI service availability when dialog opens
   useEffect(() => {
-    if (open && courseName && courseId) {
+    if (open) {
       const checkAIService = async () => {
         try {
           const isAvailable = await AIService.checkAIHealth();
@@ -102,7 +102,8 @@ export function CreateQuestionDialog({
       };
       checkAIService();
     }
-  }, [open, courseName, courseId]);
+  }, [open]);
+
 
   const form = useForm<CreateQuestionForm>({
     resolver: zodResolver(createQuestionSchema),
@@ -269,15 +270,7 @@ export function CreateQuestionDialog({
               <h2 className="text-black text-[16px] font-bold leading-[21px]">
                 Create New Question
               </h2>
-              {(() => {
-                console.log("AI Help button conditions:", {
-                  courseName,
-                  courseId,
-                  isAIServiceAvailable,
-                  shouldShow: courseName && courseId && isAIServiceAvailable,
-                });
-                return courseName && courseId && isAIServiceAvailable;
-              })() && (
+              {open && (
                 <AIHelpDialog
                   courseName={courseName}
                   courseId={courseId}

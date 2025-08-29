@@ -30,6 +30,16 @@ export interface Course {
   dateCreated?: string;
   updatedAt?: string;
   manifest?: any;
+  // Enrolled students data
+  enrolledStudents?: Array<{
+    userId: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    enrollmentDate: string;
+    progressPercentage: number;
+  }>;
 }
 
 export interface CourseFilters {

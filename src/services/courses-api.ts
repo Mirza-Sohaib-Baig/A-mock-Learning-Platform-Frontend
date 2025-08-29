@@ -17,6 +17,16 @@ export interface GetCoursesResponse {
   totalPages: number;
 }
 
+// Get courses list (simplified format for dropdowns)
+export async function getCoursesList(): Promise<Array<{ courseId: string; title: string }>> {
+  const response = await httpClient.get("/courses/list", {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  return response.data?.data || response.data;
+}
+
 // Get all courses
 export async function getCourses({
   page,

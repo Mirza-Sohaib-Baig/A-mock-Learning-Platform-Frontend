@@ -121,7 +121,17 @@ export default function ProctoredExamPage() {
 
     // Store course information for AI help
     const courseInfo = await getCourseInfo(formData.course);
-    setCourseInfo(courseInfo);
+    
+    if (!courseInfo) {
+      // Fallback: create course info from the form data
+      const fallbackCourseInfo = {
+        name: `Course ${formData.course}`,
+        id: formData.course,
+      };
+      setCourseInfo(fallbackCourseInfo);
+    } else {
+      setCourseInfo(courseInfo);
+    }
 
     if (!isExamCreated) {
       const initialData = {
@@ -247,9 +257,10 @@ export default function ProctoredExamPage() {
                   // Refetch question library when a new question is created
                   refetchQuestions();
                 }}
-                courseName={courseInfo?.name}
-                courseId={courseInfo?.id}
+                courseName={courseInfo?.name || "Course"}
+                courseId={courseInfo?.id || ""}
               />
+
 
               {!examId ? (
                 <div className="text-center py-12">
@@ -295,7 +306,7 @@ export default function ProctoredExamPage() {
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} />
+            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

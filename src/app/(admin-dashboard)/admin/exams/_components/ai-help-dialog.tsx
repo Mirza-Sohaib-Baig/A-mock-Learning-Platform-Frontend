@@ -4,36 +4,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
-  AIQuestionSuggestion,
-  AIQuestionSuggestionRequest,
-  AIService,
+    AIQuestionSuggestion,
+    AIQuestionSuggestionRequest,
+    AIService,
 } from "@/services/ai-service";
 import {
-  Brain,
-  Check,
-  CheckSquare,
-  Copy,
-  Lightbulb,
-  Loader2,
-  Rocket,
-  Sparkles,
-  Square,
-  Zap,
+    Brain,
+    Check,
+    CheckSquare,
+    Copy,
+    Lightbulb,
+    Loader2,
+    Rocket,
+    Sparkles,
+    Square,
+    Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -210,7 +210,7 @@ export function AIHelpDialog({
 
   const generateSuggestions = async () => {
     if (!courseName || !courseId) {
-      toast.error("Course information is required");
+      toast.error("Course information is required. Please ensure a course is selected.");
       return;
     }
 
@@ -479,7 +479,14 @@ Category: ${question.category}
             </div>
             <p className="text-gray-600 mt-2">
               Generate AI-powered questions for:{" "}
-              <span className="font-semibold">{courseName}</span>
+              <span className="font-semibold">
+                {courseName || courseId || "Course"}
+              </span>
+              {(!courseName && !courseId) && (
+                <span className="text-red-500 text-sm ml-2">
+                  (Course information not available)
+                </span>
+              )}
             </p>
           </div>
 
