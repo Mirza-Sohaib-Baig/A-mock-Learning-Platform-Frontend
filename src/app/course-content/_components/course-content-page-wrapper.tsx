@@ -46,6 +46,30 @@ export function CourseContentPageWrapper({
     // Use the utility function to get all content items
     const allItems = getAllContentItems(courseData.data.manifest);
     
+    // Find which lesson contains the currently active content
+    let activeLessonId: string | null = null;
+    let activeModuleId: string | null = null;
+    
+    if (fileIndex !== null && allItems.length > 0) {
+      const currentIndex = Number(fileIndex);
+      if (currentIndex >= 0 && currentIndex < allItems.length) {
+        const activeItem = allItems[currentIndex];
+        if (activeItem.lesson) {
+          activeLessonId = activeItem.lesson.slug;
+          // Find the module that contains this lesson
+          const module = courseData.data.manifest.modules.find(m => 
+            m.lessons.some(l => l.slug === activeLessonId)
+          );
+          if (module) {
+            activeModuleId = module.slug;
+          }
+        }
+      }
+    }
+    
+    console.log('Active lesson ID:', activeLessonId);
+    console.log('Active module ID:', activeModuleId);
+    
     return courseData.data.manifest.modules.map((module, moduleIndex) => ({
       id: module.slug,
       title: module.title,
@@ -63,9 +87,9 @@ export function CourseContentPageWrapper({
           file: file, // Pass the file reference
           lesson: lesson // Pass the lesson reference
         })),
-        expanded: lessonIndex === 0,
+        expanded: lesson.slug === activeLessonId || lessonIndex === 0, // Expand active lesson or first lesson
       })),
-      expanded: moduleIndex === 0,
+      expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
     }));
   }, [courseData, fileIndex]);
 

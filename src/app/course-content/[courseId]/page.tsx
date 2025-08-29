@@ -41,7 +41,9 @@ export default function CourseContentPage() {
         type: activeFile.type,
         hasFile: !!activeFile.file,
         fileType: activeFile.file?.type,
-        filePath: activeFile.file?.path
+        filePath: activeFile.file?.path,
+        hasLesson: !!activeFile.lesson,
+        lessonTitle: activeFile.lesson?.title
       });
       setLoading(true);
       try {
@@ -160,6 +162,8 @@ export default function CourseContentPage() {
         completed: false,
         locked: false,
         active: true,
+        file: firstItem.file, // Pass the file reference
+        lesson: firstItem.lesson, // Pass the lesson reference
       });
       setActiveFileIndex(0);
     }
@@ -176,9 +180,11 @@ export default function CourseContentPage() {
         completed: false,
         locked: false,
         active: true,
+        file: nextItem.file, // Pass the file reference
+        lesson: nextItem.lesson, // Pass the lesson reference
       });
       setActiveFileIndex(activeFileIndex + 1);
-      console.log('Navigating to next item:', nextItem.title);
+      console.log('Navigating to next item:', nextItem.title, 'with file:', nextItem.file);
     }
   };
 
@@ -193,9 +199,11 @@ export default function CourseContentPage() {
         completed: false,
         locked: false,
         active: true,
+        file: previousItem.file, // Pass the file reference
+        lesson: previousItem.lesson, // Pass the lesson reference
       });
       setActiveFileIndex(activeFileIndex - 1);
-      console.log('Navigating to previous item:', previousItem.title);
+      console.log('Navigating to previous item:', previousItem.title, 'with file:', previousItem.file);
     }
   };
 

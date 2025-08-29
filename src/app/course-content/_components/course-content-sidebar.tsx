@@ -59,8 +59,23 @@ export function CourseContentSidebar({
 
   // Update modules when courseContent changes (e.g., progress updates)
   useEffect(() => {
+    console.log('CourseContentSidebar - courseContent changed:', courseContent);
     setModules(courseContent);
   }, [courseContent]);
+
+  // Debug: Log expanded states
+  useEffect(() => {
+    console.log('CourseContentSidebar - modules state:', modules.map(m => ({
+      id: m.id,
+      title: m.title,
+      expanded: m.expanded,
+      lessons: m.lessons.map(l => ({
+        id: l.id,
+        title: l.title,
+        expanded: l.expanded
+      }))
+    })));
+  }, [modules]);
 
   const toggleModule = (moduleId: string) => {
     setModules((prev) =>
