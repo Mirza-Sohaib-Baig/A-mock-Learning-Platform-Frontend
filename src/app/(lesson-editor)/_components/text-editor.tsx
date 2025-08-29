@@ -1,12 +1,11 @@
 'use client'
 
-import { cn } from "@/lib/utils";
-import { Editor } from '@tinymce/tinymce-react';
-import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Upload, X, FileText, Loader2, FileUp } from "lucide-react"; // Add FileUp import
-import { getFile } from "@/services/digital-ocean-api"; // Add this import
+import { cn } from "@/lib/utils";
+import { Editor } from '@tinymce/tinymce-react';
+import { FileText, FileUp, Upload, X } from "lucide-react"; // Add FileUp import
+import { useEffect, useRef, useState } from "react";
 
 interface TextEditorProps {
   className?: string;
@@ -230,7 +229,7 @@ export function TextEditor({
       {/* Rich text editor */}
       <div className={cn("border border-input rounded-lg", className)}>
         <Editor
-          apiKey="8xshmyxobomnw6a9j1m9tkdmdq1e00fssv3hcfn3s4b5nyr6"
+          apiKey={process.env.NEXT_PUBLIC_TINYMCE_API_KEY || ""}
           onInit={(_evt: any, editor: any) => editorRef.current = editor}
           value={defaultValue || ""}
           onEditorChange={handleEditorChange}
