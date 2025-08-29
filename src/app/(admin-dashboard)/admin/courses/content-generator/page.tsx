@@ -66,57 +66,6 @@ export default function ContentGenerator() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
-  // Function to save all lessons as drafts
-  const saveAllLessonsAsDrafts = async (courseStructure: any) => {
-    if (!courseId || !course) {
-      throw new Error("Course not found");
-    }
-
-    console.log("Saving all lessons as drafts...");
-
-    // Extract bucket name from course
-    let bucketName = '';
-    if (course.bucketUrl) {
-      try {
-        const url = new URL(course.bucketUrl);
-        bucketName = url.hostname.split('.')[0];
-      } catch (error) {
-        console.error('Error parsing bucket URL:', error);
-      }
-    }
-
-    // Save each lesson file as draft
-    for (const module of courseStructure.modules) {
-      for (const lesson of module.lessons) {
-        for (const file of lesson.files) {
-          try {
-            // Create default content for this lesson
-            const defaultContent = createDefaultLessonContent(lesson.title, lesson.description);
-            
-            // Generate file path
-            const filePath = `${module.slug}/${lesson.slug}/${file.path}.html`;
-            
-            // Upload file content to Digital Ocean
-            await uploadFile(
-              courseId,
-              filePath,
-              defaultContent,
-              file.title,
-              'text/html'
-            );
-            
-            console.log(`Saved lesson as draft: ${filePath}`);
-          } catch (error) {
-            console.error(`Error saving lesson ${lesson.title}:`, error);
-            // Continue with other lessons even if one fails
-          }
-        }
-      }
-    }
-
-    console.log("All lessons saved as drafts successfully");
-  };
-
   const handleSendPrompt = async () => {
     if (!prompt.trim() || !courseId || !title || !description) return;
 
@@ -191,18 +140,83 @@ export default function ContentGenerator() {
       
       toast.success("Course structure created successfully!");
       
-      // Save all lessons as drafts
-      await saveAllLessonsAsDrafts(courseStructure);
-      
-      toast.success("All lessons saved as drafts!");
-      
-      // Redirect to lesson editor
+      // Immediately redirect to lesson editor
       router.push(`/lesson-editor/${courseId}`);
+      
+      // Save all lessons as drafts in the background
+      saveAllLessonsAsDraftsInBackground(courseStructure);
+      
     } catch (error) {
       console.error("Error creating course structure:", error);
       toast.error("Failed to create course structure. Please try again.");
-    } finally {
       setIsCreatingStructure(false);
+    }
+  };
+
+  // Function to save all lessons as drafts in background
+  const saveAllLessonsAsDraftsInBackground = async (courseStructure: any) => {
+    if (!courseId || !course) {
+      console.error("Course not found for background saving");
+      return;
+    }
+
+    console.log("Starting background lesson saving...");
+
+    try {
+      // Extract bucket name from course
+      let bucketName = '';
+      if (course.bucketUrl) {
+        try {
+          const url = new URL(course.bucketUrl);
+          bucketName = url.hostname.split('.')[0];
+        } catch (error) {
+          console.error('Error parsing bucket URL:', error);
+        }
+      }
+
+      // Save each lesson file as draft in background
+      for (const module of courseStructure.modules) {
+        for (const lesson of module.lessons) {
+          for (const file of lesson.files) {
+            try {
+              // Create default content for this lesson
+              const defaultContent = createDefaultLessonContent(lesson.title, lesson.description);
+              
+              // Generate file path
+              const filePath = `${module.slug}/${lesson.slug}/${file.path}.html`;
+              
+              // Upload file content to Digital Ocean
+              await uploadFile(
+                courseId,
+                filePath,
+                defaultContent,
+                file.title,
+                'text/html'
+              );
+              
+              console.log(`Background saved lesson as draft: ${filePath}`);
+            } catch (error) {
+              console.error(`Error saving lesson ${lesson.title} in background:`, error);
+              // Continue with other lessons even if one fails
+            }
+          }
+        }
+      }
+
+      console.log("Background lesson saving completed");
+      
+      // Show success toast when background process completes
+      // Note: This toast will show on the lesson editor page
+      setTimeout(() => {
+        toast.success("All lessons saved as drafts in background!");
+      }, 1000);
+      
+    } catch (error) {
+      console.error("Background lesson saving failed:", error);
+      // Show error toast
+      setTimeout(() => {
+        toast.error("Some lessons failed to save as drafts. You can save them manually.");
+      }, 1000);
     }
   };
 
@@ -230,7 +244,7 @@ export default function ContentGenerator() {
               onClick={handleProceed}
               disabled={!isContentReady() || isCreatingStructure}
             >
-              {isCreatingStructure ? "Creating Course & Saving Drafts..." : "Proceed"}
+              {isCreatingStructure ? "Creating Course..." : "Proceed"}
             </Button>
           </div>
         </div>

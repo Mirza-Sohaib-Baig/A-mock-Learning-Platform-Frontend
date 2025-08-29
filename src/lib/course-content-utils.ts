@@ -1,0 +1,205 @@
+/**
+ * Utility functions for handling course content file selection
+ * Prioritizes lecture files over reading files and provides fallback mechanisms
+ */
+
+export interface DisplayFile {
+  type: 'lecture' | 'reading' | 'fallback';
+  path?: string;
+  url?: string;
+  title: string;
+  content?: string;
+  defaultContent?: string;
+}
+
+/**
+ * Gets the best available file for display from a lesson
+ * Prioritizes lecture files (actual content) over reading files (draft placeholders)
+ * 
+ * @param lesson - Lesson object containing files array
+ * @returns DisplayFile object with the best available content
+ */
+export function getDisplayFile(lesson: any): DisplayFile | null {
+  if (!lesson || !lesson.files || lesson.files.length === 0) {
+    console.warn('No files found in lesson:', lesson);
+    return null;
+  }
+
+  console.log('Available files in lesson:', lesson.files.map((f: any) => ({ type: f.type, path: f.path, title: f.title })));
+
+  // First try to get lecture file (actual content)
+  const lectureFile = lesson.files.find((file: any) => file.type === 'lecture');
+  if (lectureFile) {
+    console.log('Found lecture file:', lectureFile);
+    return {
+      type: 'lecture',
+      path: lectureFile.path,
+      url: lectureFile.url,
+      title: lectureFile.title
+    };
+  }
+  
+  // Fallback to reading file (draft content)
+  const readingFile = lesson.files.find((file: any) => file.type === 'reading');
+  if (readingFile) {
+    console.log('Found reading file (fallback):', readingFile);
+    return {
+      type: 'reading',
+      path: readingFile.path,
+      title: readingFile.title,
+      defaultContent: readingFile.defaultContent
+    };
+  }
+  
+  // Last resort: use any available file
+  const anyFile = lesson.files[0];
+  if (anyFile) {
+    console.log('Using fallback file:', anyFile);
+    return {
+      type: 'fallback',
+      path: anyFile.path,
+      url: anyFile.url,
+      title: anyFile.title,
+      defaultContent: anyFile.defaultContent
+    };
+  }
+  
+  console.warn('No suitable file found in lesson');
+  return null;
+}
+
+/**
+ * Loads lesson content using the best available file
+ * 
+ * @param courseId - Course ID
+ * @param lesson - Lesson object
+ * @param getFileFunction - Function to fetch file content from API
+ * @returns Promise with the content
+ */
+export async function loadLessonContent(
+  courseId: string, 
+  lesson: any, 
+  getFileFunction: (courseId: string, path: string) => Promise<any>
+): Promise<string> {
+  const displayFile = getDisplayFile(lesson);
+  
+  if (!displayFile) {
+    throw new Error('No content available for this lesson');
+  }
+  
+  if (displayFile.type === 'lecture' && displayFile.path) {
+    try {
+      // Use the API endpoint with lecture file path
+      const response = await getFileFunction(courseId, displayFile.path);
+      
+      if (response.code === 200 && response.data) {
+        return response.data.content;
+      } else {
+        throw new Error('Failed to load lecture content from API');
+      }
+    } catch (error) {
+      console.error('Error loading lecture content:', error);
+      
+      // If lecture file fails, try reading file as fallback
+      const readingFile = lesson.files.find((file: any) => file.type === 'reading');
+      if (readingFile && readingFile.defaultContent) {
+        return readingFile.defaultContent;
+      }
+      
+      throw error;
+    }
+  } else if (displayFile.type === 'reading' && displayFile.defaultContent) {
+    // Return the draft content directly
+    return displayFile.defaultContent;
+  } else if (displayFile.type === 'fallback' && displayFile.path) {
+    // Try to load any available file
+    try {
+      const response = await getFileFunction(courseId, displayFile.path);
+      
+      if (response.code === 200 && response.data) {
+        return response.data.content;
+      } else {
+        throw new Error('Failed to load fallback content');
+      }
+    } catch (error) {
+      console.error('Error loading fallback content:', error);
+      
+      // Return default content if available
+      if (displayFile.defaultContent) {
+        return displayFile.defaultContent;
+      }
+      
+      throw error;
+    }
+  }
+  
+  throw new Error('No content available for this lesson');
+}
+
+/**
+ * Gets the correct file path for API calls
+ * Prioritizes lecture files over reading files
+ * 
+ * @param lesson - Lesson object
+ * @returns File path for API calls or null if no suitable file found
+ */
+export function getApiFilePath(lesson: any): string | null {
+  const displayFile = getDisplayFile(lesson);
+  
+  if (displayFile && displayFile.path) {
+    return displayFile.path;
+  }
+  
+  return null;
+}
+
+/**
+ * Checks if a file is a draft placeholder (reading file)
+ * 
+ * @param file - File object
+ * @returns True if file is a draft placeholder
+ */
+export function isDraftPlaceholder(file: any): boolean {
+  return file.type === 'reading' && 
+         (file.path?.startsWith('content-') || 
+          file.path?.includes('draft') || 
+          !file.url);
+}
+
+/**
+ * Gets all content items from course with ALL files included
+ * 
+ * @param courseContent - Course content manifest
+ * @returns Array of content items with all files from each lesson
+ */
+export function getAllContentItems(courseContent: any): any[] {
+  if (!courseContent || !courseContent.modules) return [];
+  
+  const items: any[] = [];
+  
+  courseContent.modules.forEach((module: any) => {
+    module.lessons?.forEach((lesson: any) => {
+      // Include ALL files from each lesson, not just the best one
+      lesson.files?.forEach((file: any) => {
+        // Skip empty or invalid files
+        if (!file || !file.title || file.title === '') {
+          return;
+        }
+        
+        items.push({
+          id: file.path || `lesson-${lesson.slug}-${file.type}`,
+          title: file.title,
+          type: file.type,
+          duration: file.meta?.duration_sec?.toString(),
+          completed: false,
+          locked: false,
+          active: false,
+          lesson: lesson, // Keep reference to lesson for content loading
+          file: file // Keep reference to the specific file
+        });
+      });
+    });
+  });
+  
+  return items;
+} 

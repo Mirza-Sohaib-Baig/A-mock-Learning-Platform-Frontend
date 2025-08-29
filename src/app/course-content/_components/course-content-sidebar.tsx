@@ -26,6 +26,8 @@ export interface ContentItem {
   completed: boolean;
   locked: boolean;
   active: boolean;
+  file?: any; // Reference to the specific file
+  lesson?: any; // Reference to the lesson containing this file
 }
 
 export interface ContentLesson {

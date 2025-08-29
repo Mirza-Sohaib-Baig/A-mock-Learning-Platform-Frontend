@@ -2,14 +2,13 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { getAllContentItems } from "@/lib/course-content-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useEffect, useMemo } from "react";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
-
-const fileTypes = ["video", "reading", "assignment", "exam"];
 
 export function CourseContentPageWrapper({
   children,
@@ -43,6 +42,10 @@ export function CourseContentPageWrapper({
 
   const courseContent = useMemo(() => {
     if (!courseData) return [];
+    
+    // Use the utility function to get all content items
+    const allItems = getAllContentItems(courseData.data.manifest);
+    
     return courseData.data.manifest.modules.map((module, moduleIndex) => ({
       id: module.slug,
       title: module.title,
@@ -52,11 +55,13 @@ export function CourseContentPageWrapper({
         items: lesson.files.map((file, itemIndex) => ({
           id: file.path,
           title: file.title,
-          type: fileTypes.includes(file.type) ? file.type : "reading",
+          type: file.type,
           duration: file.meta?.duration_sec?.toString(),
           completed: false,
           locked: false,
           active: itemIndex === Number(fileIndex),
+          file: file, // Pass the file reference
+          lesson: lesson // Pass the lesson reference
         })),
         expanded: lessonIndex === 0,
       })),
@@ -85,6 +90,5 @@ export function CourseContentPageWrapper({
         <div className="flex-1 min-h-0">{children}</div>
       </main>
     </div>
-
   );
 }
