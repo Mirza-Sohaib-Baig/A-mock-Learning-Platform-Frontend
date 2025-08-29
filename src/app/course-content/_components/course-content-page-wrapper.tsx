@@ -2,14 +2,13 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { getAllContentItems } from "@/lib/course-content-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useEffect, useMemo } from "react";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
-
-const fileTypes = ["video", "reading", "assignment", "exam"];
 
 export function CourseContentPageWrapper({
   children,
@@ -43,24 +42,67 @@ export function CourseContentPageWrapper({
 
   const courseContent = useMemo(() => {
     if (!courseData) return [];
+    
+    // Use the utility function to get all content items
+    const allItems = getAllContentItems(courseData.data.manifest);
+    
+    // Find which lesson contains the currently active content
+    let activeLessonId: string | null = null;
+    let activeModuleId: string | null = null;
+    
+    if (fileIndex !== null && allItems.length > 0) {
+      const currentIndex = Number(fileIndex);
+      if (currentIndex >= 0 && currentIndex < allItems.length) {
+        const activeItem = allItems[currentIndex];
+        if (activeItem.lesson) {
+          activeLessonId = activeItem.lesson.slug;
+          // Find the module that contains this lesson
+          const module = courseData.data.manifest.modules.find(m => 
+            m.lessons.some(l => l.slug === activeLessonId)
+          );
+          if (module) {
+            activeModuleId = module.slug;
+          }
+        }
+      }
+    }
+    
+    console.log('Active lesson ID:', activeLessonId);
+    console.log('Active module ID:', activeModuleId);
+    console.log('Current fileIndex:', fileIndex);
+    console.log('All items:', allItems.map((item, index) => ({ index, id: item.id, title: item.title })));
+    
     return courseData.data.manifest.modules.map((module, moduleIndex) => ({
       id: module.slug,
       title: module.title,
       lessons: module.lessons.map((lesson, lessonIndex) => ({
         id: lesson.slug,
         title: lesson.title,
-        items: lesson.files.map((file, itemIndex) => ({
-          id: file.path,
-          title: file.title,
-          type: fileTypes.includes(file.type) ? file.type : "reading",
-          duration: file.meta?.duration_sec?.toString(),
-          completed: false,
-          locked: false,
-          active: itemIndex === Number(fileIndex),
-        })),
-        expanded: lessonIndex === 0,
+        items: lesson.files.map((file, itemIndex) => {
+          // Find the global index of this file in allItems
+          const globalIndex = allItems.findIndex(item => 
+            item.id === file.path && item.lesson?.slug === lesson.slug
+          );
+          
+          const isActive = globalIndex === Number(fileIndex);
+          
+          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, fileIndex: ${fileIndex}, isActive: ${isActive}`);
+          
+          return {
+            id: file.path,
+            title: file.title,
+            type: file.type,
+            duration: file.meta?.duration_sec?.toString(),
+            completed: false,
+            locked: false,
+            active: isActive,
+            file: file, // Pass the file reference
+            lesson: lesson // Pass the lesson reference
+          };
+        }),
+        expanded: lesson.slug === activeLessonId || lessonIndex === 0, // Expand active lesson or first lesson
       })),
-      expanded: moduleIndex === 0,
+      expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
     }));
   }, [courseData, fileIndex]);
 
@@ -85,6 +127,5 @@ export function CourseContentPageWrapper({
         <div className="flex-1 min-h-0">{children}</div>
       </main>
     </div>
-
   );
 }

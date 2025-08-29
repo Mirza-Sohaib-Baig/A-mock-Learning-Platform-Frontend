@@ -65,15 +65,18 @@ Python interpreters are available for many operating systems. A global community
         categories: [
           {
             title: "Web Development",
-            description: "Python is widely used in web development with frameworks like Django and Flask.",
+            description:
+              "Python is widely used in web development with frameworks like Django and Flask.",
           },
           {
             title: "Data Science",
-            description: "Python is the go-to language for data analysis and machine learning.",
+            description:
+              "Python is the go-to language for data analysis and machine learning.",
           },
           {
             title: "Automation",
-            description: "Python excels at automating repetitive tasks and system administration.",
+            description:
+              "Python excels at automating repetitive tasks and system administration.",
           },
         ],
       },
@@ -101,6 +104,54 @@ Python interpreters are available for many operating systems. A global community
   // Check if this is the Why Python content
   const isWhyPythonContent = activeFile?.title === "Why Python?";
 
+  // Debug: Log contentData to understand what we're receiving
+  console.log("CourseContentMain - contentData:", contentData);
+  console.log("CourseContentMain - contentData type:", typeof contentData);
+  console.log("CourseContentMain - contentData length:", contentData?.length);
+  console.log("CourseContentMain - isWhyPythonContent:", isWhyPythonContent);
+
+  // Show error state if contentData is null/undefined/empty and we're not in Why Python content
+  const hasContent =
+    contentData &&
+    (typeof contentData === "string"
+      ? contentData.trim() !== ""
+      : typeof contentData === "object"
+      ? Object.keys(contentData).length > 0
+      : contentData !== null && contentData !== undefined);
+
+  if (!hasContent && !isWhyPythonContent) {
+    console.log(
+      "CourseContentMain - Showing 'Content not available' because:",
+      {
+        contentData,
+        hasContent,
+        isWhyPythonContent,
+      }
+    );
+    return (
+      <div className="flex-1 bg-white flex flex-col h-full">
+        <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
+          <h2 className="text-xs font-semibold text-black">
+            {activeFile?.title || "Content"}
+          </h2>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6">
+          <div className="space-y-6 py-6">
+            <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
+              <div className="text-center text-gray-500">
+                <AlertCircle className="h-8 w-8 mx-auto mb-2" />
+                <p>Content not available</p>
+                <p className="text-xs mt-2">
+                  Debug: contentData = {JSON.stringify(contentData)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Show loading state
   if (loading) {
     return (
@@ -116,29 +167,6 @@ Python interpreters are available for many operating systems. A global community
                 <div className="h-3 bg-gray-200 rounded animate-pulse"></div>
                 <div className="h-3 bg-gray-200 rounded w-5/6 animate-pulse"></div>
                 <div className="h-3 bg-gray-200 rounded w-4/6 animate-pulse"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Show error state if contentData is null and we're not in Why Python content
-  if (!contentData && !isWhyPythonContent) {
-    return (
-      <div className="flex-1 bg-white flex flex-col h-full">
-        <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
-          <h2 className="text-xs font-semibold text-black">
-            {activeFile?.title || "Content"}
-          </h2>
-        </div>
-        <div className="flex-1 overflow-y-auto px-6">
-          <div className="space-y-6 py-6">
-            <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
-              <div className="text-center text-gray-500">
-                <AlertCircle className="h-8 w-8 mx-auto mb-2" />
-                <p>Content not available</p>
               </div>
             </div>
           </div>
@@ -168,12 +196,20 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Show AssignmentDisplay for assignment type
-  if (content?.type === "assignment" || contentData?.type === "assignment" || contentData?.content?.type === "assignment") {
+  if (
+    content?.type === "assignment" ||
+    contentData?.type === "assignment" ||
+    contentData?.content?.type === "assignment"
+  ) {
     // Debug: Log the contentData to see what we're receiving
     console.log("CourseContentMain - Assignment contentData:", contentData);
     console.log("CourseContentMain - Assignment content:", content);
-    console.log("CourseContentMain - Assignment type check:", { contentType: content?.type, contentDataType: contentData?.type, nestedType: contentData?.content?.type });
-    
+    console.log("CourseContentMain - Assignment type check:", {
+      contentType: content?.type,
+      contentDataType: contentData?.type,
+      nestedType: contentData?.content?.type,
+    });
+
     return (
       <AssignmentDisplay
         content={contentData || {}}
@@ -187,12 +223,20 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Show QuizDisplay for quiz type
-  if (content?.type === "quiz" || contentData?.type === "quiz" || contentData?.content?.type === "quiz") {
+  if (
+    content?.type === "quiz" ||
+    contentData?.type === "quiz" ||
+    contentData?.content?.type === "quiz"
+  ) {
     // Debug: Log the contentData to see what we're receiving
     console.log("CourseContentMain - Quiz contentData:", contentData);
     console.log("CourseContentMain - Quiz content:", content);
-    console.log("CourseContentMain - Quiz type check:", { contentType: content?.type, contentDataType: contentData?.type, nestedType: contentData?.content?.type });
-    
+    console.log("CourseContentMain - Quiz type check:", {
+      contentType: content?.type,
+      contentDataType: contentData?.type,
+      nestedType: contentData?.content?.type,
+    });
+
     return (
       <QuizDisplay
         content={contentData || {}}
@@ -208,13 +252,27 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Debug: Log what's happening
-  console.log("CourseContentMain - No specific type detected, showing default content");
+  console.log(
+    "CourseContentMain - No specific type detected, showing default content"
+  );
   console.log("CourseContentMain - content type:", content?.type);
   console.log("CourseContentMain - contentData type:", contentData?.type);
   console.log("CourseContentMain - contentData:", contentData);
 
   // Display fetched content or default content
-  const displayContent = contentData?.content || contentData?.html || contentData || defaultContent.sections[0].content;
+  const displayContent =
+    contentData?.content ||
+    contentData?.html ||
+    contentData ||
+    defaultContent.sections[0].content;
+
+  // Prepare HTML content for rendering
+  const htmlContent =
+    (isWhyPythonContent
+      ? defaultContent.sections[0].content
+      : typeof displayContent === "string"
+      ? displayContent
+      : JSON.stringify(displayContent, null, 2)) || "";
 
   return (
     <div className="flex-1 bg-white flex flex-col h-full">
@@ -230,23 +288,33 @@ Python interpreters are available for many operating systems. A global community
         <div className="space-y-6 py-6">
           {/* Main Content Section */}
           <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
-            <h3
-              className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]"
-              dangerouslySetInnerHTML={{
-                __html: isWhyPythonContent
-                  ? defaultContent.sections[0].title
-                  : `🌟 ${getContentTypeLabel(content?.type)}`,
-              }}
-            />
+            <h3 className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]">
+              {isWhyPythonContent
+                ? defaultContent.sections[0].title
+                : `🌟 ${getContentTypeLabel(content?.type)}`}
+            </h3>
             <div
-              className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line"
-              dangerouslySetInnerHTML={{
-                __html: (isWhyPythonContent
-                  ? defaultContent.sections[0].content
-                  : typeof displayContent === 'string' 
-                    ? displayContent 
-                    : JSON.stringify(displayContent, null, 2)) as string
-              }}
+              className="text-xs font-medium text-[#666666] leading-[19px] prose prose-sm max-w-none"
+              style={
+                {
+                  "--tw-prose-body": "#666666",
+                  "--tw-prose-headings": "#333333",
+                  "--tw-prose-links": "#3b82f6",
+                  "--tw-prose-bold": "#333333",
+                  "--tw-prose-counters": "#666666",
+                  "--tw-prose-bullets": "#666666",
+                  "--tw-prose-hr": "#e5e7eb",
+                  "--tw-prose-quotes": "#666666",
+                  "--tw-prose-quote-borders": "#e5e7eb",
+                  "--tw-prose-captions": "#666666",
+                  "--tw-prose-code": "#333333",
+                  "--tw-prose-pre-code": "#e5e7eb",
+                  "--tw-prose-pre-bg": "#f9fafb",
+                  "--tw-prose-th-borders": "#d1d5db",
+                  "--tw-prose-td-borders": "#e5e7eb",
+                } as React.CSSProperties
+              }
+              dangerouslySetInnerHTML={{ __html: htmlContent }}
             />
           </div>
 
@@ -257,18 +325,20 @@ Python interpreters are available for many operating systems. A global community
                 {/* Left Column - Categories */}
                 <div className="w-[230px] bg-[#F4F6F8] rounded-[10px] p-5 space-y-6">
                   <div className="space-y-4">
-                    {defaultContent.sections[1]?.categories?.map((category, index) => (
-                      <div key={index} className="space-y-2">
-                        <h4 className="text-xs font-semibold text-[#333333] leading-[19px]">
-                          {category.title}
-                        </h4>
-                        {category.description && (
-                          <p className="text-xs font-medium text-[#666666] leading-[19px]">
-                            {category.description}
-                          </p>
-                        )}
-                      </div>
-                    ))}
+                    {defaultContent.sections[1]?.categories?.map(
+                      (category, index) => (
+                        <div key={index} className="space-y-2">
+                          <h4 className="text-xs font-semibold text-[#333333] leading-[19px]">
+                            {category.title}
+                          </h4>
+                          {category.description && (
+                            <p className="text-xs font-medium text-[#666666] leading-[19px]">
+                              {category.description}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    )}
                   </div>
                 </div>
 
@@ -279,16 +349,20 @@ Python interpreters are available for many operating systems. A global community
                   </h4>
                   <div className="space-y-3">
                     <div className="text-xs font-medium text-[#666666] leading-[19px]">
-                      • <strong>Readability:</strong> Python's syntax is clear and readable, making it easier to learn and maintain.
+                      • <strong>Readability:</strong> Python's syntax is clear
+                      and readable, making it easier to learn and maintain.
                     </div>
                     <div className="text-xs font-medium text-[#666666] leading-[19px]">
-                      • <strong>Versatility:</strong> Python can be used for web development, data analysis, AI, automation, and more.
+                      • <strong>Versatility:</strong> Python can be used for web
+                      development, data analysis, AI, automation, and more.
                     </div>
                     <div className="text-xs font-medium text-[#666666] leading-[19px]">
-                      • <strong>Large Community:</strong> Extensive libraries and frameworks available for various use cases.
+                      • <strong>Large Community:</strong> Extensive libraries
+                      and frameworks available for various use cases.
                     </div>
                     <div className="text-xs font-medium text-[#666666] leading-[19px]">
-                      • <strong>Cross-platform:</strong> Python runs on Windows, macOS, and Linux without modification.
+                      • <strong>Cross-platform:</strong> Python runs on Windows,
+                      macOS, and Linux without modification.
                     </div>
                   </div>
                 </div>

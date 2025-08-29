@@ -2,18 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { getAllContentItems } from "@/lib/course-content-utils";
 import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
-import {
-    BookOpen,
-    CheckCircle,
-    ChevronLeft,
-    ChevronRight,
-    Lock,
-    LogOut,
-    PenTool,
-    PlayCircle,
-} from "lucide-react";
+import { BookOpen, CheckCircle, ChevronLeft, ChevronRight, Lock, LogOut, PenTool, PlayCircle } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,6 +18,8 @@ export interface ContentItem {
   completed: boolean;
   locked: boolean;
   active: boolean;
+  file?: any; // Reference to the specific file
+  lesson?: any; // Reference to the lesson containing this file
 }
 
 export interface ContentLesson {
@@ -57,8 +51,23 @@ export function CourseContentSidebar({
 
   // Update modules when courseContent changes (e.g., progress updates)
   useEffect(() => {
+    console.log('CourseContentSidebar - courseContent changed:', courseContent);
     setModules(courseContent);
   }, [courseContent]);
+
+  // Debug: Log expanded states
+  useEffect(() => {
+    console.log('CourseContentSidebar - modules state:', modules.map(m => ({
+      id: m.id,
+      title: m.title,
+      expanded: m.expanded,
+      lessons: m.lessons.map(l => ({
+        id: l.id,
+        title: l.title,
+        expanded: l.expanded
+      }))
+    })));
+  }, [modules]);
 
   const toggleModule = (moduleId: string) => {
     setModules((prev) =>
@@ -180,95 +189,76 @@ export function CourseContentSidebar({
                     {/* Lesson Items */}
                     {lesson.expanded && (
                       <div className="ml-4 space-y-1 mt-1">
-                        {lesson.items.map((item, itemIndex) => (
-                          <button
-                            key={item.id}
-                            onClick={() =>
-                              !item.locked && onContentSelect(item, itemIndex)
-                            }
-                            disabled={item.locked}
-                            className={cn(
-                              "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
-                              item.active
-                                ? "bg-white border-b-[3px] border-[#155BE9]"
-                                : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
-                              item.locked && "opacity-60 cursor-not-allowed"
-                            )}
-                          >
-                            {/* Lock icon for locked content */}
-                            {item.locked && (
-                              <Lock className="absolute top-3 right-3 h-[10px] w-[12px] text-[#666666]" />
-                            )}
+                        {lesson.items.map((item, itemIndex) => {
+                          // Find the global index for this item
+                          const globalIndex = getAllContentItems(courseContent).findIndex(contentItem => 
+                            contentItem.id === item.id && contentItem.lesson?.slug === lesson.id
+                          );
+                          
+                          return (
+                            <button
+                              key={item.id}
+                              onClick={() =>
+                                !item.locked && onContentSelect(item, globalIndex)
+                              }
+                              disabled={item.locked}
+                              className={cn(
+                                "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
+                                item.active
+                                  ? "bg-white border-b-[3px] border-[#155BE9]"
+                                  : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
+                                item.locked && "opacity-60 cursor-not-allowed"
+                              )}
+                            >
+                              {/* Lock icon for locked content */}
+                              {item.locked && (
+                                <Lock className="absolute top-3 right-3 h-[10px] w-[12px] text-[#666666]" />
+                              )}
 
-                            <div className="flex items-start gap-3">
-                              <div className="mt-0.5 flex-shrink-0">
-                                {item.completed ? (
-                                  <CheckCircle className="h-[14px] w-[14px] text-[#1CD00C]" />
-                                ) : (
-                                  getContentIcon(item.type, item.completed)
-                                )}
-                              </div>
-
-                              <div className="flex-1 min-w-0">
-                                <div
-                                  className={cn(
-                                    "text-xs font-medium leading-[15px] mb-1 break-words",
-                                    item.active
-                                      ? "text-black"
-                                      : item.locked
-                                      ? "text-[#7D7D7D]"
-                                      : "text-black"
-                                  )}
-                                >
-                                  {item.type === "exam" ? (
-                                    <span
-                                      className={
-                                        item.active
-                                          ? "text-black"
-                                          : item.locked
-                                          ? "text-black"
-                                          : "text-black"
-                                      }
-                                    >
-                                      Final Exam
-                                    </span>
+                              <div className="flex items-start gap-3">
+                                <div className="mt-0.5 flex-shrink-0">
+                                  {item.completed ? (
+                                    <CheckCircle className="h-[14px] w-[14px] text-[#1CD00C]" />
                                   ) : (
-                                    <>
+                                    getContentIcon(item.type, item.completed)
+                                  )}
+                                </div>
+
+                                <div className="flex-1 min-w-0">
+                                  <div
+                                    className={cn(
+                                      "text-xs font-medium leading-[15px] mb-1 break-words",
+                                      item.active
+                                        ? "text-black"
+                                        : item.locked
+                                        ? "text-[#7D7D7D]"
+                                        : "text-black"
+                                    )}
+                                  >
+                                    {item.type === "exam" ? (
                                       <span
                                         className={
                                           item.active
                                             ? "text-black"
                                             : item.locked
                                             ? "text-black"
-                                            : "text-black"
-                                        }
-                                      >
-                                        {item.type === "reading" && "Reading: "}
-                                        {item.type === "video" && "Video: "}
-                                        {item.type === "assignment" &&
-                                          "Practice Assignment: "}
-                                      </span>
-                                      <span
-                                        className={
-                                          item.active
-                                            ? "text-black"
-                                            : item.locked
-                                            ? "text-[#7D7D7D]"
                                             : "text-black"
                                         }
                                       >
                                         {item.title}
                                       </span>
-                                    </>
-                                  )}
-                                </div>
-                                <div className="text-xs font-normal text-[#7D7D7D]">
-                                  {item.duration ?? "00:00"}
+                                    ) : (
+                                      item.title
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] font-medium text-[#666666]">
+                                    {item.duration ? `${item.duration} min` : ""}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </button>
-                        ))}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
