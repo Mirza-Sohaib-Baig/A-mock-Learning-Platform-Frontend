@@ -117,8 +117,8 @@ export default function CourseContentPage() {
           let targetLesson: any = null;
           
           if (courseContent && courseContent.modules) {
-            for (const module of courseContent.modules) {
-              for (const lesson of module.lessons) {
+            for (const courseModule of courseContent.modules) {
+              for (const lesson of courseModule.lessons) {
                 const displayFile = lesson.files?.find((file: any) => 
                   file.path === activeFile.id || 
                   file.title === activeFile.title

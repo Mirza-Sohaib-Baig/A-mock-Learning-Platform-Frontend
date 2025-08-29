@@ -486,30 +486,30 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
               ) : (
                 <div className="space-y-4">
                   {course.manifest.modules.map(
-                    (module: any, moduleIndex: number) => (
+                    (courseModule: any, moduleIndex: number) => (
                       <div
-                        key={module.slug}
+                        key={courseModule.slug}
                         className="border border-gray-200 rounded-lg overflow-hidden"
                       >
                         <div
                           className="bg-gray-50 px-4 py-3 cursor-pointer hover:bg-gray-100 transition-colors"
-                          onClick={() => toggleModule(module.slug)}
+                          onClick={() => toggleModule(courseModule.slug)}
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                               <FolderOpen className="h-5 w-5 text-blue-600" />
                               <div>
                                 <h3 className="font-semibold text-gray-900">
-                                  Module {module.order}: {module.title}
+                                  Module {courseModule.order}: {courseModule.title}
                                 </h3>
                                 <p className="text-sm text-gray-500">
-                                  {module.lessons?.length || 0} lessons
+                                  {courseModule.lessons?.length || 0} lessons
                                 </p>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
                               <Badge variant="outline" className="text-xs">
-                                {module.lessons?.reduce(
+                                {courseModule.lessons?.reduce(
                                   (acc: number, lesson: any) =>
                                     acc + (lesson.files?.length || 0),
                                   0
@@ -518,7 +518,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                               </Badge>
                               <ChevronDown
                                 className={`h-4 w-4 text-gray-500 transition-transform ${
-                                  expandedModules.has(module.slug)
+                                  expandedModules.has(courseModule.slug)
                                     ? "rotate-180"
                                     : ""
                                 }`}
@@ -527,15 +527,15 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                           </div>
                         </div>
 
-                        {expandedModules.has(module.slug) && (
+                        {expandedModules.has(courseModule.slug) && (
                           <div className="border-t border-gray-200 bg-white">
-                            {!module.lessons || module.lessons.length === 0 ? (
+                            {!courseModule.lessons || courseModule.lessons.length === 0 ? (
                               <div className="px-4 py-6 text-center text-gray-500">
                                 <p>No lessons in this module</p>
                               </div>
                             ) : (
                               <div className="divide-y divide-gray-100">
-                                {module.lessons.map(
+                                {courseModule.lessons.map(
                                   (lesson: any, lessonIndex: number) => (
                                     <div
                                       key={lesson.slug}

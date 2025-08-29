@@ -68,14 +68,14 @@ export function QuizDisplay({
     
     if (courseContent?.modules) {
       // Find the current file in the course manifest
-      for (const module of courseContent.modules) {
-        if (module.lessons) {
-          for (const lesson of module.lessons) {
+      for (const courseModule of courseContent.modules) {
+        if (courseModule.lessons) {
+          for (const lesson of courseModule.lessons) {
             if (lesson.files) {
               for (const file of lesson.files) {
                 if (file.path === title || file.title === title) {
                   lessonSlug = lesson.slug || lessonSlug;
-                  moduleSlug = module.slug || moduleSlug;
+                  moduleSlug = courseModule.slug || moduleSlug;
                   break;
                 }
               }

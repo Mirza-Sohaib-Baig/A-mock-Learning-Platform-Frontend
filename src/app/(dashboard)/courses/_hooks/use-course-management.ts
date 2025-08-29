@@ -39,7 +39,7 @@ export function useCourseManagement({
     refetch: refetchCourses,
   } = useLearnerCourses(
     {
-      tab: apiTabValue,
+      tab: apiTabValue as "all-available" | "enrolled" | "popular" | "top-rated" | "favorites" | undefined,
       limit: 20,
       search: search || undefined,
       ...(apiTabValue === "popular" && {

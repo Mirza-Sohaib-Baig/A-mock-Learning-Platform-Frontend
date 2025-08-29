@@ -5,10 +5,10 @@ const mockFavorites = new Map<string, boolean>();
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
-    const { courseId } = params;
+    const { courseId } = await params;
     const body = await request.json();
     
     // Get current favorite status
@@ -41,10 +41,10 @@ export async function POST(
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
-    const { courseId } = params;
+    const { courseId } = await params;
     
     // Get current favorite status
     const isFavorited = mockFavorites.get(courseId) || false;

@@ -96,10 +96,10 @@ const mockCourses = [
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { courseId: string } }
+  { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
-    const { courseId } = params;
+    const { courseId } = await params;
     
     // Find the course by ID
     const course = mockCourses.find(c => c.courseId === courseId);

@@ -152,19 +152,19 @@ export function DetailForm({
       console.log("coursesData is an object, keys:", Object.keys(coursesData));
       
       // Check if it has a data property that might contain the array
-      if ('data' in coursesData && Array.isArray(coursesData.data)) {
-        console.log("Found data property with array, length:", coursesData.data.length);
-        return coursesData.data.map((course: { courseId: string; title: string }) => ({
+      if ('data' in coursesData && Array.isArray((coursesData as any).data)) {
+        console.log("Found data property with array, length:", (coursesData as any).data.length);
+        return (coursesData as any).data.map((course: { courseId: string; title: string }) => ({
           value: course.courseId,
           label: course.title,
         }));
       }
       
       // If it's directly an array-like object, try to convert it
-      if ('length' in coursesData && typeof coursesData.length === 'number') {
+      if ('length' in coursesData && typeof (coursesData as any).length === 'number') {
         console.log("Object has length property, trying to convert to array");
         const arrayData = Array.from(coursesData as any);
-        return arrayData.map((course: { courseId: string; title: string }) => ({
+        return arrayData.map((course: any) => ({
           value: course.courseId,
           label: course.title,
         }));
@@ -249,7 +249,7 @@ export function DetailForm({
                               No courses available
                             </SelectItem>
                           ) : (
-                            courses.map((course) => (
+                            courses.map((course: { value: string; label: string }) => (
                               <SelectItem
                                 key={course.value}
                                 value={course.value}
