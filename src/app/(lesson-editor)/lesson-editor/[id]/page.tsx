@@ -1563,7 +1563,7 @@ export default function CourseContentPage() {
                 size="sm"
                 onClick={() => setShareModalOpen(true)}
               >
-                Save Draft
+                Save
               </Button>
               <Button size="sm" onClick={() => setShareModalOpen(true)}>
                 <Share2 className="w-4 h-4 mr-2" />
