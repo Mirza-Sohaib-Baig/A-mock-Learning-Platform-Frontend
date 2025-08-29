@@ -69,6 +69,8 @@ export function CourseContentPageWrapper({
     
     console.log('Active lesson ID:', activeLessonId);
     console.log('Active module ID:', activeModuleId);
+    console.log('Current fileIndex:', fileIndex);
+    console.log('All items:', allItems.map((item, index) => ({ index, id: item.id, title: item.title })));
     
     return courseData.data.manifest.modules.map((module, moduleIndex) => ({
       id: module.slug,
@@ -76,17 +78,28 @@ export function CourseContentPageWrapper({
       lessons: module.lessons.map((lesson, lessonIndex) => ({
         id: lesson.slug,
         title: lesson.title,
-        items: lesson.files.map((file, itemIndex) => ({
-          id: file.path,
-          title: file.title,
-          type: file.type,
-          duration: file.meta?.duration_sec?.toString(),
-          completed: false,
-          locked: false,
-          active: itemIndex === Number(fileIndex),
-          file: file, // Pass the file reference
-          lesson: lesson // Pass the lesson reference
-        })),
+        items: lesson.files.map((file, itemIndex) => {
+          // Find the global index of this file in allItems
+          const globalIndex = allItems.findIndex(item => 
+            item.id === file.path && item.lesson?.slug === lesson.slug
+          );
+          
+          const isActive = globalIndex === Number(fileIndex);
+          
+          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, fileIndex: ${fileIndex}, isActive: ${isActive}`);
+          
+          return {
+            id: file.path,
+            title: file.title,
+            type: file.type,
+            duration: file.meta?.duration_sec?.toString(),
+            completed: false,
+            locked: false,
+            active: isActive,
+            file: file, // Pass the file reference
+            lesson: lesson // Pass the lesson reference
+          };
+        }),
         expanded: lesson.slug === activeLessonId || lessonIndex === 0, // Expand active lesson or first lesson
       })),
       expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
