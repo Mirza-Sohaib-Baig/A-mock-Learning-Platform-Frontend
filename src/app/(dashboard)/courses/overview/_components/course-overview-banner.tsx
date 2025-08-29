@@ -16,6 +16,7 @@ interface CourseOverviewBannerProps {
   hours: number;
   courseId: string;
   image: string;
+  course?: any; // Add course prop for additional data
 }
 
 export function CourseOverviewBanner({
@@ -27,6 +28,7 @@ export function CourseOverviewBanner({
   hours,
   courseId,
   image,
+  course,
 }: CourseOverviewBannerProps) {
   const [like, setLike] = useState(false);
 

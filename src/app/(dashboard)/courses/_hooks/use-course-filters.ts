@@ -19,9 +19,8 @@ export function useCourseFilters({
 
     // Apply tab-specific filtering
     if (activeTab === "enrolled") {
-      // For now, show first 3 courses as "enrolled" - this will be updated later
-      // TODO: When backend supports enrollment status, filter by enrolled courses
-      filteredCourses = courses.slice(0, 3);
+      // Show all enrolled courses from API response
+      filteredCourses = courses;
     } else if (activeTab === "favorites") {
       // Use favorite courses for favorites tab
       filteredCourses = favoriteCourses;

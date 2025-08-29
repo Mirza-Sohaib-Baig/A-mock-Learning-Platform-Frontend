@@ -1,12 +1,16 @@
 import { Check } from "lucide-react";
 
-export function OverviewTabContent() {
+interface OverviewTabContentProps {
+  course?: any;
+}
+
+export function OverviewTabContent({ course }: OverviewTabContentProps) {
   return (
     <div className="space-y-8 mt-3">
       {/* What You Will Learn Section */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">
-          Software Engineering - What You Will Learn
+          {course?.title || "Course"} - What You Will Learn
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border px-4 py-6 rounded-lg">
           <div className="space-y-3">
@@ -73,14 +77,7 @@ export function OverviewTabContent() {
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">Course Description</h2>
         <p className="text-muted-foreground leading-relaxed bg-muted rounded-lg p-4">
-          This Software Engineering course provides a comprehensive journey from
-          fundamental web development to full-stack applications and deployment.
-          Across four modules, you will establish a strong foundation in
-          Git/GitHub, JavaScript basics, and HTML/CSS before moving on to
-          advanced JavaScript, React, and full-stack development with Postgres
-          and Express. By the end, you&apos;ll have built and deployed fully
-          functional applications, showcasing the skills required for real-world
-          software engineering.
+          {course?.description || "Course description will be available soon."}
         </p>
       </div>
       {/* Key Highlights Section */}

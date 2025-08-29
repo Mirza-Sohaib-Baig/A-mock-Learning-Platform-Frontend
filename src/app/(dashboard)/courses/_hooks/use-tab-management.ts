@@ -7,11 +7,12 @@ export interface TabConfig {
 }
 
 const filterTabs: TabConfig[] = [
-  { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
+  // Temporarily hiding other tabs - only showing enrolled courses
+  // { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
   { key: "enrolled", label: "Enrolled Courses", apiValue: "enrolled" },
-  { key: "popular", label: "Popular Courses", apiValue: "popular" },
-  { key: "top-rated", label: "Top Rated", apiValue: "top-rated" },
-  { key: "favorites", label: "Favorites", apiValue: "favorites" },
+  // { key: "popular", label: "Popular Courses", apiValue: "popular" },
+  // { key: "top-rated", label: "Top Rated", apiValue: "top-rated" },
+  // { key: "favorites", label: "Favorites", apiValue: "favorites" },
 ];
 
 interface UseTabManagementReturn {
@@ -26,7 +27,7 @@ interface UseTabManagementReturn {
 }
 
 export function useTabManagement(): UseTabManagementReturn {
-  const [activeTab, setActiveTab] = useState("all-available");
+  const [activeTab, setActiveTab] = useState("enrolled");
   const [search, setSearch] = useState("");
 
   const clearSearch = useCallback(() => {

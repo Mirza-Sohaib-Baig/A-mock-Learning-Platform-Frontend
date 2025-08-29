@@ -47,6 +47,8 @@ export default function CourseContentPage() {
         hasLesson: !!activeFile.lesson,
         lessonTitle: activeFile.lesson?.title
       });
+      console.log('Course ID:', courseId);
+      console.log('File path for API call:', activeFile.file?.path);
       setLoading(true);
       try {
         // Check if activeFile has a specific file reference
@@ -74,10 +76,41 @@ export default function CourseContentPage() {
             } else {
               throw new Error('Failed to load video content');
             }
-          } else if (file.type === 'reading' && file.defaultContent) {
-            // Use default content for reading files
-            console.log('Setting reading content:', file.defaultContent);
-            setContentData(file.defaultContent);
+          } else if (file.type === 'reading') {
+            // For reading files, try to fetch from API first, then fall back to default content
+            if (!file.path) {
+              console.error('No file path available for reading content');
+              if (file.defaultContent) {
+                setContentData(file.defaultContent);
+              } else {
+                throw new Error('No content available');
+              }
+            } else {
+              try {
+              console.log('Making API call to fetch reading content for path:', file.path);
+              const response = await getFile(courseId, file.path);
+              console.log('API response for reading content:', response);
+              
+              if (response.code === 200 && response.data && response.data.content) {
+                console.log('Setting reading content from API:', response.data.content);
+                setContentData(response.data.content);
+              } else if (file.defaultContent) {
+                console.log('API response empty, using default content:', file.defaultContent);
+                setContentData(file.defaultContent);
+              } else {
+                console.error('No content available from API or default');
+                throw new Error('No content available');
+              }
+            } catch (error) {
+              console.error('Failed to fetch reading content from API, using default:', error);
+              if (file.defaultContent) {
+                setContentData(file.defaultContent);
+              } else {
+                console.error('No default content available either');
+                throw new Error('No content available');
+              }
+            }
+            }
           } else {
             // Load content from API for other file types
             const response = await getFile(courseId, file.path);

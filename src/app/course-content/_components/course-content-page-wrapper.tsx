@@ -40,6 +40,30 @@ export function CourseContentPageWrapper({
     }
   }, [activeFileIndex, fileIndex, setFileIndex]);
 
+  // Handle file=-1 case - set to first file
+  useEffect(() => {
+    if (fileIndex === '-1' && courseData && courseData.data.manifest) {
+      const allItems = getAllContentItems(courseData.data.manifest);
+      if (allItems.length > 0) {
+        console.log('Setting first file as default due to file=-1');
+        setFileIndex('0');
+        setActiveFileIndex(0);
+        const firstItem = allItems[0];
+        setActiveFile({
+          id: firstItem.id,
+          title: firstItem.title,
+          type: firstItem.type as "reading" | "video" | "assignment" | "exam",
+          duration: firstItem.duration,
+          completed: false,
+          locked: false,
+          active: true,
+          file: firstItem.file,
+          lesson: firstItem.lesson,
+        });
+      }
+    }
+  }, [fileIndex, courseData, setFileIndex, setActiveFileIndex, setActiveFile]);
+
   const courseContent = useMemo(() => {
     if (!courseData) return [];
     

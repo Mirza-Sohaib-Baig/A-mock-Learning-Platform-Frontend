@@ -2,6 +2,8 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLearnerCourse } from "@/hooks/use-learner-courses";
+import { Loader2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import React from "react";
 import { CommentsTabContent } from "../_components/comments-tab-content";
@@ -14,6 +16,69 @@ import { Recommendation } from "../_components/recommendation";
 
 export default function CourseOverviewPage() {
   const { id } = useParams();
+  const courseId = id as string;
+
+  // Fetch course data using the API
+  const { data: course, isLoading, error } = useLearnerCourse(courseId);
+
+  // Calculate total lessons and hours from course manifest
+  const totalLessons = course?.manifest?.modules?.reduce((total, module) => {
+    return total + (module.lessons?.length || 0);
+  }, 0) || 0;
+
+  const totalHours = Math.round((totalLessons * 30) / 60); // Assuming 30 minutes per lesson
+
+  // Helper function to format instructor name
+  const formatInstructorName = (instructor: any) => {
+    if (!instructor) return 'Unknown Instructor';
+    
+    const firstName = instructor.firstName || '';
+    const lastName = instructor.lastName || '';
+    const email = instructor.email || '';
+    
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    } else if (firstName) {
+      return firstName;
+    } else if (lastName) {
+      return lastName;
+    } else if (email) {
+      return email;
+    } else {
+      return 'Unknown Instructor';
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <React.Fragment>
+        <Header>
+          <HeaderTitle>Courses</HeaderTitle>
+        </Header>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
+            <p className="text-gray-600">Loading course details...</p>
+          </div>
+        </div>
+      </React.Fragment>
+    );
+  }
+
+  if (error || !course) {
+    return (
+      <React.Fragment>
+        <Header>
+          <HeaderTitle>Courses</HeaderTitle>
+        </Header>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <p className="text-red-600">Failed to load course details. Please try again.</p>
+          </div>
+        </div>
+      </React.Fragment>
+    );
+  }
 
   return (
     <React.Fragment>
@@ -23,14 +88,15 @@ export default function CourseOverviewPage() {
       <div className="grid grid-cols-7 h-full">
         <div className="lg:col-span-5 col-span-7">
           <CourseOverviewBanner
-            title="Fundamentals of Python"
-            author="John Williams - Development"
-            rating={4.9}
-            reviews={720}
-            lessons={13}
-            hours={49}
-            courseId={id as string}
-            image="/images/banner.jpg"
+            title={course.title}
+            author={formatInstructorName(course.instructor)}
+            rating={4.9} // TODO: Get from API when available
+            reviews={720} // TODO: Get from API when available
+            lessons={totalLessons}
+            hours={totalHours}
+            courseId={courseId}
+            image={course.imageUrl || "/images/banner.jpg"}
+            course={course}
           />
           <div className="px-6 py-4">
             <Tabs defaultValue="overview">
@@ -61,10 +127,10 @@ export default function CourseOverviewPage() {
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="overview">
-                <OverviewTabContent />
+                <OverviewTabContent course={course} />
               </TabsContent>
               <TabsContent value="curriculum">
-                <CurriculumTabContent />
+                <CurriculumTabContent course={course} />
               </TabsContent>
               <TabsContent value="faq">
                 <FaqTabContent />
@@ -76,7 +142,7 @@ export default function CourseOverviewPage() {
           </div>
         </div>
         <div className="lg:col-span-2 col-span-7 border-l">
-          <CourseRequirements />
+          <CourseRequirements course={course} />
           <Recommendation />
         </div>
       </div>
