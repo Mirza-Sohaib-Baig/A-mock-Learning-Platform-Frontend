@@ -230,18 +230,24 @@ Python interpreters are available for many operating systems. A global community
         <div className="space-y-6 py-6">
           {/* Main Content Section */}
           <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
-            <h3 className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]">
-              {isWhyPythonContent
-                ? defaultContent.sections[0].title
-                : `🌟 ${getContentTypeLabel(content?.type)}`}
-            </h3>
-            <div className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line">
-              {isWhyPythonContent
-                ? defaultContent.sections[0].content
-                : typeof displayContent === 'string' 
-                  ? displayContent 
-                  : JSON.stringify(displayContent, null, 2)}
-            </div>
+            <h3
+              className="text-xs font-semibold text-[#333333] mb-4 leading-[19px]"
+              dangerouslySetInnerHTML={{
+                __html: isWhyPythonContent
+                  ? defaultContent.sections[0].title
+                  : `🌟 ${getContentTypeLabel(content?.type)}`,
+              }}
+            />
+            <div
+              className="text-xs font-medium text-[#666666] leading-[19px] whitespace-pre-line"
+              dangerouslySetInnerHTML={{
+                __html: (isWhyPythonContent
+                  ? defaultContent.sections[0].content
+                  : typeof displayContent === 'string' 
+                    ? displayContent 
+                    : JSON.stringify(displayContent, null, 2)) as string
+              }}
+            />
           </div>
 
           {/* Categories Section - only show for Why Python content */}
