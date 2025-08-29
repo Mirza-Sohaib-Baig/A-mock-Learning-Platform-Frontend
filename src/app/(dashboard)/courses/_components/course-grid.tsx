@@ -94,7 +94,7 @@ export function CourseGrid({
     >
       {courses.map((course) => (
         <CourseCard
-          key={course.courseId}
+          key={`${course.courseId}-${course.title}`}
           course={course}
           onFavoriteToggle={onFavoriteToggle}
           activeTab={activeTab}

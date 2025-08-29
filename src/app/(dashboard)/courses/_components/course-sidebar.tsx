@@ -86,7 +86,7 @@ export function CourseSidebar({
           ) : recommendedCourses.length > 0 ? (
             recommendedCourses.map((course) => (
               <CourseCard
-                key={course.courseId}
+                key={`${course.courseId}-${course.title}`}
                 course={course}
                 onFavoriteToggle={onFavoriteToggle}
               />

@@ -3,12 +3,12 @@
 import { Course } from "@/types/course";
 import React from "react";
 import {
-    FaArrowRight,
-    FaCrown,
-    FaHeart,
-    FaRegHeart,
-    FaStar,
-    FaUsers
+  FaArrowRight,
+  FaCrown,
+  FaHeart,
+  FaRegHeart,
+  FaStar,
+  FaUsers,
 } from "react-icons/fa";
 
 interface CourseCardProps {
@@ -41,9 +41,19 @@ function isUpgradeRequired(
   return userAccessRank < courseAccessRank;
 }
 
-function GradientProgressBar({ percent }: { percent: number }) {
+function GradientProgressBar({
+  percent,
+  fullWidth = false,
+}: {
+  percent: number;
+  fullWidth?: boolean;
+}) {
   return (
-    <div className="flex items-center w-28 min-w-[80px]">
+    <div
+      className={`flex items-center ${
+        fullWidth ? "w-full" : "w-28 min-w-[80px]"
+      }`}
+    >
       <div className="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
         <div
           className="h-2 rounded-full"
@@ -75,7 +85,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
   };
 
   // Use real data if available, otherwise fallback
-  const instructor = course.instructor ? `${course.instructor.firstName} ${course.instructor.lastName}` : FALLBACKS.instructor;
+  const instructor = course.instructor
+    ? `${course.instructor.firstName} ${course.instructor.lastName}`
+    : FALLBACKS.instructor;
   const category = course.category || FALLBACKS.category;
   const lessons = course.lessons ?? FALLBACKS.lessons;
   const duration = course.hours ?? FALLBACKS.duration;
@@ -113,32 +125,33 @@ const CourseCard: React.FC<CourseCardProps> = ({
       case "enrolled":
         return (
           <div className="flex items-center gap-3 mb-2">
-            <GradientProgressBar percent={progress} />
+            <GradientProgressBar percent={progress} fullWidth={true} />
             <span className="text-xs text-gray-500">{progress}%</span>
-            <span className="text-xs text-gray-500 ml-2 whitespace-nowrap">
-              {lessons} Lessons • {duration} Hours
-            </span>
           </div>
         );
-      
+
       case "top-rated":
         return (
           <div className="flex items-center gap-2 mb-2 text-xs text-gray-600">
             <FaStar className="text-yellow-400" />
-            <span className="font-semibold text-gray-800">{rating.toFixed(1)}</span>
+            <span className="font-semibold text-gray-800">
+              {rating.toFixed(1)}
+            </span>
             <span className="text-gray-500">({reviews} ratings)</span>
           </div>
         );
-      
+
       case "popular":
         return (
           <div className="flex items-center gap-2 mb-2 text-xs text-gray-600">
             <FaUsers className="text-blue-500" />
-            <span className="font-semibold text-gray-800">{course.enrolledUsers || 0}</span>
+            <span className="font-semibold text-gray-800">
+              {course.enrolledUsers || 0}
+            </span>
             <span className="text-gray-500">students enrolled</span>
           </div>
         );
-      
+
       case "favorites":
         return (
           <div className="flex items-center gap-2 mb-2 text-xs text-gray-600">
@@ -146,21 +159,9 @@ const CourseCard: React.FC<CourseCardProps> = ({
             <span className="text-gray-500">Added to favorites</span>
           </div>
         );
-      
+
       default:
-        return (
-          <div className="flex items-center justify-between mt-auto text-xs text-gray-500">
-            <div className="flex items-center gap-1 text-gray-700">
-              <FaStar className="text-yellow-400" />
-              <span className="font-semibold">{rating}</span>
-              <span className="mx-1">•</span>
-              <span>{reviews} reviews</span>
-            </div>
-            <span className="whitespace-nowrap">
-              {lessons} Lessons • {duration} Hours
-            </span>
-          </div>
-        );
+        return null;
     }
   };
 
@@ -216,63 +217,49 @@ const CourseCard: React.FC<CourseCardProps> = ({
           )}
         </button>
       </div>
-      
+
       {/* Instructor and category */}
       <div className="text-[11px] text-gray-500 mb-1 mt-1">
         {instructor} – {category}
       </div>
-      
+
       {/* Title */}
       <div className="font-bold text-sm text-gray-900 mb-1 truncate">
         {course.title}
       </div>
-      
+
       {/* Tab-specific information */}
       {renderTabSpecificInfo()}
-      
-      {/* Bottom section */}
-      {isEnrolled ? (
-        <div className="flex items-center justify-between mt-auto">
-          <div className="flex items-center gap-1 text-xs text-gray-700">
-            <FaStar className="text-yellow-400" />
-            <span className="font-semibold">{rating}</span>
-            <span className="mx-1">•</span>
-            <span className="text-gray-500">{reviews} reviews</span>
-          </div>
-          {showProgress ? (
-            <button
-              className="flex items-center gap-1 text-xs font-semibold group"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleClick();
-              }}
-            >
-              <span className="bg-gradient-to-t from-[#6D5DFB] to-[#46C6F9] bg-clip-text text-transparent">
-                Resume Course
-              </span>
-              <span className="w-5 h-5 rounded-full flex items-center justify-center bg-gradient-to-t from-[#6D5DFB] to-[#46C6F9] transition-transform duration-300 group-hover:animate-bounce-once">
-                <FaArrowRight className="text-white text-xs transition-transform duration-300 group-hover:translate-x-1" />
-              </span>
-            </button>
-          ) : (
-            <span className="whitespace-nowrap text-xs text-gray-500">
-              {lessons} Lessons • {duration} Hours
-            </span>
-          )}
+
+      {/* Bottom section - Always show course info consistently */}
+      <div className="flex items-center justify-between mt-auto text-xs text-gray-500">
+        <div className="flex items-center gap-1 text-gray-700">
+          <FaStar className="text-yellow-400" />
+          <span className="font-semibold">{rating}</span>
+          <span className="mx-1">•</span>
+          <span>{reviews} reviews</span>
         </div>
-      ) : (
-        <div className="flex items-center justify-between mt-auto text-xs text-gray-500">
-          <div className="flex items-center gap-1 text-gray-700">
-            <FaStar className="text-yellow-400" />
-            <span className="font-semibold">{rating}</span>
-            <span className="mx-1">•</span>
-            <span>{reviews} reviews</span>
-          </div>
+        {isEnrolled && showProgress ? (
+          <button
+            className="flex items-center gap-1 text-xs font-semibold group"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClick();
+            }}
+          >
+            <span className="bg-gradient-to-t from-[#6D5DFB] to-[#46C6F9] bg-clip-text text-transparent">
+              Resume Course
+            </span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center bg-gradient-to-t from-[#6D5DFB] to-[#46C6F9] transition-transform duration-300 group-hover:animate-bounce-once">
+              <FaArrowRight className="text-white text-xs transition-transform duration-300 group-hover:translate-x-1" />
+            </span>
+          </button>
+        ) : (
           <span className="whitespace-nowrap">
             {lessons} Lessons • {duration} Hours
           </span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
