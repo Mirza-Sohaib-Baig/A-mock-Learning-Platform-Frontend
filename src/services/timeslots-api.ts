@@ -133,7 +133,7 @@ export class TimeslotsApiService {
       
       if (fetchAll) {
         // Fetch all timeslots by making multiple API calls
-        let allTimeslots: Timeslot[] = [];
+        const allTimeslots: Timeslot[] = [];
         let currentPage = 1;
         let hasNextPage = true;
         const limit = 50; // Use larger limit to reduce API calls

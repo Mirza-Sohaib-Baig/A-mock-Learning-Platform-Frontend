@@ -1,44 +1,44 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useManifest } from "@/hooks/use-manifest";
 import { cn } from "@/lib/utils";
 import {
-  closestCenter,
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
+    closestCenter,
+    DndContext,
+    DragEndEvent,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
@@ -229,6 +229,7 @@ const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, select
     </div>
   );
 });
+FileItem.displayName = 'FileItem';
 
 
 
@@ -314,6 +315,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
     </div>
   );
 });
+LessonItem.displayName = 'LessonItem';
 
 // ModuleAccordion component
 const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile }: any) => {
@@ -396,6 +398,7 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
     </div>
   );
 });
+ModuleAccordion.displayName = 'ModuleAccordion';
 
 export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAddFile, onSelectFile, onDeleteFile, onDeleteModule, onDeleteLesson, selectedFile, placeholderFiles = [], onUpdateModuleTitle, onUpdateLessonTitle, moduleWithNewLesson, lessonWithNewFile, onUpdateManifest, onUpdateModuleOrder, onUpdateLessonOrder, onUpdateFileOrder }: CourseContentSidebarProps) {
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
