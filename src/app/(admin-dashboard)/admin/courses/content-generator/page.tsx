@@ -124,11 +124,20 @@ export default function ContentGenerator() {
   };
 
   const handleProceed = async () => {
-    if (!courseId || !currentContent) {
-      toast.error("No content to proceed with");
+    if (!courseId) {
+      toast.error("Course ID is required");
       return;
     }
 
+    // Check if AI has generated content
+    if (!currentContent) {
+      // No AI content - redirect to lesson editor for manual creation
+      toast.info("No AI content generated. Redirecting to lesson editor for manual course creation.");
+      router.push(`/lesson-editor/${courseId}`);
+      return;
+    }
+
+    // AI has generated content - create course structure as usual
     setIsCreatingStructure(true);
 
     try {
@@ -242,7 +251,7 @@ export default function ContentGenerator() {
             <Button 
               className="w-30" 
               onClick={handleProceed}
-              disabled={!isContentReady() || isCreatingStructure}
+              disabled={isCreatingStructure}
             >
               {isCreatingStructure ? "Creating Course..." : "Proceed"}
             </Button>
