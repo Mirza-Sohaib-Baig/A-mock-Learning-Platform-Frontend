@@ -81,6 +81,40 @@ export const normalizeTopicStructure = (topic: any): NormalizedTopic => {
 };
 
 /**
+ * Creates default lesson content with placeholder text
+ * @param topicName - Name of the topic/lesson
+ * @param topicDescription - Description of the topic (if available)
+ * @returns HTML content with placeholder text
+ */
+export const createDefaultLessonContent = (topicName: string, topicDescription: string = ''): string => {
+  const content = `
+    <div class="lesson-content">
+      <h1>${topicName}</h1>
+      
+      ${topicDescription ? `<p class="lesson-description"><strong>Description:</strong> ${topicDescription}</p>` : ''}
+      
+      <div class="content-placeholder">
+        <h2>Course Content</h2>
+        <p>Add your course content here. You can include:</p>
+        <ul>
+          <li>Text explanations</li>
+          <li>Code examples</li>
+          <li>Images and diagrams</li>
+          <li>Video content</li>
+          <li>Interactive elements</li>
+        </ul>
+        
+        <div class="editor-note">
+          <p><strong>Note:</strong> This is a draft lesson. Click "Save Draft" to save your content and make it available for SCORM export.</p>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  return content.trim();
+};
+
+/**
  * Converts AI-generated content to course structure
  * Handles both API response formats and creates proper module/lesson structure
  * 
@@ -109,6 +143,9 @@ export const convertAIContentToCourseStructure = (aiContent: any, courseTitle?: 
       
       console.log(`Creating lesson ${lessonIndex + 1}:`, normalizedTopic);
       
+      // Create default content for the lesson
+      const defaultContent = createDefaultLessonContent(normalizedTopic.name, normalizedTopic.description);
+      
       return {
         slug: `lesson-${moduleIndex + 1}-${lessonIndex + 1}`,
         order: lessonIndex + 1,
@@ -122,7 +159,9 @@ export const convertAIContentToCourseStructure = (aiContent: any, courseTitle?: 
             order: 1,
             meta: {
               duration_sec: 1800 // 30 minutes default
-            }
+            },
+            // Add default content that will be saved as draft
+            defaultContent: defaultContent
           }
         ]
       };

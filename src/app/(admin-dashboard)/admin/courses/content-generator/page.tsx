@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAICourseGeneration } from "@/hooks/use-ai-course-generation";
 import { useCourseById } from "@/hooks/use-courses";
-import { convertAIContentToCourseStructure } from "@/lib/ai-content-utils";
+import { convertAIContentToCourseStructure, createDefaultLessonContent } from "@/lib/ai-content-utils";
+import { uploadFile } from "@/services/digital-ocean-api";
 import { MoreHorizontal, Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
@@ -64,6 +65,57 @@ export default function ContentGenerator() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
+
+  // Function to save all lessons as drafts
+  const saveAllLessonsAsDrafts = async (courseStructure: any) => {
+    if (!courseId || !course) {
+      throw new Error("Course not found");
+    }
+
+    console.log("Saving all lessons as drafts...");
+
+    // Extract bucket name from course
+    let bucketName = '';
+    if (course.bucketUrl) {
+      try {
+        const url = new URL(course.bucketUrl);
+        bucketName = url.hostname.split('.')[0];
+      } catch (error) {
+        console.error('Error parsing bucket URL:', error);
+      }
+    }
+
+    // Save each lesson file as draft
+    for (const module of courseStructure.modules) {
+      for (const lesson of module.lessons) {
+        for (const file of lesson.files) {
+          try {
+            // Create default content for this lesson
+            const defaultContent = createDefaultLessonContent(lesson.title, lesson.description);
+            
+            // Generate file path
+            const filePath = `${module.slug}/${lesson.slug}/${file.path}.html`;
+            
+            // Upload file content to Digital Ocean
+            await uploadFile(
+              courseId,
+              filePath,
+              defaultContent,
+              file.title,
+              'text/html'
+            );
+            
+            console.log(`Saved lesson as draft: ${filePath}`);
+          } catch (error) {
+            console.error(`Error saving lesson ${lesson.title}:`, error);
+            // Continue with other lessons even if one fails
+          }
+        }
+      }
+    }
+
+    console.log("All lessons saved as drafts successfully");
+  };
 
   const handleSendPrompt = async () => {
     if (!prompt.trim() || !courseId || !title || !description) return;
@@ -139,6 +191,11 @@ export default function ContentGenerator() {
       
       toast.success("Course structure created successfully!");
       
+      // Save all lessons as drafts
+      await saveAllLessonsAsDrafts(courseStructure);
+      
+      toast.success("All lessons saved as drafts!");
+      
       // Redirect to lesson editor
       router.push(`/lesson-editor/${courseId}`);
     } catch (error) {
@@ -173,7 +230,7 @@ export default function ContentGenerator() {
               onClick={handleProceed}
               disabled={!isContentReady() || isCreatingStructure}
             >
-              {isCreatingStructure ? "Creating Structure..." : "Proceed"}
+              {isCreatingStructure ? "Creating Course & Saving Drafts..." : "Proceed"}
             </Button>
           </div>
         </div>
