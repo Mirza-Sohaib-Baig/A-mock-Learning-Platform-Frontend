@@ -399,10 +399,10 @@ Python interpreters are available for many operating systems. A global community
           </Button>
           <Button
             onClick={onNext}
-            disabled={!canGoNext}
+            // disabled={!canGoNext}
             className="flex items-center gap-2"
           >
-            Next
+            {canGoNext ? "Next" : "Finish"}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"

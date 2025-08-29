@@ -3,6 +3,7 @@
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
 import { getFile } from "@/services/digital-ocean-api";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
@@ -12,6 +13,7 @@ export default function CourseContentPage() {
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
+  const router = useRouter();
 
   // Create a flat list of all content items for navigation using utility function
   const allContentItems = useMemo(() => {
@@ -185,6 +187,8 @@ export default function CourseContentPage() {
       });
       setActiveFileIndex(activeFileIndex + 1);
       console.log('Navigating to next item:', nextItem.title, 'with file:', nextItem.file);
+    } else {
+      router.push(`/courses/`);
     }
   };
 
