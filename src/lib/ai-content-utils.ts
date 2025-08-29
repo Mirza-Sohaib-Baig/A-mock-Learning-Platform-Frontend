@@ -94,19 +94,7 @@ export const createDefaultLessonContent = (topicName: string, topicDescription: 
       ${topicDescription ? `<p class="lesson-description"><strong>Description:</strong> ${topicDescription}</p>` : ''}
       
       <div class="content-placeholder">
-        <h2>Course Content</h2>
-        <p>Add your course content here. You can include:</p>
-        <ul>
-          <li>Text explanations</li>
-          <li>Code examples</li>
-          <li>Images and diagrams</li>
-          <li>Video content</li>
-          <li>Interactive elements</li>
-        </ul>
-        
-        <div class="editor-note">
-          <p><strong>Note:</strong> This is a draft lesson. Click "Save Draft" to save your content and make it available for SCORM export.</p>
-        </div>
+        <!-- Content will be added by the user -->
       </div>
     </div>
   `;
