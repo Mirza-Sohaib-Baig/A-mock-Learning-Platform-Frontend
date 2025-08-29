@@ -68,6 +68,33 @@ export interface LearnerCourse {
   };
   isFavorited?: boolean; // Backend flag indicating if course is favorited
   
+  // Course manifest for curriculum and content
+  manifest?: {
+    title: string;
+    modules: Array<{
+      slug: string;
+      order: number;
+      title: string;
+      description?: string;
+      lessons: Array<{
+        slug: string;
+        order: number;
+        title: string;
+        description?: string;
+        files: Array<{
+          path: string;
+          type: string;
+          order: number;
+          title: string;
+          defaultContent?: string;
+          meta?: {
+            duration_sec: number;
+          };
+        }>;
+      }>;
+    }>;
+  };
+  
   // Optional fields based on tab type
   enrollment?: {
     enrollmentId: string;
