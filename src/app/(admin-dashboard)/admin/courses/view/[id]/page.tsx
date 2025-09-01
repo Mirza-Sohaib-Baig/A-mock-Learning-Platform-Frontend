@@ -1,27 +1,26 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useCourseById } from "@/hooks/use-courses";
+import { Header } from "@/app/(dashboard)/_components/header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Header } from "@/app/(dashboard)/_components/header";
-import { 
-  ArrowLeft, 
-  BookOpen, 
-  Calendar, 
-  Clock, 
-  User,
-  Globe,
-  Github,
-  Loader2,
-  AlertCircle,
-  Edit,
-  Users,
-  MessageSquare
-} from "lucide-react";
+import { useCourseById } from "@/hooks/use-courses";
 import { format } from "date-fns";
+import {
+    AlertCircle,
+    ArrowLeft,
+    BookOpen,
+    Calendar,
+    Clock,
+    Github,
+    Globe,
+    Loader2,
+    MessageSquare,
+    User,
+    Users
+} from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
 
 export default function CourseDetailsPage() {
   const params = useParams();
@@ -176,7 +175,7 @@ export default function CourseDetailsPage() {
                     <Users className="h-4 w-4 text-gray-500" />
                     <div>
                       <p className="text-sm text-gray-500">Enrolled Users</p>
-                      <p className="text-gray-900">{course.enrolledUsers || 0}</p>
+                      <p className="text-gray-900">{course.enrolledStudentsCount || course.enrolledUsers || 0}</p>
                     </div>
                   </div>
 

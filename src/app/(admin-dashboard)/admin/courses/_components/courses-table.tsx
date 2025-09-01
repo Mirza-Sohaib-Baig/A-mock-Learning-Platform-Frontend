@@ -1,11 +1,11 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { Course } from "@/types/course";
 import { TableRowActions } from "./table-row-actions";
@@ -81,7 +81,7 @@ export function CoursesTable({
                   : ""}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {course.enrolledStudents ? course.enrolledStudents.length : 0}
+                {course.enrolledStudentsCount || course.enrolledUsers || (course.enrolledStudents ? course.enrolledStudents.length : 0)}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {course.pendingComments}
