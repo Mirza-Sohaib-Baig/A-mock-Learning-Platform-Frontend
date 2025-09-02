@@ -42,7 +42,13 @@ import { z } from "zod";
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
   courseDescription: z.string().optional(),
-  duration: z.string().optional(),
+  duration: z.string()
+    .optional()
+    .refine((val) => {
+      if (!val || val === "") return true; // Allow empty values
+      const num = Number(val);
+      return !isNaN(num) && num > 0 && Number.isInteger(num);
+    }, "Duration must be a positive whole number greater than 0"),
   language: z.string().optional(),
   instructor: z.string().min(1, "Instructor is required"),
   students: z.array(z.string()).optional(),
@@ -396,11 +402,29 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                     <Input
                       type="number"
                       placeholder="Enter Duration"
+                      min="1"
+                      step="1"
                       {...field}
-                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        // Allow empty string or positive whole numbers only (digits only)
+                        if (value === '' || /^[1-9][0-9]*$/.test(value)) {
+                          field.onChange(value);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        // Prevent minus key, decimal point, and other invalid characters
+                        if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E' || e.key === '.') {
+                          e.preventDefault();
+                        }
+                      }}
+                      className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.duration ? "border-red-500" : ""}`}
                     />
                   )}
                 />
+                {errors.duration && (
+                  <span className="text-red-500 text-xs">{errors.duration.message}</span>
+                )}
               </div>
               <div>
                 <Label className="mb-3 block text-sm font-medium text-gray-700">Language</Label>

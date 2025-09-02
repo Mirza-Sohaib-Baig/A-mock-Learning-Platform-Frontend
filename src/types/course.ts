@@ -9,6 +9,7 @@ export interface Course {
     email?: string;
   };
   enrolledUsers: number;
+  enrolledStudentsCount?: number; // API returns this field
   pendingComments: number;
   // Additional fields for the user courses view
   rating?: number;
