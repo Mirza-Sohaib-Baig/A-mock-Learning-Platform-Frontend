@@ -136,7 +136,7 @@ export function usePracticumExam(examId?: string) {
 
   return {
     // Data
-    exam,
+    exam: (exam as any)?.data || exam, // Handle both wrapped and direct data structures
     preview,
     completeExam,
     

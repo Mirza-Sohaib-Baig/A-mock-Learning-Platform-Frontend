@@ -110,13 +110,11 @@ export function DetailForm({
     try {
       // Try to get data from localStorage for practicum exams
       const practicumData = localStorage.getItem('practicum-exam-form-data');
-      console.log("DetailForm - localStorage data:", practicumData);
       
       if (practicumData) {
         const parsed = JSON.parse(practicumData);
-        console.log("DetailForm - parsed localStorage data:", parsed);
         
-        const formData = {
+        return {
           examTitle: parsed.examTitle || savedExamData?.title || "",
           examType: (parsed.examType || savedExamData?.examCategory || "final") as
             | "final"
@@ -135,16 +133,13 @@ export function DetailForm({
           date: parsed.date ? new Date(parsed.date) : (savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date()),
           description: parsed.description || savedExamData?.description || "",
         };
-        
-        console.log("DetailForm - using localStorage form data:", formData);
-        return formData;
       }
     } catch (error) {
       console.error("Error parsing localStorage data:", error);
     }
     
     // Fallback to saved exam data
-    const fallbackData = {
+    return {
       examTitle: savedExamData?.title || "",
       examType: (savedExamData?.examCategory || "final") as
         | "final"
@@ -165,9 +160,6 @@ export function DetailForm({
         : new Date(),
       description: savedExamData?.description || "",
     };
-    
-    console.log("DetailForm - using fallback form data:", fallbackData);
-    return fallbackData;
   };
 
   const form = useForm({
@@ -178,17 +170,14 @@ export function DetailForm({
   // Update form values when localStorage data changes
   React.useEffect(() => {
     const storedData = getStoredFormData();
-    console.log("DetailForm - useEffect updating form with:", storedData);
     form.reset(storedData);
   }, [savedExamData]);
 
   // Save form data to localStorage whenever form values change
   React.useEffect(() => {
     const subscription = form.watch((value) => {
-      console.log("DetailForm - form values changed:", value);
       try {
         localStorage.setItem('practicum-exam-form-data', JSON.stringify(value));
-        console.log("DetailForm - saved form data to localStorage:", value);
       } catch (error) {
         console.error("DetailForm - error saving to localStorage:", error);
       }
