@@ -129,7 +129,35 @@ export default function PracticumExamPage() {
       (tab) => tab.value === value
     );
 
-    if (targetTabIndex <= currentTabIndex + 1) {
+    // Allow going back to previous tabs
+    if (targetTabIndex < currentTabIndex) {
+      setActiveTab(value);
+      return;
+    }
+
+    // For moving forward, validate prerequisites
+    if (targetTabIndex === currentTabIndex + 1) {
+      // Check if we can move to the next tab
+      if (value === "assessment" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (value === "rubrics" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (value === "timeslots" && (!examId || !exam?.rubric)) {
+        toast.error("Please complete the rubrics before setting time slots");
+        return;
+      }
+      if (value === "preview-publish" && (!examId || !exam?.rubric)) {
+        toast.error("Please complete the rubrics before previewing");
+        return;
+      }
+      if (value === "preview-publish" && !hasTimeslots) {
+        toast.error("Please add at least one timeslot before proceeding to preview");
+        return;
+      }
       setActiveTab(value);
     }
   };
@@ -147,8 +175,24 @@ export default function PracticumExamPage() {
       const nextTab = examTabs[type][currentIndex + 1].value;
       console.log("Moving to next tab:", nextTab);
       
-      // Check if moving from timeslots tab to preview tab
-      if (currentIndex === 3 && nextTab === "preview-publish" && !hasTimeslots) {
+      // Apply the same validation logic as handleTabChange
+      if (nextTab === "assessment" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (nextTab === "rubrics" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (nextTab === "timeslots" && (!examId || !exam?.rubric)) {
+        toast.error("Please complete the rubrics before setting time slots");
+        return;
+      }
+      if (nextTab === "preview-publish" && (!examId || !exam?.rubric)) {
+        toast.error("Please complete the rubrics before previewing");
+        return;
+      }
+      if (nextTab === "preview-publish" && !hasTimeslots) {
         toast.error("Please add at least one timeslot before proceeding to preview");
         return;
       }
@@ -424,6 +468,11 @@ export default function PracticumExamPage() {
       return;
     }
 
+    if (!exam?.rubric) {
+      toast.error("Please complete the rubrics before publishing the exam.");
+      return;
+    }
+
     if (!hasTimeslots) {
       toast.error("You need at least one timeslot to publish the exam. Please add timeslots in the Time Slots tab.");
       return;
@@ -455,18 +504,40 @@ export default function PracticumExamPage() {
       <div className="px-6 py-4">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-10 rounded">
-            {examTabs[type].map((tab, index) => (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? "text-blue-600" : ""
-                }`}
-                disabled={!examId || index > currentTabIndex + 1}
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
+            {examTabs[type].map((tab, index) => {
+              // Determine if tab should be disabled based on validation
+              let isDisabled = false;
+              
+              if (index > currentTabIndex + 1) {
+                // Can't skip more than one step ahead
+                isDisabled = true;
+              } else if (index === 1 && !examId) {
+                // Assessment tab - need exam ID
+                isDisabled = true;
+              } else if (index === 2 && !examId) {
+                // Rubrics tab - need exam ID (assessment has default content, so allow progression)
+                isDisabled = true;
+              } else if (index === 3 && (!examId || !exam?.rubric)) {
+                // Time slots tab - need exam ID and rubrics completed
+                isDisabled = true;
+              } else if (index === 4 && (!examId || !exam?.rubric || !hasTimeslots)) {
+                // Preview tab - need exam ID, rubrics, and at least one timeslot
+                isDisabled = true;
+              }
+
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={`text-xs rounded h-8 min-w-30 px-6 ${
+                    index <= currentTabIndex ? "text-blue-600" : ""
+                  }`}
+                  disabled={isDisabled}
+                >
+                  {tab.label}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           <TabsContent value="exam-details" className="h-full max-w-5xl">
@@ -590,7 +661,7 @@ export default function PracticumExamPage() {
             isUpdatingProblem ||
             isUpdatingRubric ||
             isPublishing ||
-            (isLastTab && (!examId || !hasTimeslots))
+            (isLastTab && (!examId || !exam?.rubric || !hasTimeslots))
           }
         />
       </div>
