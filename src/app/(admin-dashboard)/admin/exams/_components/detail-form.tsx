@@ -7,20 +7,20 @@ import * as z from "zod";
 
 import { DatePicker } from "@/components/ui/date-picker";
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +65,8 @@ interface DetailFormProps {
   onSubmit?: (data: any) => void;
   isLoading?: boolean;
   formRef?: React.RefObject<{ submit: () => void } | null>;
+  examType?: string; // Add exam type to differentiate localStorage keys
+  clearFormData?: boolean; // Add flag to clear form data when starting new
   savedExamData?: {
     title?: string;
     description?: string;
@@ -84,6 +86,8 @@ export function DetailForm({
   onSubmit,
   isLoading,
   formRef,
+  examType = "practicum", // Default to practicum for backward compatibility
+  clearFormData = false, // Default to false for backward compatibility
   savedExamData,
 }: DetailFormProps) {
   // Fetch courses data
@@ -108,11 +112,12 @@ export function DetailForm({
   // Check for localStorage data to restore form state
   const getStoredFormData = () => {
     try {
-      // Try to get data from localStorage for practicum exams
-      const practicumData = localStorage.getItem('practicum-exam-form-data');
+      // Try to get data from localStorage for the specific exam type
+      const localStorageKey = `${examType}-exam-form-data`;
+      const storedData = localStorage.getItem(localStorageKey);
       
-      if (practicumData) {
-        const parsed = JSON.parse(practicumData);
+      if (storedData) {
+        const parsed = JSON.parse(storedData);
         
         return {
           examTitle: parsed.examTitle || savedExamData?.title || "",
@@ -167,23 +172,42 @@ export function DetailForm({
     defaultValues: getStoredFormData(),
   });
 
+  // Clear localStorage data when clearFormData is true or when examType changes
+  React.useEffect(() => {
+    if (clearFormData) {
+      // Clear the current exam type's form data
+      const localStorageKey = `${examType}-exam-form-data`;
+      localStorage.removeItem(localStorageKey);
+      console.log(`Cleared localStorage data for ${examType}`);
+    }
+    
+    // Also clear other exam types' data to prevent cross-contamination
+    const examTypes = ['practicum', 'proctored', 'practice_assignment'];
+    examTypes.forEach(type => {
+      if (type !== examType) {
+        localStorage.removeItem(`${type}-exam-form-data`);
+      }
+    });
+  }, [examType, clearFormData]);
+
   // Update form values when localStorage data changes
   React.useEffect(() => {
     const storedData = getStoredFormData();
     form.reset(storedData);
-  }, [savedExamData]);
+  }, [savedExamData, examType]);
 
   // Save form data to localStorage whenever form values change
   React.useEffect(() => {
     const subscription = form.watch((value) => {
       try {
-        localStorage.setItem('practicum-exam-form-data', JSON.stringify(value));
+        const localStorageKey = `${examType}-exam-form-data`;
+        localStorage.setItem(localStorageKey, JSON.stringify(value));
       } catch (error) {
         console.error("DetailForm - error saving to localStorage:", error);
       }
     });
     return () => subscription.unsubscribe();
-  }, [form]);
+  }, [form, examType]);
 
   // Transform courses data for dropdown
   const courses = React.useMemo(() => {

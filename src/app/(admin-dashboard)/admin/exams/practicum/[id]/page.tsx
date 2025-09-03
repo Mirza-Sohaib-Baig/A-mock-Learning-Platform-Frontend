@@ -312,6 +312,8 @@ export default function EditPracticumExamPage() {
               onSubmit={handleUpdatePracticumExam}
               isLoading={isUpdatingDetails}
               formRef={formRef}
+              examType="practicum"
+              clearFormData={false} // Don't clear form data when editing
               savedExamData={exam}
             />
           </TabsContent>
