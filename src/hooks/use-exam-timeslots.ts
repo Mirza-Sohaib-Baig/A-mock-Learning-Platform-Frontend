@@ -58,6 +58,10 @@ export const useCreateTimeslot = () => {
       queryClient.invalidateQueries({
         queryKey: ["exam-timeslots", variables.examId],
       });
+      // Also invalidate proctored exam timeslots query
+      queryClient.invalidateQueries({
+        queryKey: ["proctored-exam-timeslots", variables.examId],
+      });
     },
     onError: (error: any) => {
       console.error("Failed to create timeslot:", error);
@@ -87,6 +91,10 @@ export const useCreateBulkTimeslots = () => {
       // Invalidate and refetch timeslots
       queryClient.invalidateQueries({
         queryKey: ["exam-timeslots", variables.examId],
+      });
+      // Also invalidate proctored exam timeslots query
+      queryClient.invalidateQueries({
+        queryKey: ["proctored-exam-timeslots", variables.examId],
       });
     },
     onError: (error: any) => {
@@ -118,6 +126,10 @@ export const useGenerateTimeslots = () => {
       queryClient.invalidateQueries({
         queryKey: ["exam-timeslots", variables.examId],
       });
+      // Also invalidate proctored exam timeslots query
+      queryClient.invalidateQueries({
+        queryKey: ["proctored-exam-timeslots", variables.examId],
+      });
     },
     onError: (error: any) => {
       console.error("Failed to generate timeslots:", error);
@@ -148,6 +160,10 @@ export const useUpdateTimeslot = () => {
       queryClient.invalidateQueries({
         queryKey: ["exam-timeslots", variables.examId],
       });
+      // Also invalidate proctored exam timeslots query
+      queryClient.invalidateQueries({
+        queryKey: ["proctored-exam-timeslots", variables.examId],
+      });
     },
     onError: (error: any) => {
       console.error("Failed to update timeslot:", error);
@@ -173,6 +189,10 @@ export const useDeleteTimeslot = () => {
       // Invalidate and refetch timeslots
       queryClient.invalidateQueries({
         queryKey: ["exam-timeslots", variables.examId],
+      });
+      // Also invalidate proctored exam timeslots query
+      queryClient.invalidateQueries({
+        queryKey: ["proctored-exam-timeslots", variables.examId],
       });
     },
     onError: (error: any) => {

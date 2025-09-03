@@ -4,38 +4,38 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
-    AIQuestionSuggestion,
-    AIQuestionSuggestionRequest,
-    AIService,
+  AIQuestionSuggestion,
+  AIQuestionSuggestionRequest,
+  AIService,
 } from "@/services/ai-service";
 import {
-    Brain,
-    Check,
-    CheckSquare,
-    Copy,
-    Lightbulb,
-    Loader2,
-    Rocket,
-    Sparkles,
-    Square,
-    Zap,
+  Brain,
+  Check,
+  CheckSquare,
+  Copy,
+  Lightbulb,
+  Loader2,
+  Rocket,
+  Sparkles,
+  Square,
+  Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 interface AIHelpDialogProps {
@@ -80,13 +80,13 @@ export function AIHelpDialog({
   const [filters, setFilters] = useState({
     questionType: "multiple_choice",
     difficulty: "medium",
-    category:
-      categories.length > 0
-        ? categories[0].value ||
-          categories[0].id ||
-          categories[0].key ||
-          "general"
-        : "general",
+    // category:
+    //   categories.length > 0
+    //     ? categories[0].value ||
+    //       categories[0].id ||
+    //       categories[0].key ||
+    //       "general"
+    //     : "general",
     numberOfQuestions: 3,
   });
   const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
@@ -128,24 +128,24 @@ export function AIHelpDialog({
     },
   ];
 
-  // Update category filter when categories prop changes
-  useEffect(() => {
-    if (
-      categories.length > 0 &&
-      !categories.find(
-        (cat) => (cat.value || cat.id || cat.key) === filters.category
-      )
-    ) {
-      setFilters((prev) => ({
-        ...prev,
-        category:
-          categories[0].value ||
-          categories[0].id ||
-          categories[0].key ||
-          "general",
-      }));
-    }
-  }, [categories, filters.category]);
+  // Update category filter when categories prop changes - Commented out
+  // useEffect(() => {
+  //   if (
+  //     categories.length > 0 &&
+  //     !categories.find(
+  //       (cat) => (cat.value || cat.id || cat.key) === filters.category
+  //     )
+  //   ) {
+  //     setFilters((prev) => ({
+  //       ...prev,
+  //       category:
+  //         categories[0].value ||
+  //         categories[0].id ||
+  //         categories[0].key ||
+  //         "general",
+  //     }));
+  //   }
+  // }, [categories, filters.category]);
 
   // Simulate loading stages with progress
   const simulateLoadingStages = () => {
@@ -229,7 +229,10 @@ export function AIHelpDialog({
       const request: AIQuestionSuggestionRequest = {
         courseName,
         courseId,
-        ...filters,
+        questionType: filters.questionType,
+        difficulty: filters.difficulty,
+        // category: filters.category, // Commented out
+        numberOfQuestions: filters.numberOfQuestions,
       };
 
       const response = await AIService.generateQuestionSuggestions(request);
@@ -327,7 +330,7 @@ Category: ${question.category}
         questionText: question.question,
         questionType: detectedType,
         difficultyLevel: question.difficulty,
-        category: question.category,
+        // category: question.category, // Commented out
         order: 1,
         options: {
           A: question.options?.A || "",
@@ -388,7 +391,7 @@ Category: ${question.category}
           questionText: question.question,
           questionType: detectedType,
           difficultyLevel: question.difficulty,
-          category: question.category,
+          // category: question.category, // Commented out
           order: 1,
           options: {
             A: question.options?.A || "",
@@ -492,7 +495,7 @@ Category: ${question.category}
 
           {/* Filters Section */}
           <div className="px-6 py-4 flex-shrink-0 border-b border-gray-100">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Question Type
@@ -540,7 +543,8 @@ Category: ${question.category}
                 </Select>
               </div>
 
-              <div>
+              {/* Category dropdown - Commented out for now */}
+              {/* <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Category
                 </label>
@@ -584,7 +588,7 @@ Category: ${question.category}
                     )}
                   </SelectContent>
                 </Select>
-              </div>
+              </div> */}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

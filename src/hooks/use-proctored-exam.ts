@@ -1,5 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ProctoredExamApiService, CreateProctoredExamRequest, UpdateProctoredExamDetailsRequest, CreateQuestionRequest, UpdateQuestionRequest } from "@/services/proctored-exam-api";
+import { ExamTimeslotsApiService } from "@/services/exam-timeslots-api";
+import { CreateProctoredExamRequest, CreateQuestionRequest, ProctoredExamApiService, UpdateProctoredExamDetailsRequest, UpdateQuestionRequest } from "@/services/proctored-exam-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export function useProctoredExam(examId?: string) {
@@ -63,6 +64,17 @@ export function useProctoredExam(examId?: string) {
   } = useQuery({
     queryKey: ["proctored-exam-preview", examId],
     queryFn: () => ProctoredExamApiService.getProctoredExamPreview(examId!),
+    enabled: !!examId,
+  });
+
+  // Get timeslots for exam
+  const {
+    data: timeslotsResponse,
+    isLoading: isLoadingTimeslots,
+    error: timeslotsError,
+  } = useQuery({
+    queryKey: ["proctored-exam-timeslots", examId],
+    queryFn: () => ExamTimeslotsApiService.getExamTimeslots(examId!, { page: 1, limit: 100 }),
     enabled: !!examId,
   });
 
@@ -181,18 +193,21 @@ export function useProctoredExam(examId?: string) {
     questions: Array.isArray(questions?.data) ? questions.data : [],
     preview: preview?.data,
     categories: safeCategories,
+    timeslots: Array.isArray(timeslotsResponse?.data) ? timeslotsResponse.data : [],
     
     // Loading states
     isLoadingExam,
     isLoadingQuestions,
     isLoadingPreview,
     isLoadingCategories,
+    isLoadingTimeslots,
     
     // Error states
     examError,
     questionsError,
     previewError,
     categoriesError,
+    timeslotsError,
     
     // Mutations
     createExam,

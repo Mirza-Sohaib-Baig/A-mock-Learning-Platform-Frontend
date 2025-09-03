@@ -2,26 +2,26 @@
 
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -37,7 +37,7 @@ import { AIHelpDialog } from "./ai-help-dialog";
 const createQuestionSchema = z.object({
   questionType: z.string().min(1, "Question type is required"),
   difficulty: z.string().min(1, "Difficulty is required"),
-  category: z.string().min(1, "Category is required"),
+  // category: z.string().min(1, "Category is required"),
   question: z.string().min(10, "Question must be at least 10 characters long"),
   choiceA: z.string().min(1, "Choice A is required"),
   choiceB: z.string().min(1, "Choice B is required"),
@@ -110,7 +110,7 @@ export function CreateQuestionDialog({
     defaultValues: {
       questionType: "",
       difficulty: "",
-      category: "",
+      // category: "",
       question: "",
       choiceA: "",
       choiceB: "",
@@ -148,7 +148,7 @@ export function CreateQuestionDialog({
       questionText: data.question,
       questionType: data.questionType.toLowerCase(), // Send in small letters
       difficultyLevel: data.difficulty,
-      category: data.category,
+      // category: "general", // Commented out - no category needed
       order: 1, // Static value
       options: {
         A: data.choiceA,
@@ -218,7 +218,7 @@ export function CreateQuestionDialog({
       // Form is empty, populate it
       form.setValue("question", question.question);
       form.setValue("difficulty", question.difficulty);
-      form.setValue("category", question.category);
+      // form.setValue("category", question.category);
       form.setValue("questionType", detectedType);
       if (question.options) {
         form.setValue("choiceA", question.options.A);
@@ -240,7 +240,7 @@ export function CreateQuestionDialog({
         form.reset();
         form.setValue("question", question.question);
         form.setValue("difficulty", question.difficulty);
-        form.setValue("category", question.category);
+        // form.setValue("category", question.category);
         form.setValue("questionType", detectedType);
         if (question.options) {
           form.setValue("choiceA", question.options.A);
@@ -370,8 +370,8 @@ export function CreateQuestionDialog({
                   />
                 </div>
 
-                {/* Category */}
-                <FormField
+                {/* Category - Commented out for now */}
+                {/* <FormField
                   control={form.control}
                   name="category"
                   render={({ field }) => (
@@ -416,7 +416,7 @@ export function CreateQuestionDialog({
                       <FormMessage />
                     </FormItem>
                   )}
-                />
+                /> */}
 
                 {/* Question Input */}
                 <FormField
