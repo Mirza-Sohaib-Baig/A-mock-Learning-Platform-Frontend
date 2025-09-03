@@ -146,12 +146,12 @@ export default function PracticumExamPage() {
         toast.error("Please complete exam details first");
         return;
       }
-      if (value === "timeslots" && (!examId || !exam?.rubric)) {
-        toast.error("Please complete the rubrics before setting time slots");
+      if (value === "timeslots" && !examId) {
+        toast.error("Please complete exam details first");
         return;
       }
-      if (value === "preview-publish" && (!examId || !exam?.rubric)) {
-        toast.error("Please complete the rubrics before previewing");
+      if (value === "preview-publish" && !examId) {
+        toast.error("Please complete exam details first");
         return;
       }
       if (value === "preview-publish" && !hasTimeslots) {
@@ -184,12 +184,12 @@ export default function PracticumExamPage() {
         toast.error("Please complete exam details first");
         return;
       }
-      if (nextTab === "timeslots" && (!examId || !exam?.rubric)) {
-        toast.error("Please complete the rubrics before setting time slots");
+      if (nextTab === "timeslots" && !examId) {
+        toast.error("Please complete exam details first");
         return;
       }
-      if (nextTab === "preview-publish" && (!examId || !exam?.rubric)) {
-        toast.error("Please complete the rubrics before previewing");
+      if (nextTab === "preview-publish" && !examId) {
+        toast.error("Please complete exam details first");
         return;
       }
       if (nextTab === "preview-publish" && !hasTimeslots) {
@@ -468,10 +468,7 @@ export default function PracticumExamPage() {
       return;
     }
 
-    if (!exam?.rubric) {
-      toast.error("Please complete the rubrics before publishing the exam.");
-      return;
-    }
+
 
     if (!hasTimeslots) {
       toast.error("You need at least one timeslot to publish the exam. Please add timeslots in the Time Slots tab.");
@@ -517,11 +514,11 @@ export default function PracticumExamPage() {
               } else if (index === 2 && !examId) {
                 // Rubrics tab - need exam ID (assessment has default content, so allow progression)
                 isDisabled = true;
-              } else if (index === 3 && (!examId || !exam?.rubric)) {
-                // Time slots tab - need exam ID and rubrics completed
+              } else if (index === 3 && !examId) {
+                // Time slots tab - need exam ID (rubrics has default content, so allow progression)
                 isDisabled = true;
-              } else if (index === 4 && (!examId || !exam?.rubric || !hasTimeslots)) {
-                // Preview tab - need exam ID, rubrics, and at least one timeslot
+              } else if (index === 4 && (!examId || !hasTimeslots)) {
+                // Preview tab - need exam ID and at least one timeslot
                 isDisabled = true;
               }
 
@@ -661,7 +658,7 @@ export default function PracticumExamPage() {
             isUpdatingProblem ||
             isUpdatingRubric ||
             isPublishing ||
-            (isLastTab && (!examId || !exam?.rubric || !hasTimeslots))
+            (isLastTab && (!examId || !hasTimeslots))
           }
         />
       </div>
