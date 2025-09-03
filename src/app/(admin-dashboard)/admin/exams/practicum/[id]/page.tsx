@@ -8,7 +8,7 @@ import { ExamType } from "@/types/exam-type";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionButtons } from "../../_components/action-buttons";
 import { DetailForm } from "../../_components/detail-form";
 import { Editor } from "../../_components/editor";
@@ -27,6 +27,18 @@ export default function EditPracticumExamPage() {
   const router = useRouter();
 
   const queryClient = useQueryClient();
+  
+  // Cleanup localStorage on component unmount
+  useEffect(() => {
+    return () => {
+      // Only clear if we're not publishing (publishing clears it in onSuccess)
+      const isPublishing = localStorage.getItem('practicum-exam-publishing');
+      if (!isPublishing) {
+        localStorage.removeItem('practicum-exam-form-data');
+        console.log("Cleared practicum exam localStorage data on unmount");
+      }
+    };
+  }, []);
   
   const {
     createExam,
@@ -83,6 +95,23 @@ export default function EditPracticumExamPage() {
     description: string;
   }) => {
     console.log("handleUpdatePracticumExam called", { examId, formData });
+
+    // Save form data to localStorage for persistence
+    const formDataToSave = {
+      examTitle: formData.examTitle,
+      examType: formData.examType,
+      noOfAttempt: formData.noOfAttempt,
+      course: formData.course,
+      passingScore: formData.passingScore,
+      examScore: formData.examScore,
+      examInstructions: formData.examInstructions,
+      duration: formData.duration,
+      date: formData.date.toISOString(),
+      description: formData.description,
+    };
+    
+    localStorage.setItem('practicum-exam-form-data', JSON.stringify(formDataToSave));
+    console.log("Saved practicum exam data to localStorage:", formDataToSave);
 
     updateExamDetails(
       {
@@ -250,6 +279,9 @@ export default function EditPracticumExamPage() {
 
   // Handle exam publishing
   const handlePublishPracticumExam = () => {
+    // Set flag to prevent cleanup on unmount
+    localStorage.setItem('practicum-exam-publishing', 'true');
+    
     publishExam({
       examId,
       data: {
@@ -258,11 +290,17 @@ export default function EditPracticumExamPage() {
       }
     }, {
       onSuccess: () => {
+        // Clear localStorage data after successful publish
+        localStorage.removeItem('practicum-exam-form-data');
+        localStorage.removeItem('practicum-exam-publishing');
+        console.log("Cleared practicum exam localStorage data after publish");
         // Redirect to exams list page after successful publish
         router.push("/admin/exams");
       },
       onError: (error) => {
         console.error("Failed to publish exam:", error);
+        // Clear the publishing flag on error
+        localStorage.removeItem('practicum-exam-publishing');
         // Error handling is already done in the hook
       },
     });
@@ -302,7 +340,7 @@ export default function EditPracticumExamPage() {
           
           <TabsContent value="exam-details" className="h-full max-w-5xl">
             <DetailForm 
-              key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
+              key={`practicum-details-${examId}`}
               onSubmit={handleUpdatePracticumExam}
               isLoading={isUpdatingDetails}
               formRef={formRef}

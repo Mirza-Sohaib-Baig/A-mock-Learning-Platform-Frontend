@@ -1,15 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { PracticumExamApiService } from "@/services/practicum-exam-api";
 import {
-  CreatePracticumExamRequest,
-  UpdateExamDetailsRequest,
-  UpdateProblemRequest,
-  UpdateRubricRequest,
-  PublishExamRequest,
-  SubmitPracticumSolutionRequest,
-  GradePracticumInstanceRequest,
+    CreatePracticumExamRequest,
+    GradePracticumInstanceRequest,
+    PublishExamRequest,
+    SubmitPracticumSolutionRequest,
+    UpdateExamDetailsRequest,
+    UpdateProblemRequest,
+    UpdateRubricRequest,
 } from "@/types/practicum-exam";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 export function usePracticumExam(examId?: string) {
   const queryClient = useQueryClient();
@@ -66,9 +66,10 @@ export function usePracticumExam(examId?: string) {
       PracticumExamApiService.updateExamDetails(examId, data),
     onSuccess: (data) => {
       toast.success("Exam details updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete", examId] });
+      // Use broader invalidation like proctored exam to avoid form re-rendering
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete"] });
     },
     onError: (error) => {
       toast.error("Failed to update exam details");
@@ -82,9 +83,10 @@ export function usePracticumExam(examId?: string) {
       PracticumExamApiService.updateProblem(examId, data),
     onSuccess: (data) => {
       toast.success("Problem definition updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete", examId] });
+      // Use broader invalidation like proctored exam to avoid form re-rendering
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete"] });
     },
     onError: (error) => {
       toast.error("Failed to update problem definition");
@@ -98,9 +100,10 @@ export function usePracticumExam(examId?: string) {
       PracticumExamApiService.updateRubric(examId, data),
     onSuccess: (data) => {
       toast.success("Rubric updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview", examId] });
-      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete", examId] });
+      // Use broader invalidation like proctored exam to avoid form re-rendering
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["practicum-exam-complete"] });
     },
     onError: (error) => {
       toast.error("Failed to update rubric");

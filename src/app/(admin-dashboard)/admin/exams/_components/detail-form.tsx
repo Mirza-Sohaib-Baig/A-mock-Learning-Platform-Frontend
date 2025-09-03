@@ -105,9 +105,46 @@ export function DetailForm({
     fullData: JSON.stringify(coursesData, null, 2)
   });
 
-  const form = useForm({
-    resolver: zodResolver(examDetailSchema),
-    defaultValues: {
+  // Check for localStorage data to restore form state
+  const getStoredFormData = () => {
+    try {
+      // Try to get data from localStorage for practicum exams
+      const practicumData = localStorage.getItem('practicum-exam-form-data');
+      console.log("DetailForm - localStorage data:", practicumData);
+      
+      if (practicumData) {
+        const parsed = JSON.parse(practicumData);
+        console.log("DetailForm - parsed localStorage data:", parsed);
+        
+        const formData = {
+          examTitle: parsed.examTitle || savedExamData?.title || "",
+          examType: (parsed.examType || savedExamData?.examCategory || "final") as
+            | "final"
+            | "midterm"
+            | "quiz"
+            | "assignment"
+            | "practical"
+            | "project"
+            | "homework",
+          noOfAttempt: parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
+          course: parsed.course || savedExamData?.courseId || "",
+          passingScore: parsed.passingScore || savedExamData?.passingScore?.toString() || "",
+          examScore: parsed.examScore || savedExamData?.examScore?.toString() || "",
+          examInstructions: parsed.examInstructions || savedExamData?.instructions || "",
+          duration: parsed.duration || savedExamData?.duration?.toString() || "",
+          date: parsed.date ? new Date(parsed.date) : (savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date()),
+          description: parsed.description || savedExamData?.description || "",
+        };
+        
+        console.log("DetailForm - using localStorage form data:", formData);
+        return formData;
+      }
+    } catch (error) {
+      console.error("Error parsing localStorage data:", error);
+    }
+    
+    // Fallback to saved exam data
+    const fallbackData = {
       examTitle: savedExamData?.title || "",
       examType: (savedExamData?.examCategory || "final") as
         | "final"
@@ -127,8 +164,37 @@ export function DetailForm({
         ? new Date(savedExamData.examDate)
         : new Date(),
       description: savedExamData?.description || "",
-    },
+    };
+    
+    console.log("DetailForm - using fallback form data:", fallbackData);
+    return fallbackData;
+  };
+
+  const form = useForm({
+    resolver: zodResolver(examDetailSchema),
+    defaultValues: getStoredFormData(),
   });
+
+  // Update form values when localStorage data changes
+  React.useEffect(() => {
+    const storedData = getStoredFormData();
+    console.log("DetailForm - useEffect updating form with:", storedData);
+    form.reset(storedData);
+  }, [savedExamData]);
+
+  // Save form data to localStorage whenever form values change
+  React.useEffect(() => {
+    const subscription = form.watch((value) => {
+      console.log("DetailForm - form values changed:", value);
+      try {
+        localStorage.setItem('practicum-exam-form-data', JSON.stringify(value));
+        console.log("DetailForm - saved form data to localStorage:", value);
+      } catch (error) {
+        console.error("DetailForm - error saving to localStorage:", error);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   // Transform courses data for dropdown
   const courses = React.useMemo(() => {
