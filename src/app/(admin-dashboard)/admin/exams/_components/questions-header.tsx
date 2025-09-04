@@ -12,6 +12,7 @@ interface QuestionsHeaderProps {
   onSuccess?: () => void;
   courseName?: string;
   courseId?: string;
+  examCategory?: string;
 }
 
 export function QuestionsHeader({ 
@@ -22,7 +23,8 @@ export function QuestionsHeader({
   isLoadingCategories = false,
   onSuccess,
   courseName,
-  courseId
+  courseId,
+  examCategory
 }: QuestionsHeaderProps) {
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -43,6 +45,7 @@ export function QuestionsHeader({
           onSuccess={onSuccess}
           courseName={courseName}
           courseId={courseId}
+          examCategory={examCategory}
         >
           <Button 
             variant="secondary" 

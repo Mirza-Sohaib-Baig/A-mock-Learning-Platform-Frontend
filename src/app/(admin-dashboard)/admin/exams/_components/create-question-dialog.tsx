@@ -69,6 +69,7 @@ interface CreateQuestionDialogProps {
   onSuccess?: () => void;
   courseName?: string;
   courseId?: string;
+  examCategory?: string;
 }
 
 export function CreateQuestionDialog({
@@ -81,6 +82,7 @@ export function CreateQuestionDialog({
   onSuccess,
   courseName = "",
   courseId = "",
+  examCategory = "",
 }: CreateQuestionDialogProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -292,6 +294,7 @@ export function CreateQuestionDialog({
                   onCreateQuestion={onCreateQuestion}
                   onCloseCreateDialog={() => setOpen(false)}
                   categories={categories}
+                  examCategory={examCategory}
                 >
                   <Button className="flex items-center gap-2 bg-gradient text-white text-sm">
                     <div className="size-5 flex items-center justify-center">
@@ -339,9 +342,11 @@ export function CreateQuestionDialog({
                               True/False
                             </SelectItem>
                             <SelectItem value="essay">Essay</SelectItem>
-                            <SelectItem value="short_answer">
-                              Short Answer
-                            </SelectItem>
+                            {examCategory !== "quiz" && (
+                              <SelectItem value="short_answer">
+                                Short Answer
+                              </SelectItem>
+                            )}
                             <SelectItem value="matching">Matching</SelectItem>
                             <SelectItem value="fill_in_the_blank">
                               Fill in the Blank

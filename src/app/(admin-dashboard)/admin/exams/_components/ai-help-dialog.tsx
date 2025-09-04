@@ -53,6 +53,7 @@ interface AIHelpDialogProps {
     text?: string;
     name?: string;
   }>;
+  examCategory?: string;
 }
 
 // Loading stage interface for better UX
@@ -71,6 +72,7 @@ export function AIHelpDialog({
   onCreateQuestion,
   onCloseCreateDialog,
   categories = [],
+  examCategory = "",
 }: AIHelpDialogProps) {
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -522,7 +524,9 @@ Category: ${question.category}
                     </SelectItem>
                     <SelectItem value="true_false">True/False</SelectItem>
                     <SelectItem value="essay">Essay</SelectItem>
-                    <SelectItem value="short_answer">Short Answer</SelectItem>
+                    {examCategory !== "quiz" && (
+                      <SelectItem value="short_answer">Short Answer</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>

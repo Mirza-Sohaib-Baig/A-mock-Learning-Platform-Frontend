@@ -174,7 +174,7 @@ export default function EditProctoredExamPage({
 
   const handleCreateProctoredExam = async (formData: {
     examTitle: string;
-    examCategory: string;
+    examType: string;
     noOfAttempt: string;
     course: string;
     passingScore: string;
@@ -213,11 +213,14 @@ export default function EditProctoredExamPage({
             title: formData.examTitle,
             description: formData.description,
             examType: "proctored",
-            examCategory: formData.examCategory as
+            examCategory: formData.examType as
               | "final"
               | "midterm"
+              | "quiz"
               | "assignment"
-              | "project",
+              | "practical"
+              | "project"
+              | "homework",
             passingScore: parseInt(formData.passingScore),
             examScore: parseInt(formData.examScore),
             examDate: formData.date.toISOString(),
@@ -253,11 +256,14 @@ export default function EditProctoredExamPage({
         courseId: formData.course,
         duration: parseInt(formData.duration),
         examType: "proctored",
-        examCategory: formData.examCategory as
+        examCategory: formData.examType as
           | "final"
           | "midterm"
+          | "quiz"
           | "assignment"
-          | "project",
+          | "practical"
+          | "project"
+          | "homework",
         passingScore: parseInt(formData.passingScore),
         examDate: formData.date.toISOString(),
         maxAttempts: parseInt(formData.noOfAttempt),
@@ -272,11 +278,14 @@ export default function EditProctoredExamPage({
           courseId: formData.course,
           duration: parseInt(formData.duration),
           examType: "proctored",
-          examCategory: formData.examCategory as
+          examCategory: formData.examType as
             | "final"
             | "midterm"
+            | "quiz"
             | "assignment"
-            | "project",
+            | "practical"
+            | "project"
+            | "homework",
           passingScore: parseInt(formData.passingScore),
           examDate: formData.date.toISOString(),
           maxAttempts: parseInt(formData.noOfAttempt),
@@ -404,6 +413,7 @@ export default function EditProctoredExamPage({
                 }}
                 courseName={courseInfo?.name || "Course"}
                 courseId={courseInfo?.id || ""}
+                examCategory={exam?.examCategory}
               />
               {/* Debug logging */}
               {(() => {

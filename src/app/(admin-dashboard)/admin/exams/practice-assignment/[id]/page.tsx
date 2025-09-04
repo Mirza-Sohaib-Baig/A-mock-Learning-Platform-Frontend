@@ -145,7 +145,7 @@ export default function EditPracticeAssignmentPage({
 
   const handleUpdatePracticeAssignment = (formData: {
     examTitle: string;
-    examCategory: string;
+    examType: string;
     noOfAttempt: string;
     course: string;
     passingScore: string;
@@ -171,7 +171,7 @@ export default function EditPracticeAssignmentPage({
             title: formData.examTitle,
             description: formData.description,
             examType: "practice_assignment",
-            examCategory: formData.examCategory as
+            examCategory: formData.examType as
               | "final"
               | "midterm"
               | "quiz"
@@ -313,6 +313,7 @@ export default function EditPracticeAssignmentPage({
                 }}
                 courseName={courseInfo?.name}
                 courseId={courseInfo?.id}
+                examCategory={exam?.examCategory}
               />
 
               {/* Exam Questions Section */}
