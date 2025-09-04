@@ -369,7 +369,7 @@ export function AssignmentEditor({
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-gray-600">Time Limit (hours)</Label>
+                <Label className="text-xs text-gray-600">Estimated time (hours)</Label>
                 <Input
                   type="number"
                   placeholder="0 = No limit"
