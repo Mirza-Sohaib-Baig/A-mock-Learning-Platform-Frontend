@@ -380,7 +380,7 @@ export function AssignmentEditor({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Max Attempts</Label>
                 <Input
                   type="number"
@@ -389,7 +389,7 @@ export function AssignmentEditor({
                   onChange={(e) => setAssignmentSettings({...assignmentSettings, maxAttempts: parseInt(e.target.value) || 1})}
                   className="h-8"
                 />
-              </div>
+              </div> */}
               <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Late Penalty (%)</Label>
                 <Input
