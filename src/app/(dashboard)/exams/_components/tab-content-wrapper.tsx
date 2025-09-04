@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLearnerCourses } from "@/hooks/use-learner-courses";
+import React from "react";
 import ScheduleExamDialog from "./schedule-exam-dialog";
 
 export function TabContentWrapper({
@@ -34,10 +35,14 @@ export function TabContentWrapper({
   } = useLearnerCourses();
 
   // Transform courses data for dropdown
-  const courses = coursesData?.courses.map((course) => ({
-    value: course.courseId,
-    label: course.title,
-  }));
+  const courses = React.useMemo(() => {
+    if (!coursesData?.courses) return [];
+    
+    return coursesData.courses.map((course, index) => ({
+      value: course.courseId || `course-${index}`,
+      label: course.title || `Course ${index + 1}`,
+    }));
+  }, [coursesData?.courses]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onSearchChange?.(e.target.value);
@@ -72,12 +77,12 @@ export function TabContentWrapper({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Courses</SelectItem>
-                {courses?.length === 0 ? (
+                {!courses || courses.length === 0 ? (
                   <SelectItem value="no-courses" disabled>
                     No courses found
                   </SelectItem>
                 ) : (
-                  courses?.map((course) => (
+                  courses.map((course) => (
                     <SelectItem key={course.value} value={course.value}>
                       {course.label}
                     </SelectItem>
