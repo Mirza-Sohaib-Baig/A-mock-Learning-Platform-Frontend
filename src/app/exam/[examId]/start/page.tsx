@@ -3,10 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  useExamSession,
-  useNavigateQuestion,
-  useSubmitAnswer,
-  useSubmitExam,
+    useExamSession,
+    useNavigateQuestion,
+    useSubmitAnswer,
+    useSubmitExam,
 } from "@/hooks/use-exam-attempt";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -165,7 +165,15 @@ export default function StartExamPage({ params }: ExamPageProps) {
           currentQuestion.questionType === "true_false") &&
         formattedQuestion.optionsMap
       ) {
-        finalAnswer = formattedQuestion.optionsMap[answer] || answer;
+        // Handle multiple choice answers (comma-separated)
+        if (currentQuestion.questionType === "multiple_choice" && typeof answer === 'string' && answer.includes(',')) {
+          // Split comma-separated answers and convert each one
+          const answers = answer.split(',').map(a => a.trim());
+          finalAnswer = answers.map(a => formattedQuestion.optionsMap[a] || a).join(',');
+        } else {
+          // Single answer
+          finalAnswer = formattedQuestion.optionsMap[answer] || answer;
+        }
       }
 
       submitAnswerMutation.mutate({
@@ -314,20 +322,34 @@ export default function StartExamPage({ params }: ExamPageProps) {
               !Array.isArray(currentQuestion.options) &&
               !("left" in currentQuestion.options) // Not a matching question
             ) {
-              // actualAnswer should be the key (A, B, C, D), return the text value
               const optionsObj = currentQuestion.options as Record<
                 string,
                 string
               >;
-              return optionsObj[actualAnswer as string] || actualAnswer;
+              
+              // Handle comma-separated answers for multiple choice
+              if (currentQuestion.questionType === "multiple_choice" && typeof actualAnswer === 'string' && actualAnswer.includes(',')) {
+                const answers = actualAnswer.split(',').map(a => a.trim());
+                return answers.map(a => optionsObj[a] || a).join(',');
+              } else {
+                // Single answer
+                return optionsObj[actualAnswer as string] || actualAnswer;
+              }
             }
             // Handle array format (e.g., [{id: "a", text: "option text"}])
             if (Array.isArray(currentQuestion.options)) {
-              return (
-                currentQuestion.options?.find(
-                  (opt: any) => opt.id === actualAnswer
-                )?.text || actualAnswer
-              );
+              if (currentQuestion.questionType === "multiple_choice" && typeof actualAnswer === 'string' && actualAnswer.includes(',')) {
+                const answers = actualAnswer.split(',').map(a => a.trim());
+                return answers.map(a => 
+                  currentQuestion.options?.find((opt: any) => opt.id === a)?.text || a
+                ).join(',');
+              } else {
+                return (
+                  currentQuestion.options?.find(
+                    (opt: any) => opt.id === actualAnswer
+                  )?.text || actualAnswer
+                );
+              }
             }
           }
 
