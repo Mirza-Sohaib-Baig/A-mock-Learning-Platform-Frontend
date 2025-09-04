@@ -1,29 +1,16 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { useExamTitle } from "@/app/exam/_components/exam-title-context";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CelebrationAnimation } from "@/components/ui/celebration-animation";
 import { Certificate } from "@/components/ui/certificate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useExamResults } from "@/hooks/use-exam-attempt";
-import { useUser } from "@/hooks/use-user";
 
 import { motion } from "framer-motion";
 import html2canvas from 'html2canvas';
 import {
-    AlertCircle,
-    Award,
-    CheckCircle,
-    Clock,
-    Download,
-    FileText,
-    PartyPopper,
-    Sparkles,
-    Star,
-    Target,
-    Trophy,
-    XCircle
+  AlertCircle,
+  Download
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,15 +23,10 @@ interface ExamResultPageProps {
 
 export default function ExamResultPage({ params }: ExamResultPageProps) {
   const router = useRouter();
+  const { setExamTitle } = useExamTitle();
   const [instanceId, setInstanceId] = useState<string | null>(null);
-  const [showCelebration, setShowCelebration] = useState(false);
-  const [celebrationType, setCelebrationType] = useState<"pass" | "excellent">("pass");
-  const [hasShownCelebration, setHasShownCelebration] = useState(false);
   const [showCertificatePreview, setShowCertificatePreview] = useState(false);
   const [resolvedParams, setResolvedParams] = useState<{ examId: string } | null>(null);
-
-  // Get user information
-  const user = useUser((state) => state.user);
 
   // Resolve params promise
   useEffect(() => {
@@ -70,31 +52,18 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     refetch,
   } = useExamResults(instanceId || "");
 
-  // Show celebration animation when exam results load and student passes (only once)
+  // Set the exam title when data is loaded
   useEffect(() => {
-    if (examResults && examResults.result.passed && !hasShownCelebration) {
-      // Determine celebration type based on score
-      const type = examResults.result.percentage >= 90 ? "excellent" : "pass";
-      setCelebrationType(type);
-      setShowCelebration(true);
-      setHasShownCelebration(true); // Mark as shown to prevent re-triggering
-      
-      // Play success sound (if supported)
-      try {
-        const audio = new Audio('/sounds/success.mp3'); // You can add this sound file
-        audio.volume = 0.3;
-        audio.play().catch(() => {
-          // Ignore errors if audio fails to play
-        });
-      } catch (error) {
-        // Ignore audio errors
-      }
+    if (examResults?.exam?.title) {
+      setExamTitle(examResults.exam.title);
     }
-  }, [examResults, hasShownCelebration]);
+    
+    // Clean up the title when component unmounts
+    return () => {
+      setExamTitle(null);
+    };
+  }, [examResults, setExamTitle]);
 
-  const handleCelebrationComplete = () => {
-    setShowCelebration(false);
-  };
 
   // Handle certificate download
   const handleDownloadCertificate = async () => {
@@ -175,30 +144,30 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}>
-              <CardHeader>
+            <div key={i} className="bg-white rounded-lg border p-4">
+              <div className="mb-2">
                 <Skeleton className="h-6 w-24" />
-              </CardHeader>
-              <CardContent>
+              </div>
+              <div>
                 <Skeleton className="h-8 w-16" />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
 
-        <Card>
-          <CardHeader>
+        <div className="bg-white rounded-lg border p-4">
+          <div className="mb-4">
             <Skeleton className="h-6 w-32" />
-          </CardHeader>
-          <CardContent className="space-y-4">
+          </div>
+          <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex justify-between">
                 <Skeleton className="h-4 w-48" />
                 <Skeleton className="h-4 w-16" />
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
@@ -224,10 +193,8 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
   }
 
   const {
-    instanceId: resultInstanceId,
     exam,
     result,
-    nextActions,
   } = examResults;
 
   const {
@@ -238,7 +205,6 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     correctAnswers,
     timeSpent,
     submittedAt,
-    feedback,
   } = result;
 
   const formatTime = (seconds: number): string => {
@@ -251,258 +217,338 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     return `${minutes}m`;
   };
 
-  const getPassStatus = () => {
-    if (passed) {
-      return {
-        icon: <CheckCircle className="h-8 w-8 text-green-600" />,
-        title: "Congratulations! You Passed",
-        subtitle: "Well done on completing your exam successfully",
-        bgColor: "bg-green-50",
-        borderColor: "border-green-200",
-        textColor: "text-green-800",
-      };
-    } else {
-      return {
-        icon: <XCircle className="h-8 w-8 text-red-600" />,
-        title: "Exam Not Passed",
-        subtitle: "Don't worry, you can try again when available",
-        bgColor: "bg-red-50",
-        borderColor: "border-red-200",
-        textColor: "text-red-800",
-      };
-    }
-  };
-
-  const status = getPassStatus();
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-        {/* Celebration Animation */}
-        <CelebrationAnimation
-          isVisible={showCelebration}
-          onComplete={handleCelebrationComplete}
-          type={celebrationType}
-        />
+    <div className="min-h-screen bg-white relative">
+      <div className="max-w-5xl mx-auto px-6 py-8">
 
-        {/* Floating celebration message after animation */}
-        {examResults?.result.passed && !showCelebration && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.2 }}
-            className="text-center p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200 shadow-lg"
-          >
-            <div className="flex items-center justify-center gap-3 text-green-700">
-              <PartyPopper className="w-6 h-6" />
-              <span className="text-lg font-semibold">
-                {examResults.result.percentage >= 90 
-                  ? "🎉 Outstanding Achievement! You've proven your excellence! 🎉" 
-                  : "🎊 Well done! Your hard work has paid off! 🎊"}
-              </span>
-              <Sparkles className="w-6 h-6" />
-            </div>
-          </motion.div>
-        )}
-
-        {/* Header */}
-        <div
-          className={`text-center p-6 rounded-lg border ${status.bgColor} ${status.borderColor}`}
+        {/* Main Result Card - Smaller and positioned at top */}
+        <motion.div
+          className={`${passed ? 'bg-green-100' : 'bg-red-50'} rounded-xl px-6 py-6 relative max-w-4xl`}
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.8 }}
         >
-          <div className="flex justify-center mb-4">{status.icon}</div>
-          <h1 className={`text-2xl font-bold mb-2 ${status.textColor}`}>
-            {status.title}
-          </h1>
-          <p className="text-gray-600">{status.subtitle}</p>
-          
-          {/* Add celebration message for passed exams */}
-          {examResults?.result.passed && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 1.2 }}
-              className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200"
+          {/* Decorative circles - smaller for compact card */}
+          <div className="absolute top-2 right-4 w-12 h-12 bg-white/30 rounded-full"></div>
+          <div className="absolute bottom-3 left-4 w-8 h-8 bg-white/20 rounded-full"></div>
+          <div className="absolute top-8 right-12 w-3 h-3 bg-pink-300/50 rounded-full"></div>
+          <div className="absolute bottom-8 right-20 w-2 h-2 bg-yellow-300/40 rounded-full"></div>
+
+          {/* Header row with title and buttons */}
+          <div className="flex justify-between items-center mb-6 relative z-10">
+            <motion.h2 
+              className="text-2xl font-bold text-gray-800"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.8 }}
             >
-              <div className="flex items-center justify-center gap-2 text-green-700">
-                <PartyPopper className="w-5 h-5" />
-                <span className="font-medium">
-                  {examResults.result.percentage >= 90 
-                    ? "Outstanding performance! You're a star! 🌟" 
-                    : "Great job! You've successfully passed! 🎉"}
-                </span>
-                <Sparkles className="w-5 h-5" />
-              </div>
+              {passed ? "You have Successfully Passed!" : "Almost There – Keep Going!"}
+            </motion.h2>
+            
+            {/* Buttons aligned to the right */}
+            <motion.div 
+              className="flex gap-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8, duration: 0.8 }}
+            >
+              <Button 
+                variant="outline"
+                className="px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                onClick={() => router.push("/exams")}
+              >
+                Retake
+              </Button>
+              
+              <Button 
+                className="px-3 py-2 bg-gray-800 hover:bg-gray-900 text-white font-medium text-xs rounded-md h-8"
+                onClick={() => setShowCertificatePreview(!showCertificatePreview)}
+              >
+                View Feedback
+              </Button>
             </motion.div>
-          )}
-        </div>
+          </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Final Score</CardTitle>
-              <Target className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{percentage.toFixed(1)}%</div>
-              <p className="text-xs text-muted-foreground">
-                {score} out of {totalQuestions} points
-              </p>
-              {/* Add celebration badge for high scores */}
-              {passed && percentage >= 90 && (
+          {/* Fuller confetti animation from center of entire card */}
+          {passed && (
+            <>
+              {/* Main confetti particles - increased to 60 */}
+              {Array.from({ length: 60 }).map((_, i) => (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 2, duration: 0.8 }}
-                  className="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs font-medium rounded-full"
-                >
-                  <Star className="w-3 h-3" />
-                  Outstanding!
-                </motion.div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Questions Correct
-              </CardTitle>
-              <Award className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{correctAnswers}</div>
-              <p className="text-xs text-muted-foreground">
-                out of {totalQuestions} questions
-              </p>
-              {/* Add celebration for perfect scores */}
-              {passed && correctAnswers === totalQuestions && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 2.5, duration: 0.8 }}
-                  className="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-purple-400 to-pink-500 text-white text-xs font-medium rounded-full"
-                >
-                  <Trophy className="w-3 h-3" />
-                  Perfect Score!
-                </motion.div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Time Spent</CardTitle>
-              <Clock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{formatTime(timeSpent)}</div>
-              <p className="text-xs text-muted-foreground">
-                Submitted on {new Date(submittedAt).toLocaleDateString()}
-              </p>
-              {/* Add celebration for efficient completion */}
-              {passed && timeSpent < 1800 && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 3, duration: 0.8 }}
-                  className="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-blue-400 to-cyan-500 text-white text-xs font-medium rounded-full"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  Quick & Efficient!
-                </motion.div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Feedback Section */}
-        {feedback && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Feedback
-                <Badge variant={passed ? "default" : "destructive"}>
-                  {passed ? "Passed" : "Failed"}
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-gray-700">{feedback}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Actions */}
-        <div className="flex justify-center gap-4">
-          <Button variant="outline" onClick={() => router.push("/exams")}>
-            Back to Exams
-          </Button>
-          <Button onClick={() => window.print()}>Print Results</Button>
-          <Button
-            variant="outline"
-            onClick={() => setShowCertificatePreview(!showCertificatePreview)}
-            className="flex items-center gap-2"
-          >
-            <FileText className="w-4 h-4 mr-2" /> Preview Certificate
-          </Button>
-        </div>
-
-        {/* Certificate Preview */}
-        {showCertificatePreview && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg p-6 max-w-4xl max-h-[90vh] overflow-auto certificate-preview">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold">Certificate Preview</h3>
-                <div className="flex gap-2">
-                  <Button
-                    id="download-certificate-btn"
-                    onClick={handleDownloadCertificate}
-                    className="flex items-center gap-2"
-                  >
-                    <Download className="w-4 h-4" /> Download Certificate
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowCertificatePreview(false)}
-                  >
-                    Close
-                  </Button>
-                </div>
-              </div>
-              <div className="flex justify-center mb-4 certificate-container">
-                <Certificate
-                  studentName={examResults.user?.firstName || examResults.user?.username || "Student"}
-                  courseName={examResults.course?.title || "Course"}
-                  examName={examResults.exam?.title || "Exam"}
-                  score={score}
-                  percentage={percentage}
-                  date={submittedAt}
-                  duration={formatTime(timeSpent)}
-                  totalQuestions={totalQuestions}
-                  correctAnswers={correctAnswers}
+                  key={i}
+                  className="absolute rounded-full pointer-events-none"
+                  style={{
+                    backgroundColor: [
+                      '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+                      '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F', 
+                      '#BB8FCE', '#85C1E9', '#F8C471', '#82E0AA',
+                      '#FF69B4', '#FFD700', '#00CED1', '#FF4500'
+                    ][i % 16],
+                    width: `${Math.random() * 4 + 2}px`,
+                    height: `${Math.random() * 4 + 2}px`,
+                    left: '50%',
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)'
+                  }}
+                  initial={{ 
+                    opacity: 0,
+                    scale: 0,
+                    x: 0,
+                    y: 0,
+                  }}
+                  animate={{ 
+                    opacity: [0, 1, 0],
+                    scale: [0, 1, 0.8],
+                    x: (Math.random() - 0.5) * 600,
+                    y: (Math.random() - 0.5) * 400,
+                    rotate: Math.random() * 720,
+                  }}
+                  transition={{ 
+                    duration: 3 + Math.random() * 1,
+                    delay: 1.2 + Math.random() * 1.2,
+                    ease: "easeOut"
+                  }}
                 />
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-gray-600 mb-3">
-                  Click Download Certificate to save this certificate as an image
-                </p>
-                <div className="flex justify-center gap-3">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowCertificatePreview(false)}
-                  >
-                    Close Preview
-                  </Button>
+              ))}
+
+
+              {/* Heart confetti */}
+              {Array.from({ length: 12 }).map((_, i) => (
+                <motion.div
+                  key={`heart-${i}`}
+                  className="absolute pointer-events-none text-pink-400"
+                  style={{
+                    left: '50%',
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    fontSize: `${Math.random() * 6 + 6}px`
+                  }}
+                  initial={{ 
+                    opacity: 0,
+                    scale: 0,
+                    x: 0,
+                    y: 0,
+                  }}
+                  animate={{ 
+                    opacity: [0, 1, 0],
+                    scale: [0, 1, 0.6],
+                    x: (Math.random() - 0.5) * 480,
+                    y: (Math.random() - 0.5) * 320,
+                    rotate: Math.random() * 180,
+                  }}
+                  transition={{ 
+                    duration: 3.2,
+                    delay: 1.6 + Math.random() * 0.6,
+                    ease: "easeOut"
+                  }}
+                >
+                  💖
+                </motion.div>
+              ))}
+
+              {/* Diamond shapes */}
+              {Array.from({ length: 20 }).map((_, i) => (
+                <motion.div
+                  key={`diamond-${i}`}
+                  className="absolute pointer-events-none"
+                  style={{
+                    width: '6px',
+                    height: '6px',
+                    backgroundColor: [
+                      '#FFD700', '#FF69B4', '#00CED1', '#FF4500',
+                      '#9370DB', '#32CD32', '#FF1493', '#00BFFF'
+                    ][i % 8],
+                    left: '50%',
+                    top: '50%',
+                    transform: 'translate(-50%, -50%) rotate(45deg)',
+                  }}
+                  initial={{ 
+                    opacity: 0,
+                    scale: 0,
+                    x: 0,
+                    y: 0,
+                  }}
+                  animate={{ 
+                    opacity: [0, 1, 0],
+                    scale: [0, 1, 0.4],
+                    x: (Math.random() - 0.5) * 550,
+                    y: (Math.random() - 0.5) * 380,
+                    rotate: Math.random() * 360 + 45,
+                  }}
+                  transition={{ 
+                    duration: 2.8,
+                    delay: 1.3 + Math.random() * 1,
+                    ease: "easeOut"
+                  }}
+                />
+              ))}
+              
+              {/* Burst effect from center of card - enhanced */}
+              {Array.from({ length: 12 }).map((_, i) => (
+                <motion.div
+                  key={`burst-${i}`}
+                  className="absolute pointer-events-none rounded-full"
+                  style={{
+                    width: '2px',
+                    height: `${Math.random() * 8 + 12}px`,
+                    backgroundColor: [
+                      '#FFD700', '#FF69B4', '#00CED1', '#FF4500'
+                    ][i % 4],
+                    left: '50%',
+                    top: '50%',
+                    transformOrigin: '50% 100%',
+                    transform: 'translate(-50%, -50%)'
+                  }}
+                  initial={{ 
+                    scale: 0,
+                    rotate: i * 30,
+                  }}
+                  animate={{ 
+                    scale: [0, 1, 0],
+                    opacity: [0, 1, 0],
+                  }}
+                  transition={{ 
+                    duration: 1.2,
+                    delay: 1.5,
+                    ease: "easeOut"
+                  }}
+                />
+              ))}
+            </>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            {/* Left section - Submitted and Attempts side by side, Score below */}
+            <div className="space-y-4">
+              {/* Top row - Submitted and Attempts horizontal */}
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <p className="text-gray-800 font-semibold text-sm mb-1">Submitted</p>
+                  <p className="text-gray-600 text-xs">
+                    {new Date(submittedAt).toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric', 
+                      hour: '2-digit', 
+                      minute: '2-digit',
+                      timeZone: 'America/Los_Angeles'
+                    })} PDT
+                  </p>
                 </div>
+                
+                <div>
+                  <p className="text-gray-800 font-semibold text-sm mb-1">Attempts</p>
+                  <p className="text-red-600 font-medium text-xs">
+                    {examResults.nextActions?.remainingAttempts !== undefined 
+                      ? `${examResults.nextActions.remainingAttempts} remaining`
+                      : "Unlimited"
+                    }
+                  </p>
+                </div>
+              </div>
+
+              {/* Large Score */}
+              <motion.div
+                className={`text-4xl font-bold ${passed ? 'text-green-600' : 'text-red-600'} leading-none`}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 1, duration: 0.8, type: "spring" }}
+              >
+                {percentage.toFixed(2)}%
+              </motion.div>
+            </div>
+
+            {/* Right section - Requirements text and Share button */}
+            <div className="space-y-3 flex flex-col justify-end items-end">
+              {/* Requirements text */}
+              <div className="max-w-xs text-right">
+                <p className="text-gray-700 text-xs leading-relaxed font-thinbold text-right">
+                  To pass you need at least 80%. We Keep your highest score.
+                </p>
+              </div>
+              {/* Share Achievement button - only show for passed exams */}
+              {passed && (
+                <Button 
+                  variant="ghost"
+                  className="px-4 py-2 text-gray-700 hover:bg-gray-100 font-medium text-xs rounded-md h-9 flex items-center justify-center gap-2"
+                  onClick={() => {
+                    if (navigator.share) {
+                      navigator.share({
+                        title: 'Exam Achievement',
+                        text: `I just passed ${exam?.title} with ${percentage.toFixed(1)}%!`,
+                        url: window.location.href,
+                      });
+                    } else {
+                      navigator.clipboard.writeText(
+                        `I just passed ${exam?.title} with ${percentage.toFixed(1)}%! 🎉`
+                      );
+                      alert('Achievement copied to clipboard!');
+                    }
+                  }}
+                >
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z"/>
+                  </svg>
+                  Share Achievement
+                </Button>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Certificate Preview Modal */}
+      {showCertificatePreview && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-4xl max-h-[90vh] overflow-auto certificate-preview">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">Certificate Preview</h3>
+              <div className="flex gap-2">
+                <Button
+                  id="download-certificate-btn"
+                  onClick={handleDownloadCertificate}
+                  className="flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" /> Download Certificate
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCertificatePreview(false)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+            <div className="flex justify-center mb-4 certificate-container">
+              <Certificate
+                studentName={examResults.user?.firstName || examResults.user?.username || "Student"}
+                courseName={examResults.course?.title || "Course"}
+                examName={examResults.exam?.title || "Exam"}
+                score={score}
+                percentage={percentage}
+                date={submittedAt}
+                duration={formatTime(timeSpent)}
+                totalQuestions={totalQuestions}
+                correctAnswers={correctAnswers}
+              />
+            </div>
+            <div className="text-center">
+              <p className="text-sm text-gray-600 mb-3">
+                Click Download Certificate to save this certificate as an image
+              </p>
+              <div className="flex justify-center gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCertificatePreview(false)}
+                >
+                  Close Preview
+                </Button>
               </div>
             </div>
           </div>
-        )}
-
-
-      </div>
+        </div>
+      )}
     </div>
   );
 }
+

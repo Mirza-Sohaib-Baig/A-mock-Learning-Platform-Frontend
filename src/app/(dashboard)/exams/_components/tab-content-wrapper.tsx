@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLearnerCourses } from "@/hooks/use-learner-courses";
@@ -71,14 +71,14 @@ export function TabContentWrapper({
                 <SelectValue placeholder="Course" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Courses</SelectItem>
+                <SelectItem key="all-courses" value="all">All Courses</SelectItem>
                 {courses?.length === 0 ? (
-                  <SelectItem value="no-courses" disabled>
+                  <SelectItem key="no-courses" value="no-courses" disabled>
                     No courses found
                   </SelectItem>
                 ) : (
-                  courses?.map((course) => (
-                    <SelectItem key={course.value} value={course.value}>
+                  courses?.map((course, index) => (
+                    <SelectItem key={`course-${course.value}-${index}`} value={course.value}>
                       {course.label}
                     </SelectItem>
                   ))

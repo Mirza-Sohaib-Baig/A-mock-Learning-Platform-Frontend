@@ -22,6 +22,7 @@ export interface BaseQuestion {
   marks: number;
   isAnswered: boolean;
   isFlagged?: boolean;
+  isMarkedForReview?: boolean;
   timeSpent?: number;
 }
 
@@ -115,6 +116,7 @@ export interface ExamState {
   examCompleted: boolean;
   startTime?: Date;
   endTime?: Date;
+  isReviewMode?: boolean;
   // Actions
   setExamId: (examId: string) => void;
   setCourseName: (courseName: string) => void;
@@ -122,14 +124,17 @@ export interface ExamState {
   setCurrentQuestion: (index: number) => void;
   answerQuestion: (questionId: string, answer: string | File[]) => void;
   flagQuestion: (questionId: string) => void;
+  markQuestionForReview: (questionId: string) => void;
   startExam: () => void;
   completeExam: () => void;
   resetExam: () => void;
+  setReviewMode: (isReviewMode: boolean) => void;
   // Computed values
   getAnsweredCount: () => number;
   getProgress: () => number;
   getCurrentQuestion: () => Question | null;
   getQuestionById: (id: string) => Question | null;
+  getMarkedForReviewCount: () => number;
 }
 
 const initialState = {
@@ -141,6 +146,7 @@ const initialState = {
   examCompleted: false,
   startTime: undefined,
   endTime: undefined,
+  isReviewMode: false,
 };
 
 export const useExamState = create<ExamState>()(
@@ -166,6 +172,7 @@ export const useExamState = create<ExamState>()(
               isAnswered: false,
               answer: undefined,
               isFlagged: false,
+              isMarkedForReview: false,
               timeSpent: 0,
             }));
           }),
@@ -198,6 +205,16 @@ export const useExamState = create<ExamState>()(
             }
           }),
 
+        markQuestionForReview: (questionId: string) =>
+          set((state) => {
+            const question = state.questions.find(
+              (q: Question) => q.id === questionId
+            );
+            if (question) {
+              question.isMarkedForReview = !question.isMarkedForReview;
+            }
+          }),
+
         startExam: () =>
           set((state) => {
             state.examStarted = true;
@@ -213,6 +230,11 @@ export const useExamState = create<ExamState>()(
         resetExam: () =>
           set((state) => {
             Object.assign(state, initialState);
+          }),
+
+        setReviewMode: (isReviewMode: boolean) =>
+          set((state) => {
+            state.isReviewMode = isReviewMode;
           }),
 
         // Computed values
@@ -236,6 +258,11 @@ export const useExamState = create<ExamState>()(
           const state = get();
           return state.questions.find((q) => q.id === id) || null;
         },
+
+        getMarkedForReviewCount: () => {
+          const state = get();
+          return state.questions.filter((q: Question) => q.isMarkedForReview).length;
+        },
       }))
     ),
     {
@@ -258,3 +285,10 @@ export const useAnsweredCount = () =>
 export const useProgress = () => useExamState((state) => state.getProgress());
 export const useCurrentQuestion = () =>
   useExamState((state) => state.getCurrentQuestion());
+export const useIsReviewMode = () => useExamState((state) => state.isReviewMode);
+export const useMarkedForReviewCount = () =>
+  useExamState((state) => state.getMarkedForReviewCount());
+
+// Note: This hook name is kept for compatibility, but it returns all questions
+// Filtering for marked questions should be done in components using useMemo
+export const useMarkedForReviewQuestions = () => useQuestions();

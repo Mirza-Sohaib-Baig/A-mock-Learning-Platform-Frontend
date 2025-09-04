@@ -9,6 +9,7 @@ interface QuestionNavigationProps {
   onQuestionSelect: (index: number) => void;
   timeRemaining?: number; // Changed to number (seconds) instead of string
   onTimeExpired?: () => void; // Added callback for when time expires
+  isReviewMode?: boolean; // Whether to show only marked questions
 }
 
 export const QuestionNavigation = memo<QuestionNavigationProps>(
@@ -18,6 +19,7 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
     onQuestionSelect,
     timeRemaining = 0,
     onTimeExpired,
+    isReviewMode = false,
   }) => {
     const [timeLeft, setTimeLeft] = useState(timeRemaining);
 
@@ -76,10 +78,15 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
     };
 
     const questionButtons = useMemo(() => {
+      // In review mode, show ALL questions but disable non-marked ones
       return questions.map((question, index) => {
         const isCurrent = index === currentIndex;
         const isCompleted = question.isAnswered;
         const isRemaining = !isCompleted && !isCurrent;
+        const isMarkedForReview = question.isMarkedForReview;
+
+        // In review mode, disable questions that are not marked for review
+        const isDisabled = isReviewMode && !isMarkedForReview;
 
         return (
           <Button
@@ -87,19 +94,29 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
             size="icon"
             variant="outline"
             className={cn(
-              "w-10 h-10 rounded-full border-2 transition-all duration-200 hover:scale-105 font-medium",
-              // Current question - black border
-              isCurrent && "border-black bg-white text-black shadow-sm",
-              // Completed questions - light green
+              "w-8 h-8 rounded-full border-2 transition-all duration-200 font-medium text-sm",
+              // Disabled questions in review mode - very light gray and no hover
+              isDisabled &&
+                "bg-gray-50 border-gray-200 text-gray-300 cursor-not-allowed",
+              // Completed questions - light green (only if accessible in review mode)
               isCompleted &&
                 !isCurrent &&
+                !isDisabled &&
                 "bg-green-100 border-green-300 text-green-800 hover:bg-green-200",
-              // Remaining questions - grayed disabled
+              // Remaining questions - grayed 
               isRemaining &&
-                "bg-gray-100 border-gray-300 text-gray-500 hover:bg-gray-150"
+                !isDisabled &&
+                "bg-gray-100 border-gray-300 text-gray-500 hover:bg-gray-150",
+              // Marked for review questions - blue ring when in review mode (but not current)
+              isReviewMode && isMarkedForReview && !isCurrent && 
+                "ring-2 ring-blue-400 ring-offset-1",
+              // Current question - black ring ALWAYS takes priority
+              isCurrent && !isDisabled && "ring-2 ring-black ring-offset-1 border-black bg-white text-black shadow-sm",
+              // Enable hover for non-disabled questions
+              !isDisabled && "hover:scale-105"
             )}
             onClick={() => onQuestionSelect(index)}
-            disabled={false} // Allow navigation to all questions
+            disabled={isDisabled}
             data-question-index={index}
             aria-label={`Go to question ${index + 1}`}
           >
@@ -107,10 +124,10 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
           </Button>
         );
       });
-    }, [questions, currentIndex, onQuestionSelect]);
+    }, [questions, currentIndex, onQuestionSelect, isReviewMode]);
 
     return (
-      <div className="h-full px-4 space-y-6">
+      <div className="h-full px-4 space-y-5">
         {/* Header Section */}
         <div className="space-y-2 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">
@@ -124,8 +141,8 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
         </div>
 
         {/* Questions Grid */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">{questionButtons}</div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-8 gap-10">{questionButtons}</div>
         </div>
       </div>
     );

@@ -1,18 +1,19 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
 import { Question } from "@/hooks/use-exam-state";
 import { ChevronLeft, ChevronRight, Flag } from "lucide-react";
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { QuestionRenderer } from "./question-renderer";
 
 interface QuizCardProps {
@@ -20,6 +21,7 @@ interface QuizCardProps {
   onNext?: () => void;
   onPrevious?: () => void;
   onFlag?: () => void;
+  onMarkForReview?: () => void;
   onAnswer?: (option: string | File[]) => void;
   disableNext?: boolean;
   disablePrevious?: boolean;
@@ -29,6 +31,10 @@ interface QuizCardProps {
   // Progress props
   answeredQuestions?: number;
   totalQuestions?: number;
+  // Review mode props
+  isReviewMode?: boolean;
+  markedQuestionsCount?: number;
+  answeredMarkedQuestions?: number;
 }
 
 // Helper function to get instruction text based on question type
@@ -59,6 +65,7 @@ export const QuizCard = memo<QuizCardProps>(
     onNext = () => {},
     onPrevious = () => {},
     onFlag = () => {},
+    onMarkForReview = () => {},
     onAnswer = () => {},
     disableNext,
     disablePrevious,
@@ -67,10 +74,17 @@ export const QuizCard = memo<QuizCardProps>(
     isSubmitting,
     answeredQuestions = 0,
     totalQuestions = 1,
+    isReviewMode = false,
+    markedQuestionsCount = 0,
+    answeredMarkedQuestions = 0,
   }) => {
     const handleFlagToggle = useCallback(() => {
       onFlag();
     }, [onFlag]);
+
+    const handleMarkForReviewToggle = useCallback(() => {
+      onMarkForReview();
+    }, [onMarkForReview]);
 
     const handleNext = useCallback(() => {
       onNext();
@@ -80,10 +94,15 @@ export const QuizCard = memo<QuizCardProps>(
       onPrevious();
     }, [onPrevious]);
 
-    // Calculate progress percentage
-    const progressPercentage = Math.round(
-      (answeredQuestions / totalQuestions) * 100
-    );
+    // Calculate progress percentage based on mode
+    const progressPercentage = useMemo(() => {
+      if (isReviewMode && markedQuestionsCount > 0) {
+        // In review mode: progress through marked questions only
+        return Math.round((answeredMarkedQuestions / markedQuestionsCount) * 100);
+      }
+      // In normal mode: progress through all questions
+      return Math.round((answeredQuestions / totalQuestions) * 100);
+    }, [isReviewMode, answeredQuestions, totalQuestions, markedQuestionsCount, answeredMarkedQuestions]);
 
     return (
       <Card className="col-span-6 shadow-none">
@@ -127,10 +146,30 @@ export const QuizCard = memo<QuizCardProps>(
           {/* Progress Bar Section */}
           <div className="space-y-2 flex-1 flex flex-col justify-end">
             <div className="flex justify-between items-center text-sm text-muted-foreground">
-              <span>Progress</span>
+              <span>{isReviewMode ? "Review Progress" : "Progress"}</span>
               <span>{progressPercentage}%</span>
             </div>
             <Progress value={progressPercentage} className="w-full" />
+            {isReviewMode && (
+              <div className="text-xs text-blue-600 text-center">
+                {answeredMarkedQuestions} of {markedQuestionsCount} marked questions completed
+              </div>
+            )}
+          </div>
+
+          {/* Mark for Review Section */}
+          <div className="flex items-center space-x-2 pt-2">
+            <Checkbox
+              id="mark-for-review"
+              checked={question.isMarkedForReview || false}
+              onCheckedChange={handleMarkForReviewToggle}
+            />
+            <label 
+              htmlFor="mark-for-review" 
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              Mark for review
+            </label>
           </div>
         </CardContent>
         <CardFooter className="justify-between">

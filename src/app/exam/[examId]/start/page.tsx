@@ -3,17 +3,24 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  useExamSession,
-  useNavigateQuestion,
-  useSubmitAnswer,
-  useSubmitExam,
+    useExamSession,
+    useNavigateQuestion,
+    useSubmitAnswer,
+    useSubmitExam,
 } from "@/hooks/use-exam-attempt";
+import {
+    useExamState,
+    useIsReviewMode,
+    useMarkedForReviewCount,
+    useMarkedForReviewQuestions
+} from "@/hooks/use-exam-state";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useExamTitle } from "../../_components/exam-title-context";
 import { QuestionNavigation } from "../../_components/question-navigation";
 import { QuizCard } from "../../_components/quiz-card";
+import { ReviewMarkedDialog } from "../../_components/review-marked-dialog";
 import { SubmitExamDialog } from "../../_components/submit-exam-dialog";
 
 interface ExamPageProps {
@@ -31,6 +38,19 @@ export default function StartExamPage({ params }: ExamPageProps) {
     new Set()
   );
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const [showReviewDialog, setShowReviewDialog] = useState(false);
+
+  // Exam state hooks
+  const { markQuestionForReview, setReviewMode, setQuestions } = useExamState();
+  const isReviewMode = useIsReviewMode();
+  const markedForReviewCount = useMarkedForReviewCount();
+  const allQuestions = useMarkedForReviewQuestions(); // This now returns all questions
+  
+  // Memoized filtered questions to avoid infinite loops
+  const markedForReviewQuestions = useMemo(() => 
+    allQuestions.filter(q => q.isMarkedForReview), 
+    [allQuestions]
+  );
 
   // All hooks must be called at the top level, before any early returns
   const {
@@ -92,6 +112,182 @@ export default function StartExamPage({ params }: ExamPageProps) {
     examSession?.currentQuestion?.userAnswer,
     examSession?.session?.currentQuestionIndex,
   ]);
+
+  // Initialize questions in Zustand store when exam session loads
+  useEffect(() => {
+    if (examSession?.session?.totalQuestions) {
+      // Only set questions if they haven't been set yet (to avoid overwriting marked state)
+      if (allQuestions.length === 0) {
+        const questions = Array.from(
+          { length: examSession.session.totalQuestions },
+          (_, index) => ({
+            id: `question-${index + 1}`,
+            type: "multiple_choice" as const,
+            question: `Question ${index + 1}`,
+            options: [],
+            isAnswered: false,
+            isMarkedForReview: false,
+            marks: 1,
+            answer: null,
+            maxLength: 500,
+            placeholder: "Enter your answer...",
+          })
+        );
+        
+        setQuestions(questions);
+      }
+    }
+  }, [examSession?.session?.totalQuestions, setQuestions, allQuestions.length]);
+
+  // Convert API question format to component format - MOVED BEFORE EARLY RETURNS
+  const formattedQuestion = useMemo(() => {
+    if (!examSession?.currentQuestion || !examSession?.session) return null;
+
+    const currentQ = examSession.currentQuestion;
+    const sess = examSession.session;
+
+    // Map API question to our store's question ID format
+    const questionId = `question-${sess.currentQuestionIndex}`;
+    // Find the corresponding question in local state to get isMarkedForReview
+    const localQuestion = allQuestions.find(q => q.id === questionId);
+
+    return {
+      id: currentQ.questionId,
+      type: currentQ.questionType,
+      question: currentQ.questionText,
+      options: (() => {
+        // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
+        if (
+          currentQ.options &&
+          typeof currentQ.options === "object" &&
+          !Array.isArray(currentQ.options) &&
+          !("left" in currentQ.options) // Not a matching question
+        ) {
+          return Object.values(
+            currentQ.options as Record<string, string>
+          );
+        }
+        // Handle array format (e.g., [{id: "a", text: "option text"}])
+        if (Array.isArray(currentQ.options)) {
+          return currentQ.options.map((opt: any) => opt.text);
+        }
+        return [];
+      })(),
+      optionsMap: (() => {
+        // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
+        if (
+          currentQ.options &&
+          typeof currentQ.options === "object" &&
+          !Array.isArray(currentQ.options) &&
+          !("left" in currentQ.options) // Not a matching question
+        ) {
+          // For object format, map option text back to option key (A, B, C, D)
+          return Object.entries(
+            currentQ.options as Record<string, string>
+          ).reduce((acc, [key, value]) => {
+            acc[value] = key;
+            return acc;
+          }, {} as Record<string, string>);
+        }
+        // Handle array format (e.g., [{id: "a", text: "option text"}])
+        if (Array.isArray(currentQ.options)) {
+          return currentQ.options.reduce(
+            (acc: Record<string, string>, opt: any) => {
+              acc[opt.text] = opt.id;
+              return acc;
+            },
+            {}
+          );
+        }
+        return {};
+      })(),
+      isAnswered: !!currentQ.userAnswer,
+      isMarkedForReview: localQuestion?.isMarkedForReview || false,
+      marks: currentQ.points,
+      // Convert answer from ID back to text for display (for multiple choice and true/false)
+      // Handle both direct userAnswer and object userAnswer structure
+      answer: (() => {
+        const userAnswer = currentQ.userAnswer;
+
+        // If userAnswer is an object with {answer, timeSpent, submittedAt}, extract the answer
+        const actualAnswer =
+          typeof userAnswer === "object" &&
+          userAnswer !== null &&
+          "answer" in userAnswer
+            ? userAnswer.answer
+            : userAnswer;
+
+        // For multiple choice and true/false, convert ID back to text for display
+        if (
+          (currentQ.questionType === "multiple_choice" ||
+            currentQ.questionType === "true_false") &&
+          actualAnswer &&
+          currentQ.options
+        ) {
+          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
+          if (
+            typeof currentQ.options === "object" &&
+            !Array.isArray(currentQ.options) &&
+            !("left" in currentQ.options) // Not a matching question
+          ) {
+            // actualAnswer should be the key (A, B, C, D), return the text value
+            const optionsObj = currentQ.options as Record<
+              string,
+              string
+            >;
+            return optionsObj[actualAnswer as string] || actualAnswer;
+          }
+          // Handle array format (e.g., [{id: "a", text: "option text"}])
+          if (Array.isArray(currentQ.options)) {
+            return (
+              currentQ.options?.find(
+                (opt: any) => opt.id === actualAnswer
+              )?.text || actualAnswer
+            );
+          }
+        }
+
+        return actualAnswer;
+      })(),
+      maxLength: 500, // Default max length
+      placeholder: "Enter your answer...",
+    } as any;
+  }, [examSession?.currentQuestion, examSession?.session, allQuestions]);
+
+  // Create a mock questions array for navigation - MOVED BEFORE EARLY RETURNS
+  const formattedQuestions = useMemo(() => {
+    if (!examSession?.session?.totalQuestions) return [];
+    
+    return Array.from(
+      { length: examSession.session.totalQuestions },
+      (_, index) => {
+        const questionId = `question-${index + 1}`;
+        const localQuestion = allQuestions.find(q => q.id === questionId);
+        
+        return {
+          id: questionId,
+          type: "multiple_choice" as const,
+          question: `Question ${index + 1}`,
+          options: [],
+          isAnswered: answeredQuestions.has(index + 1),
+          isMarkedForReview: localQuestion?.isMarkedForReview || false,
+          marks: 1,
+          answer: null,
+          maxLength: 500,
+          placeholder: "Enter your answer...",
+        };
+      }
+    ) as any[];
+  }, [examSession?.session?.totalQuestions, allQuestions, answeredQuestions]);
+
+  // Calculate answered marked questions for progress - MOVED AFTER formattedQuestions
+  const answeredMarkedQuestions = useMemo(() => {
+    return markedForReviewQuestions.filter((q) => {
+      // Find the original index in the full questions array
+      const originalIndex = formattedQuestions.findIndex(fq => fq.id === q.id);
+      return answeredQuestions.has(originalIndex + 1);
+    }).length;
+  }, [markedForReviewQuestions, formattedQuestions, answeredQuestions]);
 
   if (!instanceId) {
     return (
@@ -217,10 +413,38 @@ export default function StartExamPage({ params }: ExamPageProps) {
       session.answeredQuestions === session.totalQuestions;
     const isOnLastQuestion = !navigation?.hasNext;
 
-    if (isOnLastQuestion) {
-      // Show submit dialog (whether all questions are answered or not)
+    if (isReviewMode) {
+      // In review mode, navigate through marked questions only
+      const currentQuestionId = `question-${session.currentQuestionIndex}`;
+      const currentMarkedIndex = markedForReviewQuestions.findIndex(
+        q => q.id === currentQuestionId
+      );
+      const isLastMarkedQuestion = currentMarkedIndex === markedForReviewQuestions.length - 1;
+      
+      if (isLastMarkedQuestion) {
       setShowSubmitDialog(true);
     } else {
+        // Navigate to next marked question
+        const nextMarkedQuestion = markedForReviewQuestions[currentMarkedIndex + 1];
+        const nextMarkedIndex = formattedQuestions.findIndex(
+          q => q.id === nextMarkedQuestion.id
+        );
+        if (nextMarkedIndex !== -1) {
+          handleNavigation("goto", nextMarkedIndex);
+        }
+      }
+    } 
+    else if (isOnLastQuestion) {
+      // If there are questions marked for review and not in review mode, show review dialog
+      if (markedForReviewCount > 0) {
+        setShowReviewDialog(true);
+      } 
+      // Otherwise show regular submit dialog
+      else {
+        setShowSubmitDialog(true);
+      }
+    } 
+    else {
       handleNavigation("next");
     }
   };
@@ -231,128 +455,67 @@ export default function StartExamPage({ params }: ExamPageProps) {
     handleSubmitExam();
   };
 
+  // Handle mark for review
+  const handleMarkForReview = () => {
+    if (currentQuestion && session) {
+      // Use the question index to map to our store's question ID format
+      const questionId = `question-${session.currentQuestionIndex}`;
+      markQuestionForReview(questionId);
+    }
+  };
+
+  // Handle review marked questions
+  const handleReviewMarked = () => {
+    setShowReviewDialog(false);
+    setReviewMode(true);
+    // Navigate to first marked question
+    if (markedForReviewQuestions.length > 0) {
+      const firstMarkedIndex = formattedQuestions.findIndex(
+        q => q.id === markedForReviewQuestions[0].id
+      );
+      if (firstMarkedIndex !== -1) {
+        handleNavigation("goto", firstMarkedIndex);
+      }
+    }
+  };
+
+  // Handle previous navigation in review mode
+  const handlePrevious = () => {
+    if (isReviewMode) {
+      const currentQuestionId = `question-${session.currentQuestionIndex}`;
+      const currentMarkedIndex = markedForReviewQuestions.findIndex(
+        q => q.id === currentQuestionId
+      );
+      
+      if (currentMarkedIndex > 0) {
+        // Navigate to previous marked question
+        const prevMarkedQuestion = markedForReviewQuestions[currentMarkedIndex - 1];
+        const prevMarkedIndex = formattedQuestions.findIndex(
+          q => q.id === prevMarkedQuestion.id
+        );
+        if (prevMarkedIndex !== -1) {
+          handleNavigation("goto", prevMarkedIndex);
+        }
+      }
+    } else {
+      handleNavigation("previous");
+    }
+  };
+
+  // Handle direct submit from review dialog
+  const handleDirectSubmit = () => {
+    setShowReviewDialog(false);
+    handleSubmitExam();
+  };
+
+  // Handle submit confirmation from review dialog
+  const handleReviewSubmitConfirm = () => {
+    setShowSubmitDialog(false);
+    handleSubmitExam();
+  };
+
   const isLastQuestion = !navigation?.hasNext;
   const isFirstQuestion = !navigation?.hasPrevious;
-
-  // Convert API question format to component format
-  const formattedQuestion = currentQuestion
-    ? ({
-        id: currentQuestion.questionId,
-        type: currentQuestion.questionType,
-        question: currentQuestion.questionText,
-        options: (() => {
-          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-          if (
-            currentQuestion.options &&
-            typeof currentQuestion.options === "object" &&
-            !Array.isArray(currentQuestion.options) &&
-            !("left" in currentQuestion.options) // Not a matching question
-          ) {
-            return Object.values(
-              currentQuestion.options as Record<string, string>
-            );
-          }
-          // Handle array format (e.g., [{id: "a", text: "option text"}])
-          if (Array.isArray(currentQuestion.options)) {
-            return currentQuestion.options.map((opt: any) => opt.text);
-          }
-          return [];
-        })(),
-        optionsMap: (() => {
-          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-          if (
-            currentQuestion.options &&
-            typeof currentQuestion.options === "object" &&
-            !Array.isArray(currentQuestion.options) &&
-            !("left" in currentQuestion.options) // Not a matching question
-          ) {
-            // For object format, map option text back to option key (A, B, C, D)
-            return Object.entries(
-              currentQuestion.options as Record<string, string>
-            ).reduce((acc, [key, value]) => {
-              acc[value] = key;
-              return acc;
-            }, {} as Record<string, string>);
-          }
-          // Handle array format (e.g., [{id: "a", text: "option text"}])
-          if (Array.isArray(currentQuestion.options)) {
-            return currentQuestion.options.reduce(
-              (acc: Record<string, string>, opt: any) => {
-                acc[opt.text] = opt.id;
-                return acc;
-              },
-              {}
-            );
-          }
-          return {};
-        })(),
-        isAnswered: !!currentQuestion.userAnswer,
-        marks: currentQuestion.points,
-        // Convert answer from ID back to text for display (for multiple choice and true/false)
-        // Handle both direct userAnswer and object userAnswer structure
-        answer: (() => {
-          const userAnswer = currentQuestion.userAnswer;
-
-          // If userAnswer is an object with {answer, timeSpent, submittedAt}, extract the answer
-          const actualAnswer =
-            typeof userAnswer === "object" &&
-            userAnswer !== null &&
-            "answer" in userAnswer
-              ? userAnswer.answer
-              : userAnswer;
-
-          // For multiple choice and true/false, convert ID back to text for display
-          if (
-            (currentQuestion.questionType === "multiple_choice" ||
-              currentQuestion.questionType === "true_false") &&
-            actualAnswer &&
-            currentQuestion.options
-          ) {
-            // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-            if (
-              typeof currentQuestion.options === "object" &&
-              !Array.isArray(currentQuestion.options) &&
-              !("left" in currentQuestion.options) // Not a matching question
-            ) {
-              // actualAnswer should be the key (A, B, C, D), return the text value
-              const optionsObj = currentQuestion.options as Record<
-                string,
-                string
-              >;
-              return optionsObj[actualAnswer as string] || actualAnswer;
-            }
-            // Handle array format (e.g., [{id: "a", text: "option text"}])
-            if (Array.isArray(currentQuestion.options)) {
-              return (
-                currentQuestion.options?.find(
-                  (opt: any) => opt.id === actualAnswer
-                )?.text || actualAnswer
-              );
-            }
-          }
-
-          return actualAnswer;
-        })(),
-        maxLength: 500, // Default max length
-        placeholder: "Enter your answer...",
-      } as any)
-    : null;
-
-  // Create a mock questions array for navigation (since API doesn't provide all questions)
-  const formattedQuestions = Array.from(
-    { length: session.totalQuestions },
-    (_, index) => ({
-      id: `question-${index + 1}`,
-      type: "multiple_choice" as const,
-      question: `Question ${index + 1}`,
-      options: [],
-      isAnswered: answeredQuestions.has(index + 1), // Check if this specific question number has been answered
-      marks: 1,
-      answer: null,
-      maxLength: 500,
-      placeholder: "Enter your answer...",
-    })
-  ) as any[];
 
   return (
     <div className="relative">
@@ -370,20 +533,38 @@ export default function StartExamPage({ params }: ExamPageProps) {
           <QuizCard
             question={formattedQuestion}
             onNext={handleNextOrSubmit}
-            onPrevious={() => handleNavigation("previous")}
+            onPrevious={handlePrevious}
             onFlag={() => {
               /* TODO: Implement flag functionality */
             }}
+            onMarkForReview={handleMarkForReview}
             onAnswer={handleAnswer}
-            disablePrevious={isFirstQuestion}
+            disablePrevious={isReviewMode ? 
+              (() => {
+                const currentQuestionId = `question-${session.currentQuestionIndex}`;
+                const currentMarkedIndex = markedForReviewQuestions.findIndex(q => q.id === currentQuestionId);
+                return currentMarkedIndex === 0; // Disable if first marked question
+              })()
+              : isFirstQuestion
+            }
             disableNext={
               navigateQuestionMutation.isPending || submitExamMutation.isPending
             }
-            isLastQuestion={isLastQuestion}
+            isLastQuestion={isReviewMode ? 
+              (() => {
+                const currentQuestionId = `question-${session.currentQuestionIndex}`;
+                const currentMarkedIndex = markedForReviewQuestions.findIndex(q => q.id === currentQuestionId);
+                return currentMarkedIndex === markedForReviewQuestions.length - 1;
+              })()
+              : isLastQuestion
+            }
             questionNumber={currentIndex + 1}
             isSubmitting={submitAnswerMutation.isPending}
             answeredQuestions={session?.answeredQuestions || 0}
             totalQuestions={session?.totalQuestions || 0}
+            isReviewMode={isReviewMode}
+            markedQuestionsCount={markedForReviewCount}
+            answeredMarkedQuestions={answeredMarkedQuestions}
           />
         )}
 
@@ -391,7 +572,11 @@ export default function StartExamPage({ params }: ExamPageProps) {
           <QuestionNavigation
             questions={formattedQuestions}
             currentIndex={currentIndex}
-            onQuestionSelect={(index) => handleNavigation("goto", index)}
+            onQuestionSelect={(index) => {
+              // In review mode, the navigation component only shows marked questions
+              // so the index passed here is already correct for navigation
+              handleNavigation("goto", index);
+            }}
             timeRemaining={
               session?.remainingTimeMinutes
                 ? Math.floor(session.remainingTimeMinutes * 60)
@@ -403,6 +588,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
                 isForceSubmit: true,
               })
             }
+            isReviewMode={isReviewMode}
           />
         </div>
       </div>
@@ -414,6 +600,16 @@ export default function StartExamPage({ params }: ExamPageProps) {
         onConfirm={handleSubmitConfirm}
         answeredQuestions={session?.answeredQuestions || 0}
         totalQuestions={session?.totalQuestions || 0}
+        isLoading={submitExamMutation.isPending}
+      />
+
+      {/* Review Marked Questions Dialog */}
+      <ReviewMarkedDialog
+        open={showReviewDialog}
+        onOpenChange={setShowReviewDialog}
+        onReviewMarked={handleReviewMarked}
+        onSubmit={handleDirectSubmit}
+        markedQuestionsCount={markedForReviewCount}
         isLoading={submitExamMutation.isPending}
       />
     </div>
