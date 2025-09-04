@@ -4,36 +4,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
-  AIQuestionSuggestion,
-  AIQuestionSuggestionRequest,
-  AIService,
+    AIQuestionSuggestion,
+    AIQuestionSuggestionRequest,
+    AIService,
 } from "@/services/ai-service";
 import {
-  Brain,
-  Check,
-  CheckSquare,
-  Copy,
-  Lightbulb,
-  Loader2,
-  Rocket,
-  Sparkles,
-  Square,
-  Zap,
+    Brain,
+    Check,
+    CheckSquare,
+    Copy,
+    Lightbulb,
+    Loader2,
+    Rocket,
+    Sparkles,
+    Square,
+    Zap,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -285,7 +285,9 @@ B. ${question.options?.B || ""}
 C. ${question.options?.C || ""}
 D. ${question.options?.D || ""}
 
-Correct Answer: ${question.correctAnswer}
+Correct Answer: ${Array.isArray(question.correctAnswer) 
+  ? question.correctAnswer.join(", ") 
+  : question.correctAnswer}
 Explanation: ${question.explanation || ""}
 Difficulty: ${question.difficulty}
 Category: ${question.category}
@@ -339,7 +341,9 @@ Category: ${question.category}
           D: question.options?.D || "",
         },
         correctAnswer: {
-          answer: question.correctAnswer,
+          answer: question.questionType === "multiple_choice" 
+            ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
+            : (Array.isArray(question.correctAnswer) ? question.correctAnswer[0] : question.correctAnswer),
           explanation: "",
         },
         explanation: question.explanation || "",
@@ -400,7 +404,9 @@ Category: ${question.category}
             D: question.options?.D || "",
           },
           correctAnswer: {
-            answer: question.correctAnswer,
+            answer: detectedType === "multiple_choice" 
+              ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
+              : (Array.isArray(question.correctAnswer) ? question.correctAnswer[0] : question.correctAnswer),
             explanation: "",
           },
           explanation: question.explanation || "",
@@ -806,7 +812,9 @@ Category: ${question.category}
                               Correct Answer:
                             </p>
                             <p className="text-sm font-semibold text-green-700">
-                              {suggestion.correctAnswer}
+                              {Array.isArray(suggestion.correctAnswer) 
+                                ? suggestion.correctAnswer.join(", ") 
+                                : suggestion.correctAnswer}
                             </p>
                           </div>
                           {suggestion.explanation && (
