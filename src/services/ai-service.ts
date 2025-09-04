@@ -18,7 +18,7 @@ export interface AIQuestionSuggestion {
     C: string;
     D: string;
   };
-  correctAnswer: string;
+  correctAnswer: string | string[];
   explanation?: string;
   difficulty: string;
   category: string;
