@@ -1,12 +1,13 @@
 "use client";
 
 import { useExamTitle } from "@/app/exam/_components/exam-title-context";
+import { InlineExamReview } from "@/app/exam/_components/review";
 import { Button } from "@/components/ui/button";
 import { Certificate } from "@/components/ui/certificate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useExamResults } from "@/hooks/use-exam-attempt";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import html2canvas from 'html2canvas';
 import {
   AlertCircle,
@@ -26,6 +27,7 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
   const { setExamTitle } = useExamTitle();
   const [instanceId, setInstanceId] = useState<string | null>(null);
   const [showCertificatePreview, setShowCertificatePreview] = useState(false);
+  const [showExamReview, setShowExamReview] = useState(false);
   const [resolvedParams, setResolvedParams] = useState<{ examId: string } | null>(null);
 
   // Resolve params promise
@@ -219,11 +221,11 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
 
   return (
     <div className="min-h-screen bg-white relative">
-      <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto py-8">
 
         {/* Main Result Card - Smaller and positioned at top */}
         <motion.div
-          className={`${passed ? 'bg-green-100' : 'bg-red-50'} rounded-xl px-6 py-6 relative max-w-4xl`}
+          className={`${passed ? 'bg-green-100' : 'bg-red-50'} rounded-xl px-6 py-6 relative`}
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.8 }}
@@ -252,6 +254,15 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.8, duration: 0.8 }}
             >
+              {passed && (
+                <Button 
+                  variant="outline"
+                  className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                  onClick={() => setShowCertificatePreview(true)}
+                >
+                  View Certificate
+                </Button>
+              )}
               <Button 
                 variant="outline"
                 className="px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
@@ -262,9 +273,9 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
               
               <Button 
                 className="px-3 py-2 bg-gray-800 hover:bg-gray-900 text-white font-medium text-xs rounded-md h-8"
-                onClick={() => setShowCertificatePreview(!showCertificatePreview)}
+                onClick={() => setShowExamReview(!showExamReview)}
               >
-                View Feedback
+                {showExamReview ? 'Hide Feedback' : 'View Feedback'}
               </Button>
             </motion.div>
           </div>
@@ -494,6 +505,24 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
             </div>
           </div>
         </motion.div>
+        {/* Inline Exam Review */}
+        <AnimatePresence>
+          {showExamReview && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <InlineExamReview
+                instanceId={instanceId}
+                percentage={percentage}
+                passed={passed}
+                submittedAt={submittedAt}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Certificate Preview Modal */}
