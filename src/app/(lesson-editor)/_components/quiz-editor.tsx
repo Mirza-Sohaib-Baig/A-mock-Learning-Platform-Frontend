@@ -1,33 +1,33 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import {
-  CheckCircle,
-  CheckSquare,
-  Circle,
-  FileText,
-  GripVertical,
-  Loader2,
-  MessageSquare,
-  Plus,
-  Sparkles,
-  Trash2,
-  Type
+    CheckCircle,
+    CheckSquare,
+    Circle,
+    FileText,
+    GripVertical,
+    Loader2,
+    MessageSquare,
+    Plus,
+    Sparkles,
+    Trash2,
+    Type
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -51,7 +51,7 @@ interface Question {
   category: string;
   points: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string; explanation?: string };
+  correctAnswer: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
 }
@@ -115,7 +115,10 @@ export function QuizEditor({
       category: 'general',
       points: 1,
       options: type === 'multiple_choice' ? { A: '', B: '', C: '', D: '' } : undefined,
-      correctAnswer: { answer: '', explanation: '' },
+      correctAnswer: { 
+        answer: type === 'multiple_choice' ? [] : '', 
+        explanation: '' 
+      },
       explanation: '',
       isRequired: true
     };
@@ -254,13 +257,28 @@ export function QuizEditor({
               {question.options && Object.entries(question.options).map(([key, value]) => (
                 <div key={key} className="flex items-center gap-2">
                   <input
-                    type="radio"
-                    name={`correct-${question.id}`}
-                    value={key}
-                    checked={question.correctAnswer.answer === key}
-                    onChange={(e) => updateQuestion(question.id, { 
-                      correctAnswer: { ...question.correctAnswer, answer: e.target.value }
-                    })}
+                    type="checkbox"
+                    checked={Array.isArray(question.correctAnswer.answer) 
+                      ? question.correctAnswer.answer.includes(key)
+                      : question.correctAnswer.answer === key}
+                    onChange={(e) => {
+                      const currentAnswer = question.correctAnswer.answer;
+                      const isArray = Array.isArray(currentAnswer);
+                      const currentValues = isArray ? currentAnswer : [currentAnswer];
+                      
+                      let newAnswer;
+                      if (e.target.checked) {
+                        // Add the option if not already present
+                        newAnswer = [...currentValues.filter(v => v !== key), key];
+                      } else {
+                        // Remove the option
+                        newAnswer = currentValues.filter(v => v !== key);
+                      }
+                      
+                      updateQuestion(question.id, { 
+                        correctAnswer: { ...question.correctAnswer, answer: newAnswer }
+                      });
+                    }}
                     className="w-4 h-4"
                   />
                   <Input
@@ -557,16 +575,16 @@ export function QuizEditor({
               <Accordion type="multiple" className="space-y-2">
                 {questions.map((question, index) => (
                   <AccordionItem key={question.id} value={question.id} className="border rounded-lg">
-                    <AccordionTrigger className="px-4 py-3 hover:no-underline">
-                      <div className="flex items-center gap-3 flex-1">
+                    <div className="px-4 py-3 border-b">
+                      <div className="flex items-center gap-3">
                         <GripVertical className="w-4 h-4 text-gray-400" />
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-1">
                           {getQuestionTypeIcon(question.questionType)}
                           <span className="text-sm font-medium">
                             Question {index + 1}: {getQuestionTypeLabel(question.questionType)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 ml-auto">
+                        <div className="flex items-center gap-2">
                           <Select
                             value={question.difficultyLevel}
                             onValueChange={(value) => updateQuestion(question.id, { 
@@ -599,6 +617,13 @@ export function QuizEditor({
                             <Trash2 className="w-3 h-3" />
                           </Button>
                         </div>
+                      </div>
+                    </div>
+                    <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                      <div className="flex items-center gap-3 flex-1">
+                        <span className="text-sm text-gray-600">
+                          Click to edit question details
+                        </span>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
