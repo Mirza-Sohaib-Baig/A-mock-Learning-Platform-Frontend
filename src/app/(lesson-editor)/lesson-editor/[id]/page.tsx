@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -20,10 +20,10 @@ import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
 import {
-  deleteFile as deleteFileFromDO,
-  getFile,
-  renameFile,
-  uploadFile,
+    deleteFile as deleteFileFromDO,
+    getFile,
+    renameFile,
+    uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -744,6 +744,16 @@ export default function CourseContentPage() {
       }
     }
   }, [course?.bucketUrl]);
+
+  // Function to check if a lesson has a quiz file
+  const hasQuizInLesson = (moduleIndex: number, lessonIndex: number): boolean => {
+    if (!course?.manifest?.modules?.[moduleIndex]?.lessons?.[lessonIndex]?.files) {
+      return false;
+    }
+    
+    const lessonFiles = course.manifest.modules[moduleIndex].lessons[lessonIndex].files;
+    return lessonFiles.some((file: any) => file.type === 'quiz');
+  };
 
   // Update handleSelectFile to remove ALL untitled files when clicking off
   const handleSelectFile = async (
@@ -1634,6 +1644,7 @@ export default function CourseContentPage() {
                     courseId={courseId}
                     isUploading={isUploading}
                     bucketName={bucketName}
+                    hasQuizInLesson={hasQuizInLesson(selectedFile.moduleIndex, selectedFile.lessonIndex)}
                   />
                 </div>
               ) : (

@@ -1,33 +1,33 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import {
-  CheckCircle,
-  CheckSquare,
-  Circle,
-  FileText,
-  GripVertical,
-  Loader2,
-  MessageSquare,
-  Plus,
-  Sparkles,
-  Trash2,
-  Type
+    CheckCircle,
+    CheckSquare,
+    Circle,
+    FileText,
+    GripVertical,
+    Loader2,
+    MessageSquare,
+    Plus,
+    Sparkles,
+    Trash2,
+    Type
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ interface QuizEditorProps {
   courseId: string;
   isUploading?: boolean;
   initialContent?: any;
+  hasQuizInLesson?: boolean;
 }
 
 // Using the same question structure as the exam system
@@ -63,7 +64,8 @@ export function QuizEditor({
   isPlaceholder = false,
   courseId,
   isUploading = false,
-  initialContent
+  initialContent,
+  hasQuizInLesson = false
 }: QuizEditorProps) {
   console.log('QuizEditor props:', { file, initialContent, isPlaceholder });
   
@@ -519,16 +521,18 @@ export function QuizEditor({
                   <Plus className="w-3 h-3 mr-1" />
                   Fill Blank
                 </Button> */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addQuestion('short_answer')}
-                  className="h-8 px-3 text-xs"
-                >
-                  <Plus className="w-3 h-3 mr-1" />
-                  Short Answer
-                </Button>
+                {!hasQuizInLesson && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addQuestion('short_answer')}
+                    className="h-8 px-3 text-xs"
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    Short Answer
+                  </Button>
+                )}
                 {/* <Button
                   type="button"
                   variant="outline"
