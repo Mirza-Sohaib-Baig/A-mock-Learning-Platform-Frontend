@@ -1,13 +1,13 @@
 import { Question } from "@/hooks/use-exam-state";
 import { memo } from "react";
 import {
-  FillInTheBlankQuestion,
-  MatchingQuestion,
-  MultipleChoiceQuestion,
-  NumericalQuestion,
-  ShortAnswerQuestion,
-  TextQuestion,
-  TrueFalseQuestion,
+    FillInTheBlankQuestion,
+    MatchingQuestion,
+    MultipleChoiceQuestion,
+    NumericalQuestion,
+    ShortAnswerQuestion,
+    TextQuestion,
+    TrueFalseQuestion,
 } from "./question-types";
 
 interface QuestionRendererProps {
@@ -26,6 +26,7 @@ const renderQuestionByType = (
     case "multiple_choice":
       return (
         <MultipleChoiceQuestion
+          key={question.id}
           question={question}
           onAnswer={onAnswer}
           onFlag={onFlag}

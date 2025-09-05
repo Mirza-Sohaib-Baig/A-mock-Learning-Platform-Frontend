@@ -3,16 +3,16 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  useExamSession,
-  useNavigateQuestion,
-  useSubmitAnswer,
-  useSubmitExam,
+    useExamSession,
+    useNavigateQuestion,
+    useSubmitAnswer,
+    useSubmitExam,
 } from "@/hooks/use-exam-attempt";
 import {
-  useExamState,
-  useIsReviewMode,
-  useMarkedForReviewCount,
-  useMarkedForReviewQuestions
+    useExamState,
+    useIsReviewMode,
+    useMarkedForReviewCount,
+    useMarkedForReviewQuestions
 } from "@/hooks/use-exam-state";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -100,17 +100,20 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   // Initialize current answer when question changes
   useEffect(() => {
+    console.log("Question changed - ID:", examSession?.currentQuestion?.questionId, "UserAnswer:", examSession?.currentQuestion?.userAnswer);
     if (examSession?.currentQuestion?.userAnswer) {
       // Extract answer from userAnswer object or use directly
       const userAnswer = examSession.currentQuestion.userAnswer;
       const actualAnswer = typeof userAnswer === "object" && userAnswer !== null && "answer" in userAnswer
         ? userAnswer.answer
         : userAnswer;
+      console.log("Setting current answer to:", actualAnswer);
       setCurrentAnswer(actualAnswer || "");
     } else {
+      console.log("No user answer, clearing current answer");
       setCurrentAnswer("");
     }
-  }, [examSession?.currentQuestion?.userAnswer]);
+  }, [examSession?.currentQuestion?.questionId, examSession?.currentQuestion?.userAnswer]);
 
   // Initialize answered questions based on current question's userAnswer status
   useEffect(() => {
@@ -143,7 +146,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
             isAnswered: false,
             isMarkedForReview: false,
             marks: 1,
-            answer: null,
+            answer: undefined,
             maxLength: 500,
             placeholder: "Enter your answer...",
           })
@@ -219,9 +222,8 @@ export default function StartExamPage({ params }: ExamPageProps) {
       isAnswered: !!currentQ.userAnswer,
       isMarkedForReview: localQuestion?.isMarkedForReview || false,
       marks: currentQ.points,
-      // Convert answer from ID back to text for display (for multiple choice and true/false)
-      // Handle both direct userAnswer and object userAnswer structure
-      answer: (() => {
+      // Use currentAnswer state if available, otherwise convert from API
+      answer: currentAnswer || (() => {
         const userAnswer = currentQ.userAnswer;
 
         // If userAnswer is an object with {answer, timeSpent, submittedAt}, extract the answer
@@ -267,7 +269,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
       maxLength: 500, // Default max length
       placeholder: "Enter your answer...",
     } as any;
-  }, [examSession?.currentQuestion, examSession?.session, allQuestions]);
+  }, [examSession?.currentQuestion, examSession?.session, allQuestions, currentAnswer]);
 
   // Create a mock questions array for navigation - MOVED BEFORE EARLY RETURNS
   const formattedQuestions = useMemo(() => {
@@ -287,7 +289,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
           isAnswered: answeredQuestions.has(index + 1),
           isMarkedForReview: localQuestion?.isMarkedForReview || false,
           marks: 1,
-          answer: null,
+          answer: undefined,
           maxLength: 500,
           placeholder: "Enter your answer...",
         };

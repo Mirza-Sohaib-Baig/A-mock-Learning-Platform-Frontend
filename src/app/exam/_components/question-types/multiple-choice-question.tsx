@@ -23,14 +23,17 @@ export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
       return answer ? [answer] : [];
     };
 
-    const [selectedAnswers, setSelectedAnswers] = useState<string[]>(
+    // Use a key to force component remount when question changes
+    const [selectedAnswers, setSelectedAnswers] = useState<string[]>(() => 
       parseCurrentAnswer(actualAnswer)
     );
 
-    // Update local state when the question changes
+    // Update local state when the question changes or when actualAnswer changes
     useEffect(() => {
-      setSelectedAnswers(parseCurrentAnswer(actualAnswer));
-    }, [actualAnswer]);
+      const parsedAnswer = parseCurrentAnswer(actualAnswer);
+      console.log("Resetting selectedAnswers to:", parsedAnswer, "for question:", question.id);
+      setSelectedAnswers(parsedAnswer);
+    }, [actualAnswer, question.id]); // Add question.id to reset when question changes
 
     const handleAnswerChange = useCallback(
       (value: string, checked: boolean) => {
@@ -55,15 +58,15 @@ export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
       [onAnswer, selectedAnswers]
     );
 
-    // Debug: Uncomment to verify transformation
-    // console.log("Multiple Choice - Answer:", actualAnswer, "Options:", question.options);
+    // Debug: Log to help track the issue
+    console.log("Multiple Choice - Question ID:", question.id, "Answer:", actualAnswer, "Selected:", selectedAnswers, "Options:", question.options);
 
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           {question.options?.map((option) => (
             <CheckboxOption
-              key={option}
+              key={`${question.id}-${option}`}
               label={option}
               value={option}
               isSelected={selectedAnswers.includes(option)}
