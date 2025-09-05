@@ -938,7 +938,7 @@ export default function ScheduleExamDialog({
                   value={selectedTimeSlot}
                   onValueChange={(value) => setSelectedTimeSlot(value)}
                 >
-                  {displayTimeslots.map((option: any) => (
+                  {displayTimeslots.map((option: any, index: number) => (
                     <QuizRadioGroupItem
                       className={`py-3 px-3 transition-all hover:bg-gray-50 ${
                         !option.isAvailable
@@ -947,7 +947,7 @@ export default function ScheduleExamDialog({
                       } ${validationErrors.timeslot ? "border-red-200" : ""} ${
                         displayTimeslots.length > 4 ? "mx-1 mb-1" : ""
                       }`}
-                      key={option.value}
+                      key={`${option.value}-${index}`}
                       value={option.value}
                       disabled={!option.isAvailable}
                     >
