@@ -9,7 +9,7 @@ export interface QuizQuestion {
   points: number;
   options?: { [key: string]: string };
   correctAnswer?: {
-    answer: string;
+    answer: string | string[];
     explanation?: string;
   };
   explanation?: string;

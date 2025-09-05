@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
@@ -17,12 +18,12 @@ interface QuizTakingInterfaceProps {
   questions: QuizQuestion[];
   timeLimit?: number; // in minutes
   onBackToOverview: () => void;
-  onComplete: (answers: Record<string, string>, timeSpent: number) => void;
+  onComplete: (answers: Record<string, string | string[]>, timeSpent: number) => void;
 }
 
 interface QuizState {
   currentQuestionIndex: number;
-  answers: Record<string, string>;
+  answers: Record<string, string | string[]>; // Support both single and multiple answers
   timeRemaining: number; // in seconds
   isCompleted: boolean;
 }
@@ -78,6 +79,33 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
     }));
   }, [currentQuestion.id]);
 
+  const handleMultipleAnswerChange = useCallback((optionKey: string, checked: boolean) => {
+    setQuizState(prev => {
+      const currentAnswers = prev.answers[currentQuestion.id] as string[] || [];
+      let newAnswers: string[];
+      
+      if (checked) {
+        // Add the answer if it's not already selected (prevent duplicates)
+        if (!currentAnswers.includes(optionKey)) {
+          newAnswers = [...currentAnswers, optionKey];
+        } else {
+          newAnswers = currentAnswers; // No change if already selected
+        }
+      } else {
+        // Remove the answer if it's selected
+        newAnswers = currentAnswers.filter(answer => answer !== optionKey);
+      }
+      
+      return {
+        ...prev,
+        answers: {
+          ...prev.answers,
+          [currentQuestion.id]: newAnswers
+        }
+      };
+    });
+  }, [currentQuestion.id]);
+
   const handleQuestionNavigation = useCallback((index: number) => {
     setQuizState(prev => ({
       ...prev,
@@ -111,17 +139,30 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
 
   const getQuestionStatus = useCallback((index: number) => {
     const question = questions[index];
-    const hasAnswer = quizState.answers[question.id];
+    const answer = quizState.answers[question.id];
     
     if (index === quizState.currentQuestionIndex) return 'current';
+    
+    // Check if question has an answer (single string or non-empty array)
+    const hasAnswer = answer && (
+      typeof answer === 'string' ? answer !== '' : 
+      Array.isArray(answer) ? answer.length > 0 : false
+    );
+    
     if (hasAnswer) return 'answered';
     return 'unanswered';
   }, [questions, quizState.currentQuestionIndex, quizState.answers]);
 
-  const getInstructionText = useCallback((questionType: string): string => {
-    switch (questionType) {
+  // Helper function to check if a question has multiple correct answers
+  const hasMultipleCorrectAnswers = useCallback((question: QuizQuestion): boolean => {
+    if (!question.correctAnswer?.answer) return false;
+    return Array.isArray(question.correctAnswer.answer) && question.correctAnswer.answer.length > 1;
+  }, []);
+
+  const getInstructionText = useCallback((question: QuizQuestion): string => {
+    switch (question.questionType) {
       case "multiple_choice":
-        return "Choose one option";
+        return hasMultipleCorrectAnswers(question) ? "Choose all correct options" : "Choose one option";
       case "true_false":
         return "Choose True or False";
       case "essay":
@@ -131,9 +172,9 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
       case "fill_in_the_blank":
         return "Fill in the blank";
       default:
-        return "Choose one option";
+        return hasMultipleCorrectAnswers(question) ? "Choose all correct options" : "Choose one option";
     }
-  }, []);
+  }, [hasMultipleCorrectAnswers]);
 
   const renderQuestion = useCallback(() => {
     if (!currentQuestion) {
@@ -150,38 +191,84 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
           return <p>No options available for this question</p>;
         }
         
-        return (
-          <RadioGroup
-            value={quizState.answers[currentQuestion.id] || ""}
-            onValueChange={handleAnswerChange}
-            className="grid grid-cols-2 gap-4"
-          >
-            {Object.entries(currentQuestion.options).map(([optionKey, optionValue]) => (
-              <div
-                key={optionKey}
-                className={cn(
-                  "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
-                  quizState.answers[currentQuestion.id] === optionKey
-                    ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
-                    : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
-                )}
-              >
-                <RadioGroupItem value={optionKey} id={optionKey} className="shrink-0" />
-                <Label
+        const isMultipleChoice = hasMultipleCorrectAnswers(currentQuestion);
+        const currentAnswer = quizState.answers[currentQuestion.id];
+        
+        if (isMultipleChoice) {
+          // Use checkboxes for multiple correct answers
+          const selectedAnswers = Array.isArray(currentAnswer) ? currentAnswer : [];
+          
+          return (
+            <div className="grid grid-cols-2 gap-4">
+              {Object.entries(currentQuestion.options).map(([optionKey, optionValue]) => {
+                const isSelected = selectedAnswers.includes(optionKey);
+                return (
+                  <div
+                    key={optionKey}
+                    className={cn(
+                      "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
+                      isSelected
+                        ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
+                        : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
+                    )}
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={(checked) => handleMultipleAnswerChange(optionKey, checked as boolean)}
+                      id={optionKey}
+                      className="shrink-0"
+                    />
+                    <Label
+                      className={cn(
+                        "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
+                        isSelected
+                          ? "text-blue-900 font-medium" 
+                          : "text-gray-700"
+                      )}
+                      htmlFor={optionKey}
+                    >
+                      {optionValue}
+                    </Label>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        } else {
+          // Use radio buttons for single correct answer
+          return (
+            <RadioGroup
+              value={typeof currentAnswer === 'string' ? currentAnswer : ""}
+              onValueChange={handleAnswerChange}
+              className="grid grid-cols-2 gap-4"
+            >
+              {Object.entries(currentQuestion.options).map(([optionKey, optionValue]) => (
+                <div
+                  key={optionKey}
                   className={cn(
-                    "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
-                    quizState.answers[currentQuestion.id] === optionKey 
-                      ? "text-blue-900 font-medium" 
-                      : "text-gray-700"
+                    "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
+                    currentAnswer === optionKey
+                      ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
+                      : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
                   )}
-                  htmlFor={optionKey}
                 >
-                  {optionValue}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        );
+                  <RadioGroupItem value={optionKey} id={optionKey} className="shrink-0" />
+                  <Label
+                    className={cn(
+                      "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
+                      currentAnswer === optionKey 
+                        ? "text-blue-900 font-medium" 
+                        : "text-gray-700"
+                    )}
+                    htmlFor={optionKey}
+                  >
+                    {optionValue}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          );
+        }
 
       case "true_false":
         // For true/false questions, we provide default options
@@ -293,7 +380,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
                   Q{quizState.currentQuestionIndex + 1}: {currentQuestion?.questionText}
                 </h2>
                 <p className="text-[14px] text-[#666] mb-6">
-                  {getInstructionText(currentQuestion?.questionType || "multiple-choice")}
+                  {getInstructionText(currentQuestion || { questionType: "multiple_choice" } as QuizQuestion)}
                 </p>
               </div>
 
