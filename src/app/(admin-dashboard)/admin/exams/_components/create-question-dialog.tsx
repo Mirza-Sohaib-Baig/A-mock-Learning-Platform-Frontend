@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -43,7 +44,10 @@ const createQuestionSchema = z.object({
   choiceB: z.string().min(1, "Choice B is required"),
   choiceC: z.string().min(1, "Choice C is required"),
   choiceD: z.string().min(1, "Choice D is required"),
-  correctAnswer: z.string().min(1, "Correct answer is required"),
+  correctAnswer: z.union([
+    z.string().min(1, "Correct answer is required"),
+    z.array(z.string()).min(1, "At least one correct answer is required")
+  ]),
 });
 
 type CreateQuestionForm = z.infer<typeof createQuestionSchema>;
@@ -65,6 +69,7 @@ interface CreateQuestionDialogProps {
   onSuccess?: () => void;
   courseName?: string;
   courseId?: string;
+  examCategory?: string;
 }
 
 export function CreateQuestionDialog({
@@ -77,6 +82,7 @@ export function CreateQuestionDialog({
   onSuccess,
   courseName = "",
   courseId = "",
+  examCategory = "",
 }: CreateQuestionDialogProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -116,7 +122,7 @@ export function CreateQuestionDialog({
       choiceB: "",
       choiceC: "",
       choiceD: "",
-      correctAnswer: "",
+      correctAnswer: [],
     },
   });
 
@@ -157,7 +163,9 @@ export function CreateQuestionDialog({
         D: data.choiceD,
       },
       correctAnswer: {
-        answer: data.correctAnswer,
+        answer: data.questionType === "multiple_choice" 
+          ? (Array.isArray(data.correctAnswer) ? data.correctAnswer : [data.correctAnswer])
+          : (Array.isArray(data.correctAnswer) ? data.correctAnswer[0] : data.correctAnswer),
         explanation: "", // Static empty value
       },
       explanation: "", // Static empty value
@@ -225,7 +233,11 @@ export function CreateQuestionDialog({
         form.setValue("choiceB", question.options.B);
         form.setValue("choiceC", question.options.C);
         form.setValue("choiceD", question.options.D);
-        form.setValue("correctAnswer", question.correctAnswer);
+        // Convert correctAnswer to array format for multiple choice questions
+        const correctAnswer = detectedType === "multiple_choice" 
+          ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
+          : question.correctAnswer;
+        form.setValue("correctAnswer", correctAnswer);
       }
     } else {
       // Form already has content, this is a bulk addition
@@ -247,7 +259,11 @@ export function CreateQuestionDialog({
           form.setValue("choiceB", question.options.B);
           form.setValue("choiceC", question.options.C);
           form.setValue("choiceD", question.options.D);
-          form.setValue("correctAnswer", question.correctAnswer);
+          // Convert correctAnswer to array format for multiple choice questions
+          const correctAnswer = detectedType === "multiple_choice" 
+            ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
+            : question.correctAnswer;
+          form.setValue("correctAnswer", correctAnswer);
         }
       }, 500);
     }
@@ -278,6 +294,7 @@ export function CreateQuestionDialog({
                   onCreateQuestion={onCreateQuestion}
                   onCloseCreateDialog={() => setOpen(false)}
                   categories={categories}
+                  examCategory={examCategory}
                 >
                   <Button className="flex items-center gap-2 bg-gradient text-white text-sm">
                     <div className="size-5 flex items-center justify-center">
@@ -325,9 +342,11 @@ export function CreateQuestionDialog({
                               True/False
                             </SelectItem>
                             <SelectItem value="essay">Essay</SelectItem>
-                            <SelectItem value="short_answer">
-                              Short Answer
-                            </SelectItem>
+                            {examCategory !== "quiz" && (
+                              <SelectItem value="short_answer">
+                                Short Answer
+                              </SelectItem>
+                            )}
                             <SelectItem value="matching">Matching</SelectItem>
                             <SelectItem value="fill_in_the_blank">
                               Fill in the Blank
@@ -534,31 +553,58 @@ export function CreateQuestionDialog({
                   </div>
                 </div>
 
-                {/* Correct Answer Dropdown */}
+                {/* Correct Answer - Conditional rendering based on question type */}
                 <FormField
                   control={form.control}
                   name="correctAnswer"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
                       <FormLabel className="text-[#333] text-[14px] font-medium">
-                        Correct Answer
+                        {questionType === "multiple_choice" ? "Correct Answers" : "Correct Answer"}
                       </FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select Correct Answer" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="A">A</SelectItem>
-                          <SelectItem value="B">B</SelectItem>
-                          <SelectItem value="C">C</SelectItem>
-                          <SelectItem value="D">D</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {questionType === "multiple_choice" ? (
+                        <div className="space-y-3">
+                          {["A", "B", "C", "D"].map((choice) => (
+                            <div key={choice} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`correct-${choice}`}
+                                checked={Array.isArray(field.value) ? field.value.includes(choice) : false}
+                                onCheckedChange={(checked) => {
+                                  const currentValues = Array.isArray(field.value) ? field.value : [];
+                                  if (checked) {
+                                    field.onChange([...currentValues, choice]);
+                                  } else {
+                                    field.onChange(currentValues.filter((v) => v !== choice));
+                                  }
+                                }}
+                              />
+                              <label
+                                htmlFor={`correct-${choice}`}
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                              >
+                                {choice}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <Select
+                          onValueChange={(value) => field.onChange(value)}
+                          value={Array.isArray(field.value) ? field.value[0] || "" : field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select Correct Answer" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="A">A</SelectItem>
+                            <SelectItem value="B">B</SelectItem>
+                            <SelectItem value="C">C</SelectItem>
+                            <SelectItem value="D">D</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

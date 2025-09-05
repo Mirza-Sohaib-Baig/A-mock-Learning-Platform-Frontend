@@ -220,7 +220,7 @@ export function AssignmentDisplay({
                     )}
 
                     {/* Max Attempts */}
-                    {settings.maxAttempts && (
+                    {/* {settings.maxAttempts && (
                       <div className="flex items-center gap-2">
                         <FileText className="h-4 w-4 text-blue-600" />
                         <div>
@@ -230,7 +230,7 @@ export function AssignmentDisplay({
                           </p>
                         </div>
                       </div>
-                    )}
+                    )} */}
 
                     {/* Group Assignment */}
                     {settings.groupAssignment && (

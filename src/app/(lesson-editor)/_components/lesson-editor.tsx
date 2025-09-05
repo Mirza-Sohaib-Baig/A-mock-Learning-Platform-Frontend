@@ -20,6 +20,7 @@ interface LessonEditorProps {
   courseId: string;
   isUploading?: boolean;
   bucketName?: string;
+  hasQuizInLesson?: boolean;
 }
 
 export function LessonEditor({ 
@@ -33,7 +34,8 @@ export function LessonEditor({
   hiddenAttachmentIndexes = new Set(), 
   courseId,
   isUploading = false,
-  bucketName
+  bucketName,
+  hasQuizInLesson = false
 }: LessonEditorProps) {
   const [title, setTitle] = useState(file?.title || "");
   const [content, setContent] = useState("");
@@ -131,6 +133,7 @@ export function LessonEditor({
         courseId={courseId}
         isUploading={isUploading}
         initialContent={initialContent}
+        hasQuizInLesson={hasQuizInLesson}
       />
     );
   }

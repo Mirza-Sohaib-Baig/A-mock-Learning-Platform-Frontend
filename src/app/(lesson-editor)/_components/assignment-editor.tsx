@@ -1,6 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
     Bot,
@@ -242,11 +249,19 @@ export function AssignmentEditor({
               </div>
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Allowed File Types</Label>
-                <Input
-                  placeholder="pdf, doc, docx"
-                  value={requirement.fileTypes?.join(', ') || ''}
-                  onChange={(e) => updateRequirement(requirement.id, { fileTypes: e.target.value.split(',').map(t => t.trim()) })}
-                />
+                <Select
+                  value={requirement.fileTypes?.[0] || ''}
+                  onValueChange={(value) => updateRequirement(requirement.id, { fileTypes: [value] })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select file type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pdf">PDF</SelectItem>
+                    <SelectItem value="docx">DOCX</SelectItem>
+                    <SelectItem value="doc">DOC</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </div>
@@ -369,7 +384,7 @@ export function AssignmentEditor({
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-gray-600">Time Limit (hours)</Label>
+                <Label className="text-xs text-gray-600">Estimated time (hours)</Label>
                 <Input
                   type="number"
                   placeholder="0 = No limit"
@@ -380,7 +395,7 @@ export function AssignmentEditor({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Max Attempts</Label>
                 <Input
                   type="number"
@@ -389,7 +404,7 @@ export function AssignmentEditor({
                   onChange={(e) => setAssignmentSettings({...assignmentSettings, maxAttempts: parseInt(e.target.value) || 1})}
                   className="h-8"
                 />
-              </div>
+              </div> */}
               <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Late Penalty (%)</Label>
                 <Input

@@ -34,6 +34,7 @@ export default function ProctoredExamPage() {
     name: string;
     id: string;
   } | null>(null);
+  const [examCategory, setExamCategory] = React.useState<string>("");
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
   // Proctored exam hooks
@@ -61,6 +62,13 @@ export default function ProctoredExamPage() {
     deleteQuestion,
     isDeletingQuestion,
   } = useProctoredExam(examId);
+
+  // Set exam category when exam data is loaded
+  React.useEffect(() => {
+    if (exam?.examCategory) {
+      setExamCategory(exam.examCategory);
+    }
+  }, [exam?.examCategory]);
 
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
@@ -210,6 +218,7 @@ export default function ProctoredExamPage() {
           console.log("Setting examId to:", newExamId);
           setExamId(newExamId);
           setIsExamCreated(true);
+          setExamCategory(formData.examType);
 
           // Move to next tab after successful creation
           const currentIndex = examTabs[type].findIndex(
@@ -336,6 +345,7 @@ export default function ProctoredExamPage() {
                 }}
                 courseName={courseInfo?.name || "Course"}
                 courseId={courseInfo?.id || ""}
+                examCategory={examCategory}
               />
 
 

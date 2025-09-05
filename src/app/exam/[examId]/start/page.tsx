@@ -3,16 +3,16 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-    useExamSession,
-    useNavigateQuestion,
-    useSubmitAnswer,
-    useSubmitExam,
+  useExamSession,
+  useNavigateQuestion,
+  useSubmitAnswer,
+  useSubmitExam,
 } from "@/hooks/use-exam-attempt";
 import {
-    useExamState,
-    useIsReviewMode,
-    useMarkedForReviewCount,
-    useMarkedForReviewQuestions
+  useExamState,
+  useIsReviewMode,
+  useMarkedForReviewCount,
+  useMarkedForReviewQuestions
 } from "@/hooks/use-exam-state";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -51,6 +51,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
     allQuestions.filter(q => q.isMarkedForReview), 
     [allQuestions]
   );
+  const [currentAnswer, setCurrentAnswer] = useState<string | File[]>("");
 
   // All hooks must be called at the top level, before any early returns
   const {
@@ -96,6 +97,20 @@ export default function StartExamPage({ params }: ExamPageProps) {
       setQuestionStartTime(Date.now());
     }
   }, [examSession?.currentQuestion?.questionId]);
+
+  // Initialize current answer when question changes
+  useEffect(() => {
+    if (examSession?.currentQuestion?.userAnswer) {
+      // Extract answer from userAnswer object or use directly
+      const userAnswer = examSession.currentQuestion.userAnswer;
+      const actualAnswer = typeof userAnswer === "object" && userAnswer !== null && "answer" in userAnswer
+        ? userAnswer.answer
+        : userAnswer;
+      setCurrentAnswer(actualAnswer || "");
+    } else {
+      setCurrentAnswer("");
+    }
+  }, [examSession?.currentQuestion?.userAnswer]);
 
   // Initialize answered questions based on current question's userAnswer status
   useEffect(() => {
@@ -349,19 +364,33 @@ export default function StartExamPage({ params }: ExamPageProps) {
   } = examSession;
   const currentIndex = session.currentQuestionIndex - 1; // API returns 1-based, we need 0-based
 
-  // Handle answer submission
+  // Handle answer changes (store locally, don't submit immediately)
   const handleAnswer = (answer: any) => {
-    if (currentQuestion && session && formattedQuestion) {
+    console.log("Answer changed locally:", answer);
+    setCurrentAnswer(answer);
+  };
+
+  // Submit the current answer when navigating or submitting
+  const submitCurrentAnswer = () => {
+    if (currentQuestion && session && formattedQuestion && currentAnswer) {
       const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000); // Convert to seconds
 
       // For multiple choice and true/false, convert text back to option ID
-      let finalAnswer = answer;
+      let finalAnswer = currentAnswer;
       if (
         (currentQuestion.questionType === "multiple_choice" ||
           currentQuestion.questionType === "true_false") &&
         formattedQuestion.optionsMap
       ) {
-        finalAnswer = formattedQuestion.optionsMap[answer] || answer;
+        // Handle multiple choice answers (comma-separated)
+        if (currentQuestion.questionType === "multiple_choice" && typeof currentAnswer === 'string' && currentAnswer.includes(',')) {
+          // Split comma-separated answers and convert each one
+          const answers = currentAnswer.split(',').map(a => a.trim());
+          finalAnswer = answers.map(a => formattedQuestion.optionsMap[a] || a).join(',');
+        } else {
+          // Single answer
+          finalAnswer = formattedQuestion.optionsMap[currentAnswer as string] || currentAnswer;
+        }
       }
 
       submitAnswerMutation.mutate({
@@ -383,6 +412,11 @@ export default function StartExamPage({ params }: ExamPageProps) {
     direction: "next" | "previous" | "goto",
     questionIndex?: number
   ) => {
+    // Submit current answer before navigating
+    if (currentAnswer) {
+      submitCurrentAnswer();
+    }
+
     let requestBody: any;
 
     if (direction === "goto" && questionIndex !== undefined) {
@@ -404,6 +438,10 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   // Handle exam submission
   const handleSubmitExam = () => {
+    // Submit current answer before submitting exam
+    if (currentAnswer) {
+      submitCurrentAnswer();
+    }
     submitExamMutation.mutate({ confirmed: true, isForceSubmit: false });
   };
 

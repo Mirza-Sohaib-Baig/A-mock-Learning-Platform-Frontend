@@ -334,6 +334,7 @@ export default function PracticeAssignmentPage() {
                 }}
                 courseName={courseInfo?.name}
                 courseId={courseInfo?.id}
+                examCategory={exam?.examCategory}
               />
 
               {!examId ? (
