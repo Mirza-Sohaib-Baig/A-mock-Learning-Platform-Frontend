@@ -7,10 +7,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { QuizQuestion } from "@/types/quiz";
 import {
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    MessageCircle
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  MessageCircle
 } from "lucide-react";
 import { memo, useCallback, useEffect, useState } from "react";
 
@@ -279,7 +279,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
         
         return (
           <RadioGroup
-            value={quizState.answers[currentQuestion.id] || ""}
+            value={typeof quizState.answers[currentQuestion.id] === 'string' ? quizState.answers[currentQuestion.id] as string : ""}
             onValueChange={handleAnswerChange}
             className="grid grid-cols-2 gap-4"
           >
@@ -288,7 +288,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
                 key={optionKey}
                 className={cn(
                   "flex items-center space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer",
-                  quizState.answers[currentQuestion.id] === optionKey
+                  (typeof quizState.answers[currentQuestion.id] === 'string' ? quizState.answers[currentQuestion.id] as string : "") === optionKey
                     ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
                     : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
                 )}
@@ -297,7 +297,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
                 <Label
                   className={cn(
                     "font-mono flex-1 cursor-pointer text-sm leading-relaxed",
-                    quizState.answers[currentQuestion.id] === optionKey 
+                    (typeof quizState.answers[currentQuestion.id] === 'string' ? quizState.answers[currentQuestion.id] as string : "") === optionKey 
                       ? "text-blue-900 font-medium" 
                       : "text-gray-700"
                   )}
@@ -314,7 +314,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
       case "essay":
         return (
           <textarea
-            value={quizState.answers[currentQuestion.id] || ""}
+            value={typeof quizState.answers[currentQuestion.id] === 'string' ? quizState.answers[currentQuestion.id] as string : ""}
             onChange={(e) => handleAnswerChange(e.target.value)}
             className="w-full p-3 border border-gray-300 rounded-lg resize-none"
             rows={currentQuestion.questionType === "essay" ? 6 : 3}
@@ -328,7 +328,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
             <p className="text-sm text-gray-700 mb-4">{currentQuestion.questionText}</p>
             <input
               type="text"
-              value={quizState.answers[currentQuestion.id] || ""}
+              value={typeof quizState.answers[currentQuestion.id] === 'string' ? quizState.answers[currentQuestion.id] as string : ""}
               onChange={(e) => handleAnswerChange(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg"
               placeholder="Enter your answer..."
