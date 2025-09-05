@@ -53,7 +53,7 @@ interface PreviewProps {
       category: string;
       points: number;
       options?: { [key: string]: string };
-      correctAnswer: { answer: string; explanation?: string };
+      correctAnswer: { answer: string | string[]; explanation?: string };
       explanation?: string;
       isRequired: boolean;
       isActive: boolean;
