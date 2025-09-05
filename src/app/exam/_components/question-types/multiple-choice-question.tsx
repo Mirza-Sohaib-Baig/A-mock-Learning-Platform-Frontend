@@ -47,9 +47,9 @@ export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
         
         setSelectedAnswers(newSelectedAnswers);
         
-        // Send the answer as a comma-separated string
+        // Send the answer as a comma-separated string to update local state
         const answerString = newSelectedAnswers.join(',');
-        console.log("Sending answer:", answerString);
+        console.log("Sending answer to parent:", answerString);
         onAnswer(answerString);
       },
       [onAnswer, selectedAnswers]
