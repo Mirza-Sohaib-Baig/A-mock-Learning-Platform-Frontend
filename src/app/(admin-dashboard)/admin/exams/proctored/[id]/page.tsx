@@ -383,6 +383,8 @@ export default function EditProctoredExamPage({
               onSubmit={handleCreateProctoredExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
+              examType="proctored"
+              clearFormData={false} // Don't clear form data when editing
               savedExamData={exam}
             />
           </TabsContent>

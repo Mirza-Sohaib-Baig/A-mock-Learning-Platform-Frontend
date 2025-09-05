@@ -293,6 +293,8 @@ export default function EditPracticeAssignmentPage({
               onSubmit={handleUpdatePracticeAssignment}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
+              examType="practice_assignment"
+              clearFormData={false} // Don't clear form data when editing
               savedExamData={exam}
             />
           </TabsContent>

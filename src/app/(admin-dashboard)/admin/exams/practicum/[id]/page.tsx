@@ -28,6 +28,8 @@ export default function EditPracticumExamPage() {
 
   const queryClient = useQueryClient();
   
+
+  
   const {
     createExam,
     isCreating,
@@ -46,6 +48,8 @@ export default function EditPracticumExamPage() {
     isLoadingPreview,
     isLoadingCompleteExam,
   } = usePracticumExam(examId);
+
+
 
   // Tab navigation logic
   const currentTabIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
@@ -83,6 +87,8 @@ export default function EditPracticumExamPage() {
     description: string;
   }) => {
     console.log("handleUpdatePracticumExam called", { examId, formData });
+
+
 
     updateExamDetails(
       {
@@ -302,10 +308,12 @@ export default function EditPracticumExamPage() {
           
           <TabsContent value="exam-details" className="h-full max-w-5xl">
             <DetailForm 
-              key={`details-${examId}-${exam?.title || ""}-${exam?.examType || ""}`}
+              key={`practicum-details-${examId}`}
               onSubmit={handleUpdatePracticumExam}
               isLoading={isUpdatingDetails}
               formRef={formRef}
+              examType="practicum"
+              clearFormData={false} // Don't clear form data when editing
               savedExamData={exam}
             />
           </TabsContent>

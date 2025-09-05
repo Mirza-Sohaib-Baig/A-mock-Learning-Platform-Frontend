@@ -101,7 +101,7 @@ export default function ProctoredExamPage() {
         return;
       }
       if (value === "preview-publish" && (!timeslots || timeslots.length === 0)) {
-        toast.error("Please create at least one timeslot before previewing");
+        toast.error("Please add at least one timeslot before proceeding to preview");
         return;
       }
       setActiveTab(value);
@@ -129,7 +129,7 @@ export default function ProctoredExamPage() {
         return;
       }
       if (nextTabValue === "preview-publish" && (!timeslots || timeslots.length === 0)) {
-        toast.error("Please create at least one timeslot before previewing");
+        toast.error("Please add at least one timeslot before proceeding to preview");
         return;
       }
       
@@ -314,6 +314,8 @@ export default function ProctoredExamPage() {
               onSubmit={handleCreateProctoredExam}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
+              examType="proctored"
+              clearFormData={!examId} // Clear form data when creating new exam
               savedExamData={exam}
             />
           </TabsContent>

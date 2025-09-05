@@ -4,6 +4,7 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
+import { useExamTimeslots } from "@/hooks/use-exam-timeslots";
 import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { getCourseInfo } from "@/lib/course-utils";
@@ -36,7 +37,7 @@ export default function PracticeAssignmentPage() {
   } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
 
-  // Proctored exam hooks
+  // Practice assignment exam hooks
   const {
     exam,
     questions,
@@ -60,6 +61,10 @@ export default function PracticeAssignmentPage() {
     isDeletingQuestion,
   } = usePracticeAssignment(examId);
 
+  // Get timeslots data to check if any exist
+  const { data: timeslotsResponse } = useExamTimeslots(examId, { page: 1, limit: 1 });
+  const hasTimeslots = timeslotsResponse?.data && timeslotsResponse.data.length > 0;
+
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
 
@@ -70,6 +75,11 @@ export default function PracticeAssignmentPage() {
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
+    // Don't allow tab changes if examId doesn't exist
+    if (!examId) {
+      return;
+    }
+
     const currentTabIndex = examTabs[type].findIndex(
       (tab) => tab.value === activeTab
     );
@@ -77,7 +87,31 @@ export default function PracticeAssignmentPage() {
       (tab) => tab.value === value
     );
 
-    if (targetTabIndex <= currentTabIndex + 1) {
+    // Allow going back to previous tabs
+    if (targetTabIndex < currentTabIndex) {
+      setActiveTab(value);
+      return;
+    }
+
+    // For moving forward, validate prerequisites
+    if (targetTabIndex === currentTabIndex + 1) {
+      // Check if we can move to the next tab
+      if (value === "questions" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (value === "timeslots" && (!examId || !questions || questions.length === 0)) {
+        toast.error("Please add at least one question before setting time slots");
+        return;
+      }
+      if (value === "preview-publish" && (!examId || !questions || questions.length === 0)) {
+        toast.error("Please add at least one question before previewing");
+        return;
+      }
+      if (value === "preview-publish" && !hasTimeslots) {
+        toast.error("Please add at least one timeslot before proceeding to preview");
+        return;
+      }
       setActiveTab(value);
     }
   };
@@ -87,7 +121,27 @@ export default function PracticeAssignmentPage() {
       (tab) => tab.value === activeTab
     );
     if (currentIndex < examTabs[type].length - 1) {
-      setActiveTab(examTabs[type][currentIndex + 1].value);
+      const nextTabValue = examTabs[type][currentIndex + 1].value;
+      
+      // Apply the same validation logic as handleTabChange
+      if (nextTabValue === "questions" && !examId) {
+        toast.error("Please complete exam details first");
+        return;
+      }
+      if (nextTabValue === "timeslots" && (!examId || !questions || questions.length === 0)) {
+        toast.error("Please add at least one question before setting time slots");
+        return;
+      }
+      if (nextTabValue === "preview-publish" && (!examId || !questions || questions.length === 0)) {
+        toast.error("Please add at least one question before previewing");
+        return;
+      }
+      if (nextTabValue === "preview-publish" && !hasTimeslots) {
+        toast.error("Please add at least one timeslot before proceeding to preview");
+        return;
+      }
+      
+      setActiveTab(nextTabValue);
     }
   };
 
@@ -172,9 +226,19 @@ export default function PracticeAssignmentPage() {
   };
 
   // Handle exam publishing
-  const handlePublishProctoredExam = () => {
+  const handlePublishPracticeAssignment = () => {
     if (!examId) {
-      toast.error("No exam ID found");
+      toast.error("No exam ID found. Please create an exam first.");
+      return;
+    }
+
+    if (!questions || questions.length === 0) {
+      toast.error("Please add at least one question before publishing");
+      return;
+    }
+
+    if (!hasTimeslots) {
+      toast.error("You need at least one timeslot to publish the exam. Please add timeslots in the Time Slots tab.");
       return;
     }
 
@@ -207,18 +271,37 @@ export default function PracticeAssignmentPage() {
       <div className="px-6 py-4">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-10 rounded">
-            {examTabs[type].map((tab, index) => (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? "text-blue-600" : ""
-                }`}
-                disabled={index > currentTabIndex + 1}
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
+            {examTabs[type].map((tab, index) => {
+              // Determine if tab should be disabled based on validation
+              let isDisabled = false;
+              
+              if (index > currentTabIndex + 1) {
+                // Can't skip more than one step ahead
+                isDisabled = true;
+              } else if (index === 1 && !examId) {
+                // Questions tab - need exam ID
+                isDisabled = true;
+              } else if (index === 2 && (!examId || !questions || questions.length === 0)) {
+                // Time slots tab - need exam ID and at least one question
+                isDisabled = true;
+              } else if (index === 3 && (!examId || !questions || questions.length === 0 || !hasTimeslots)) {
+                // Preview tab - need exam ID, at least one question, and at least one timeslot
+                isDisabled = true;
+              }
+
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className={`text-xs rounded h-8 min-w-30 px-6 ${
+                    index <= currentTabIndex ? "text-blue-600" : ""
+                  }`}
+                  disabled={isDisabled}
+                >
+                  {tab.label}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           <TabsContent value="exam-details" className="h-full max-w-5xl">
@@ -229,6 +312,8 @@ export default function PracticeAssignmentPage() {
               onSubmit={handleCreatePracticeAssignment}
               isLoading={isCreating || isUpdatingDetails}
               formRef={formRef}
+              examType="practice_assignment"
+              clearFormData={!examId} // Clear form data when creating new exam
               savedExamData={exam}
             />
           </TabsContent>
@@ -319,7 +404,7 @@ export default function PracticeAssignmentPage() {
           onBack={handleBack}
           onSubmit={
             isLastTab
-              ? handlePublishProctoredExam
+              ? handlePublishPracticeAssignment
               : () => {
                   // Handle different tabs
                   const currentIndex = examTabs[type].findIndex(
@@ -336,12 +421,25 @@ export default function PracticeAssignmentPage() {
                       );
                       handleNext();
                     }
+                  } else if (currentIndex === 2) {
+                    // Timeslots tab - check if timeslots exist before moving to next tab
+                    console.log("Moving from timeslots tab to next tab");
+                    if (!hasTimeslots) {
+                      toast.error("Please add at least one timeslot before proceeding to preview");
+                      return;
+                    }
+                    handleNext();
                   } else if (currentIndex > 0) {
                     handleNext();
                   }
                 }
           }
-          isSubmitDisabled={isCreating || isUpdatingDetails || isPublishing}
+          isSubmitDisabled={
+            isCreating ||
+            isUpdatingDetails ||
+            isPublishing ||
+            (isLastTab && (!examId || !questions || questions.length === 0 || !hasTimeslots))
+          }
         />
       </div>
     </div>
