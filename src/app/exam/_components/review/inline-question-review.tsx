@@ -12,25 +12,73 @@ export function InlineQuestionReview({
   question,
   questionNumber,
 }: InlineQuestionReviewProps) {
+  // Debug logging to see what data we're getting
+  console.log(`Question ${questionNumber} data:`, {
+    questionId: question.questionId,
+    userAnswer: question.userAnswer,
+    correctAnswer: question.correctAnswer,
+    isCorrect: question.isCorrect,
+    options: question.options
+  });
+
   const getOptionLabel = (index: number) => {
     return String.fromCharCode(65 + index); // A, B, C, D, etc.
   };
 
   const getOptionStyle = (optionKey: string) => {
-    const isUserAnswer = question.userAnswer === optionKey;
-    const isCorrectAnswer = question.correctAnswer.answer === optionKey;
+    // Get the option text for comparison
+    const optionText = question.options?.[optionKey];
+    
+    // Parse user answer - handle comma-separated string
+    const userAnswers: string[] = typeof question.userAnswer === 'string' 
+      ? question.userAnswer.split(',').map(a => a.trim())
+      : Array.isArray(question.userAnswer) 
+        ? (question.userAnswer as any[]).map(String)
+        : question.userAnswer ? [String(question.userAnswer)] : [];
+    
+    // Parse correct answer - handle both array and string formats
+    const correctAnswers: string[] = Array.isArray(question.correctAnswer.answer)
+      ? question.correctAnswer.answer.map(String)
+      : typeof question.correctAnswer.answer === 'string'
+        ? question.correctAnswer.answer.split(',').map(a => a.trim())
+        : question.correctAnswer.answer ? [String(question.correctAnswer.answer)] : [];
+    
+    // Check if this option was selected by user
+    const isUserAnswer = userAnswers.includes(optionKey) || 
+                        userAnswers.includes(optionKey.toLowerCase()) ||
+                        userAnswers.includes(optionKey.toUpperCase()) ||
+                        (optionText && userAnswers.includes(optionText));
+    
+    // Check if this option is correct
+    const isCorrectAnswer = correctAnswers.includes(optionKey) ||
+                           correctAnswers.includes(optionKey.toLowerCase()) ||
+                           correctAnswers.includes(optionKey.toUpperCase()) ||
+                           (optionText && correctAnswers.includes(optionText));
+
+    console.log(`Option ${optionKey} (${optionText}):`, {
+      isUserAnswer,
+      isCorrectAnswer,
+      userAnswers,
+      correctAnswers,
+      userAnswer: question.userAnswer,
+      correctAnswer: question.correctAnswer.answer,
+      optionText
+    });
 
     if (isCorrectAnswer) {
       // Correct answer - green border and light green background
+      console.log(`Applying GREEN style to option ${optionKey}`);
       return "border-[1.5px] border-green-400 bg-green-50";
     }
     
     if (isUserAnswer && !isCorrectAnswer) {
       // Wrong answer selected by user - red border and light red background
+      console.log(`Applying RED style to option ${optionKey}`);
       return "border-[1.5px] border-red-400 bg-red-50";
     }
 
     // Default - very light gray border
+    console.log(`Applying DEFAULT style to option ${optionKey}`);
     return "border border-gray-200 bg-gray-50/30";
   };
 
@@ -62,17 +110,21 @@ export function InlineQuestionReview({
           {/* Multiple Choice Options - 2x2 Grid */}
           {question.questionType === "multiple_choice" && question.options && (
             <div className="grid grid-cols-2 gap-3 pt-2">
-              {Object.entries(question.options).map(([key, value], index) => (
-                <div
-                  key={key}
-                  className={`flex items-center gap-3 px-5 py-[14px] rounded-xl transition-colors ${getOptionStyle(key)}`}
-                >
-                  <span className="text-[13px] text-gray-400 font-normal min-w-[20px]">
-                    {getOptionLabel(index)}.
-                  </span>
-                  <span className="text-[14px] text-gray-700 leading-relaxed">{value}</span>
-                </div>
-              ))}
+              {Object.entries(question.options).map(([key, value], index) => {
+                const style = getOptionStyle(key);
+                console.log(`Rendering option ${key} with style:`, style);
+                return (
+                  <div
+                    key={key}
+                    className={`flex items-center gap-3 px-5 py-[14px] rounded-xl transition-colors ${style}`}
+                  >
+                    <span className="text-[13px] text-gray-400 font-normal min-w-[20px]">
+                      {getOptionLabel(index)}.
+                    </span>
+                    <span className="text-[14px] text-gray-700 leading-relaxed">{value}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
 
