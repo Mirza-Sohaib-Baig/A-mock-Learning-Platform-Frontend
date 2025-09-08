@@ -7,18 +7,27 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
+// Helper function to determine if user should have access to profile features
+const isLearnerRole = (roles: string[]): boolean => {
+  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+  return roles.some(role => learnerRoles.includes(role));
+};
+
 export function ProfileButton() {
   const router = useRouter();
   const { user } = useUser();
 
-  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user]);
+  const isLearner = useMemo(() => user?.roles ? isLearnerRole(user.roles) : false, [user?.roles]);
+  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user?.roles]);
 
   const { data: profile } = useProfile({
-    enabled: !isAdmin,
+    enabled: isLearner, // Only enable profile for learners
   });
 
   const handleProfileClick = () => {
-    router.push("/profile");
+    if (isLearner) {
+      router.push("/profile");
+    }
   };
 
   // Get profile image from profile data or fallback to user data
@@ -36,9 +45,9 @@ export function ProfileButton() {
 
   return (
     <Avatar
-      onClick={!isAdmin ? handleProfileClick : undefined}
+      onClick={isLearner ? handleProfileClick : undefined}
       className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
-        "cursor-default": isAdmin,
+        "cursor-default": !isLearner,
       })}
     >
       <AvatarImage src={profileImage} alt="Profile" />
