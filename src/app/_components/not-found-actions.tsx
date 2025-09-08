@@ -1,10 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Home, ArrowLeft } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+import { ArrowLeft, Home } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser } from "@/hooks/use-user";
+
+// Helper function to determine if user should be redirected to learner dashboard
+const isLearnerRole = (roles: string[]): boolean => {
+  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+  return roles.some(role => learnerRoles.includes(role));
+};
 
 export function NotFoundActions() {
   const router = useRouter();
@@ -15,7 +21,7 @@ export function NotFoundActions() {
     if (!user) {
       return "/signin";
     }
-    return user.roles.includes('admin') ? "/admin" : "/home";
+    return isLearnerRole(user.roles) ? "/home" : "/admin";
   };
 
   return (
