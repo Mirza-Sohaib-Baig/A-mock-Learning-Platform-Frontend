@@ -16,6 +16,12 @@ interface AuthState {
 
 const authPages = ['/signin', '/signup', '/'];
 
+// Helper function to determine if user should be redirected to learner dashboard
+const isLearnerRole = (roles: string[]): boolean => {
+  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+  return roles.some(role => learnerRoles.includes(role));
+};
+
 export function useAuth() {
   const router = useRouter();
   const setUser = useUser(state => state.setUser);
@@ -36,7 +42,8 @@ export function useAuth() {
       if (res.data.data) {
         const userData = res.data.data;
         setUser(userData);
-        setMenues(userData.roles.includes('admin') ? adminMenues : userMenues);
+        const isLearner = isLearnerRole(userData.roles);
+        setMenues(isLearner ? userMenues : adminMenues);
         setAuthState(prev => ({
           ...prev,
           user: userData,
@@ -147,7 +154,8 @@ export function useAuth() {
         if (res.data.data) {
           const userData = res.data.data;
           setUser(userData);
-          setMenues(userData.roles.includes('admin') ? adminMenues : userMenues);
+          const isLearner = isLearnerRole(userData.roles);
+          setMenues(isLearner ? userMenues : adminMenues);
           setAuthState(prev => ({
             ...prev,
             user: userData,
