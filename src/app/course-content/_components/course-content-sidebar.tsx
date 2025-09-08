@@ -8,7 +8,7 @@ import { CourseFileType } from "@/types/course-file-type";
 import { BookOpen, CheckCircle, ChevronLeft, ChevronRight, Lock, LogOut, PenTool, PlayCircle } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export interface ContentItem {
   id: string;
@@ -37,23 +37,79 @@ export interface ContentModule {
 }
 
 interface CourseContentSidebarProps {
-  courseContent: ContentModule[];
+  courseContent: any; // Raw manifest from API
   onContentSelect: (content: ContentItem, index: number) => void;
+  activeFileIndex: number;
 }
 
 export function CourseContentSidebar({
   courseContent,
   onContentSelect,
+  activeFileIndex,
 }: CourseContentSidebarProps) {
   const router = useRouter();
   const { logout } = useAuth();
-  const [modules, setModules] = useState<ContentModule[]>(courseContent);
+  
+  // Convert raw manifest to processed modules for display
+  const processedModules = useMemo(() => {
+    if (!courseContent || !courseContent.modules) return [];
+    
+    // Get all content items to find the active one
+    const allItems = getAllContentItems(courseContent);
+    const activeItem = allItems[activeFileIndex];
+    
+    console.log('Sidebar - Processing modules with activeFileIndex:', activeFileIndex);
+    console.log('Sidebar - Active item:', activeItem);
+    
+    return courseContent.modules.map((module: any, moduleIndex: number) => {
+      // Check if this module contains the active lesson
+      const hasActiveLesson = activeItem && module.lessons.some((lesson: any) => 
+        lesson.slug === activeItem.lesson?.slug
+      );
+      
+      return {
+        id: module.slug,
+        title: module.title,
+        lessons: module.lessons.map((lesson: any, lessonIndex: number) => {
+          // Check if this lesson contains the active file
+          const hasActiveFile = activeItem && lesson.slug === activeItem.lesson?.slug;
+          
+          return {
+            id: lesson.slug,
+            title: lesson.title,
+            items: lesson.files.map((file: any) => {
+              const globalIndex = allItems.findIndex(item => 
+                item.id === (file.path || `lesson-${lesson.slug}-${file.type}`) && 
+                item.lesson?.slug === lesson.slug
+              );
+              
+              return {
+                id: file.path || `lesson-${lesson.slug}-${file.type}`,
+                title: file.title,
+                type: file.type,
+                duration: file.meta?.duration_sec?.toString(),
+                completed: false,
+                locked: false,
+                active: globalIndex === activeFileIndex,
+                file: file,
+                lesson: lesson
+              };
+            }),
+            expanded: hasActiveFile || lessonIndex === 0 // Expand active lesson or first lesson
+          };
+        }),
+        expanded: hasActiveLesson || moduleIndex === 0 // Expand active module or first module
+      };
+    });
+  }, [courseContent, activeFileIndex]);
+  
+  const [modules, setModules] = useState<ContentModule[]>(processedModules);
 
   // Update modules when courseContent changes (e.g., progress updates)
   useEffect(() => {
     console.log('CourseContentSidebar - courseContent changed:', courseContent);
-    setModules(courseContent);
-  }, [courseContent]);
+    setModules(processedModules);
+  }, [processedModules]);
 
   // Debug: Log expanded states
   useEffect(() => {
@@ -190,10 +246,18 @@ export function CourseContentSidebar({
                     {lesson.expanded && (
                       <div className="ml-4 space-y-1 mt-1">
                         {lesson.items.map((item, itemIndex) => {
-                          // Find the global index for this item
+                          // Find the global index for this item using the raw manifest
                           const globalIndex = getAllContentItems(courseContent).findIndex(contentItem => 
                             contentItem.id === item.id && contentItem.lesson?.slug === lesson.id
                           );
+                          
+                          console.log('Sidebar item click - calculating globalIndex:', {
+                            itemId: item.id,
+                            lessonId: lesson.id,
+                            globalIndex,
+                            itemTitle: item.title,
+                            courseContentModules: courseContent?.modules?.length
+                          });
                           
                           return (
                             <button

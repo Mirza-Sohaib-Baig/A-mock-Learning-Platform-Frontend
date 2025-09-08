@@ -146,8 +146,9 @@ export function CourseContentPageWrapper({
   return (
     <div className="flex h-screen overflow-hidden">
       <CourseContentSidebar
-        courseContent={courseContent}
+        courseContent={courseData?.data?.manifest || null}
         onContentSelect={onContentSelect}
+        activeFileIndex={Number(fileIndex) || 0}
       />
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
