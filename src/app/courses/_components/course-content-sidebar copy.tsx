@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
-  CheckCircle2,
-  ChevronDown,
-  FileEdit,
-  Lock,
-  LogOut,
-  MoveLeft,
+    CheckCircle2,
+    ChevronDown,
+    FileEdit,
+    Lock,
+    LogOut,
+    MoveLeft,
 } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -104,8 +104,14 @@ export function CourseContentSidebar() {
     router.replace("/signin");
   };
 
+  // Helper function to determine if user should be redirected to learner dashboard
+  const isLearnerRole = (roles: string[]): boolean => {
+    const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+    return roles.some(role => learnerRoles.includes(role));
+  };
+
   // Determine the courses link based on user role
-  const coursesLink = user?.roles.includes("admin")
+  const coursesLink = user?.roles && !isLearnerRole(user.roles)
     ? "/admin/courses"
     : "/courses";
 
