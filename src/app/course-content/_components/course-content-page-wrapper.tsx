@@ -20,18 +20,23 @@ export function CourseContentPageWrapper({
     useCourseContentState();
   const [fileIndex, setFileIndex] = useQueryState("file");
 
-  const { data: courseData, isSuccess } = useQuery({
+  const { data: courseData, isSuccess, isLoading, error } = useQuery({
     queryKey: ["course", courseId],
     queryFn: () => CourseDetailService.getCourse(courseId as string),
+    enabled: !!courseId, // Only run query if courseId exists
   });
+
+  console.log('Course data loading state:', { courseId, isLoading, isSuccess, error, courseData });
 
   useEffect(() => {
     if (isSuccess) {
       console.log("courseData", courseData);
+      console.log("Setting courseId from API response:", courseData.data.courseId);
+      console.log("CourseId from URL params:", courseId);
       setCourseContent(courseData.data.manifest);
       setCourseId(courseData.data.courseId);
     }
-  }, [isSuccess, courseData, setCourseContent, setCourseId]);
+  }, [isSuccess, courseData, setCourseContent, setCourseId, courseId]);
 
   // Update URL when activeFileIndex changes
   useEffect(() => {
@@ -131,8 +136,8 @@ export function CourseContentPageWrapper({
   }, [courseData, fileIndex]);
 
   const onContentSelect = (content: ContentItem, index: number) => {
-    console.log("content", content);
-    console.log("index", index);
+    console.log("onContentSelect called with:", { content, index });
+    console.log("Content structure:", JSON.stringify(content, null, 2));
     setFileIndex(index.toString());
     setActiveFileIndex(index);
     setActiveFile(content);

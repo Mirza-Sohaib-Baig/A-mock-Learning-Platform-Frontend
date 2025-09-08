@@ -3,13 +3,15 @@
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
 import { getFile } from "@/services/digital-ocean-api";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 
 export default function CourseContentPage() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
+  const params = useParams();
+  const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
@@ -34,7 +36,10 @@ export default function CourseContentPage() {
   // Fetch content when activeFile changes
   useEffect(() => {
     const fetchContent = async () => {
-      if (!activeFile || !courseId) return;
+      if (!activeFile || !urlCourseId) {
+        console.log('Missing activeFile or urlCourseId:', { activeFile, urlCourseId });
+        return;
+      }
 
       console.log('Fetching content for:', activeFile);
       console.log('ActiveFile details:', {
@@ -47,19 +52,21 @@ export default function CourseContentPage() {
         hasLesson: !!activeFile.lesson,
         lessonTitle: activeFile.lesson?.title
       });
-      console.log('Course ID:', courseId);
+      console.log('Course ID from state:', courseId);
+      console.log('Course ID from URL params:', urlCourseId);
       console.log('File path for API call:', activeFile.file?.path);
+      console.log('Full API URL would be:', `/api/learner/courses/${urlCourseId}/files/${activeFile.file?.path}`);
       setLoading(true);
       try {
         // Check if activeFile has a specific file reference
-        if (activeFile.file) {
+        if (activeFile.file && activeFile.file.path) {
           console.log('Using specific file reference:', activeFile.file);
           // Use the specific file reference
           const file = activeFile.file;
           
           if (file.type === 'video') {
             // Handle video content
-            const response = await getFile(courseId, file.path);
+            const response = await getFile(urlCourseId, file.path);
             if (response.code === 200 && response.data) {
               let videoData: any = response.data.content;
               if (typeof videoData === 'string') {
@@ -88,7 +95,7 @@ export default function CourseContentPage() {
             } else {
               try {
               console.log('Making API call to fetch reading content for path:', file.path);
-              const response = await getFile(courseId, file.path);
+              const response = await getFile(urlCourseId, file.path);
               console.log('API response for reading content:', response);
               
               if (response.code === 200 && response.data && response.data.content) {
@@ -113,7 +120,7 @@ export default function CourseContentPage() {
             }
           } else {
             // Load content from API for other file types
-            const response = await getFile(courseId, file.path);
+            const response = await getFile(urlCourseId, file.path);
             if (response.code === 200 && response.data) {
               let content = response.data.content;
               
@@ -146,6 +153,8 @@ export default function CourseContentPage() {
             }
           }
         } else {
+          console.log('No file reference or file path found, using fallback logic');
+          console.log('ActiveFile structure:', JSON.stringify(activeFile, null, 2));
           // Fallback to old logic for backward compatibility
           let targetLesson: any = null;
           
@@ -170,7 +179,7 @@ export default function CourseContentPage() {
           }
 
           // Use the utility function to load lesson content
-          const content = await loadLessonContent(courseId, targetLesson, getFile);
+          const content = await loadLessonContent(urlCourseId, targetLesson, getFile);
           console.log('Setting lesson content:', content);
           setContentData(content);
         }
@@ -183,7 +192,7 @@ export default function CourseContentPage() {
     };
 
     fetchContent();
-  }, [activeFile, courseId, courseContent]);
+  }, [activeFile, urlCourseId, courseContent]);
 
   // Get the first content item if no active file is set
   useEffect(() => {
