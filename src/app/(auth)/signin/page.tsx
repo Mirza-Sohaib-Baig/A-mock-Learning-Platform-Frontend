@@ -3,11 +3,11 @@
 import { GoogleIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { httpClient } from "@/config/http-client";
@@ -23,6 +23,12 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { signinSchema, type SigninFormData } from "./schema";
+
+// Helper function to determine if user should be redirected to learner dashboard
+const isLearnerRole = (roles: string[]): boolean => {
+  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+  return roles.some(role => learnerRoles.includes(role));
+};
 
 export default function SigninPage() {
   const router = useRouter();
@@ -52,8 +58,9 @@ export default function SigninPage() {
           if (user) {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
-            setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
-            router.push(user.roles.includes('admin') ? "/admin" : "/home");
+            const isLearner = isLearnerRole(user.roles);
+            setMenues(isLearner ? userMenues : adminMenues);
+            router.push(isLearner ? "/home" : "/admin");
           }
         }
       } catch (error) {
@@ -88,8 +95,9 @@ export default function SigninPage() {
       } else {
         toast.success("Login successful");
         setUser(user);
-        setMenues(user.roles.includes('admin') ? adminMenues : userMenues);
-        router.push(user.roles.includes('admin') ? "/admin" : "/home");
+        const isLearner = isLearnerRole(user.roles);
+        setMenues(isLearner ? userMenues : adminMenues);
+        router.push(isLearner ? "/home" : "/admin");
       }
     } catch (error) {
       toast.error("Something went wrong");
