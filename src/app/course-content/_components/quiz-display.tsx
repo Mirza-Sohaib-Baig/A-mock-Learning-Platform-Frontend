@@ -135,7 +135,7 @@ export function QuizDisplay({
     resetAttempt();
   };
 
-  const handleQuizComplete = async (answers: Record<string, string>, timeSpent: number) => {
+  const handleQuizComplete = async (answers: Record<string, string | string[]>, timeSpent: number) => {
     console.log('QuizDisplay - handleQuizComplete called with:', { answers, timeSpent, attempt });
     
     // Get attemptId from multiple sources
@@ -186,7 +186,7 @@ export function QuizDisplay({
         },
         userResponses: Object.entries(answers).reduce((acc, [questionId, answer]) => {
           acc[questionId] = {
-            answer,
+            answer: Array.isArray(answer) ? answer.join(',') : answer,
             correct: Math.random() > 0.3 // Mock correctness
           };
           return acc;

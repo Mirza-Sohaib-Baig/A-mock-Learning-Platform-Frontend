@@ -55,7 +55,7 @@ export interface QuestionLibrary {
   category: string;
   points: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string; explanation?: string };
+  correctAnswer: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
   isActive: boolean;
@@ -86,7 +86,7 @@ export interface CreateQuestionRequest {
   category: string;
   order: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string; explanation?: string };
+  correctAnswer: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
 }
@@ -98,7 +98,7 @@ export interface UpdateQuestionRequest {
   category: string;
   order: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string; explanation?: string };
+  correctAnswer: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
 }

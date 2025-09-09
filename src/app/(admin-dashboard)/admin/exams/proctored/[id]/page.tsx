@@ -460,7 +460,7 @@ export default function EditProctoredExamPage({
                   <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ) : (
-                <Preview exam={exam} questions={questions} preview={preview} />
+                <Preview exam={exam} questions={questions as any} preview={preview} />
               )}
             </div>
           </TabsContent>

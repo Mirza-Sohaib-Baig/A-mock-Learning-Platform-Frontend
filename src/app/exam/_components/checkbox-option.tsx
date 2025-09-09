@@ -12,6 +12,22 @@ interface CheckboxOptionProps {
 
 export const CheckboxOption = memo<CheckboxOptionProps>(
   ({ label, value, isSelected = false, onChange }) => {
+    const handleClick = (e: React.MouseEvent) => {
+      // Prevent double-triggering when clicking directly on checkbox or label
+      if (e.target instanceof HTMLElement) {
+        const isCheckbox = e.target.closest('[role="checkbox"]');
+        const isLabel = e.target.closest('label');
+        
+        // If clicking on checkbox or label, let the natural behavior handle it
+        if (isCheckbox || isLabel) {
+          return;
+        }
+      }
+      
+      // Otherwise, toggle the checkbox
+      onChange?.(!isSelected);
+    };
+
     return (
       <div
         className={cn(
@@ -20,7 +36,7 @@ export const CheckboxOption = memo<CheckboxOptionProps>(
             ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20 shadow-sm"
             : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/50"
         )}
-        onClick={() => onChange?.(!isSelected)}
+        onClick={handleClick}
       >
         <Checkbox 
           id={value} 

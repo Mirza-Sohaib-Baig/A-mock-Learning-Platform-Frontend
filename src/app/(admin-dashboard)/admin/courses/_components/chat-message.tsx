@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { normalizeTopicStructure } from "@/lib/ai-content-utils";
 import { ConversationMessage, CourseContent } from "@/services/ai-course-generation-api";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistance } from "date-fns";
 import { AlertCircle, BookOpen, Bot, CheckCircle, Clock, Target, User, Users } from "lucide-react";
 
 interface ChatMessageProps {
@@ -148,7 +148,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
               <p className="text-sm whitespace-pre-wrap">{message.content}</p>
             )}
             <p className={`text-xs ${isUser ? "text-blue-100" : "text-gray-500"}`}>
-              {formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}
+              {formatDistance(new Date(message.timestamp), new Date(), { addSuffix: true })}
             </p>
           </div>
         </CardContent>
