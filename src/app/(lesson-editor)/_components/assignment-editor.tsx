@@ -2,23 +2,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-    Bot,
-    FileText,
-    FileUp,
-    Link,
-    Loader2,
-    MessageSquare,
-    Plus,
-    Sparkles,
-    Trash2
+  Bot,
+  FileText,
+  FileUp,
+  Link,
+  Loader2,
+  MessageSquare,
+  Plus,
+  Sparkles,
+  Trash2
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -257,9 +257,9 @@ export function AssignmentEditor({
                     <SelectValue placeholder="Select file type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pdf">PDF</SelectItem>
-                    <SelectItem value="docx">DOCX</SelectItem>
-                    <SelectItem value="doc">DOC</SelectItem>
+                    <SelectItem value="pdf">PDF File</SelectItem>
+                    <SelectItem value="docx">Word Document</SelectItem>
+                    {/* <SelectItem value="doc">DOC</SelectItem> */}
                   </SelectContent>
                 </Select>
               </div>
