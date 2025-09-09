@@ -29,7 +29,7 @@ export async function uploadFile(
     fileType?: string,
     makePublic: boolean = false // Add this parameter
   ): Promise<ApiResponse<FileUploadResponse>> {
-    const response = await httpClient.post(`/learner/courses/${courseId}/files`, {
+    const response = await httpClient.post(`/courses/${courseId}/files`, {
       path,
       content,
       contentType,
@@ -50,7 +50,7 @@ export async function getFile(
   courseId: string, 
   path: string
 ): Promise<ApiResponse<FileContent>> {
-  const response = await httpClient.get(`/learner/courses/${courseId}/files/${encodeURIComponent(path)}`, {
+  const response = await httpClient.get(`/courses/${courseId}/files/${encodeURIComponent(path)}`, {
     headers: {
       Authorization: `Bearer ${localStorage.getItem("access_token")}`,
     },
@@ -60,7 +60,7 @@ export async function getFile(
 
 // Add delete function to your frontend service
 export async function deleteFile(courseId: string, filePath: string): Promise<ApiResponse<void>> {
-  const response = await httpClient.delete(`/learner/courses/${courseId}/files/${encodeURIComponent(filePath)}`, {
+  const response = await httpClient.delete(`/courses/${courseId}/files/${encodeURIComponent(filePath)}`, {
     headers: {
       Authorization: `Bearer ${localStorage.getItem("access_token")}`,
     },
@@ -97,7 +97,7 @@ export async function listFiles(
   prefix?: string
 ): Promise<ApiResponse<string[]>> {
   const params = prefix ? { prefix } : {};
-  const response = await httpClient.get(`/learner/courses/${courseId}/files`, {
+  const response = await httpClient.get(`/courses/${courseId}/files`, {
     params,
     headers: {
       Authorization: `Bearer ${localStorage.getItem("access_token")}`,

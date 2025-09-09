@@ -314,6 +314,14 @@ export default function CourseContentPage() {
           fileIndex
         ];
 
+      // Add safety check for currentFile
+      if (!currentFile) {
+        console.error('Current file not found:', { moduleIndex, lessonIndex, fileIndex });
+        toast.error('File not found. Please refresh and try again.');
+        setIsUploading(false);
+        return;
+      }
+
       // Check for duplicate titles in the same lesson
       const currentLesson =
         course.manifest.modules[moduleIndex].lessons[lessonIndex];
@@ -337,14 +345,15 @@ export default function CourseContentPage() {
       const lessonSlug = currentLesson.slug || currentLesson.id;
       const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "-");
 
-      // Check file type first
-      const isVideoFile = currentFile.type === "video";
-      const isQuizFile = currentFile.type === "quiz";
-      const isAssignmentFile = currentFile.type === "assignment";
+      // Check file type first - add safety check for currentFile
+      const isVideoFile = currentFile?.type === "video";
+      const isQuizFile = currentFile?.type === "quiz";
+      const isAssignmentFile = currentFile?.type === "assignment";
 
       // Use appropriate file extension based on file type
+      // Default to .html if currentFile is undefined
       const fileExtension =
-        isVideoFile || isQuizFile || isAssignmentFile ? ".json" : ".html";
+        currentFile && (isVideoFile || isQuizFile || isAssignmentFile) ? ".json" : ".html";
       const newPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
 
       // Handle content structure - content can be a string or an object with content and attachments
