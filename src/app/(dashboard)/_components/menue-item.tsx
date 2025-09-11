@@ -1,14 +1,14 @@
 import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
 import { Menu } from "@/types/menues";
-import { ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronDown, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   const pathname = usePathname();
-  const { isCollapsed } = useSidebar();
+  const { isCollapsed, setProfileMode } = useSidebar();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const hasChildren = menu.children && menu.children.length > 0;
@@ -35,6 +35,27 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
     }
   };
 
+  const handleMenuClick = (e: React.MouseEvent) => {
+    // If it's the "Back to Home" menu item, reset profile mode
+    if (menu.name === "Back to Home") {
+      setProfileMode(false);
+    }
+    
+    // Call the original toggle handler
+    handleToggle(e);
+  };
+
+  // Get the appropriate icon for profile menu items
+  const getMenuIcon = () => {
+    if (menu.name === "Back to Home") {
+      return <ArrowLeft className="h-3 w-4 text-[#7D7D7D]" />;
+    }
+    if (menu.name === "Profile") {
+      return <User className="size-4" />;
+    }
+    return menu.icon;
+  };
+
   return (
     <li>
       <div className="relative">
@@ -42,28 +63,35 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-md transition-colors",
             {
+              // Special styling for "Back to Home" button
+              "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#EBEBEB] rounded-[5px] mx-0 mb-2 h-7 px-4": 
+                menu.name === "Back to Home",
+              // Regular menu item styling
               "bg-secondary text-white":
-                (isParentActive && level === 0) || (isActive && level > 0),
+                (isParentActive && level === 0) || (isActive && level > 0) && menu.name !== "Back to Home",
               "text-foreground hover:bg-secondary hover:text-white":
-                !isParentActive && !isActive,
+                !isParentActive && !isActive && menu.name !== "Back to Home",
               "justify-center": isCollapsed,
               "ml-4": level > 0,
             }
           )}
           href={hasChildren ? "#" : menu.path}
           key={menu.name}
-          onClick={handleToggle}
+          onClick={handleMenuClick}
         >
-          {menu.icon && (
+          {(menu.icon || menu.name === "Back to Home" || menu.name === "Profile") && (
             <div
               className={cn("flex items-center justify-center", {
                 "size-4": isCollapsed,
               })}
             >
-              {menu.icon}
+              {getMenuIcon()}
             </div>
           )}
-          <span className={cn("flex-1", { hidden: isCollapsed })}>
+          <span className={cn("flex-1", { 
+            hidden: isCollapsed,
+            "text-xs font-medium": menu.name === "Back to Home"
+          })}>
             {menu.name}
           </span>
           {hasChildren && !isCollapsed && (

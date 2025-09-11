@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile } from "@/hooks/use-profile";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -16,6 +17,7 @@ const isLearnerRole = (roles: string[]): boolean => {
 export function ProfileButton() {
   const router = useRouter();
   const { user } = useUser();
+  const { setProfileMode } = useSidebar();
 
   const isLearner = useMemo(() => user?.roles ? isLearnerRole(user.roles) : false, [user?.roles]);
   const isAdmin = useMemo(() => user?.roles.includes("admin"), [user?.roles]);
@@ -25,9 +27,8 @@ export function ProfileButton() {
   });
 
   const handleProfileClick = () => {
-    if (isLearner) {
-      router.push("/profile");
-    }
+    setProfileMode(true);
+    router.push("/profile");
   };
 
   // Get profile image from profile data or fallback to user data
