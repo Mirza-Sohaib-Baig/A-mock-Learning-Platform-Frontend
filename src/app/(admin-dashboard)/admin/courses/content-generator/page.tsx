@@ -4,12 +4,13 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAICourseGeneration } from "@/hooks/use-ai-course-generation";
+import { useCourseConversations } from "@/hooks/use-course-conversations";
 import { useCourseById } from "@/hooks/use-courses";
 import { convertAIContentToCourseStructure, createDefaultLessonContent } from "@/lib/ai-content-utils";
 import { uploadFile } from "@/services/digital-ocean-api";
 import { MoreHorizontal, Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChatMessage } from "../_components/chat-message";
 
@@ -40,7 +41,7 @@ export default function ContentGenerator() {
   const courseId = searchParams.get("courseId");
   const title = searchParams.get("title");
   const description = searchParams.get("description");
-  // Remove context parameter - backend will fetch course outline internally
+  const context = searchParams.get("context");
   
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -58,14 +59,143 @@ export default function ContentGenerator() {
     saveContent,
     isContentReady,
     addUserMessage,
-  } = useAICourseGeneration();
+  } = useAICourseGeneration({
+    onConversationUpdate: () => {
+      // Refetch conversations when new content is generated with a small delay
+      // to ensure the backend has processed the new conversation
+      setTimeout(() => {
+        refetchConversations();
+      }, 1000);
+    }
+  });
 
   const { course, updateCourse } = useCourseById(courseId || "");
-
-  // Auto-scroll to bottom of chat
+  
+  const {
+    conversations,
+    getMostRecentConversation,
+    refetchConversations,
+    isLoadingConversations,
+  } = useCourseConversations(courseId);
+  
+  // Debug: Log conversations data (development only)
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Debug - Conversations loaded:', conversations);
+      console.log('Debug - Total conversations:', conversations?.length);
+      console.log('Debug - isLoadingConversations:', isLoadingConversations);
+    }
+  }, [conversations, isLoadingConversations]);
+
+  // Get the most recent conversation or use current messages
+  const mostRecentConversation = getMostRecentConversation();
+  
+  // Combine all messages from all conversations into a single chronological thread
+  const displayMessages = useMemo(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Debug - messages:', messages.length, messages);
+      console.log('Debug - conversations:', conversations?.length);
+      console.log('Debug - isGenerating:', isGenerating, 'isModifying:', isModifying);
+    }
+    
+    // If we're actively generating content, combine current session messages with historical messages
+    if (isGenerating || isModifying) {
+      // Get all historical messages first
+       const allHistoricalMessages = conversations?.reduce((allMessages: any[], conversation: any) => {
+         return [...allMessages, ...conversation.messages];
+       }, [] as any[]) || [];
+      
+      // Sort historical messages by timestamp
+      const sortedHistorical = allHistoricalMessages.sort((a: any, b: any) => 
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+      
+      // Combine with current session messages
+      const combinedMessages = [...sortedHistorical, ...messages];
+      
+      // Remove duplicates based on timestamp and content
+      const uniqueMessages = combinedMessages.filter((message, index, array) => {
+        return array.findIndex(m => 
+          m.timestamp === message.timestamp && 
+          m.content === message.content && 
+          m.role === message.role
+        ) === index;
+      });
+      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using combined messages (historical + current):', uniqueMessages.length);
+      }
+      return uniqueMessages.sort((a, b) => 
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+    }
+    
+    // For normal viewing, combine all conversation messages into a single thread
+    if (conversations && conversations.length > 0) {
+      const allMessages = conversations.reduce((allMessages: any[], conversation: any) => {
+        return [...allMessages, ...conversation.messages];
+      }, [] as any[]);
+      
+      // Sort all messages chronologically
+      const sortedMessages = allMessages.sort((a: any, b: any) => 
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using unified conversation thread:', sortedMessages.length);
+      }
+      return sortedMessages;
+    }
+    
+    // Final fallback to current session messages
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Using fallback messages');
+    }
+    return messages;
+  }, [messages, conversations, isGenerating, isModifying]);
+
+  // Auto-scroll to bottom of chat only for new messages or loading states
+  const [previousMessageCount, setPreviousMessageCount] = useState(0);
+  
+  useEffect(() => {
+    // Only auto-scroll if:
+    // 1. We're loading (showing loading indicator)
+    // 2. New messages were added (message count increased)
+    // 3. We're actively generating content
+    if (isLoading || displayMessages.length > previousMessageCount || isGenerating || isModifying) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+    setPreviousMessageCount(displayMessages.length);
+  }, [displayMessages, isLoading, isGenerating, isModifying, previousMessageCount]);
+  
+  // Get the latest content snapshot from all conversations or current content
+  const getLatestContentSnapshot = () => {
+    // Get all messages with content snapshots from all conversations
+     if (conversations && conversations.length > 0) {
+       const allMessagesWithContent = conversations.reduce((allMessages: any[], conversation: any) => {
+         const messagesWithContent = conversation.messages.filter((msg: any) => msg.contentSnapshot);
+         return [...allMessages, ...messagesWithContent];
+       }, [] as any[]);
+       
+       // Sort by timestamp to get the most recent
+       const sortedMessagesWithContent = allMessagesWithContent.sort((a: any, b: any) => 
+         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+       );
+      
+      if (sortedMessagesWithContent.length > 0) {
+        return sortedMessagesWithContent[0].contentSnapshot;
+      }
+    }
+    
+    return currentContent;
+  };
+
+  const latestContent = getLatestContentSnapshot();
+  
+  // Check if we have content ready (either from current generation or conversation history)
+  const hasContentReady = () => {
+    return latestContent !== null;
+  };
 
   const handleSendPrompt = async () => {
     if (!prompt.trim()) return;
@@ -83,22 +213,26 @@ export default function ContentGenerator() {
     // Add user message immediately
     addUserMessage(userPrompt);
 
-    try {
-      if (!currentContent) {
-        // Generate initial content - backend will fetch course outline internally
-        await generateContent({
-          courseId,
-          userPrompt,
-        });
-      } else {
-        // Modify existing content - backend will fetch course outline internally
-        await modifyContent({
-          courseId,
-          userPrompt,
-          currentContent,
-          modificationType: "modify_section",
-        });
-      }
+     try {
+       if (!currentContent) {
+         // Generate initial content
+         await generateContent({
+           courseId,
+           title: title || "Course",
+           description: description || "Course description",
+           userPrompt,
+         });
+       } else {
+         // Modify existing content
+         await modifyContent({
+           courseId,
+           title: title || "Course",
+           description: description || "Course description",
+           userPrompt,
+           currentContent,
+           modificationType: "modify_section",
+         });
+       }
     } catch (error) {
       console.error("Error processing prompt:", error);
       toast.error("Failed to process your request. Please try again.");
@@ -115,13 +249,13 @@ export default function ContentGenerator() {
   };
 
   const handleSaveAndExit = async () => {
-    if (!courseId || !currentContent) {
+    if (!courseId || !hasContentReady()) {
       toast.error("No content to save");
       return;
     }
 
     try {
-      await saveContent(courseId, currentContent);
+      await saveContent(courseId, latestContent!);
       router.push("/admin/courses");
     } catch (error) {
       console.error("Error saving content:", error);
@@ -135,7 +269,7 @@ export default function ContentGenerator() {
     }
 
     // Check if AI has generated content
-    if (!currentContent) {
+    if (!hasContentReady()) {
       // No AI content - redirect to lesson editor for manual creation
       toast.info("No AI content generated. Redirecting to lesson editor for manual course creation.");
       router.push(`/lesson-editor/${courseId}`);
@@ -147,7 +281,7 @@ export default function ContentGenerator() {
 
     try {
       // Convert AI content to course structure using shared utility
-      const courseStructure = convertAIContentToCourseStructure(currentContent, title || undefined);
+      const courseStructure = convertAIContentToCourseStructure(latestContent!, title || undefined);
       
       // Update course with the new structure
       await updateCourse({ manifest: courseStructure });
@@ -249,7 +383,7 @@ export default function ContentGenerator() {
               variant="secondary"
               className="w-25"
               onClick={handleSaveAndExit}
-              disabled={!isContentReady() || isSaving}
+              disabled={!hasContentReady() || isSaving}
             >
               {isSaving ? "Saving..." : "Save & Exit"}
             </Button>
@@ -264,9 +398,24 @@ export default function ContentGenerator() {
         </div>
 
         <div className="flex-1 flex flex-col">
+          {/* Context Indicator */}
+          {context && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <span className="text-sm font-medium text-blue-900">
+                  AI has access to your existing course content
+                </span>
+              </div>
+              <p className="text-xs text-blue-700 mt-1">
+                The AI can add new modules, lessons, or modify existing content. It will preserve your current structure and only add the requested changes.
+              </p>
+            </div>
+          )}
           {/* Chat Messages */}
           <div className="flex-1 overflow-y-auto space-y-4 p-4 border rounded-lg">
-            {messages.length === 0 && !isLoading ? (
+            
+            {displayMessages.length === 0 && !isLoading && !isLoadingConversations ? (
               <div className="flex items-center justify-center h-full text-gray-500">
                 <div className="text-center">
                   <Sparkles className="h-12 w-12 mx-auto mb-4 text-gray-300" />
@@ -278,10 +427,10 @@ export default function ContentGenerator() {
               </div>
             ) : (
               <>
-                {messages.map((message, index) => (
-                  <ChatMessage key={index} message={message} />
+                 {displayMessages.map((message: any, index: number) => (
+                  <ChatMessage key={`msg-${index}-${message.timestamp}`} message={message} />
                 ))}
-                {isLoading && <LoadingMessage />}
+                {(isLoading || isLoadingConversations) && <LoadingMessage />}
               </>
             )}
             <div ref={chatEndRef} />

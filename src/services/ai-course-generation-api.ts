@@ -3,11 +3,15 @@ import { httpClient } from "@/config/http-client";
 // Types for AI Course Generation
 export interface GenerateContentRequest {
   courseId: string;
+  title: string;
+  description: string;
   userPrompt: string;
 }
 
 export interface ModifyContentRequest {
   courseId: string;
+  title: string;
+  description: string;
   conversationId: string;
   userPrompt: string;
   currentContent: CourseContent;
@@ -76,6 +80,23 @@ export interface SaveContentResponse {
   savedAt: string;
 }
 
+// Types for conversations API
+export interface ConversationSummary {
+  conversationId: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+  lastMessage: ConversationMessage;
+  messages: ConversationMessage[];
+}
+
+export interface ConversationsResponse {
+  courseId: string;
+  conversations: ConversationSummary[];
+  totalConversations: number;
+}
+
 export class AICourseGenerationApiService {
   // Generate initial course content
   static async generateContent(request: GenerateContentRequest): Promise<GenerateContentResponse> {
@@ -89,7 +110,7 @@ export class AICourseGenerationApiService {
           data: GenerateContentResponse;
         };
       }>(
-        "/api/courses/generate-content",
+        "/courses/generate-content",
         request
       );
       
@@ -117,7 +138,7 @@ export class AICourseGenerationApiService {
           data: ModifyContentResponse;
         };
       }>(
-        "/api/courses/modify-content",
+        "/courses/modify-content",
         request
       );
       
@@ -145,7 +166,7 @@ export class AICourseGenerationApiService {
           data: Conversation;
         };
       }>(
-        `/api/courses/conversation/${conversationId}`
+        `/courses/conversation/${conversationId}`
       );
       
       // Handle the nested response structure
@@ -172,7 +193,7 @@ export class AICourseGenerationApiService {
           data: SaveContentResponse;
         };
       }>(
-        `/api/courses/${courseId}/save-content`,
+        `/courses/${courseId}/save-content`,
         request
       );
       
@@ -185,6 +206,33 @@ export class AICourseGenerationApiService {
     } catch (error: any) {
       console.error("Failed to save course content:", error);
       throw new Error(error.response?.data?.message || "Failed to save course content");
+    }
+  }
+
+  // Get all conversations for a course
+  static async getCourseConversations(courseId: string): Promise<ConversationsResponse> {
+    try {
+      const response = await httpClient.get<{ 
+        code: number;
+        status: string;
+        message: string;
+        data: {
+          success: boolean;
+          data: ConversationsResponse;
+        };
+      }>(
+        `/courses/${courseId}/conversations`
+      );
+      
+      // Handle the nested response structure
+      if (response.data?.data?.data) {
+        return response.data.data.data;
+      }
+      
+      throw new Error("Invalid response format");
+    } catch (error: any) {
+      console.error("Failed to get course conversations:", error);
+      throw new Error(error.response?.data?.message || "Failed to get course conversations");
     }
   }
 } 
