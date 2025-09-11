@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
-import { buildCourseContext } from "@/lib/course-context-builder";
+// Removed buildCourseContext import - no longer needed
 import { ArrowLeft, Bot, Edit3, Eye, FileText, Share2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -301,14 +301,9 @@ export default function CourseContentPage() {
   const handleAIHelp = () => {
     if (!course) return;
     
-    // Build course context
-    const courseContext = buildCourseContext(course);
-    
-    // Encode the context for URL parameters
-    const encodedContext = encodeURIComponent(courseContext);
-    
-    // Navigate to AI course generation page with course context
-    router.push(`/admin/courses/content-generator?courseId=${courseId}&context=${encodedContext}`);
+    // Navigate to AI course generation page with just the courseId
+    // The backend will fetch the course outline internally
+    router.push(`/admin/courses/content-generator?courseId=${courseId}`);
   };
 
   // Update the saveFile function logic:

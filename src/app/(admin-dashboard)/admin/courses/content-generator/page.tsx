@@ -40,7 +40,7 @@ export default function ContentGenerator() {
   const courseId = searchParams.get("courseId");
   const title = searchParams.get("title");
   const description = searchParams.get("description");
-  const context = searchParams.get("context");
+  // Remove context parameter - backend will fetch course outline internally
   
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -70,24 +70,9 @@ export default function ContentGenerator() {
   const handleSendPrompt = async () => {
     if (!prompt.trim()) return;
 
-    // Handle different scenarios
-    let courseTitle = title || "";
-    let courseDescription = description || "";
-    let actualCourseId = courseId || "";
-
-    // If we have context (existing course), use it
-    if (context) {
-      courseTitle = courseTitle || "Existing Course";
-      courseDescription = courseDescription || "Course with existing content";
-    } else if (!courseTitle || !courseDescription) {
-      // This should not happen now since we validate in the dialog
-      toast.error("Course title and description are required. Please go back to the Add Course dialog to fill them in.");
-      return;
-    }
-
-    // Course ID should always be provided now
-    if (!actualCourseId) {
-      toast.error("Course ID is required. Please go back to the Add Course dialog.");
+    // Course ID is required
+    if (!courseId) {
+      toast.error("Course ID is required.");
       return;
     }
 
@@ -99,30 +84,16 @@ export default function ContentGenerator() {
     addUserMessage(userPrompt);
 
     try {
-      // If we have context (existing course), we need to handle this differently
-      if (context) {
-        // For existing courses, we want to add/modify content
-        // We'll use generateContent but with a specific prompt that tells the AI to add to existing content
-        const addToExistingPrompt = `You are adding content to an existing course. Here is the current course structure:\n\n${context}\n\nUser Request: ${userPrompt}\n\nPlease provide the complete updated course structure that includes the existing content PLUS the new additions/modifications. Do not remove any existing content, only add or modify as requested.`;
-        
+      if (!currentContent) {
+        // Generate initial content - backend will fetch course outline internally
         await generateContent({
-          courseId: actualCourseId,
-          title: courseTitle,
-          description: courseDescription,
-          userPrompt: addToExistingPrompt,
-        });
-      } else if (!currentContent) {
-        // Generate initial content for new courses
-        await generateContent({
-          courseId: actualCourseId,
-          title: courseTitle,
-          description: courseDescription,
+          courseId,
           userPrompt,
         });
       } else {
-        // Modify existing content for new courses
+        // Modify existing content - backend will fetch course outline internally
         await modifyContent({
-          courseId: actualCourseId,
+          courseId,
           userPrompt,
           currentContent,
           modificationType: "modify_section",
@@ -293,22 +264,6 @@ export default function ContentGenerator() {
         </div>
 
         <div className="flex-1 flex flex-col">
-          {/* Context Indicator */}
-          {context && (
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                <span className="text-sm font-medium text-blue-900">
-                  AI has access to your existing course content
-                </span>
-              </div>
-              <p className="text-xs text-blue-700 mt-1">
-                The AI can add new modules, lessons, or modify existing content. It will preserve your current structure and only add the requested changes.
-              </p>
-            </div>
-          )}
-
-
           {/* Chat Messages */}
           <div className="flex-1 overflow-y-auto space-y-4 p-4 border rounded-lg">
             {messages.length === 0 && !isLoading ? (
@@ -317,10 +272,7 @@ export default function ContentGenerator() {
                   <Sparkles className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                   <h3 className="text-lg font-medium mb-2">AI Course Generator</h3>
                   <p className="text-sm">
-                    {context 
-                      ? "I have access to your existing course content. You can ask me to add new modules, lessons, or modify existing content. For example: 'Add a module about loops' or 'Expand the data types lesson'."
-                      : "Start by describing what kind of course you want to create. Be specific about topics, difficulty level, and learning objectives."
-                    }
+                    Start by describing what kind of course you want to create. Be specific about topics, difficulty level, and learning objectives.
                   </p>
                 </div>
               </div>

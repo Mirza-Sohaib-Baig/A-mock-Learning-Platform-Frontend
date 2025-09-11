@@ -3,10 +3,7 @@ import { httpClient } from "@/config/http-client";
 // Types for AI Course Generation
 export interface GenerateContentRequest {
   courseId: string;
-  title: string;
-  description: string;
   userPrompt: string;
-  context?: string;
 }
 
 export interface ModifyContentRequest {
