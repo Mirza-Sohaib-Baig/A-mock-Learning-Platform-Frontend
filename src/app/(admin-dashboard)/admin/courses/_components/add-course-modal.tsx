@@ -33,14 +33,16 @@ import {
 import { useCreateCourse } from "@/hooks/use-courses";
 import { useInstructors, useStudents } from "@/hooks/use-users";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Bot, Check, ChevronsUpDown, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
-  courseDescription: z.string().optional(),
+  courseDescription: z.string().min(1, "Course description is required for AI Help"),
   duration: z.string().optional(),
   language: z.string().optional(),
   instructor: z.string().min(1, "Instructor is required"),
@@ -60,10 +62,13 @@ interface AddCourseModalProps {
 }
 
 export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModalProps) {
+  const router = useRouter();
+  
   const {
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -93,6 +98,66 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
   const createCourseMutation = useCreateCourse();
   const { instructors, loading: instructorsLoading } = useInstructors(open);
   const { students, loading: studentsLoading } = useStudents(open);
+
+  // Watch form values to determine if AI Help should be enabled
+  const watchedValues = watch();
+  const isAIHelpEnabled = watchedValues.courseTitle?.trim() && watchedValues.courseDescription?.trim();
+
+  // Handle AI Help button click
+  const handleAIHelp = async () => {
+    // Get current form values
+    const currentValues = watch();
+    
+    // Validate required fields
+    if (!currentValues.courseTitle?.trim()) {
+      toast.error("Please enter a course title before using AI Help");
+      return;
+    }
+    
+    if (!currentValues.courseDescription?.trim()) {
+      toast.error("Please enter a course description before using AI Help");
+      return;
+    }
+    
+    try {
+      // First create the course to get a real course ID
+      const courseData = {
+        title: currentValues.courseTitle,
+        description: currentValues.courseDescription,
+        duration: currentValues.duration || "",
+        language: currentValues.language || "",
+        instructor: currentValues.instructor,
+        students: currentValues.students || [],
+        level: currentValues.level || "",
+        bucketUrl: currentValues.bucketUrl || "",
+        githubUrl: currentValues.githubUrl || "",
+        deliveryMode: currentValues.deliveryMode || "",
+      };
+
+      // Create the course first
+      const response = await createCourseMutation.mutateAsync(courseData);
+      
+      if (response?.data?.courseId) {
+        // Navigate to AI course generation page with the real course ID
+        const params = new URLSearchParams({
+          courseId: response.data.courseId,
+          title: currentValues.courseTitle,
+          description: currentValues.courseDescription,
+        });
+        
+        router.push(`/admin/courses/content-generator?${params.toString()}`);
+        onOpenChange(false); // Close the modal
+        
+        // Call the onCreated callback to refresh the courses list
+        if (onCreated) onCreated();
+      } else {
+        toast.error("Failed to create course. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error creating course for AI Help:", error);
+      toast.error("Failed to create course. Please try again.");
+    }
+  };
 
   // Clean up image preview URL on unmount
   useEffect(() => {
@@ -180,7 +245,10 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           {/* Course Title & Instructor */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Course Title</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Course Title <span className="text-red-500">*</span>
+                <span className="text-xs text-gray-500 ml-2">(Required for AI Help)</span>
+              </Label>
               <Controller
                 name="courseTitle"
                 control={control}
@@ -332,7 +400,10 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
 
           {/* Description */}
           <div>
-            <Label className="mb-3 block text-sm font-medium text-gray-700">Description</Label>
+            <Label className="mb-3 block text-sm font-medium text-gray-700">
+              Description <span className="text-red-500">*</span>
+              <span className="text-xs text-gray-500 ml-2">(Required for AI Help)</span>
+            </Label>
             <Controller
               name="courseDescription"
               control={control}
@@ -517,30 +588,58 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           )}
 
           {/* Submit Button */}
-          <div className="flex justify-end gap-4 pt-6 border-t border-gray-100">
+          <div className="flex justify-between items-center pt-6 border-t border-gray-100">
+            {/* AI Help Button */}
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={createCourseMutation.isPending}
-              className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              onClick={handleAIHelp}
+              disabled={createCourseMutation.isPending || !isAIHelpEnabled}
+              className={`flex items-center gap-2 text-sm px-4 py-2 ${
+                isAIHelpEnabled 
+                  ? "bg-gradient text-white" 
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
+              }`}
+              title={!isAIHelpEnabled ? "Please fill in course title and description first" : "Create course and get AI help to generate content"}
             >
-              Cancel
+              <div className="size-5 flex items-center justify-center">
+                {createCourseMutation.isPending ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Bot className="size-5" />
+                )}
+              </div>
+              <span>
+                {createCourseMutation.isPending ? "Creating..." : "AI Help"}
+              </span>
             </Button>
-            <Button
-              type="submit"
-              disabled={createCourseMutation.isPending}
-              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm hover:shadow-md transition-all duration-200"
-            >
-              {createCourseMutation.isPending ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                  Creating...
-                </>
-              ) : (
-                "Create Course"
-              )}
-            </Button>
+
+            {/* Action Buttons */}
+            <div className="flex gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={createCourseMutation.isPending}
+                className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createCourseMutation.isPending}
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm hover:shadow-md transition-all duration-200"
+              >
+                {createCourseMutation.isPending ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create Course"
+                )}
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>
