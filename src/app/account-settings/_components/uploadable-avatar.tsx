@@ -3,14 +3,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  useDeleteProfileImage,
-  useUploadProfileImage,
+    useDeleteProfileImage,
+    useUploadProfileImage,
 } from "@/hooks/use-profile";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -155,7 +155,7 @@ export function UploadableAvatar({
         onClick={() => setShowDialog(true)}
       >
         <Avatar className={sizeClasses[size]}>
-          <AvatarImage src={fullImageUrl || ""} className="object-cover" />
+          <AvatarImage src={fullImageUrl || undefined} className="object-cover" />
           <AvatarFallback>
             {firstName?.[0]?.toUpperCase() || ""}
             {lastName?.[0]?.toUpperCase() || ""}
@@ -186,7 +186,7 @@ export function UploadableAvatar({
             <div className="flex justify-center">
               <Avatar className="size-24">
                 <AvatarImage
-                  src={fullImageUrl || ""}
+                  src={fullImageUrl || undefined}
                   className="object-cover"
                 />
                 <AvatarFallback className="text-lg">

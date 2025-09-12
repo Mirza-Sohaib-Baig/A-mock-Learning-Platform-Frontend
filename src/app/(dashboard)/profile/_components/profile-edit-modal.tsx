@@ -3,21 +3,22 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  useProfile,
-  useUpdateProfile,
-  useUploadProfileImage,
+    useDeleteProfileImage,
+    useProfile,
+    useUpdateProfile,
+    useUploadProfileImage,
 } from "@/hooks/use-profile";
-import { Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface ProfileEditModalProps {
@@ -32,6 +33,7 @@ export function ProfileEditModal({
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
   const uploadProfileImage = useUploadProfileImage();
+  const deleteProfileImage = useDeleteProfileImage();
 
   const [profileEditForm, setProfileEditForm] = useState({
     bio: "",
@@ -44,7 +46,7 @@ export function ProfileEditModal({
   const profileImageInputRef = useRef<HTMLInputElement>(null);
 
   // Initialize form when modal opens
-  useState(() => {
+  useEffect(() => {
     if (open && profile) {
       setProfileEditForm({
         bio: profile.bio || "",
@@ -54,7 +56,7 @@ export function ProfileEditModal({
         phone: profile.phone || "",
       });
     }
-  });
+  }, [open, profile]);
 
   const handleProfileImageUpload = () => {
     profileImageInputRef.current?.click();
@@ -96,6 +98,16 @@ export function ProfileEditModal({
     event.target.value = "";
   };
 
+  const handleDeleteProfileImage = async () => {
+    try {
+      await deleteProfileImage.mutateAsync();
+      toast.success("Profile image removed successfully!");
+    } catch (error) {
+      console.error("Error deleting profile image:", error);
+      toast.error("Failed to remove profile image. Please try again.");
+    }
+  };
+
   const handleSaveProfile = async () => {
     try {
       await updateProfile.mutateAsync(profileEditForm);
@@ -124,8 +136,8 @@ export function ProfileEditModal({
                       ? `${
                           process.env.NEXT_PUBLIC_API_URL ||
                           "http://localhost:4000/api"
-                        }/uploads/${profile.user.imageUrl}`
-                      : ""
+                        }/${profile.user.imageUrl}`
+                      : undefined
                   }
                   className="bg-gray-300"
                 />
@@ -135,18 +147,32 @@ export function ProfileEditModal({
                 </AvatarFallback>
               </Avatar>
               <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={handleProfileImageUpload}
-                  disabled={uploadProfileImage.isPending}
-                >
-                  <Upload className="size-4" />
-                  {uploadProfileImage.isPending
-                    ? "Uploading..."
-                    : "Upload New Photo"}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleProfileImageUpload}
+                    disabled={uploadProfileImage.isPending || deleteProfileImage.isPending}
+                  >
+                    <Upload className="size-4" />
+                    {uploadProfileImage.isPending
+                      ? "Uploading..."
+                      : "Upload New Photo"}
+                  </Button>
+                  {profile?.user?.imageUrl && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={handleDeleteProfileImage}
+                      disabled={uploadProfileImage.isPending || deleteProfileImage.isPending}
+                    >
+                      <Trash2 className="size-4" />
+                      {deleteProfileImage.isPending ? "Removing..." : "Remove Photo"}
+                    </Button>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground">
                   JPG, PNG, WebP or GIF. Max size 2MB.
                 </p>

@@ -35,8 +35,8 @@ export function ProfileButton() {
   const profileImage = profile?.user?.imageUrl
     ? `${
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-      }/uploads/${profile.user.imageUrl}`
-    : user?.image || "";
+      }/${profile.user.imageUrl}`
+    : user?.image || undefined;
 
   // Get initials from profile name or fallback to email
   const initials =
