@@ -19,7 +19,11 @@ export function CommentsTabContent({ courseId }: CommentsTabContentProps) {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_liked' | 'most_recent'>('most_recent');
   
   // Get current user
-  const { data: currentUser } = useCurrentUser();
+  const { data: currentUser, isLoading: isLoadingUser } = useCurrentUser();
+  
+  // Debug logging
+  console.log("Current user data:", currentUser);
+  console.log("Is loading user:", isLoadingUser);
   
   // Fetch comments
   const { data: commentsData, isLoading, error } = useComments(courseId, {

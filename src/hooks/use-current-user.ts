@@ -1,26 +1,17 @@
-import { httpClient } from '@/config/http-client';
+import { ProfileAPI } from '@/services/profile-api';
+import { UserProfile } from '@/types/profile';
 import { useQuery } from '@tanstack/react-query';
-
-interface CurrentUser {
-  userId: string;
-  email: string;
-  roles: string[];
-  timestamp: string;
-}
-
-interface WhoAmIResponse {
-  code: number;
-  status: string;
-  message: string;
-  data: CurrentUser;
-}
 
 export function useCurrentUser() {
   return useQuery({
     queryKey: ['currentUser'],
-    queryFn: async (): Promise<CurrentUser> => {
-      const response = await httpClient.get<WhoAmIResponse>('/auth/whoami');
-      return response.data.data;
+    queryFn: async (): Promise<{ userId: string; email: string }> => {
+      const response = await ProfileAPI.getProfile();
+      const profile: UserProfile = response.data;
+      return {
+        userId: profile.user.userId,
+        email: profile.user.email
+      };
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false, // Don't retry on auth errors

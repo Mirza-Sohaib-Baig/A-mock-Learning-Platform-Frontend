@@ -3,10 +3,10 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useDeleteComment, useUpdateComment } from "@/hooks/use-comments";
@@ -44,6 +44,15 @@ export function CommentItem({
   const userInitials = `${comment.userInfo.firstName.charAt(0)}${comment.userInfo.lastName.charAt(0)}`;
   
   const isOwner = currentUserId === comment.userId;
+  
+  // Debug logging
+  console.log("Comment validation:", {
+    commentId: comment.commentId,
+    commentUserId: comment.userId,
+    currentUserId,
+    isOwner,
+    commentOwner: `${comment.userInfo.firstName} ${comment.userInfo.lastName}`
+  });
   
   const deleteCommentMutation = useDeleteComment(courseId);
   const updateCommentMutation = useUpdateComment(courseId);
