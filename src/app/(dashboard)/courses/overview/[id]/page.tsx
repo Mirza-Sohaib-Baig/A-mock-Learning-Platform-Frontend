@@ -136,7 +136,7 @@ export default function CourseOverviewPage() {
                 <FaqTabContent />
               </TabsContent>
               <TabsContent value="comments">
-                <CommentsTabContent />
+                <CommentsTabContent courseId={courseId} />
               </TabsContent>
             </Tabs>
           </div>
