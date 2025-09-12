@@ -8,9 +8,7 @@ import { cn } from "@/lib/utils";
 import { QuizQuestion } from "@/types/quiz";
 import {
   ChevronLeft,
-  ChevronRight,
-  Eye,
-  MessageCircle
+  ChevronRight
 } from "lucide-react";
 import { memo, useCallback, useEffect, useState } from "react";
 
@@ -389,25 +387,6 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
                 {renderQuestion()}
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-2"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  Show Explanation
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-2"
-                >
-                  <Eye className="h-4 w-4" />
-                  Show Answer
-                </Button>
-              </div>
             </div>
           </div>
 
