@@ -2,16 +2,16 @@
 
 import { Button } from "@/components/ui/button";
 import {
-    useCareerObjectives,
-    useCreateCareerObjective,
-    useDeleteCareerObjective,
-    useUpdateCareerObjective,
+  useCareerObjectives,
+  useCreateCareerObjective,
+  useDeleteCareerObjective,
+  useUpdateCareerObjective,
 } from "@/hooks/use-profile";
 import { CreateCareerObjectiveRequest } from "@/types/profile";
 import {
-    Pencil,
-    Plus,
-    Trash2
+  Pencil,
+  Plus,
+  Trash2
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
