@@ -68,6 +68,30 @@ export function AssignmentDisplay({
     console.log("AssignmentDisplay - Received content:", content);
   }, [content]);
 
+  // Function to map file extensions to human-readable names
+  const getFileTypeDisplayName = (fileType: string): string => {
+    const fileTypeMap: { [key: string]: string } = {
+      'docx': 'Word Document',
+      'pdf': 'PDF File',
+      'xlsx': 'Spreadsheet',
+      'doc': 'Word Document',
+      'ppt': 'PowerPoint Presentation',
+      'pptx': 'PowerPoint Presentation',
+      'txt': 'Text File',
+      'jpg': 'Image',
+      'jpeg': 'Image',
+      'png': 'Image',
+      'gif': 'Image',
+      'mp4': 'Video',
+      'avi': 'Video',
+      'mov': 'Video',
+      'mp3': 'Audio',
+      'wav': 'Audio',
+    };
+    
+    return fileTypeMap[fileType.toLowerCase()] || fileType.toUpperCase();
+  };
+
   // Handle different content structures
   let items: AssignmentItem[] = [];
   let settings: AssignmentSettings | undefined;
@@ -319,7 +343,7 @@ export function AssignmentDisplay({
                           <p><strong>Max Length:</strong> {item.maxLength} characters</p>
                         )}
                         {item.fileTypes && item.fileTypes.length > 0 && (
-                          <p><strong>File Types:</strong> {item.fileTypes.join(', ')}</p>
+                          <p><strong>File Types:</strong> {item.fileTypes.map(getFileTypeDisplayName).join(', ')}</p>
                         )}
                         {item.maxFileSize && (
                           <p><strong>Max File Size:</strong> {item.maxFileSize}MB</p>
