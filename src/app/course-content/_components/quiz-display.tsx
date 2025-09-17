@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Target } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { QuizResultInterface } from "./quiz-result-interface";
 import { QuizTakingInterface } from "./quiz-taking-interface";
 
 interface QuizDisplayProps {
@@ -36,6 +37,8 @@ export function QuizDisplay({
   const [showQuiz, setShowQuiz] = useState(false);
   const [quizTaking, setQuizTaking] = useState(false);
   const [quizResult, setQuizResult] = useState<any>(null);
+  const [showReview, setShowReview] = useState(false);
+  const [attemptId, setAttemptId] = useState<string | null>(null);
   
   const { attempt, loading, error, startQuiz, completeQuiz, resetAttempt } = useScormQuizAttempt();
 
@@ -132,6 +135,8 @@ export function QuizDisplay({
   const handleBackToOverview = () => {
     setQuizTaking(false);
     setQuizResult(null);
+    setShowReview(false);
+    setAttemptId(null);
     resetAttempt();
   };
 
@@ -150,7 +155,7 @@ export function QuizDisplay({
     
     if (!attemptId) {
       console.error('No attempt ID found in state or localStorage');
-      // Show error but still display results
+      // Show error but still display results using simple UI since no attempt ID
       const mockResult = {
         percentage: 75,
         passed: true,
@@ -202,9 +207,12 @@ export function QuizDisplay({
       console.log('QuizDisplay - completeQuiz API call completed successfully!');
       console.log('QuizDisplay - API Response:', result);
       
+      // Store attempt ID for review
+      setAttemptId(attemptId);
       setQuizResult(result);
       setQuizTaking(false);
       setShowQuiz(false);
+      setShowReview(true);
       
       console.log('SCORM quiz completed successfully:', result);
       
@@ -219,6 +227,7 @@ export function QuizDisplay({
         score: Object.keys(answers).length,
         totalQuestions: Object.keys(answers).length
       };
+      // For error case, we'll use the old simple result display since we don't have a real attempt ID
       setQuizResult(mockResult);
       setQuizTaking(false);
       setShowQuiz(false);
@@ -260,8 +269,11 @@ export function QuizDisplay({
     }
   }
 
-  // Ensure questions is always an array
-  const safeQuestions = questions || [];
+  // Ensure questions is always an array and have proper IDs
+  const safeQuestions = (questions || []).map((question, index) => ({
+    ...question,
+    id: question.id || `question_${index}` // Generate ID if missing
+  }));
 
   const formatDueDate = (dateString: string) => {
     try {
@@ -292,7 +304,29 @@ export function QuizDisplay({
     }
   };
 
-  // Show quiz results
+  // Show quiz result interface if we have an attempt ID
+  if (showReview && attemptId) {
+    return (
+      <QuizResultInterface
+        attemptId={attemptId}
+        onBackToOverview={handleBackToOverview}
+        onRetakeQuiz={() => {
+          setShowReview(false);
+          setQuizResult(null);
+          setAttemptId(null);
+          handleBackToOverview();
+        }}
+        onContinueToNext={() => {
+          setShowReview(false);
+          setQuizResult(null);
+          setAttemptId(null);
+          onNext?.();
+        }}
+      />
+    );
+  }
+
+  // Show quiz results (fallback for when no attempt ID available)
   if (quizResult) {
     return (
       <div className="flex-1 bg-white flex items-center justify-center">
