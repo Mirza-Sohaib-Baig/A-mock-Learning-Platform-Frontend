@@ -1,43 +1,42 @@
 "use client";
 
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Header } from "@/components/header";
-import { LoadingOverlay } from "../_components/loading-overlay";
 import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
 import Image from "next/image";
+import { LoadingOverlay } from "../_components/loading-overlay";
 
-import {
-  createResourceSchema,
-  CreateResourceFormData,
-} from "./schema";
-import { ContentEditor } from "./_components/content-editor";
-import ImageAttachments from "./_components/image-attachments";
+import { useCoursesList } from "@/hooks/use-courses";
+import { useFileUpload } from "@/hooks/use-file-upload";
 import { useCreateResource, useResourceCategories, useResourceFormats } from "@/hooks/use-resources";
 import { CreateResourceRequest } from "@/services/resources-api";
-import { useFileUpload } from "@/hooks/use-file-upload";
+import { ContentEditor } from "./_components/content-editor";
+import {
+    CreateResourceFormData,
+    createResourceSchema,
+} from "./schema";
 
 export default function CreateResource() {
   const router = useRouter();
@@ -45,6 +44,7 @@ export default function CreateResource() {
   const createResource = useCreateResource();
   const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();
   const { data: formats, isLoading: isLoadingFormats, error: formatsError } = useResourceFormats();
+  const { data: courses, isLoading: isLoadingCourses, error: coursesError } = useCoursesList();
   
   // File upload hook for images
   const {
@@ -67,6 +67,7 @@ export default function CreateResource() {
   // Ensure we have arrays, fallback to empty arrays if not
   const categoriesArray = Array.isArray(categories) ? categories : [];
   const formatsArray = Array.isArray(formats) ? formats : [];
+  const coursesArray = Array.isArray(courses) ? courses : [];
 
   // Fallback options if API fails
   const fallbackCategories = [
@@ -85,12 +86,13 @@ export default function CreateResource() {
   // Use fallback if API data is not available
   const displayCategories = categoriesArray.length > 0 ? categoriesArray : fallbackCategories;
   const displayFormats = formatsArray.length > 0 ? formatsArray : fallbackFormats;
+  const displayCourses = coursesArray.length > 0 ? coursesArray : [];
 
   const form = useForm<CreateResourceFormData>({
     resolver: zodResolver(createResourceSchema),
     defaultValues: {
       title: "",
-      tagCategory: "",
+      tagCategory: undefined,
       formatType: "",
       relatedCourse: "",
       content: "",
@@ -101,11 +103,11 @@ export default function CreateResource() {
   const onSubmit = (data: CreateResourceFormData) => {
     const requestData: CreateResourceRequest = {
       title: data.title,
-      categoryId: data.tagCategory,
       format: data.formatType,
-      courseId: data.relatedCourse || undefined,
+      courseId: data.relatedCourse,
       content: data.content,
       images: imageFiles.length > 0 ? imageFiles : undefined,
+      ...(data.tagCategory && data.tagCategory !== "undefined" && data.tagCategory !== "" && { categoryId: data.tagCategory }),
     };
 
     createResource.mutate(requestData, {
@@ -154,8 +156,9 @@ export default function CreateResource() {
                     )}
                   />
                   {/* Tag Category, Format Type, and Related Course Row */}
-                  <div className="grid lg:grid-cols-3 gap-2">
-                    <FormField
+                  <div className="grid lg:grid-cols-2 gap-2">
+                    {/* Category dropdown commented out for now */}
+                    {/* <FormField
                       control={form.control}
                       name="tagCategory"
                       render={({ field }) => (
@@ -185,7 +188,7 @@ export default function CreateResource() {
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    /> */}
 
                     <FormField
                       control={form.control}
@@ -224,13 +227,28 @@ export default function CreateResource() {
                       name="relatedCourse"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Related Course (Optional)</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter course ID or leave empty..."
-                              {...field}
-                            />
-                          </FormControl>
+                          <FormLabel>Related Course *</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            disabled={isLoadingCourses}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select course" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {displayCourses.map((course) => (
+                                <SelectItem
+                                  key={course.courseId}
+                                  value={course.courseId}
+                                >
+                                  {course.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -368,7 +386,7 @@ export default function CreateResource() {
                 <Button 
                   type="submit" 
                   className="w-30"
-                  disabled={createResource.isPending || isLoadingCategories || isLoadingFormats}
+                  disabled={createResource.isPending || isLoadingFormats || isLoadingCourses}
                 >
                   {createResource.isPending ? "Creating..." : "Submit"}
                 </Button>
