@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import { useCallback, useState } from 'react';
 
 export interface TabConfig {
@@ -18,6 +19,7 @@ const filterTabs: TabConfig[] = [
 interface UseTabManagementReturn {
   activeTab: string;
   search: string;
+  debouncedSearch: string;
   tabs: TabConfig[];
   setActiveTab: (tab: string) => void;
   setSearch: (search: string) => void;
@@ -28,7 +30,9 @@ interface UseTabManagementReturn {
 
 export function useTabManagement(): UseTabManagementReturn {
   const [activeTab, setActiveTab] = useState("enrolled");
-  const [search, setSearch] = useState("");
+  
+  // Use debounced search hook
+  const { searchValue: search, debouncedValue: debouncedSearch, setSearchValue: setSearch } = useDebouncedSearch("", 3000);
 
   const clearSearch = useCallback(() => {
     setSearch("");
@@ -52,6 +56,7 @@ export function useTabManagement(): UseTabManagementReturn {
   return {
     activeTab,
     search,
+    debouncedSearch,
     tabs: filterTabs,
     setActiveTab,
     setSearch,

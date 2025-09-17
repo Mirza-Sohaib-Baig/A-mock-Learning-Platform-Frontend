@@ -13,7 +13,7 @@ import { UsersTable } from "./_components/users-table";
 
 export default function Users() {
   // Use debounced search hook
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
   
   const [filters, setFilters] = useState<UserFilters>({
     search: "",

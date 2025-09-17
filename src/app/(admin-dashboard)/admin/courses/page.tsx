@@ -13,7 +13,7 @@ import { EditCourseModal } from "./_components/edit-course-modal";
 
 export default function Courses() {
   // Use debounced search hook
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
   
   const [filters, setFilters] = useState<CourseFilters>({
     search: "",

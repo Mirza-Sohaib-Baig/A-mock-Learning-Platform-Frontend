@@ -15,6 +15,7 @@ export default function UserCourses() {
   const {
     activeTab,
     search,
+    debouncedSearch,
     tabs,
     setActiveTab,
     setSearch,
@@ -30,14 +31,14 @@ export default function UserCourses() {
     error,
     isTabLoading,
     handleFavoriteToggle,
-  } = useCourseManagement({ activeTab, search, getActiveTabApiValue });
+  } = useCourseManagement({ activeTab, search: debouncedSearch, getActiveTabApiValue });
 
   // Course filtering and display
   const { displayedCourses } = useCourseFilters({
     courses,
     favoriteCourses,
     activeTab,
-    search,
+    search: debouncedSearch,
   });
 
   // Placeholder data for right sidebar

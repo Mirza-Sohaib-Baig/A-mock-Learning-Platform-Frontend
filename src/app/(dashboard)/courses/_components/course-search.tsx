@@ -38,6 +38,13 @@ export function CourseSearch({
     }
   };
 
+  // Call onChange on every keystroke for debounced search
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setLocalSearchValue(newValue);
+    onChange(newValue); // This will trigger the debounced search
+  };
+
   return (
     <div className="mb-6 w-full max-w-xs">
       <div className="relative">
@@ -55,7 +62,7 @@ export function CourseSearch({
             isLoading || disabled ? "opacity-50 cursor-not-allowed" : ""
           }`}
           value={localSearchValue}
-          onChange={(e) => setLocalSearchValue(e.target.value)}
+          onChange={handleInputChange}
           onKeyPress={handleKeyPress}
           disabled={isLoading || disabled}
         />
