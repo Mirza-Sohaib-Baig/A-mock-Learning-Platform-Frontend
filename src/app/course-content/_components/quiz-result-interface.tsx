@@ -381,39 +381,45 @@ export function QuizResultInterface({
                       </div>
                     )}
 
-                    {/* Answer Options Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                      {Object.entries(question.options).map(([optionKey, optionText]) => {
-                        const isUserAnswer = question.userAnswer.answer === optionKey;
-                        const isCorrectAnswer = question.correctAnswer.answer.includes(optionKey);
-                        
-                        let containerClasses = 'p-4 rounded-lg border-2 flex items-center space-x-3';
-                        let optionClasses = 'text-sm font-medium';
-                        
-                        if (isCorrectAnswer) {
-                          containerClasses += ' border-green-500 bg-green-50';
-                          optionClasses += ' text-green-900';
-                        } else if (isUserAnswer && !isCorrectAnswer) {
-                          containerClasses += ' border-red-500 bg-red-50';
-                          optionClasses += ' text-red-900';
-                        } else {
-                          containerClasses += ' border-gray-200 bg-gray-50';
-                          optionClasses += ' text-gray-700';
-                        }
-                        
-                        return (
-                          <div key={optionKey} className={containerClasses}>
-                            <div className="flex items-center space-x-3 w-full">
-                              <span className="text-sm font-medium text-gray-600 min-w-[20px]">
-                                {optionKey}.
-                              </span>
-                              <span className={optionClasses}>
-                                {optionText}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                     {/* Answer Options Grid */}
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                       {Object.entries(question.options).map(([optionKey, optionText]) => {
+                         const isUserAnswer = question.userAnswer.answer === optionKey;
+                         const isCorrectAnswer = question.correctAnswer.answer.includes(optionKey);
+                         
+                         let containerClasses = 'p-4 rounded-lg border-2 flex items-center space-x-3';
+                         let optionClasses = 'text-sm font-medium';
+                         
+                         // Only highlight the user's selected answer
+                         if (isUserAnswer) {
+                           if (question.isCorrect) {
+                             // User got it right - highlight in green
+                             containerClasses += ' border-green-500 bg-green-50';
+                             optionClasses += ' text-green-900';
+                           } else {
+                             // User got it wrong - highlight their wrong answer in red
+                             containerClasses += ' border-red-500 bg-red-50';
+                             optionClasses += ' text-red-900';
+                           }
+                         } else {
+                           // Don't highlight other options (don't reveal correct answer)
+                           containerClasses += ' border-gray-200 bg-gray-50';
+                           optionClasses += ' text-gray-700';
+                         }
+                         
+                         return (
+                           <div key={optionKey} className={containerClasses}>
+                             <div className="flex items-center space-x-3 w-full">
+                               <span className="text-sm font-medium text-gray-600 min-w-[20px]">
+                                 {optionKey}.
+                               </span>
+                               <span className={optionClasses}>
+                                 {optionText}
+                               </span>
+                             </div>
+                           </div>
+                         );
+                       })}
                     </div>
 
                     {/* Explanation Section */}
