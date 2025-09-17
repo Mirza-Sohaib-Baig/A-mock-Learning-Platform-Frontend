@@ -17,5 +17,6 @@
   ],
   "eslint.workingDirectories": ["."],
   "eslint.format.enable": true,
-  "eslint.run": "onType"
+  "eslint.run": "onType",
+  "postman.settings.dotenv-detection-notification-visibility": false
 }

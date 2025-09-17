@@ -7,8 +7,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { QuizQuestion } from "@/types/quiz";
 import {
-  ChevronLeft,
-  ChevronRight
+    ChevronLeft,
+    ChevronRight
 } from "lucide-react";
 import { memo, useCallback, useEffect, useState } from "react";
 
@@ -42,6 +42,20 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
   const currentQuestion = questions[quizState.currentQuestionIndex];
   const totalQuestions = questions.length;
 
+  // Early return if no questions or current question is undefined
+  if (!questions || questions.length === 0 || !currentQuestion) {
+    return (
+      <div className="flex-1 bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">No questions available for this quiz.</p>
+          <Button onClick={onBackToOverview} className="mt-4" variant="outline">
+            Back to Overview
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // Timer effect
   useEffect(() => {
     if (quizState.isCompleted) return;
@@ -68,6 +82,8 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
   };
 
   const handleAnswerChange = useCallback((answer: string) => {
+    if (!currentQuestion?.id) return;
+    
     setQuizState(prev => ({
       ...prev,
       answers: {
@@ -75,9 +91,11 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
         [currentQuestion.id]: answer
       }
     }));
-  }, [currentQuestion.id]);
+  }, [currentQuestion?.id]);
 
   const handleMultipleAnswerChange = useCallback((optionKey: string, checked: boolean) => {
+    if (!currentQuestion?.id) return;
+    
     setQuizState(prev => {
       const currentAnswers = prev.answers[currentQuestion.id] as string[] || [];
       let newAnswers: string[];
@@ -102,7 +120,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
         }
       };
     });
-  }, [currentQuestion.id]);
+  }, [currentQuestion?.id]);
 
   const handleQuestionNavigation = useCallback((index: number) => {
     setQuizState(prev => ({
@@ -137,6 +155,8 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
 
   const getQuestionStatus = useCallback((index: number) => {
     const question = questions[index];
+    if (!question?.id) return 'unanswered';
+    
     const answer = quizState.answers[question.id];
     
     if (index === quizState.currentQuestionIndex) return 'current';
