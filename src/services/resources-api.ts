@@ -66,7 +66,7 @@ export interface ResourceFormat {
 // Request Types
 export interface CreateResourceRequest {
   title: string;
-  categoryId: string;
+  categoryId?: string;
   format: string;
   courseId?: string;
   content?: string;
@@ -113,7 +113,9 @@ export const resourcesApi = {
     
     // Add text fields
     formData.append('title', data.title);
-    formData.append('categoryId', data.categoryId);
+    if (data.categoryId) {
+      formData.append('categoryId', data.categoryId);
+    }
     formData.append('format', data.format);
     if (data.courseId) {
       formData.append('courseId', data.courseId);
