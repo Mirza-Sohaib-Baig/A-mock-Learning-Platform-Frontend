@@ -1,21 +1,17 @@
 "use client";
 
-import { AISparklIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
-  useCareerObjectives,
-  useCreateCareerObjective,
-  useDeleteCareerObjective,
-  useUpdateCareerObjective,
+    useCareerObjectives,
+    useCreateCareerObjective,
+    useDeleteCareerObjective,
+    useUpdateCareerObjective,
 } from "@/hooks/use-profile";
 import { CreateCareerObjectiveRequest } from "@/types/profile";
 import {
-  ChevronRight,
-  Download,
-  Pencil,
-  Plus,
-  Share2,
-  Trash2,
+    Pencil,
+    Plus,
+    Trash2
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -317,15 +313,13 @@ export function ProfileSidebar() {
         </div>
       </div>
 
-      {/* Career Coaching Center */}
+      {/* Career Coaching Center - Temporarily commented out */}
+      {/* 
       <div className="bg-[#333] rounded-[10px] p-3 relative">
         <div className="flex gap-3">
-          {/* AI Icon */}
           <div className="w-14 h-14 bg-linear-gradient rounded-[10px] flex items-center justify-center">
             <AISparklIcon className="w-8 h-8" />
           </div>
-
-          {/* Content */}
           <div className="flex-1">
             <h4 className="text-sm font-semibold text-white mb-1">
               Career coaching center
@@ -334,8 +328,6 @@ export function ProfileSidebar() {
               Your AI-powered assistant for smarter career decisions.
             </p>
           </div>
-
-          {/* Arrow Button */}
           <Button
             variant="outline"
             size="icon"
@@ -345,6 +337,7 @@ export function ProfileSidebar() {
           </Button>
         </div>
       </div>
+      */}
 
       {/* Certificates - Temporarily disabled until backend endpoint is ready */}
       {/* 
@@ -358,7 +351,8 @@ export function ProfileSidebar() {
       </div>
       */}
 
-      {/* Transcript */}
+      {/* Transcript - Temporarily commented out */}
+      {/* 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-black dark:text-white">
           Transcript
@@ -381,6 +375,7 @@ export function ProfileSidebar() {
           </div>
         </div>
       </div>
+      */}
     </div>
   );
 }
