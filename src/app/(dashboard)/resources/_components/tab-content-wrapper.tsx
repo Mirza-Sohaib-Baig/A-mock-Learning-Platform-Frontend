@@ -6,6 +6,8 @@ interface TabContentWrapperProps {
   categories?: Array<{ categoryId: string; name: string }>;
   selectedCategory?: string;
   onCategoryChange?: (categoryId: string) => void;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 export function TabContentWrapper({
@@ -13,11 +15,19 @@ export function TabContentWrapper({
   categories = [],
   selectedCategory,
   onCategoryChange,
+  searchValue = "",
+  onSearchChange,
 }: TabContentWrapperProps) {
   return (
     <div className="flex flex-col gap-3 mt-3">
       <div className="flex items-center justify-between">
-        <Input type="text" placeholder="Search resources..." className="w-full max-w-xs" />
+        <Input 
+          type="text" 
+          placeholder="Search resources..." 
+          className="w-full max-w-xs"
+          value={searchValue}
+          onChange={(e) => onSearchChange?.(e.target.value)}
+        />
 
         <div className="flex items-center gap-2">
           <Select

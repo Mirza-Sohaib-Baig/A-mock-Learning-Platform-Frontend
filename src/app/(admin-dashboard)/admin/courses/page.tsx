@@ -2,6 +2,7 @@
 
 import { Header } from "@/app/(dashboard)/_components/header";
 import { useCourses } from "@/hooks/use-courses";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { Course, CourseFilters } from "@/types/course";
 import { PaginationInfo } from "@/types/user";
 import { useEffect, useState } from "react";
@@ -11,6 +12,9 @@ import { CoursesTable } from "./_components/courses-table";
 import { EditCourseModal } from "./_components/edit-course-modal";
 
 export default function Courses() {
+  // Use debounced search hook
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  
   const [filters, setFilters] = useState<CourseFilters>({
     search: "",
   });
@@ -28,7 +32,7 @@ export default function Courses() {
     entriesPerPage: 10,
   });
 
-  // Use the hook instead of manual fetching
+  // Use the hook with debounced search value - this will only trigger API calls after debounce delay
   const {
     data: coursesResponse,
     isLoading: loading,
@@ -36,7 +40,7 @@ export default function Courses() {
   } = useCourses({
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
-    search: filters.search,
+    search: debouncedValue,
   });
 
   // Extract courses from API response
@@ -73,7 +77,11 @@ export default function Courses() {
   };
 
   const handleFiltersChange = (newFilters: CourseFilters) => {
-    setFilters(newFilters);
+    // Only update the search input state, not the filters that trigger API calls
+    setSearchValue(newFilters.search);
+    // Keep other filters (if any) in the filters state, but don't include search
+    const { search, ...otherFilters } = newFilters;
+    setFilters(prev => ({ ...prev, ...otherFilters }));
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
@@ -90,10 +98,8 @@ export default function Courses() {
     setEditModalOpen(true);
   };
 
-  // Refetch when filters or pagination changes
-  useEffect(() => {
-    refetch();
-  }, [filters, pagination, refetch]);
+  // Remove the useEffect that was causing refetch on every filter change
+  // The useCourses hook will automatically refetch when its parameters change
 
   return (
     <>
@@ -104,7 +110,7 @@ export default function Courses() {
       </Header>
       <div className="p-6 bg-gray-50">
         <CoursesFilters
-          filters={filters}
+          filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
           onCreated={refetch}
           courses={courses}

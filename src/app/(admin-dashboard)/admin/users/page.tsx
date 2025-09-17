@@ -2,6 +2,7 @@
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useUsers } from "@/hooks/use-users";
 import { PaginationInfo, UserFilters } from "@/types/user";
 import { useEffect, useState } from "react";
@@ -11,6 +12,9 @@ import { UsersPagination } from "./_components/users-pagination";
 import { UsersTable } from "./_components/users-table";
 
 export default function Users() {
+  // Use debounced search hook
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  
   const [filters, setFilters] = useState<UserFilters>({
     search: "",
     role: "all",
@@ -29,7 +33,7 @@ export default function Users() {
   const { users, loading, total, totalPages, deleteUser, exportUsersCsv, isDeleting, isExportingCsv } = useUsers({
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
-    search: filters.search || undefined,
+    search: debouncedValue || undefined,
     role: filters.role === "all" ? undefined : filters.role,
     // department filter removed - no longer needed
   });
@@ -76,7 +80,11 @@ export default function Users() {
   };
 
   const handleFiltersChange = (newFilters: UserFilters) => {
-    setFilters(newFilters);
+    // Only update the search input state, not the filters that trigger API calls
+    setSearchValue(newFilters.search);
+    // Keep other filters (if any) in the filters state, but don't include search
+    const { search, ...otherFilters } = newFilters;
+    setFilters(prev => ({ ...prev, ...otherFilters }));
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
@@ -93,7 +101,7 @@ export default function Users() {
       </Header>
       <div className="p-6 bg-gray-50">
         <UsersFilters
-          filters={filters}
+          filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
           onExportCsv={handleExportCsv}
           isExportingCsv={isExportingCsv}

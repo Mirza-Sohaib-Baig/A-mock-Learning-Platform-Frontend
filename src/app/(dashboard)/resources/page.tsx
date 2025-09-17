@@ -2,10 +2,11 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import {
-  useLearnerFavorites,
-  useLearnerResourceCategories,
-  useLearnerResources,
+    useLearnerFavorites,
+    useLearnerResourceCategories,
+    useLearnerResources,
 } from "@/hooks/use-learner-resources";
 import { LearnerResourcesQueryParams } from "@/services/learner-resources-api";
 import React, { useState } from "react";
@@ -15,6 +16,10 @@ import { TabContentWrapper } from "./_components/tab-content-wrapper";
 
 export default function ResourcesPage() {
   const [activeTab, setActiveTab] = useState("all");
+  
+  // Use debounced search hook
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  
   const [filters, setFilters] = useState<LearnerResourcesQueryParams>({
     page: 1,
     limit: 12,
@@ -26,12 +31,12 @@ export default function ResourcesPage() {
   const { data: categories, isLoading: isLoadingCategories } =
     useLearnerResourceCategories();
 
-  // Fetch data
+  // Fetch data with debounced search
   const {
     data: resourcesData,
     isLoading: isLoadingResources,
     error: resourcesError,
-  } = useLearnerResources(filters);
+  } = useLearnerResources({ ...filters, search: debouncedValue || undefined });
 
   const {
     data: favoritesData,
@@ -44,7 +49,13 @@ export default function ResourcesPage() {
 
   // Handle filter changes
   const handleFiltersChange = (newFilters: LearnerResourcesQueryParams) => {
-    setFilters(newFilters);
+    // Only update the search input state, not the filters that trigger API calls
+    if (newFilters.search !== undefined) {
+      setSearchValue(newFilters.search);
+    }
+    // Keep other filters (if any) in the filters state, but don't include search
+    const { search, ...otherFilters } = newFilters;
+    setFilters(prev => ({ ...prev, ...otherFilters }));
   };
 
   // Handle pagination changes
@@ -133,6 +144,8 @@ export default function ResourcesPage() {
               categories={categories}
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
+              searchValue={searchValue}
+              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
             >
               <div className="space-y-6">
                 {/* Resources List */}
@@ -161,6 +174,8 @@ export default function ResourcesPage() {
               categories={categories}
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
+              searchValue={searchValue}
+              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
             >
               <div className="space-y-6">
                 {/* Favorites List */}

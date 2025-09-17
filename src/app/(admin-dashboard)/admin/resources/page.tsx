@@ -1,17 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Header } from "@/components/header";
-import { ResourcesFilters } from "./_components/resources-filters";
-import { ResourcesTable } from "./_components/resources-table";
-import { ResourcesPagination } from "./_components/resources-pagination";
-import { LoadingOverlay } from "./_components/loading-overlay";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useResourceCategories, useResources } from "@/hooks/use-resources";
+import { ResourcesQueryParams } from "@/services/resources-api";
 import { ResourceFilters } from "@/types/resource";
 import { PaginationInfo } from "@/types/user";
-import { useResources, useResourceCategories } from "@/hooks/use-resources";
-import { ResourcesQueryParams } from "@/services/resources-api";
+import { useEffect, useState } from "react";
+import { ResourcesFilters } from "./_components/resources-filters";
+import { ResourcesPagination } from "./_components/resources-pagination";
+import { ResourcesTable } from "./_components/resources-table";
 
 export default function Resources() {
+  // Use debounced search hook
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  
   const [filters, setFilters] = useState<ResourceFilters>({
     search: "",
   });
@@ -25,11 +28,11 @@ export default function Resources() {
     entriesPerPage: 10,
   });
 
-  // Convert filters to API query parameters
+  // Convert filters to API query parameters with debounced search
   const queryParams: ResourcesQueryParams = {
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
-    search: filters.search || undefined,
+    search: debouncedValue || undefined,
   };
 
   // Fetch resources from API
@@ -86,7 +89,11 @@ export default function Resources() {
   };
 
   const handleFiltersChange = (newFilters: ResourceFilters) => {
-    setFilters(newFilters);
+    // Only update the search input state, not the filters that trigger API calls
+    setSearchValue(newFilters.search);
+    // Keep other filters (if any) in the filters state, but don't include search
+    const { search, ...otherFilters } = newFilters;
+    setFilters(prev => ({ ...prev, ...otherFilters }));
     // Reset to first page when filters change
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
@@ -122,7 +129,7 @@ export default function Resources() {
       </Header>
       <div className="p-6 bg-gray-50">
         <ResourcesFilters
-          filters={filters}
+          filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
           categories={categories || []}
           isLoadingCategories={isLoadingCategories}
