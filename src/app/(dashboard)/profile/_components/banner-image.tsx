@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useBannerImage, useUploadBannerImage } from "@/hooks/use-profile";
 import { Pencil, Upload } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface BannerImageProps {
@@ -16,6 +16,25 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
   const uploadBannerImage = useUploadBannerImage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string>("/images/banner.jpg");
+
+  // Debug logging
+  console.log('Banner image data:', bannerImage);
+  console.log('Banner URL:', bannerImage?.bannerUrl);
+  console.log('API URL:', process.env.NEXT_PUBLIC_API_URL);
+
+  // Handle image source logic
+  useEffect(() => {
+    if (bannerImage?.bannerUrl && !imageError) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+      const fullUrl = `${apiUrl}/${bannerImage.bannerUrl}`;
+      setImageSrc(fullUrl);
+    } else {
+      setImageSrc("/images/banner.jpg");
+    }
+  }, [bannerImage, imageError]);
+
 
   const handleFileSelect = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -37,6 +56,7 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
     }
 
     setIsUploading(true);
+    setImageError(false); // Reset error state
     try {
       await uploadBannerImage.mutateAsync(file);
       toast.success("Banner image uploaded successfully!");
@@ -65,17 +85,21 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
       />
 
       <Image
-        src={
-          bannerImage?.bannerUrl
-            ? `${
-                process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-              }/${bannerImage.bannerUrl}`
-            : "/images/banner.jpg"
-        }
+        src={imageSrc}
         alt="Profile Banner"
         className="object-cover w-full h-full"
         width={792}
         height={150}
+        onError={(e) => {
+          const failedSrc = e.currentTarget.src;
+          console.warn('Banner image failed to load, switching to fallback:', failedSrc);
+          setImageError(true);
+          setImageSrc("/images/banner.jpg");
+        }}
+        onLoad={() => {
+          console.log('Banner image loaded successfully:', imageSrc);
+        }}
+        unoptimized={true}
       />
 
       {/* Edit Banner Button */}
