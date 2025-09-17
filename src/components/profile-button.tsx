@@ -2,22 +2,32 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile } from "@/hooks/use-profile";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
+// Helper function to determine if user should have access to profile features
+const isLearnerRole = (roles: string[]): boolean => {
+  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
+  return roles.some(role => learnerRoles.includes(role));
+};
+
 export function ProfileButton() {
   const router = useRouter();
   const { user } = useUser();
+  const { setProfileMode } = useSidebar();
 
-  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user]);
+  const isLearner = useMemo(() => user?.roles ? isLearnerRole(user.roles) : false, [user?.roles]);
+  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user?.roles]);
 
   const { data: profile } = useProfile({
-    enabled: !isAdmin,
+    enabled: isLearner, // Only enable profile for learners
   });
 
   const handleProfileClick = () => {
+    setProfileMode(true);
     router.push("/profile");
   };
 
@@ -25,8 +35,8 @@ export function ProfileButton() {
   const profileImage = profile?.user?.imageUrl
     ? `${
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-      }/uploads/${profile.user.imageUrl}`
-    : user?.image || "";
+      }/${profile.user.imageUrl}`
+    : user?.image || undefined;
 
   // Get initials from profile name or fallback to email
   const initials =
@@ -36,9 +46,9 @@ export function ProfileButton() {
 
   return (
     <Avatar
-      onClick={!isAdmin ? handleProfileClick : undefined}
+      onClick={isLearner ? handleProfileClick : undefined}
       className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
-        "cursor-default": isAdmin,
+        "cursor-default": !isLearner,
       })}
     >
       <AvatarImage src={profileImage} alt="Profile" />

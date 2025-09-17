@@ -2,29 +2,29 @@
 
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    QuizRadioGroup,
-    QuizRadioGroupItem,
+  QuizRadioGroup,
+  QuizRadioGroupItem,
 } from "@/components/ui/quiz-radio-group";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAvailableTimeslots, useExamBooking, useRescheduleExam } from "@/hooks/use-exam-booking";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
-import { CoursesListApiService } from "@/services/courses-list-api";
+import { learnerCoursesApi } from "@/services/learner-courses-api";
 import { TimeslotsApiService } from "@/services/timeslots-api";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Calendar, Clock, Lightbulb } from "lucide-react";
@@ -100,17 +100,17 @@ export default function ScheduleExamDialog({
     }
   }, [selectedCourse]);
 
-  // Fetch courses list with fresh data (no caching)
+  // Fetch enrolled courses list with fresh data (no caching)
   const {
-    data: coursesData,
+    data: coursesResponse,
     isLoading: isLoadingCourses,
     error: coursesError,
   } = useQuery({
     queryKey: ["schedule-dialog-courses", open],
-    queryFn: () => CoursesListApiService.getCoursesList(),
+    queryFn: () => learnerCoursesApi.getCourses({ tab: 'enrolled' }),
     enabled: open,
-    staleTime: 0, // Always consider data stale
-    gcTime: 0, // Don't cache data
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     retry: (failureCount, error: any) => {
       if (error?.response?.status === 403 || error?.response?.status === 401) {
         return false;
@@ -118,6 +118,9 @@ export default function ScheduleExamDialog({
       return failureCount < 3;
     },
   });
+
+  // Extract courses data from the response
+  const coursesData = coursesResponse?.courses || [];
 
   console.log("🔍 Debug courses:", {
     coursesData,
@@ -135,8 +138,8 @@ export default function ScheduleExamDialog({
     queryFn: () =>
       AvailableExamsApiService.getAvailableExams({ courseId: selectedCourse }),
     enabled: open && !!selectedCourse,
-    staleTime: 0, // Always consider data stale
-    gcTime: 0, // Don't cache data
+    staleTime: 2 * 60 * 1000, // Cache for 2 minutes
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
   });
 
   console.log("🔍 Debug available exams:", {
@@ -160,10 +163,10 @@ export default function ScheduleExamDialog({
     queryFn: async () => {
       console.log("🔍 Fetching timeslots for course:", selectedCourse);
       try {
-        // Fetch all timeslots (all pages) by default
+        // Fetch only first page of timeslots to reduce API calls
         const response = await TimeslotsApiService.getTimeslotsByCourse(
           selectedCourse,
-          true // fetchAll = true
+          false // fetchAll = false - only first page
         );
         console.log("📅 Raw timeslots response:", response);
         console.log("📅 Raw timeslots response length:", response.length);
@@ -216,8 +219,8 @@ export default function ScheduleExamDialog({
       }
     },
     enabled: open && !!selectedCourse && !isReschedule, // Only fetch course timeslots for new bookings
-    staleTime: 0, // Always consider data stale
-    gcTime: 0, // Don't cache data
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 
   // Fetch available timeslots when rescheduling

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { mockPracticeAssignmentData } from '@/constants/practice-assignment-mock-data';
-import { ExamState, ExamResult } from '@/types/practice-assignment';
+import { ExamResult, ExamState } from '@/types/practice-assignment';
 import { Eye } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface PracticeAssignmentExamProps {
   onBackToOverview: () => void;

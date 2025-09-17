@@ -10,7 +10,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-export function useAICourseGeneration() {
+export function useAICourseGeneration(options?: {
+  onConversationUpdate?: () => void;
+}) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [currentContent, setCurrentContent] = useState<CourseContent | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
@@ -34,6 +36,9 @@ export function useAICourseGeneration() {
       
       setMessages(prev => [...prev, assistantMessage]);
       toast.success("Course content generated successfully!");
+      
+      // Trigger conversation update callback
+      options?.onConversationUpdate?.();
     },
     onError: (error: any) => {
       console.error("Generate content error:", error);
@@ -58,6 +63,9 @@ export function useAICourseGeneration() {
       
       setMessages(prev => [...prev, assistantMessage]);
       toast.success("Course content modified successfully!");
+      
+      // Trigger conversation update callback
+      options?.onConversationUpdate?.();
     },
     onError: (error: any) => {
       toast.error(error.message || "Failed to modify course content");

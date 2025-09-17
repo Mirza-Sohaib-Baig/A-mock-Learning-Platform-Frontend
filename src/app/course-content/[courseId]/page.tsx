@@ -3,13 +3,15 @@
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
 import { getFile } from "@/services/digital-ocean-api";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 
 export default function CourseContentPage() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
+  const params = useParams();
+  const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
@@ -34,7 +36,10 @@ export default function CourseContentPage() {
   // Fetch content when activeFile changes
   useEffect(() => {
     const fetchContent = async () => {
-      if (!activeFile || !courseId) return;
+      if (!activeFile || !urlCourseId) {
+        console.log('Missing activeFile or urlCourseId:', { activeFile, urlCourseId });
+        return;
+      }
 
       console.log('Fetching content for:', activeFile);
       console.log('ActiveFile details:', {
@@ -47,34 +52,58 @@ export default function CourseContentPage() {
         hasLesson: !!activeFile.lesson,
         lessonTitle: activeFile.lesson?.title
       });
-      console.log('Course ID:', courseId);
+      console.log('Course ID from state:', courseId);
+      console.log('Course ID from URL params:', urlCourseId);
       console.log('File path for API call:', activeFile.file?.path);
+      console.log('Full API URL would be:', `/api/learner/courses/${urlCourseId}/files/${activeFile.file?.path}`);
       setLoading(true);
       try {
         // Check if activeFile has a specific file reference
-        if (activeFile.file) {
+        if (activeFile.file && activeFile.file.path) {
           console.log('Using specific file reference:', activeFile.file);
+          console.log('File path validation:', {
+            path: activeFile.file.path,
+            pathType: typeof activeFile.file.path,
+            pathLength: activeFile.file.path.length,
+            isEmpty: activeFile.file.path.trim() === ''
+          });
+          
+          // Validate file path before making API call
+          if (activeFile.file.path.trim() === '') {
+            throw new Error('File path is empty');
+          }
+          
           // Use the specific file reference
           const file = activeFile.file;
           
           if (file.type === 'video') {
             // Handle video content
-            const response = await getFile(courseId, file.path);
-            if (response.code === 200 && response.data) {
-              let videoData: any = response.data.content;
-              if (typeof videoData === 'string') {
-                try {
-                  videoData = JSON.parse(videoData);
-                } catch (e) {
-                  console.error('Failed to parse video data:', e);
-                  // If parsing fails, treat as direct video URL
-                  videoData = { url: response.data.content };
+            try {
+              const response = await getFile(urlCourseId, file.path);
+              if (response.code === 200 && response.data) {
+                let videoData: any = response.data.content;
+                if (typeof videoData === 'string') {
+                  try {
+                    videoData = JSON.parse(videoData);
+                  } catch (e) {
+                    console.error('Failed to parse video data:', e);
+                    // If parsing fails, treat as direct video URL
+                    videoData = { url: response.data.content };
+                  }
                 }
+                console.log('Setting video content:', videoData);
+                setContentData(videoData);
+              } else {
+                throw new Error('Failed to load video content from API');
               }
-              console.log('Setting video content:', videoData);
-              setContentData(videoData);
-            } else {
-              throw new Error('Failed to load video content');
+            } catch (apiError) {
+              console.error('API error for video content:', apiError);
+              // Fallback to default content or show error
+              if (file.defaultContent) {
+                setContentData({ url: file.defaultContent });
+              } else {
+                throw new Error(`Video file not found: ${file.path}`);
+              }
             }
           } else if (file.type === 'reading') {
             // For reading files, try to fetch from API first, then fall back to default content
@@ -87,65 +116,80 @@ export default function CourseContentPage() {
               }
             } else {
               try {
-              console.log('Making API call to fetch reading content for path:', file.path);
-              const response = await getFile(courseId, file.path);
-              console.log('API response for reading content:', response);
-              
-              if (response.code === 200 && response.data && response.data.content) {
-                console.log('Setting reading content from API:', response.data.content);
-                setContentData(response.data.content);
-              } else if (file.defaultContent) {
-                console.log('API response empty, using default content:', file.defaultContent);
-                setContentData(file.defaultContent);
-              } else {
-                console.error('No content available from API or default');
-                throw new Error('No content available');
+                console.log('Making API call to fetch reading content for path:', file.path);
+                const response = await getFile(urlCourseId, file.path);
+                console.log('API response for reading content:', response);
+                
+                if (response.code === 200 && response.data && response.data.content) {
+                  console.log('Setting reading content from API:', response.data.content);
+                  setContentData(response.data.content);
+                } else if (file.defaultContent) {
+                  console.log('API response empty, using default content:', file.defaultContent);
+                  setContentData(file.defaultContent);
+                } else {
+                  console.error('No content available from API or default');
+                  throw new Error('No content available');
+                }
+              } catch (apiError) {
+                console.error('API error for reading content:', apiError);
+                // Fallback to default content
+                if (file.defaultContent) {
+                  console.log('Using default content due to API error:', file.defaultContent);
+                  setContentData(file.defaultContent);
+                } else {
+                  console.error('No default content available either');
+                  throw new Error(`Reading file not found: ${file.path}`);
+                }
               }
-            } catch (error) {
-              console.error('Failed to fetch reading content from API, using default:', error);
-              if (file.defaultContent) {
-                setContentData(file.defaultContent);
-              } else {
-                console.error('No default content available either');
-                throw new Error('No content available');
-              }
-            }
             }
           } else {
             // Load content from API for other file types
-            const response = await getFile(courseId, file.path);
-            if (response.code === 200 && response.data) {
-              let content = response.data.content;
-              
-              // Parse content based on type and file extension
-              if (file.path.endsWith('.json')) {
-                try {
-                  content = JSON.parse(content);
-                } catch (e) {
-                  console.error('Failed to parse JSON content:', e);
-                }
-              }
-              
-              // Handle HTML content that might contain JSON
-              if (typeof content === 'string') {
-                try {
-                  // Check if HTML content contains JSON
-                  if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+            try {
+              const response = await getFile(urlCourseId, file.path);
+              if (response.code === 200 && response.data) {
+                let content = response.data.content;
+                
+                // Parse content based on type and file extension
+                if (file.path.endsWith('.json')) {
+                  try {
                     content = JSON.parse(content);
+                  } catch (e) {
+                    console.error('Failed to parse JSON content:', e);
                   }
-                } catch (e) {
-                  // If parsing fails, keep as HTML
-                  console.log('Content is HTML, keeping as string');
                 }
+                
+                // Handle HTML content that might contain JSON
+                if (typeof content === 'string') {
+                  try {
+                    // Check if HTML content contains JSON
+                    if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+                      content = JSON.parse(content);
+                    }
+                  } catch (e) {
+                    // If parsing fails, keep as HTML
+                    console.log('Content is HTML, keeping as string');
+                  }
+                }
+                
+                console.log('Setting API content:', content);
+                setContentData(content);
+              } else {
+                throw new Error('Failed to load content from API');
               }
-              
-              console.log('Setting API content:', content);
-              setContentData(content);
-            } else {
-              throw new Error('Failed to load content from API');
+            } catch (apiError) {
+              console.error('API error for other file types:', apiError);
+              // Fallback to default content if available
+              if (file.defaultContent) {
+                console.log('Using default content due to API error:', file.defaultContent);
+                setContentData(file.defaultContent);
+              } else {
+                throw new Error(`File not found: ${file.path}`);
+              }
             }
           }
         } else {
+          console.log('No file reference or file path found, using fallback logic');
+          console.log('ActiveFile structure:', JSON.stringify(activeFile, null, 2));
           // Fallback to old logic for backward compatibility
           let targetLesson: any = null;
           
@@ -170,7 +214,7 @@ export default function CourseContentPage() {
           }
 
           // Use the utility function to load lesson content
-          const content = await loadLessonContent(courseId, targetLesson, getFile);
+          const content = await loadLessonContent(urlCourseId, targetLesson, getFile);
           console.log('Setting lesson content:', content);
           setContentData(content);
         }
@@ -183,7 +227,7 @@ export default function CourseContentPage() {
     };
 
     fetchContent();
-  }, [activeFile, courseId, courseContent]);
+  }, [activeFile, urlCourseId, courseContent]);
 
   // Get the first content item if no active file is set
   useEffect(() => {
@@ -207,6 +251,38 @@ export default function CourseContentPage() {
   const handleNext = () => {
     if (canGoNext && allContentItems[activeFileIndex + 1]) {
       const nextItem = allContentItems[activeFileIndex + 1];
+      
+      // Check if the next item has a valid file path
+      if (!nextItem.file || !nextItem.file.path || nextItem.file.path.trim() === '') {
+        console.warn('Next item has no valid file path, skipping to next available item:', nextItem);
+        // Try to find the next item with a valid file path
+        let nextValidIndex = activeFileIndex + 1;
+        while (nextValidIndex < allContentItems.length) {
+          const item = allContentItems[nextValidIndex];
+          if (item.file && item.file.path && item.file.path.trim() !== '') {
+            console.log('Found next valid item at index:', nextValidIndex, item);
+            setActiveFile({
+              id: item.id,
+              title: item.title,
+              type: item.type as "reading" | "video" | "assignment" | "exam",
+              duration: item.duration,
+              completed: false,
+              locked: false,
+              active: true,
+              file: item.file,
+              lesson: item.lesson,
+            });
+            setActiveFileIndex(nextValidIndex);
+            return;
+          }
+          nextValidIndex++;
+        }
+        // If no valid item found, go to courses page
+        console.log('No valid items found, redirecting to courses');
+        router.push(`/courses/`);
+        return;
+      }
+      
       setActiveFile({
         id: nextItem.id,
         title: nextItem.title,

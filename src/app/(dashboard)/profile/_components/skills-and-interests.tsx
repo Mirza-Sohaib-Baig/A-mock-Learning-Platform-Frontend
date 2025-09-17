@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { Check, Pencil, X } from "lucide-react";
-import { KeyboardEvent, useEffect, useState } from "react";
+import { KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 export function SkillsAndInterests() {
@@ -16,7 +16,8 @@ export function SkillsAndInterests() {
   const { data: profile, isLoading, error } = useProfile();
   const updateProfile = useUpdateProfile();
 
-  const skills = profile?.skillsAndInterests || [];
+  // Memoize skills to prevent unnecessary re-renders
+  const skills = useMemo(() => profile?.skillsAndInterests || [], [profile?.skillsAndInterests]);
 
   useEffect(() => {
     setEditingSkills([...skills]);

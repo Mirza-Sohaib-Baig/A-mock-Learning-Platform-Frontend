@@ -11,7 +11,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import html2canvas from 'html2canvas';
 import {
   AlertCircle,
-  Download
+  Download,
+  Home
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -220,12 +221,29 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-white relative">
-      <div className="max-w-4xl mx-auto py-8">
+    <div className="min-h-screen bg-white">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Go Home Button - Static at top */}
+        <motion.div 
+          className="mb-6"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.1, duration: 0.4, ease: "easeOut" }}
+        >
+          <Button
+            variant="outline"
+            className="group inline-flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 bg-white border-2 border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 rounded-lg shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 active:translate-y-0"
+            onClick={() => router.push("/home")}
+            aria-label="Go back to home dashboard"
+          >
+            <Home className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+            <span className="hidden sm:inline-block font-medium text-sm">Go Home</span>
+          </Button>
+        </motion.div>
 
-        {/* Main Result Card - Smaller and positioned at top */}
+        {/* Main Result Card - Responsive and positioned at top */}
         <motion.div
-          className={`${passed ? 'bg-green-100' : 'bg-red-50'} rounded-xl px-6 py-6 relative`}
+          className={`${passed ? 'bg-green-100' : 'bg-red-50'} rounded-xl px-4 py-5 sm:px-6 sm:py-6 relative`}
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.8 }}
@@ -236,10 +254,10 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
           <div className="absolute top-8 right-12 w-3 h-3 bg-pink-300/50 rounded-full"></div>
           <div className="absolute bottom-8 right-20 w-2 h-2 bg-yellow-300/40 rounded-full"></div>
 
-          {/* Header row with title and buttons */}
-          <div className="flex justify-between items-center mb-6 relative z-10">
+          {/* Header row with title and buttons - Responsive */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 relative z-10">
             <motion.h2 
-              className="text-2xl font-bold text-gray-800"
+              className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-800 text-center sm:text-left"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.8 }}
@@ -247,9 +265,9 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
               {passed ? "You have Successfully Passed!" : "Almost There – Keep Going!"}
             </motion.h2>
             
-            {/* Buttons aligned to the right */}
+            {/* Buttons - Responsive layout */}
             <motion.div 
-              className="flex gap-2"
+              className="flex flex-wrap justify-center sm:justify-end gap-2"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.8, duration: 0.8 }}
@@ -257,7 +275,7 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
               {passed && (
                 <Button 
                   variant="outline"
-                  className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                  className="px-4 sm:px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
                   onClick={() => setShowCertificatePreview(true)}
                 >
                   View Certificate
@@ -265,7 +283,7 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
               )}
               <Button 
                 variant="outline"
-                className="px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                className="px-4 sm:px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
                 onClick={() => router.push("/exams")}
               >
                 Retake

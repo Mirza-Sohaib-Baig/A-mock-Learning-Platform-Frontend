@@ -3,15 +3,16 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
-import { ArrowLeft, Edit3, Eye, FileText, Share2 } from "lucide-react";
+// Removed buildCourseContext import - no longer needed
+import { ArrowLeft, Bot, Edit3, Eye, FileText, Share2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CourseContentSidebar } from "../../_components/course-content-sidebar";
@@ -20,10 +21,10 @@ import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
 import {
-    deleteFile as deleteFileFromDO,
-    getFile,
-    renameFile,
-    uploadFile,
+  deleteFile as deleteFileFromDO,
+  getFile,
+  renameFile,
+  uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -296,6 +297,15 @@ export default function CourseContentPage() {
   // Add isUploading state
   const [isUploading, setIsUploading] = useState(false);
 
+  // Handle AI Help button click
+  const handleAIHelp = () => {
+    if (!course) return;
+    
+    // Navigate to AI course generation page with just the courseId
+    // The backend will fetch the course outline internally
+    router.push(`/admin/courses/content-generator?courseId=${courseId}`);
+  };
+
   // Update the saveFile function logic:
   const saveFile = async (title: string, content: string | any) => {
     setIsUploading(true);
@@ -313,6 +323,14 @@ export default function CourseContentPage() {
         course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
           fileIndex
         ];
+
+      // Add safety check for currentFile
+      if (!currentFile) {
+        console.error('Current file not found:', { moduleIndex, lessonIndex, fileIndex });
+        toast.error('File not found. Please refresh and try again.');
+        setIsUploading(false);
+        return;
+      }
 
       // Check for duplicate titles in the same lesson
       const currentLesson =
@@ -337,14 +355,15 @@ export default function CourseContentPage() {
       const lessonSlug = currentLesson.slug || currentLesson.id;
       const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "-");
 
-      // Check file type first
-      const isVideoFile = currentFile.type === "video";
-      const isQuizFile = currentFile.type === "quiz";
-      const isAssignmentFile = currentFile.type === "assignment";
+      // Check file type first - add safety check for currentFile
+      const isVideoFile = currentFile?.type === "video";
+      const isQuizFile = currentFile?.type === "quiz";
+      const isAssignmentFile = currentFile?.type === "assignment";
 
       // Use appropriate file extension based on file type
+      // Default to .html if currentFile is undefined
       const fileExtension =
-        isVideoFile || isQuizFile || isAssignmentFile ? ".json" : ".html";
+        currentFile && (isVideoFile || isQuizFile || isAssignmentFile) ? ".json" : ".html";
       const newPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
 
       // Handle content structure - content can be a string or an object with content and attachments
@@ -1568,6 +1587,17 @@ export default function CourseContentPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAIHelp}
+                className="flex items-center gap-2 bg-gradient text-white text-sm"
+              >
+                <div className="size-4 flex items-center justify-center">
+                  <Bot className="size-4" />
+                </div>
+                <span>AI Help</span>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

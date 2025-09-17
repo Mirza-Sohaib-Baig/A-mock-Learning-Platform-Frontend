@@ -97,7 +97,7 @@ export interface Instructor {
 
 export class CourseDetailService {
   static getCourse = async (courseId: string) => {
-    const response = await httpClient.get<CourseDetailResponse>(`/courses/${courseId}`);
+    const response = await httpClient.get<CourseDetailResponse>(`/learner/courses/${courseId}`);
     return response.data;
   };
 }
