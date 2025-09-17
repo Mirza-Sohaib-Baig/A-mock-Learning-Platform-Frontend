@@ -10,6 +10,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
 import { adminMenues, userMenues } from "@/constants/menues";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -104,9 +109,11 @@ export default function SigninPage() {
     }
   };
 
-  const handleGoogleSignin = () => {
-    console.log("Google signin");
-    // Handle Google authentication
+  const handleGoogleSignin = (e: React.MouseEvent) => {
+    // Feature coming soon - prevent default action
+    e.preventDefault();
+    e.stopPropagation();
+    console.log("Google signin - coming soon");
   };
 
   return (
@@ -201,17 +208,24 @@ export default function SigninPage() {
       </div>
 
       {/* Google Sign-in */}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleGoogleSignin}
-        className="w-full h-[37px] border border-[#E4E4E4] bg-white hover:bg-gray-50 rounded-[5.732px] text-[14px] font-medium text-[#666]"
-      >
-        <div className="flex items-center justify-center space-x-3">
-          <GoogleIcon size={28} className="w-7 h-7" />
-          <span>Continue with Google</span>
-        </div>
-      </Button>
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGoogleSignin}
+            className="w-full h-[37px] border border-[#E4E4E4] bg-gray-100 hover:bg-gray-100 rounded-[5.732px] text-[14px] font-medium text-[#999] cursor-not-allowed opacity-60"
+          >
+            <div className="flex items-center justify-center space-x-3">
+              <GoogleIcon size={28} className="w-7 h-7" />
+              <span>Continue with Google</span>
+            </div>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="bg-gray-900 text-white text-sm px-3 py-2 z-50">
+          <p>This feature is coming soon!</p>
+        </TooltipContent>
+      </Tooltip>
 
       {/* Powered by */}
       <div className="flex items-center justify-center space-x-2 pt-8">
