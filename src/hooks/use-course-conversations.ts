@@ -16,7 +16,7 @@ export function useCourseConversations(courseId: string | null) {
     queryFn: () => AICourseGenerationApiService.getCourseConversations(courseId!),
     enabled: !!courseId,
     staleTime: 30000, // 30 seconds
-    cacheTime: 300000, // 5 minutes
+    gcTime: 300000, // 5 minutes
   });
 
   // Fetch selected conversation details
