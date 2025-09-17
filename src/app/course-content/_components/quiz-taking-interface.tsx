@@ -42,19 +42,17 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
   const currentQuestion = questions[quizState.currentQuestionIndex];
   const totalQuestions = questions.length;
 
-  // Early return if no questions or current question is undefined
-  if (!questions || questions.length === 0 || !currentQuestion) {
-    return (
-      <div className="flex-1 bg-white flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-600">No questions available for this quiz.</p>
-          <Button onClick={onBackToOverview} className="mt-4" variant="outline">
-            Back to Overview
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleComplete = useCallback(() => {
+    const timeSpent = (timeLimit * 60) - quizState.timeRemaining;
+    setQuizState(prev => ({ ...prev, isCompleted: true }));
+    onComplete(quizState.answers, timeSpent);
+  }, [onComplete, quizState.answers, quizState.timeRemaining, timeLimit]);
 
   // Timer effect
   useEffect(() => {
@@ -73,13 +71,7 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [quizState.timeRemaining, quizState.isCompleted]);
-
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  }, [quizState.timeRemaining, quizState.isCompleted, handleComplete]);
 
   const handleAnswerChange = useCallback((answer: string) => {
     if (!currentQuestion?.id) return;
@@ -147,11 +139,6 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
     }
   }, [quizState.currentQuestionIndex, totalQuestions]);
 
-  const handleComplete = useCallback(() => {
-    const timeSpent = (timeLimit * 60) - quizState.timeRemaining;
-    setQuizState(prev => ({ ...prev, isCompleted: true }));
-    onComplete(quizState.answers, timeSpent);
-  }, [quizState.answers, quizState.timeRemaining, timeLimit, onComplete]);
 
   const getQuestionStatus = useCallback((index: number) => {
     const question = questions[index];
@@ -193,6 +180,20 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
         return hasMultipleCorrectAnswers(question) ? "Choose all correct options" : "Choose one option";
     }
   }, [hasMultipleCorrectAnswers]);
+
+  // Early return if no questions or current question is undefined
+  if (!questions || questions.length === 0 || !currentQuestion) {
+    return (
+      <div className="flex-1 bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">No questions available for this quiz.</p>
+          <Button onClick={onBackToOverview} className="mt-4" variant="outline">
+            Back to Overview
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const renderQuestion = useCallback(() => {
     if (!currentQuestion) {

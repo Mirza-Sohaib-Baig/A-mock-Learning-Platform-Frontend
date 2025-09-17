@@ -151,7 +151,7 @@ export function QuizReviewInterface({
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border-b">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{reviewData?.quiz?.title || 'Quiz'}</h1>
+              <h1 className="text-2xl font-bold text-gray-900">{reviewData?.quiz?.quizTitle || 'Quiz'}</h1>
               <p className="text-gray-600">{reviewData?.course?.title || 'Course'}</p>
             </div>
             <div className="text-right">
@@ -159,7 +159,7 @@ export function QuizReviewInterface({
                 Your Grade: {reviewData?.results?.percentage?.toFixed(1) || '0'}%
               </div>
               <p className="text-sm text-gray-600">
-                To pass you need to score {reviewData?.quiz?.passingScore || 70}% and keep your highest score.
+                To pass you need to score {reviewData?.quiz?.completionThreshold || 70}% and keep your highest score.
               </p>
             </div>
           </div>
@@ -275,7 +275,7 @@ export function QuizReviewInterface({
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold text-gray-900">Quiz Review</h1>
-              <p className="text-sm text-gray-600">{reviewData?.quiz?.title || 'Quiz'}</p>
+              <p className="text-sm text-gray-600">{reviewData?.quiz?.quizTitle || 'Quiz'}</p>
             </div>
             <Button
               onClick={() => setShowResults(true)}
