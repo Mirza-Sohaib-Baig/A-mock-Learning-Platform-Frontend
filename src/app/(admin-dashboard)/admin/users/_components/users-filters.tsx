@@ -1,17 +1,17 @@
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import { Search, Filter, Download } from "lucide-react";
-import { UserFilters } from "@/types/user";
-import { AdvanceFilter } from "./advance-filter";
 import { useRoles } from "@/hooks/use-roles";
+import { UserFilters } from "@/types/user";
+import { Download, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AdvanceFilter } from "./advance-filter";
 
 interface UsersFiltersProps {
   filters: UserFilters;
@@ -71,7 +71,7 @@ export function UsersFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-[#989898] placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
         />
       </div>
 
