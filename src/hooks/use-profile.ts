@@ -1,10 +1,11 @@
 import { ProfileAPI } from "@/services/profile-api";
 import {
-  AnswerQuestionRequest,
-  CreateCareerObjectiveRequest,
-  CreateCertificateRequest,
-  CreateEmploymentRequest,
-  CreateLearningGoalRequest
+    AnswerQuestionRequest,
+    CreateCareerObjectiveRequest,
+    CreateCertificateRequest,
+    CreateEmploymentRequest,
+    CreateLearningGoalRequest,
+    UpdateProfileVisibilityRequest
 } from "@/types/profile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -23,6 +24,8 @@ export const profileQueryKeys = {
   resume: () => [...profileQueryKeys.all, "resume"] as const,
   profileImage: () => [...profileQueryKeys.all, "profile-image"] as const,
   bannerImage: () => [...profileQueryKeys.all, "banner-image"] as const,
+  publicProfile: (userId: string) => [...profileQueryKeys.all, "public", userId] as const,
+  sectionVisibility: (userId: string, section: string) => [...profileQueryKeys.all, "visibility", userId, section] as const,
 };
 
 // Basic Profile
@@ -530,6 +533,48 @@ export function useDownloadUserData() {
     onError: (error: any) => {
       console.error("Failed to download user data:", error);
       // The error will be handled in the component
+    },
+  });
+}
+
+// Profile Visibility Management
+export function useUpdateProfileVisibility() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: UpdateProfileVisibilityRequest) => {
+      const response = await ProfileAPI.updateProfileVisibility(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      // Invalidate and refetch profile data
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+    },
+  });
+}
+
+export function usePublicUserProfile(userId: string, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    enabled: enabled && !!userId,
+    queryKey: profileQueryKeys.publicProfile(userId),
+    queryFn: async () => {
+      const response = await ProfileAPI.getPublicUserProfile(userId);
+      return response.data;
+    },
+  });
+}
+
+export function useProfileSectionVisibility(
+  userId: string, 
+  section: string, 
+  { enabled = true }: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    enabled: enabled && !!userId && !!section,
+    queryKey: profileQueryKeys.sectionVisibility(userId, section),
+    queryFn: async () => {
+      const response = await ProfileAPI.checkProfileSectionVisibility(userId, section);
+      return response.data;
     },
   });
 } 

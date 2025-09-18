@@ -19,4 +19,8 @@ export const ACCOUNT_SETTINGS_MENUES = [
     name: "Account Management",
     href: "/account-settings/account-management",
   },
+  {
+    name: "Profile Visibility",
+    href: "/account-settings/profile-visibility",
+  },
 ];

@@ -1,20 +1,23 @@
 import { httpClient } from "@/config/http-client";
 import {
-  AnswerQuestionRequest,
-  CareerObjective,
-  Certificate,
-  CompleteProfile,
-  CreateCareerObjectiveRequest,
-  CreateCertificateRequest,
-  CreateEmploymentRequest,
-  CreateLearningGoalRequest,
-  EmploymentHistory,
-  LearningGoal,
-  ProfileCompletion,
-  ProfileQuestion,
-  ProfileQuestionAnswer,
-  UpdateProfileRequest,
-  UserProfile,
+    AnswerQuestionRequest,
+    CareerObjective,
+    Certificate,
+    CompleteProfile,
+    CreateCareerObjectiveRequest,
+    CreateCertificateRequest,
+    CreateEmploymentRequest,
+    CreateLearningGoalRequest,
+    EmploymentHistory,
+    LearningGoal,
+    ProfileCompletion,
+    ProfileQuestion,
+    ProfileQuestionAnswer,
+    ProfileSectionVisibility,
+    PublicUserProfile,
+    UpdateProfileRequest,
+    UpdateProfileVisibilityRequest,
+    UserProfile,
 } from "@/types/profile";
 
 const BASE_URL = "/profile";
@@ -378,6 +381,37 @@ export class ProfileAPI {
       return response.data;
     } catch (error) {
       console.error("Error downloading user data:", error);
+      throw error;
+    }
+  }
+
+  // Profile Visibility Management
+  static async updateProfileVisibility(data: UpdateProfileVisibilityRequest): Promise<{ data: UserProfile }> {
+    try {
+      const response = await httpClient.put(`${BASE_URL}/visibility`, data);
+      return response.data;
+    } catch (error) {
+      console.error("Error updating profile visibility:", error);
+      throw error;
+    }
+  }
+
+  static async getPublicUserProfile(userId: string): Promise<{ data: PublicUserProfile }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/user/${userId}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching public user profile:", error);
+      throw error;
+    }
+  }
+
+  static async checkProfileSectionVisibility(userId: string, section: string): Promise<{ data: ProfileSectionVisibility }> {
+    try {
+      const response = await httpClient.get(`${BASE_URL}/visibility/${userId}/${section}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error checking profile section visibility:", error);
       throw error;
     }
   }

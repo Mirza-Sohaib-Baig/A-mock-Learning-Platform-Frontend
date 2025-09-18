@@ -65,6 +65,12 @@ export interface UserProfile {
   resumePath?: string | null;
   skillsAndInterests: string[];
   careerStage?: string;
+  // Profile visibility settings
+  profileInformationVisible?: boolean;
+  bioVisible?: boolean;
+  skillsInterestsVisible?: boolean;
+  learningGoalsVisible?: boolean;
+  employmentHistoryVisible?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -143,6 +149,54 @@ export interface UpdateProfileRequest {
   email?: string;
   skillsAndInterests?: string[];
   careerStage?: string;
+  // Profile visibility settings
+  profileInformationVisible?: boolean;
+  bioVisible?: boolean;
+  skillsInterestsVisible?: boolean;
+  learningGoalsVisible?: boolean;
+  employmentHistoryVisible?: boolean;
+}
+
+// Profile visibility specific types
+export interface ProfileVisibilitySettings {
+  profileInformationVisible: boolean;
+  bioVisible: boolean;
+  skillsInterestsVisible: boolean;
+  learningGoalsVisible: boolean;
+  employmentHistoryVisible: boolean;
+}
+
+export interface UpdateProfileVisibilityRequest {
+  profileInformationVisible?: boolean;
+  bioVisible?: boolean;
+  skillsInterestsVisible?: boolean;
+  learningGoalsVisible?: boolean;
+  employmentHistoryVisible?: boolean;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  userId: string;
+  bio?: string | null;
+  linkedinUrl?: string | null;
+  websiteUrl?: string | null;
+  portfolioUrl?: string | null;
+  phone?: string | null;
+  skillsAndInterests: string[];
+  careerStage?: string;
+  profileInformationVisible: boolean;
+  bioVisible: boolean;
+  skillsInterestsVisible: boolean;
+  learningGoalsVisible: boolean;
+  employmentHistoryVisible: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileSectionVisibility {
+  section: string;
+  targetUserId: string;
+  isVisible: boolean;
 }
 
 export interface CreateCareerObjectiveRequest {

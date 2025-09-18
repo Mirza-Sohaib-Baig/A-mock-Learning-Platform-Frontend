@@ -12,6 +12,7 @@ export function SkillsAndInterests() {
   const [isEditing, setIsEditing] = useState(false);
   const [editingSkills, setEditingSkills] = useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const { data: profile, isLoading, error } = useProfile();
   const updateProfile = useUpdateProfile();
@@ -20,8 +21,14 @@ export function SkillsAndInterests() {
   const skills = useMemo(() => profile?.skillsAndInterests || [], [profile?.skillsAndInterests]);
 
   useEffect(() => {
+    console.log('Skills changed, updating editingSkills:', skills);
     setEditingSkills([...skills]);
   }, [skills]);
+
+  // Debug effect to track editingSkills changes
+  useEffect(() => {
+    console.log('EditingSkills state changed:', editingSkills);
+  }, [editingSkills]);
 
   const handleEdit = () => {
     setEditingSkills([...skills]);
@@ -30,13 +37,21 @@ export function SkillsAndInterests() {
   };
 
   const handleSave = async () => {
+    if (isSaving) {
+      return;
+    }
+
     try {
-      await updateProfile.mutateAsync({ skillsAndInterests: editingSkills });
+      setIsSaving(true);
+      const skillsToSave = [...editingSkills];
+      await updateProfile.mutateAsync({ skillsAndInterests: skillsToSave });
       setIsEditing(false);
       setNewSkillInput("");
       toast.success("Skills updated successfully!");
     } catch (error) {
       toast.error("Failed to update skills. Please try again.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -51,16 +66,25 @@ export function SkillsAndInterests() {
       e.preventDefault();
       const trimmedSkill = newSkillInput.trim();
       if (!editingSkills.includes(trimmedSkill)) {
-        setEditingSkills([...editingSkills, trimmedSkill]);
+        const newSkills = [...editingSkills, trimmedSkill];
+        setEditingSkills(newSkills);
       }
       setNewSkillInput("");
     }
   };
 
+  const addSkill = () => {
+    const trimmedSkill = newSkillInput.trim();
+    if (trimmedSkill && !editingSkills.includes(trimmedSkill)) {
+      const newSkills = [...editingSkills, trimmedSkill];
+      setEditingSkills(newSkills);
+      setNewSkillInput("");
+    }
+  };
+
   const removeSkill = (indexToRemove: number) => {
-    setEditingSkills(
-      editingSkills.filter((_, index) => index !== indexToRemove)
-    );
+    const newSkills = editingSkills.filter((_, index) => index !== indexToRemove);
+    setEditingSkills(newSkills);
   };
 
   if (isLoading) {
@@ -125,10 +149,10 @@ export function SkillsAndInterests() {
               size="sm"
               className="text-green-600"
               onClick={handleSave}
-              disabled={updateProfile.isPending}
+              disabled={updateProfile.isPending || isSaving}
             >
               <Check className="size-3" />
-              {updateProfile.isPending ? "Saving..." : "Save"}
+              {updateProfile.isPending || isSaving ? "Saving..." : "Save"}
             </Button>
             <Button
               variant="ghost"
@@ -167,15 +191,27 @@ export function SkillsAndInterests() {
 
           {/* Input Field for Adding New Skills (only in edit mode) */}
           {isEditing && (
-            <Input
-              value={newSkillInput}
+            <div className="flex gap-2 flex-1">
+              <Input
+                value={newSkillInput}
               onChange={(e) => setNewSkillInput(e.target.value)}
-              onKeyDown={handleKeyPress}
-              placeholder="Type skill and press Enter..."
-              className="flex-1 min-w-40 text-xs border-input bg-tertiary px-2.5 py-1"
-              autoFocus
-              disabled={updateProfile.isPending}
-            />
+                onKeyDown={handleKeyPress}
+                placeholder="Type skill and press Enter..."
+                className="flex-1 min-w-40 text-xs border-input bg-tertiary px-2.5 py-1"
+                autoFocus
+                disabled={updateProfile.isPending || isSaving}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={addSkill}
+                disabled={!newSkillInput.trim() || updateProfile.isPending || isSaving}
+                className="text-xs px-2 py-1"
+              >
+                Add
+              </Button>
+            </div>
           )}
         </div>
 

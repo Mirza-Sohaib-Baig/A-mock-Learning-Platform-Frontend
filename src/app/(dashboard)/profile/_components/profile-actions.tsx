@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { useDeleteResume, useResume } from "@/hooks/use-profile";
 import { Download, Share2, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { PublicProfileModal } from "./public-profile-modal";
 
 interface ProfileActionsProps {
   onResumeUpload: () => void;
@@ -15,6 +17,7 @@ export function ProfileActions({
 }: ProfileActionsProps) {
   const { data: resume } = useResume();
   const deleteResume = useDeleteResume();
+  const [showPublicModal, setShowPublicModal] = useState(false);
 
   const handleDeleteResume = async () => {
     try {
@@ -71,7 +74,11 @@ export function ProfileActions({
         </Button>
       )}
       <div className="flex gap-3">
-        <Button variant="outline" size="sm">
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={() => setShowPublicModal(true)}
+        >
           View as Public
         </Button>
         <Button size="sm">
@@ -79,6 +86,11 @@ export function ProfileActions({
           Share Profile
         </Button>
       </div>
+
+      <PublicProfileModal
+        isOpen={showPublicModal}
+        onClose={() => setShowPublicModal(false)}
+      />
     </div>
   );
 }

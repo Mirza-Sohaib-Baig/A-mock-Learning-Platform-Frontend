@@ -262,6 +262,11 @@ export default function ContentGenerator() {
     }
   };
 
+  const handleCancel = () => {
+    // Navigate back to the previous page (where user came from)
+    router.back();
+  };
+
   const handleProceed = async () => {
     if (!courseId) {
       toast.error("Course ID is required");
@@ -379,6 +384,13 @@ export default function ContentGenerator() {
             <MoreHorizontal />
           </Button>
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              className="w-25"
+              onClick={handleCancel}
+            >
+              Cancel
+            </Button>
             <Button
               variant="secondary"
               className="w-25"
