@@ -7,9 +7,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
+import { useFocusMode } from "../_contexts/focus-mode-context";
 
 export default function CourseContentPage() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
+  const { isFocusMode, setIsFocusMode } = useFocusMode();
   const params = useParams();
   const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
@@ -333,7 +335,7 @@ export default function CourseContentPage() {
         onQuizTakingChange={setIsQuizTaking}
         courseContent={courseContent}
       />
-      {!isQuizTaking && <CourseInfoSidebar />}
+      {!isQuizTaking && !isFocusMode && <CourseInfoSidebar />}
     </div>
   );
 }

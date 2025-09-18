@@ -8,13 +8,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useEffect, useMemo } from "react";
+import { FocusModeProvider, useFocusMode } from "../_contexts/focus-mode-context";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
 
-export function CourseContentPageWrapper({
+function CourseContentPageContent({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { isFocusMode } = useFocusMode();
   const { courseId } = useParams();
   const { setCourseContent, setCourseId, setActiveFileIndex, setActiveFile, activeFileIndex } =
     useCourseContentState();
@@ -145,11 +147,13 @@ export function CourseContentPageWrapper({
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <CourseContentSidebar
-        courseContent={courseData?.data?.manifest || null}
-        onContentSelect={onContentSelect}
-        activeFileIndex={Number(fileIndex) || 0}
-      />
+      {!isFocusMode && (
+        <CourseContentSidebar
+          courseContent={courseData?.data?.manifest || null}
+          onContentSelect={onContentSelect}
+          activeFileIndex={Number(fileIndex) || 0}
+        />
+      )}
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
           <HeaderTitle>Course Content</HeaderTitle>
@@ -157,5 +161,17 @@ export function CourseContentPageWrapper({
         <div className="flex-1 min-h-0">{children}</div>
       </main>
     </div>
+  );
+}
+
+export function CourseContentPageWrapper({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <FocusModeProvider>
+      <CourseContentPageContent>{children}</CourseContentPageContent>
+    </FocusModeProvider>
   );
 }

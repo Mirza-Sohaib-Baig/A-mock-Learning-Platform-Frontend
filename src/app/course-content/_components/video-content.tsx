@@ -3,9 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-api";
 import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
-import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
+import { Clock, Eye, Focus, Globe, Loader2, LogOut, Play } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useFocusMode } from "../_contexts/focus-mode-context";
 
 interface VideoContentProps {
   title: string;
@@ -28,6 +29,7 @@ export function VideoContent({
   canGoPrevious = false,
   contentData,
 }: VideoContentProps) {
+  const { isFocusMode, setIsFocusMode } = useFocusMode();
   const params = useParams();
   const courseId = params.courseId as string;
   const [videoData, setVideoData] = useState<any>(null);
@@ -113,10 +115,30 @@ export function VideoContent({
     <div className="flex-1 bg-white flex flex-col overflow-auto h-full pb-0">
       {/* Main Video Content */}
       <div className="px-6 pt-6 pb-0">
-        {/* Video Title */}
-        <h1 className="text-[22px] font-bold text-black leading-normal mb-6">
-          {title}
-        </h1>
+        {/* Video Title and Focus Mode Button */}
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-[22px] font-bold text-black leading-normal">
+            {title}
+          </h1>
+          {!isFocusMode && (
+            <Button
+              onClick={() => setIsFocusMode(true)}
+              className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
+            >
+              <Focus className="w-5 h-5" />
+              Focus Mode
+            </Button>
+          )}
+          {isFocusMode && (
+            <Button
+              onClick={() => setIsFocusMode(false)}
+              className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
+            >
+              <LogOut className="w-5 h-5" />
+              Exit Focus
+            </Button>
+          )}
+        </div>
 
         {/* Video Metadata */}
         <div className="flex items-center gap-8 mb-6">
