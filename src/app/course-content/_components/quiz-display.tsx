@@ -2,10 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { useScormQuizAttempt } from "@/hooks/use-scorm-quiz-attempt";
 import { QuizData } from "@/types/quiz";
 import { format } from "date-fns";
-import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Focus, LogOut, Target } from "lucide-react";
+import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Target } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
@@ -404,24 +405,7 @@ export function QuizDisplay({
       {/* Header */}
       <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
         <h2 className="text-xs font-semibold text-black">{title}</h2>
-        {!isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(true)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <Focus className="w-5 h-5" />
-            Focus Mode
-          </Button>
-        )}
-        {isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(false)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <LogOut className="w-5 h-5" />
-            Exit Focus
-          </Button>
-        )}
+        <FocusModeButton />
       </div>
 
       {/* Content */}

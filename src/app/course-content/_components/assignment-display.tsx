@@ -3,8 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { format } from "date-fns";
-import { Calendar, Clock, Code, FileText, Focus, Link, LogOut, Users } from "lucide-react";
+import { Calendar, Clock, Code, FileText, Link, Users } from "lucide-react";
 import { useEffect } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 
@@ -194,24 +195,7 @@ export function AssignmentDisplay({
           <h2 className="text-lg font-semibold text-black mb-1">{title}</h2>
           <p className="text-sm text-gray-600">Practice Assignment</p>
         </div>
-        {!isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(true)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <Focus className="w-5 h-5" />
-            Focus Mode
-          </Button>
-        )}
-        {isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(false)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <LogOut className="w-5 h-5" />
-            Exit Focus
-          </Button>
-        )}
+        <FocusModeButton />
       </div>
 
       {/* Assignment Content */}

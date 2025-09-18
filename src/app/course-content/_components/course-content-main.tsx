@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Focus, LogOut } from "lucide-react";
+import { FocusModeButton } from "@/components/ui/focus-mode-button";
+import { AlertCircle } from "lucide-react";
 import { useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 import { AssignmentDisplay } from "./assignment-display";
@@ -283,24 +284,7 @@ Python interpreters are available for many operating systems. A global community
         <h2 className="text-xs font-semibold text-black">
           {isWhyPythonContent ? defaultContent.title : displayTitle}
         </h2>
-        {!isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(true)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <Focus className="w-5 h-5" />
-            Focus Mode
-          </Button>
-        )}
-        {isFocusMode && (
-          <Button
-            onClick={() => setIsFocusMode(false)}
-            className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-          >
-            <LogOut className="w-5 h-5" />
-            Exit Focus
-          </Button>
-        )}
+        <FocusModeButton />
       </div>
 
       {/* Scrollable Content Area */}

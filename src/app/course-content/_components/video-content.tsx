@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-api";
 import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
-import { Clock, Eye, Focus, Globe, Loader2, LogOut, Play } from "lucide-react";
+import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
@@ -120,24 +121,7 @@ export function VideoContent({
           <h1 className="text-[22px] font-bold text-black leading-normal">
             {title}
           </h1>
-          {!isFocusMode && (
-            <Button
-              onClick={() => setIsFocusMode(true)}
-              className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-            >
-              <Focus className="w-5 h-5" />
-              Focus Mode
-            </Button>
-          )}
-          {isFocusMode && (
-            <Button
-              onClick={() => setIsFocusMode(false)}
-              className="bg-gradient-to-r from-[#155BE9] to-[#BD23EF] text-white px-6 py-3 rounded-xl flex items-center gap-3 hover:opacity-90 transition-opacity font-medium text-sm shadow-lg"
-            >
-              <LogOut className="w-5 h-5" />
-              Exit Focus
-            </Button>
-          )}
+          <FocusModeButton />
         </div>
 
         {/* Video Metadata */}
