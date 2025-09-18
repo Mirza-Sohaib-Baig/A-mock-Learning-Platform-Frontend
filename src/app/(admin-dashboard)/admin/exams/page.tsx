@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Header, HeaderTitle } from "@/components/header";
-import { ExamsHeader } from "./_components/exams-header";
-import { ExamCard } from "./_components/exam-card";
-import { DeleteExamDialog } from "./_components/delete-exam-dialog";
-import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
-import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
-import { ExamType } from "@/types/exam-type";
-import { useRouter } from "next/navigation";
-import { useExams, useDeleteExam, useDuplicateExam } from "@/hooks/use-exams";
-import { ExamsQueryParams } from "@/services/exams-api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
+import { ExamsQueryParams } from "@/services/exams-api";
+import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
+import { ExamType } from "@/types/exam-type";
 import { AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DeleteExamDialog } from "./_components/delete-exam-dialog";
+import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
+import { ExamCard } from "./_components/exam-card";
+import { ExamsHeader } from "./_components/exams-header";
 
 export default function ExamsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState<ExamsQueryParams>({
     page: 1,
@@ -28,33 +28,32 @@ export default function ExamsPage() {
   const [examToDuplicate, setExamToDuplicate] = useState<Exam | null>(null);
   const router = useRouter();
 
+  // Debounced search with 3-second delay
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
+
   // API hooks
   const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
 
-  // Update filters when search or page changes
+  // Update filters when debounced search or page changes
   useEffect(() => {
     const newFilters: ExamsQueryParams = {
       page: currentPage,
       limit: 10,
     };
 
-    if (searchQuery.trim()) {
-      newFilters.search = searchQuery.trim();
+    if (debouncedValue.trim()) {
+      newFilters.search = debouncedValue.trim();
     }
 
     setFilters(newFilters);
-  }, [searchQuery, currentPage]);
+  }, [debouncedValue, currentPage]);
 
-  // Debounced search
+  // Reset to first page when search changes
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setCurrentPage(1); // Reset to first page when searching
-    }, 500);
-
-    return () => clearTimeout(timeoutId);
-  }, [searchQuery]);
+    setCurrentPage(1);
+  }, [debouncedValue]);
 
   const handleEdit = (exam: Exam) => {
     console.log("Edit exam:", exam);
@@ -159,8 +158,8 @@ export default function ExamsPage() {
         <div className="flex-1 p-4 sm:p-6 overflow-auto">
           {/* Original Header with Search and Action Buttons */}
           <ExamsHeader
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            searchQuery={searchValue}
+            onSearchChange={setSearchValue}
             onCreateExam={handleCreateExam}
             onQuickSchedule={handleQuickSchedule}
           />
@@ -250,7 +249,7 @@ export default function ExamsPage() {
                   </div>
                   <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
                   <p className="text-xs text-gray-500 text-center max-w-sm">
-                    {searchQuery 
+                    {searchValue 
                       ? "No exams match your search criteria." 
                       : "Get started by creating your first exam."}
                   </p>

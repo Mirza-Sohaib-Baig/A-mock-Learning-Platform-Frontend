@@ -1,8 +1,8 @@
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, Download } from "lucide-react";
-import { ResourceFilters } from "@/types/resource";
+import { Input } from "@/components/ui/input";
 import { Category } from "@/services/resources-api";
+import { ResourceFilters } from "@/types/resource";
+import { Download, Filter, Search } from "lucide-react";
 import Link from "next/link";
 
 interface ResourcesFiltersProps {
@@ -31,7 +31,7 @@ export function ResourcesFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-[#989898] placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
         />
       </div>
 

@@ -1,25 +1,18 @@
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
-import { Search, ChevronDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { CourseFilters } from "@/types/course";
+import { ChevronDown, Search } from "lucide-react";
+import { useState } from "react";
+import { AddCourseModal } from "./add-course-modal";
 import { AdvanceFilter } from "./advance-filter";
 import { CreateCourseDialog } from "./create-course-dialog";
 import { DownloadCoursesButton } from "./download-courses-button";
-import { AddCourseModal } from "./add-course-modal";
 
 interface CoursesFiltersProps {
   filters: CourseFilters;
@@ -52,7 +45,7 @@ export function CoursesFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-[#989898] placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
         />
       </div>
 

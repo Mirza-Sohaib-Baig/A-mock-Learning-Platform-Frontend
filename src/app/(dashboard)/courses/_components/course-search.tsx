@@ -58,7 +58,7 @@ export function CourseSearch({
         <input
           type="text"
           placeholder={placeholder}
-          className={`w-full pl-9 ${localSearchValue ? 'pr-9' : 'pr-3'} py-2 rounded-md border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder-gray-400 ${
+          className={`w-full pl-9 ${localSearchValue ? 'pr-9' : 'pr-3'} py-2 rounded-md border border-gray-200 bg-white text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder-gray-400 ${
             isLoading || disabled ? "opacity-50 cursor-not-allowed" : ""
           }`}
           value={localSearchValue}
