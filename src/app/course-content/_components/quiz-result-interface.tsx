@@ -384,27 +384,47 @@ export function QuizResultInterface({
                      {/* Answer Options Grid */}
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                        {Object.entries(question.options).map(([optionKey, optionText]) => {
-                         const isUserAnswer = question.userAnswer.answer === optionKey;
-                         const isCorrectAnswer = question.correctAnswer.answer.includes(optionKey);
-                         
+                         // Use new answerBreakdown structure if available, fallback to old logic
                          let containerClasses = 'p-4 rounded-lg border-2 flex items-center space-x-3';
                          let optionClasses = 'text-sm font-medium';
                          
-                         // Only highlight the user's selected answer
-                         if (isUserAnswer) {
-                           if (question.isCorrect) {
-                             // User got it right - highlight in green
+                         if (question.answerBreakdown?.choiceResults?.[optionKey]) {
+                           const choiceResult = question.answerBreakdown.choiceResults[optionKey];
+                           const isSelected = choiceResult.selected;
+                           const isCorrect = choiceResult.correct;
+                           
+                           if (isSelected && isCorrect) {
+                             // ✅ User selected correctly - Green
                              containerClasses += ' border-green-500 bg-green-50';
                              optionClasses += ' text-green-900';
-                           } else {
-                             // User got it wrong - highlight their wrong answer in red
+                           } else if (isSelected && !isCorrect) {
+                             // ❌ User selected incorrectly - Red
                              containerClasses += ' border-red-500 bg-red-50';
                              optionClasses += ' text-red-900';
+                           } else {
+                             // ⚪ Not selected (regardless of correctness) - Gray
+                             containerClasses += ' border-gray-200 bg-gray-50';
+                             optionClasses += ' text-gray-700';
                            }
                          } else {
-                           // Don't highlight other options (don't reveal correct answer)
-                           containerClasses += ' border-gray-200 bg-gray-50';
-                           optionClasses += ' text-gray-700';
+                           // Fallback to old logic for backward compatibility
+                           const userAnswerString = question.userAnswer?.answer || '';
+                           const userSelectedOptions = userAnswerString.split(',').map(opt => opt.trim());
+                           const isUserAnswer = userSelectedOptions.includes(optionKey);
+                           const isCorrectAnswer = question.correctAnswer?.answer?.includes(optionKey) || false;
+                           
+                           if (isUserAnswer) {
+                             if (question.isCorrect) {
+                               containerClasses += ' border-green-500 bg-green-50';
+                               optionClasses += ' text-green-900';
+                             } else {
+                               containerClasses += ' border-red-500 bg-red-50';
+                               optionClasses += ' text-red-900';
+                             }
+                           } else {
+                             containerClasses += ' border-gray-200 bg-gray-50';
+                             optionClasses += ' text-gray-700';
+                           }
                          }
                          
                          return (
@@ -423,13 +443,13 @@ export function QuizResultInterface({
                     </div>
 
                     {/* Explanation Section */}
-                    {question.correctAnswer.explanation && question.correctAnswer.explanation.trim() && (
+                    {(question.explanation || question.correctAnswer?.explanation) && (
                       <div className="bg-gray-50 rounded-lg p-4">
                         <h4 className="text-sm font-semibold text-gray-900 mb-2">
                           Explanation
                         </h4>
                         <p className="text-sm text-gray-700 leading-relaxed">
-                          {question.correctAnswer.explanation}
+                          {question.explanation || question.correctAnswer?.explanation}
                         </p>
                       </div>
                     )}
