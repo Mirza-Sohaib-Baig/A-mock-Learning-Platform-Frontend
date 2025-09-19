@@ -21,11 +21,30 @@ export function LearnerResourceCard({
   const router = useRouter();
   const favoriteResource = useFavoriteResource();
 
+  // Workaround for backend data inconsistency
+  // If totalFavorites > 0, consider it favorited regardless of isFavorited flag
+  const isActuallyFavorited = resource.userInteractions.isFavorited || resource.statistics.totalFavorites > 0;
+
+  // Debug logging to understand the data mismatch
+  console.log('Resource data for', resource.resourceId, ':', {
+    isFavorited: resource.userInteractions.isFavorited,
+    totalFavorites: resource.statistics.totalFavorites,
+    isActuallyFavorited,
+    userInteractions: resource.userInteractions
+  });
+
   const handleFavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    console.log('🔥 HEART CLICKED! 🔥 Resource:', resource.resourceId);
+    console.log('Current isFavorited state:', resource.userInteractions.isFavorited);
+    console.log('Mutation pending state:', favoriteResource.isPending);
+    
     try {
+      console.log('About to call mutateAsync...');
       await favoriteResource.mutateAsync(resource.resourceId);
+      console.log('✅ Favorite mutation completed successfully');
     } catch (error) {
+      console.error('❌ Favorite mutation failed:', error);
       // Error is handled in the mutation
     }
   };
@@ -69,14 +88,14 @@ export function LearnerResourceCard({
            variant="ghost"
            size="sm"
            className={`absolute bottom-2 right-2 h-8 w-8 p-0 rounded-full bg-gray-800/80 hover:bg-gray-800 ${
-             resource.userInteractions.isFavorited 
+             isActuallyFavorited 
                ? 'text-red-500' 
                : 'text-white'
            }`}
            onClick={handleFavorite}
            disabled={favoriteResource.isPending}
          >
-           <Heart className={`h-4 w-4 ${resource.userInteractions.isFavorited ? 'fill-current' : ''}`} />
+           <Heart className={`h-4 w-4 ${isActuallyFavorited ? 'fill-current' : ''}`} />
          </Button>
 
         {/* Premium/Featured Icon - Top Right (if applicable) */}
