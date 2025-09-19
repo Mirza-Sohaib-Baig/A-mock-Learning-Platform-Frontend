@@ -1,10 +1,9 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent
+    Dialog,
+    DialogContent
 } from "@/components/ui/dialog";
 import { useBannerImage, useLearningGoals } from "@/hooks/use-profile";
 import { useFilteredProfileData } from "@/hooks/use-profile-visibility";
@@ -17,8 +16,9 @@ interface PublicProfileModalProps {
 
 export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps) {
   const { filteredProfile, visibilitySettings } = useFilteredProfileData();
-  const { data: bannerImage } = useBannerImage();
+  const { data: bannerImage, isLoading: bannerLoading, error: bannerError } = useBannerImage();
   const { data: learningGoals } = useLearningGoals();
+
 
   if (!filteredProfile) return null;
 
@@ -33,11 +33,12 @@ export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps)
     : undefined;
 
   // Get banner image URL - check multiple possible sources
-  const bannerImageUrl = bannerImage?.imageUrl
-    ? bannerImage.imageUrl.startsWith('http')
-      ? bannerImage.imageUrl
-      : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}${bannerImage.imageUrl.startsWith('/') ? '' : '/'}${bannerImage.imageUrl}`
+  const bannerImageUrl = bannerImage?.bannerUrl
+    ? bannerImage.bannerUrl.startsWith('http')
+      ? bannerImage.bannerUrl
+      : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}${bannerImage.bannerUrl.startsWith('/') ? '' : '/'}${bannerImage.bannerUrl}`
     : undefined;
+
 
   // Get user initials with better fallback logic
   const getInitials = () => {
@@ -104,9 +105,6 @@ export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps)
                   {profile.user?.firstName} {profile.user?.lastName}
                 </h2>
               </div>
-              <Button variant="outline" size="sm">
-                Upgrade Premium
-              </Button>
             </div>
           </div>
 
