@@ -2,8 +2,9 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-    Dialog,
-    DialogContent
+  Dialog,
+  DialogContent,
+  DialogTitle
 } from "@/components/ui/dialog";
 import { useBannerImage, useLearningGoals } from "@/hooks/use-profile";
 import { useFilteredProfileData } from "@/hooks/use-profile-visibility";
@@ -57,6 +58,10 @@ export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps)
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto p-0" showCloseButton={false}>
+        <DialogTitle className="sr-only">
+          Public Profile - {profile.user?.firstName} {profile.user?.lastName}
+        </DialogTitle>
+        
         {/* Custom Close Button positioned outside banner */}
         <button
           onClick={onClose}
