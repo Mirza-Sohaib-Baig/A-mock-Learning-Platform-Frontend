@@ -357,11 +357,17 @@ export function QuizResultInterface({
                       Question {index + 1}
                     </h3>
                     <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      question.isCorrect 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-red-100 text-red-700'
+                      question.userAnswer === null 
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : question.isCorrect 
+                          ? 'bg-green-100 text-green-700' 
+                          : 'bg-red-100 text-red-700'
                     }`}>
-                      {question.isCorrect ? 'Correct' : 'Incorrect'}
+                      {question.userAnswer === null 
+                        ? 'Unanswered' 
+                        : question.isCorrect 
+                          ? 'Correct' 
+                          : 'Incorrect'}
                     </span>
                   </div>
 
@@ -388,7 +394,11 @@ export function QuizResultInterface({
                          let containerClasses = 'p-4 rounded-lg border-2 flex items-center space-x-3';
                          let optionClasses = 'text-sm font-medium';
                          
+                         // Check if question was answered
+                         const isQuestionAnswered = question.userAnswer !== null && question.userAnswer?.answer;
+                         
                          if (question.answerBreakdown?.choiceResults?.[optionKey]) {
+                           // Use answerBreakdown when available (answered questions)
                            const choiceResult = question.answerBreakdown.choiceResults[optionKey];
                            const isSelected = choiceResult.selected;
                            const isCorrect = choiceResult.correct;
@@ -406,12 +416,11 @@ export function QuizResultInterface({
                              containerClasses += ' border-gray-200 bg-gray-50';
                              optionClasses += ' text-gray-700';
                            }
-                         } else {
-                           // Fallback to old logic for backward compatibility
-                           const userAnswerString = question.userAnswer?.answer || '';
+                         } else if (isQuestionAnswered) {
+                           // Fallback to old logic for answered questions without answerBreakdown
+                           const userAnswerString = question.userAnswer.answer || '';
                            const userSelectedOptions = userAnswerString.split(',').map(opt => opt.trim());
                            const isUserAnswer = userSelectedOptions.includes(optionKey);
-                           const isCorrectAnswer = question.correctAnswer?.answer?.includes(optionKey) || false;
                            
                            if (isUserAnswer) {
                              if (question.isCorrect) {
@@ -425,6 +434,10 @@ export function QuizResultInterface({
                              containerClasses += ' border-gray-200 bg-gray-50';
                              optionClasses += ' text-gray-700';
                            }
+                         } else {
+                           // ❌ Question was not answered - Show all options as gray (no selection)
+                           containerClasses += ' border-gray-200 bg-gray-50';
+                           optionClasses += ' text-gray-700';
                          }
                          
                          return (
@@ -441,6 +454,7 @@ export function QuizResultInterface({
                          );
                        })}
                     </div>
+
 
                     {/* Explanation Section */}
                     {(question.explanation || question.correctAnswer?.explanation) && (

@@ -48,11 +48,22 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Check if user has answered at least one question
+  const hasAnsweredAtLeastOne = useCallback(() => {
+    return Object.keys(quizState.answers).length > 0 && 
+           Object.values(quizState.answers).some(answer => 
+             Array.isArray(answer) ? answer.length > 0 : answer !== ''
+           );
+  }, [quizState.answers]);
+
   const handleComplete = useCallback(() => {
+    if (!hasAnsweredAtLeastOne()) {
+      return; // Don't submit if no answers provided
+    }
     const timeSpent = (timeLimit * 60) - quizState.timeRemaining;
     setQuizState(prev => ({ ...prev, isCompleted: true }));
     onComplete(quizState.answers, timeSpent);
-  }, [onComplete, quizState.answers, quizState.timeRemaining, timeLimit]);
+  }, [onComplete, quizState.answers, quizState.timeRemaining, timeLimit, hasAnsweredAtLeastOne]);
 
   // Timer effect
   useEffect(() => {
@@ -423,14 +434,27 @@ export const QuizTakingInterface = memo<QuizTakingInterfaceProps>(({
               Previous
             </Button>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col items-end gap-2">
               {quizState.currentQuestionIndex === totalQuestions - 1 ? (
-                <Button
-                  onClick={handleComplete}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  Submit Quiz
-                </Button>
+                <>
+                  {!hasAnsweredAtLeastOne() && (
+                    <p className="text-xs text-red-500 text-right">
+                      Please answer at least one question before submitting
+                    </p>
+                  )}
+                  <Button
+                    onClick={handleComplete}
+                    disabled={!hasAnsweredAtLeastOne()}
+                    className={cn(
+                      "transition-all duration-200",
+                      hasAnsweredAtLeastOne()
+                        ? "bg-green-600 hover:bg-green-700"
+                        : "bg-gray-300 cursor-not-allowed"
+                    )}
+                  >
+                    Submit Quiz
+                  </Button>
+                </>
               ) : (
                 <Button
                   onClick={handleNext}
