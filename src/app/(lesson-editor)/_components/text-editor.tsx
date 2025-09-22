@@ -1,9 +1,9 @@
 'use client'
 
 import { Button } from "@/components/ui/button";
+import { CKEditorComponent } from '@/components/ui/ckeditor';
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Editor } from '@tinymce/tinymce-react';
 import { FileText, FileUp, Upload, X } from "lucide-react"; // Add FileUp import
 import { useEffect, useRef, useState } from "react";
 
@@ -34,7 +34,6 @@ export function TextEditor({
   isUploading = false, // Add this prop with default value
   bucketName
 }: TextEditorProps) {
-  const editorRef = useRef<any>(null);
   const [fileList, setFileList] = useState<any[]>(attachments);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const contentFileInputRef = useRef<HTMLInputElement>(null); // Add this for content files
@@ -121,10 +120,6 @@ export function TextEditor({
       const content = e.target?.result as string;
       if (content && onChange) {
         onChange(content);
-        // Also update the editor content directly
-        if (editorRef.current) {
-          editorRef.current.setContent(content);
-        }
       }
     };
     
@@ -228,93 +223,11 @@ export function TextEditor({
 
       {/* Rich text editor */}
       <div className={cn("border border-input rounded-lg", className)}>
-        <Editor
-          apiKey={process.env.NEXT_PUBLIC_TINYMCE_API_KEY || ""}
-          onInit={(_evt: any, editor: any) => editorRef.current = editor}
+        <CKEditorComponent
           value={defaultValue || ""}
-          onEditorChange={handleEditorChange}
+          onChange={handleEditorChange}
           disabled={isUploading}
-          init={{
-            height: 500,
-            menubar: false,
-            plugins: [
-              'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
-              'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-              'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
-            ],
-            toolbar: [
-              'undo redo',
-              'fontsizeselect',
-              'bold italic underline strikethrough',
-              'forecolor backcolor',
-              'alignleft aligncenter alignright alignjustify',
-              'bullist numlist outdent indent',
-              'link image',
-              'h1 h2 h3',
-              'code fullscreen preview',
-              'searchreplace help'
-            ].join(' | '),
-            fontsize_formats: '8pt 10pt 12pt 14pt 16pt 18pt 24pt 36pt 48pt',
-            content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
-            skin: 'oxide',
-            content_css: 'default',
-            branding: false,
-            promotion: false,
-            automatic_uploads: true,
-            file_picker_types: 'image',
-            file_picker_callback: function(callback: any, value: any, meta: any) {
-              if (meta.filetype === 'image') {
-                const input = document.createElement('input');
-                input.setAttribute('type', 'file');
-                input.setAttribute('accept', 'image/*');
-                input.onchange = function() {
-                  const file = input.files?.[0];
-                  if (file) {
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-                    const img = new Image();
-                    
-                    img.onload = function() {
-                      const maxWidth = 800;
-                      const maxHeight = 600;
-                      
-                      let { width, height } = img;
-                      
-                      if (width > height) {
-                        if (width > maxWidth) {
-                          height = (height * maxWidth) / width;
-                          width = maxWidth;
-                        }
-                      } else {
-                        if (height > maxHeight) {
-                          width = (width * maxHeight) / height;
-                          height = maxHeight;
-                        }
-                      }
-                      
-                      canvas.width = width;
-                      canvas.height = height;
-                      
-                      ctx?.drawImage(img, 0, 0, width, height);
-                      
-                      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-                      
-                      callback(compressedDataUrl, { title: file.name });
-                    };
-                    
-                    img.src = URL.createObjectURL(file);
-                  }
-                };
-                input.click();
-              }
-            },
-            image_title: true,
-            image_description: true,
-            image_dimensions: true,
-            image_class_list: [
-              {title: 'Responsive', value: 'img-fluid'}
-            ],
-          }}
+          placeholder="Start typing your lesson content..."
         />
       </div>
 
