@@ -6,8 +6,25 @@ import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-a
 import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
 import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+
+// TypeScript declaration for mux-video custom element
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      'mux-video': {
+        'playback-id'?: string;
+        controls?: boolean;
+        autoplay?: boolean;
+        muted?: boolean;
+        className?: string;
+        title?: string;
+        style?: React.CSSProperties;
+      };
+    }
+  }
+}
 
 interface VideoContentProps {
   title: string;
@@ -171,15 +188,13 @@ export function VideoContent({
           ) : videoData?.playbackId ? (
             // MUX Video Player
             <div className="w-full h-full">
-              <iframe
-                src={`https://stream.mux.com/${videoData.playbackId}/high.mp4`}
-                className="w-full h-full rounded-[10px]"
-                frameBorder="0"
-                allowFullScreen
-                title={videoData.fileName || title}
-                scrolling="no"
-                style={{ width: '100%', height: '100%', border: 'none' }}
-              />
+              {React.createElement('mux-video', {
+                'playback-id': videoData.playbackId,
+                controls: true,
+                className: 'w-full h-full rounded-[10px]',
+                title: videoData.fileName || title,
+                style: { width: '100%', height: '100%' }
+              })}
             </div>
           ) : videoData?.url ? (
             // Direct video URL
