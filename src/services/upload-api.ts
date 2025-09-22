@@ -28,13 +28,24 @@ export interface AbortUploadRequest {
 export const uploadApi = {
   // Initialize multipart upload
   initUpload: async (data: InitUploadRequest): Promise<InitUploadResponse> => {
-    const response = await httpClient.post('/upload/init', data, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      },
-    });
-    // Handle the wrapped response structure
-    return response.data.data || response.data;
+    try {
+      const response = await httpClient.post('/upload/init', data, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        },
+      });
+      // Handle the wrapped response structure
+      return response.data.data || response.data;
+    } catch (error: any) {
+      // Extract error message from the API response
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.error?.message || 
+                          error.message || 
+                          'Failed to initialize upload';
+      
+      // Re-throw with the proper error message
+      throw new Error(errorMessage);
+    }
   },
 
   // Complete multipart upload

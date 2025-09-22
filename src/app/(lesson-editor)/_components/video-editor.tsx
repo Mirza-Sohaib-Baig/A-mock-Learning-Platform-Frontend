@@ -5,6 +5,7 @@ import { videoUploadService } from "@/services/video-upload-service";
 import "@mux/mux-video";
 import { Loader2, Play, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 interface VideoEditorProps {
   file?: any;
@@ -135,8 +136,16 @@ export function VideoEditor({
       if (onSave) {
         onSave(title, videoData);
       }
-    } catch (error) {
+      
+      // Show success toast
+      toast.success("Video uploaded successfully!");
+    } catch (error: any) {
       console.error("Error uploading video:", error);
+      
+      // Show error toast with the specific error message
+      const errorMessage = error.message || "Failed to upload video";
+      toast.error(errorMessage);
+      
       setIsUploading(false);
     }
   };
