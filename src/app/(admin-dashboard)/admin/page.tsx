@@ -1,20 +1,149 @@
-import { MetricCard } from "./_components/metric-card";
+"use client";
+
+import { Header } from "@/components/header";
+import {
+    AverageRevenueIcon,
+    ChatBotIcon,
+    ChurnRateIcon,
+    RevenueMembershipIcon,
+    SalesIcon,
+    TotalRevenueIcon,
+    TotalUsersIcon,
+    WavingHandIcon,
+} from "@/components/icons";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
+import { Loader2 } from "lucide-react";
 import { CoursePopularityChart } from "./_components/course-popularity-chart";
+import { MetricCard } from "./_components/metric-card";
 import { PopularCourses } from "./_components/popular-courses";
 import { RecentCoursesTable } from "./_components/recent-courses-table";
-import {
-  TotalUsersIcon,
-  TotalRevenueIcon,
-  SalesIcon,
-  AverageRevenueIcon,
-  RevenueMembershipIcon,
-  ChurnRateIcon,
-  WavingHandIcon,
-  ChatBotIcon,
-} from "@/components/icons";
-import { Header } from "@/components/header";
 
 export default function Admin() {
+  const { data: dashboardData, isLoading, error } = useAdminDashboard();
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <>
+        <Header>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-semibold text-lg">Welcome back!</h1>
+              <WavingHandIcon size={23} />
+            </div>
+            <p className="text-gray-500 text-sm">
+              All your admin insights are below.
+            </p>
+          </div>
+        </Header>
+
+        <div className="w-full min-h-screen bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                <span className="text-gray-600">Loading dashboard data...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <>
+        <Header>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-semibold text-lg">Welcome back!</h1>
+              <WavingHandIcon size={23} />
+            </div>
+            <p className="text-gray-500 text-sm">
+              All your admin insights are below.
+            </p>
+          </div>
+        </Header>
+
+        <div className="w-full min-h-screen bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <Alert variant="destructive">
+              <AlertDescription>
+                Failed to load dashboard data: {error.message}
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Format numbers for display
+  const formatNumber = (num: number): string => {
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K';
+    }
+    return num.toLocaleString();
+  };
+
+  const formatCurrency = (amount: number): string => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatPercentage = (value: number): string => {
+    return `${value.toFixed(1)}%`;
+  };
+
+  // Safe data access with fallbacks - using actual API structure
+  const userStats = dashboardData?.userStats || {
+    totalUsers: 0,
+    activeUsers: 0,
+    newUsersThisMonth: 0,
+    usersByRole: {
+      superadmin: 0,
+      learner: 0,
+      student: 0,
+      instructor: 0,
+      admin: 0
+    },
+    usersByStatus: {}
+  };
+
+  const courseStats = dashboardData?.courseStats || {
+    totalCourses: 0,
+    publishedCourses: 0,
+    draftCourses: 0,
+    coursesByLevel: {},
+    coursesByLanguage: {},
+    coursesByDeliveryMode: {},
+    totalEnrollments: 0,
+    averageEnrollmentsPerCourse: 0
+  };
+
+  const examStats = dashboardData?.examStats || {
+    totalExams: 0,
+    publishedExams: 0,
+    draftExams: 0,
+    examsByType: {
+      practice_assignment: 0,
+      proctored: 0,
+      practicum: 0
+    },
+    totalAttempts: 0,
+    averageScore: 0,
+    passRate: 0
+  };
+
   return (
     <>
       <Header>
@@ -48,42 +177,42 @@ export default function Admin() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <MetricCard
                     title="Total Users"
-                    value="2,847"
+                    value={formatNumber(userStats.totalUsers)}
                     icon={<TotalUsersIcon />}
                     backgroundColor="#E9EFF3"
                     iconBackgroundColor="#1A59C5"
                   />
                   <MetricCard
-                    title="Total Revenue"
-                    value="$75,400"
+                    title="Active Users"
+                    value={formatNumber(userStats.activeUsers)}
                     icon={<TotalRevenueIcon />}
                     backgroundColor="#E3F8F5"
                     iconBackgroundColor="#16B4A2"
                   />
                   <MetricCard
-                    title="Sales (Courses)"
-                    value="2,020"
+                    title="Total Courses"
+                    value={formatNumber(courseStats.totalCourses)}
                     icon={<SalesIcon />}
                     backgroundColor="#FFF6E7"
                     iconBackgroundColor="#FC9F09"
                   />
                   <MetricCard
-                    title="Average Revenue Per User"
-                    value="$42.75"
+                    title="Total Exams"
+                    value={formatNumber(examStats.totalExams)}
                     icon={<AverageRevenueIcon />}
                     backgroundColor="#FAF5FF"
                     iconBackgroundColor="#9333EA"
                   />
                   <MetricCard
-                    title="Revenue by Membership"
-                    value="$12,400"
+                    title="New Users This Month"
+                    value={formatNumber(userStats.newUsersThisMonth)}
                     icon={<RevenueMembershipIcon />}
                     backgroundColor="#F0FDEF"
                     iconBackgroundColor="#26C817"
                   />
                   <MetricCard
-                    title="Latest Churn Rate"
-                    value="7.2%"
+                    title="Exam Pass Rate"
+                    value={formatPercentage(examStats.passRate)}
                     icon={<ChurnRateIcon />}
                     backgroundColor="#E9FCFF"
                     iconBackgroundColor="#13B0CC"
@@ -95,13 +224,13 @@ export default function Admin() {
               <CoursePopularityChart />
 
               {/* Recent Courses */}
-              <RecentCoursesTable />
+              <RecentCoursesTable courses={dashboardData?.recentActivity?.recentCourseCreations || []} />
             </div>
 
             {/* Popular Courses Sidebar */}
             <div className="xl:col-span-1 flex flex-col border-l border-gray-200 pl-6">
               <div className="flex-1 xl:sticky xl:top-6 h-full">
-                <PopularCourses />
+                <PopularCourses courses={dashboardData?.courseStats?.popularCourses || []} />
               </div>
             </div>
           </div>
