@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -20,11 +20,12 @@ import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
+import { generateFilePath } from "@/lib/ai-content-utils";
 import {
-  deleteFile as deleteFileFromDO,
-  getFile,
-  renameFile,
-  uploadFile,
+    deleteFile as deleteFileFromDO,
+    getFile,
+    renameFile,
+    uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -211,16 +212,9 @@ export default function CourseContentPage() {
       // Use lesson and file count for stable path generation
       const fileCount = currentLesson.files.length + 1;
       const uniqueTitle = `${baseTitle} ${fileCount}`;
-      const sanitizedTitle = uniqueTitle
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "-");
-
-      // Use appropriate file extension based on file type
-      const fileExtension =
-        fileType === "video" || fileType === "quiz" || fileType === "assignment"
-          ? ".json"
-          : ".html";
-      const initialPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
+      
+      // Use our improved generateFilePath function to ensure clean paths
+      const initialPath = generateFilePath(currentModule.slug, lessonSlug, uniqueTitle, fileType);
 
       const newFile = {
         path: initialPath,
@@ -348,23 +342,22 @@ export default function CourseContentPage() {
         return;
       }
 
-      // Generate new path based on the title
+      // Generate new path based on the title using our improved path generation
       const currentModule = course.manifest.modules[moduleIndex];
 
       // Use lesson slug instead of lesson title for path
       const lessonSlug = currentLesson.slug || currentLesson.id;
-      const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, "-");
 
       // Check file type first - add safety check for currentFile
       const isVideoFile = currentFile?.type === "video";
       const isQuizFile = currentFile?.type === "quiz";
       const isAssignmentFile = currentFile?.type === "assignment";
 
-      // Use appropriate file extension based on file type
-      // Default to .html if currentFile is undefined
-      const fileExtension =
-        currentFile && (isVideoFile || isQuizFile || isAssignmentFile) ? ".json" : ".html";
-      const newPath = `${currentModule.slug}/${lessonSlug}/${sanitizedTitle}${fileExtension}`;
+      // Determine file type for path generation
+      const fileType = isVideoFile ? "video" : isQuizFile ? "quiz" : isAssignmentFile ? "assignment" : "reading";
+      
+      // Use our improved generateFilePath function to ensure clean paths
+      const newPath = generateFilePath(currentModule.slug, lessonSlug, title, fileType);
 
       // Handle content structure - content can be a string or an object with content and attachments
       let fileContent: string;

@@ -103,6 +103,47 @@ export const createDefaultLessonContent = (topicName: string, topicDescription: 
 };
 
 /**
+ * Generates a proper file path based on module slug, lesson slug, file title and extension
+ * Format: module-slug/lesson-slug/file-title.extension
+ * 
+ * @param moduleSlug - Module slug
+ * @param lessonSlug - Lesson slug  
+ * @param fileTitle - File title
+ * @param fileType - File type (determines extension)
+ * @returns Properly formatted file path
+ */
+export const generateFilePath = (moduleSlug: string, lessonSlug: string, fileTitle: string, fileType: string): string => {
+  // Clean the inputs to prevent corruption
+  // Extract just the slug part if moduleSlug contains path separators
+  const cleanModuleSlug = moduleSlug.split('/')[0] || 'module-1';
+  
+  // Extract just the lesson slug part if lessonSlug contains path separators  
+  const cleanLessonSlug = lessonSlug.split('/')[0] || 'lesson-1-1';
+  
+  // Remove any existing file extensions from the title (including double extensions)
+  const titleWithoutExtension = fileTitle.replace(/(\.(html|json|txt))+$/gi, '');
+  
+  // Convert title to slug format (lowercase, replace spaces with hyphens, remove special chars)
+  const titleSlug = titleWithoutExtension
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
+    .replace(/^-+|-+$/g, '') // Remove leading and trailing dashes
+    .trim();
+
+  // Ensure we have a valid filename - if empty after cleaning, use a fallback
+  const cleanTitleSlug = titleSlug || 'untitled';
+
+  // Determine file extension based on type
+  const extension = fileType === 'reading' ? 'html' : 
+                   fileType === 'video' || fileType === 'quiz' || fileType === 'assignment' ? 'json' : 
+                   'txt';
+  
+  return `${cleanModuleSlug}/${cleanLessonSlug}/${cleanTitleSlug}.${extension}`;
+};
+
+/**
  * Converts AI-generated content to course structure
  * Handles both API response formats and creates proper module/lesson structure
  * 
@@ -124,6 +165,9 @@ export const convertAIContentToCourseStructure = (aiContent: any, courseTitle?: 
   const modules = aiContent.outline.map((section: any, moduleIndex: number) => {
     console.log(`Processing section ${moduleIndex + 1}:`, section);
     
+    // Generate module slug
+    const moduleSlug = `module-${moduleIndex + 1}`;
+    
     // Create lessons from topics - handle both string and object formats
     const lessons = section.topics.map((topic: any, lessonIndex: number) => {
       // Normalize topic structure from both APIs
@@ -131,17 +175,23 @@ export const convertAIContentToCourseStructure = (aiContent: any, courseTitle?: 
       
       console.log(`Creating lesson ${lessonIndex + 1}:`, normalizedTopic);
       
+      // Generate lesson slug
+      const lessonSlug = `lesson-${moduleIndex + 1}-${lessonIndex + 1}`;
+      
+      // Generate proper file path using slugs and title
+      const filePath = generateFilePath(moduleSlug, lessonSlug, normalizedTopic.name, "reading");
+      
       // Create default content for the lesson
       const defaultContent = createDefaultLessonContent(normalizedTopic.name, normalizedTopic.description);
       
       return {
-        slug: `lesson-${moduleIndex + 1}-${lessonIndex + 1}`,
+        slug: lessonSlug,
         order: lessonIndex + 1,
         title: normalizedTopic.name,
         description: normalizedTopic.description,
         files: [
           {
-            path: `content-${moduleIndex + 1}-${lessonIndex + 1}`,
+            path: filePath,
             type: "reading",
             title: normalizedTopic.name,
             order: 1,
@@ -156,7 +206,7 @@ export const convertAIContentToCourseStructure = (aiContent: any, courseTitle?: 
     });
 
     return {
-      slug: `module-${moduleIndex + 1}`,
+      slug: moduleSlug,
       order: moduleIndex + 1,
       title: section.section,
       description: section.description,

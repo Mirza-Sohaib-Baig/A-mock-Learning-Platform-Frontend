@@ -335,8 +335,8 @@ export default function ContentGenerator() {
               // Create default content for this lesson
               const defaultContent = createDefaultLessonContent(lesson.title, lesson.description);
               
-              // Generate file path
-              const filePath = `${courseModule.slug}/${lesson.slug}/${file.path}.html`;
+              // Use the file.path directly (it already contains the complete path)
+              const filePath = file.path;
               
               // Upload file content to Digital Ocean
               await uploadFile(
