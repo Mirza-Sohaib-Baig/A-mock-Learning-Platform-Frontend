@@ -3,11 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-api";
+import { ProgressCalculations } from "@/services/scorm-progress-api";
 import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
 import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
 import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+import { useProgress } from "../_contexts/progress-context";
 
 // TypeScript declaration for mux-video custom element
 declare global {
@@ -35,6 +37,9 @@ interface VideoContentProps {
   canGoNext?: boolean;
   canGoPrevious?: boolean;
   contentData?: any; // Add contentData prop to receive video data
+  lessonSlug?: string; // Add lesson slug for progress tracking
+  moduleSlug?: string; // Add module slug for SCORM tracking
+  contentId?: string; // Add content ID for progress tracking
 }
 
 export function VideoContent({
@@ -46,6 +51,9 @@ export function VideoContent({
   canGoNext = false,
   canGoPrevious = false,
   contentData,
+  lessonSlug,
+  moduleSlug,
+  contentId,
 }: VideoContentProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const params = useParams();
@@ -57,6 +65,63 @@ export function VideoContent({
   const [transcript, setTranscript] = useState<MuxTranscript | null>(null);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [enhancedTranscription, setEnhancedTranscription] = useState<TranscriptionResult | null>(null);
+
+  // Progress tracking
+  const {
+    trackVideoProgress,
+    initializeSession,
+    updateSessionProgress,
+    currentScormSession,
+    isSessionActive
+  } = useProgress();
+
+  // Video element refs for progress tracking
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const muxVideoRef = useRef<any>(null);
+  const progressTrackingRef = useRef<{
+    lastUpdate: number;
+    startTime: number;
+    totalWatchTime: number;
+    sessionStarted: boolean;
+  }>({
+    lastUpdate: 0,
+    startTime: 0,
+    totalWatchTime: 0,
+    sessionStarted: false
+  });
+
+  // Generate content ID if not provided
+  const effectiveContentId = contentId || `video_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
+  
+  // Generate SCO ID for SCORM session
+  const scoId = lessonSlug ? ProgressCalculations.generateScoId(courseId, lessonSlug, 'video', effectiveContentId) : `sco_video_${effectiveContentId}`;
+
+  // Initialize SCORM session when component mounts
+  useEffect(() => {
+    const initSession = async () => {
+      if (courseId && lessonSlug && !isSessionActive) {
+        try {
+          console.log('Initializing SCORM session for video:', scoId);
+          const session = await initializeSession(courseId, scoId, lessonSlug, moduleSlug);
+          
+          // Even if session initialization fails, we can still track progress locally
+          progressTrackingRef.current.sessionStarted = true;
+          
+          if (session) {
+            console.log('SCORM session initialized successfully for video');
+          } else {
+            console.log('SCORM session initialization failed, but continuing with local tracking');
+          }
+        } catch (error) {
+          console.error('Failed to initialize SCORM session:', error);
+          // Continue with local tracking even if SCORM session fails
+          progressTrackingRef.current.sessionStarted = true;
+        }
+      }
+    };
+
+    initSession();
+  }, [courseId, lessonSlug, scoId, initializeSession, isSessionActive]);
 
   // Use contentData if provided, otherwise fetch it
   useEffect(() => {
@@ -122,6 +187,132 @@ export function VideoContent({
 
     fetchEnhancedTranscription();
   }, [videoData?.playbackId]);
+
+  // Progress tracking functions
+  const handleVideoProgress = (currentTime: number, duration: number) => {
+    if (!progressTrackingRef.current.sessionStarted || !duration || duration === 0) return;
+
+    const now = Date.now();
+    const timeSinceLastUpdate = now - progressTrackingRef.current.lastUpdate;
+
+    // Update progress every 10 seconds or on significant milestones
+    if (timeSinceLastUpdate >= 10000 || currentTime === 0 || currentTime >= duration * 0.95) {
+      trackVideoProgress(effectiveContentId, currentTime, duration);
+      progressTrackingRef.current.lastUpdate = now;
+      progressTrackingRef.current.totalWatchTime += timeSinceLastUpdate / 1000;
+
+      console.log('Video progress updated:', {
+        currentTime,
+        duration,
+        progress: (currentTime / duration) * 100,
+        totalWatchTime: progressTrackingRef.current.totalWatchTime
+      });
+    }
+  };
+
+  const handleVideoStart = () => {
+    const now = Date.now();
+    progressTrackingRef.current.startTime = now;
+    progressTrackingRef.current.lastUpdate = now;
+    
+    console.log('Video playback started');
+  };
+
+  const handleVideoEnd = () => {
+    const videoElement = videoRef.current;
+    if (videoElement && progressTrackingRef.current.sessionStarted) {
+      // Mark as completed when video ends
+      trackVideoProgress(effectiveContentId, videoElement.duration, videoElement.duration);
+      
+      console.log('Video playback completed');
+    }
+  };
+
+  const handleVideoPause = () => {
+    const now = Date.now();
+    const sessionTime = (now - progressTrackingRef.current.startTime) / 1000;
+    progressTrackingRef.current.totalWatchTime += (now - progressTrackingRef.current.lastUpdate) / 1000;
+    
+    console.log('Video paused, session time:', sessionTime);
+  };
+
+  // Setup video event listeners
+  useEffect(() => {
+    const videoElement = videoRef.current;
+    if (!videoElement) return;
+
+    const handleTimeUpdate = () => {
+      handleVideoProgress(videoElement.currentTime, videoElement.duration);
+    };
+
+    const handlePlay = () => {
+      handleVideoStart();
+    };
+
+    const handleEnded = () => {
+      handleVideoEnd();
+    };
+
+    const handlePause = () => {
+      handleVideoPause();
+    };
+
+    // Add event listeners
+    videoElement.addEventListener('timeupdate', handleTimeUpdate);
+    videoElement.addEventListener('play', handlePlay);
+    videoElement.addEventListener('ended', handleEnded);
+    videoElement.addEventListener('pause', handlePause);
+
+    return () => {
+      // Cleanup event listeners
+      videoElement.removeEventListener('timeupdate', handleTimeUpdate);
+      videoElement.removeEventListener('play', handlePlay);
+      videoElement.removeEventListener('ended', handleEnded);
+      videoElement.removeEventListener('pause', handlePause);
+    };
+  }, [videoData, effectiveContentId]);
+
+  // Setup MUX video event listeners
+  useEffect(() => {
+    const muxVideoElement = muxVideoRef.current;
+    if (!muxVideoElement || !videoData?.playbackId) return;
+
+    const handleMuxTimeUpdate = () => {
+      const currentTime = muxVideoElement.currentTime || 0;
+      const duration = muxVideoElement.duration || 0;
+      handleVideoProgress(currentTime, duration);
+    };
+
+    const handleMuxPlay = () => {
+      handleVideoStart();
+    };
+
+    const handleMuxEnded = () => {
+      const duration = muxVideoElement.duration || 0;
+      if (duration > 0) {
+        trackVideoProgress(effectiveContentId, duration, duration);
+      }
+      console.log('MUX Video playback completed');
+    };
+
+    const handleMuxPause = () => {
+      handleVideoPause();
+    };
+
+    // Add event listeners
+    muxVideoElement.addEventListener('timeupdate', handleMuxTimeUpdate);
+    muxVideoElement.addEventListener('play', handleMuxPlay);
+    muxVideoElement.addEventListener('ended', handleMuxEnded);
+    muxVideoElement.addEventListener('pause', handleMuxPause);
+
+    return () => {
+      // Cleanup event listeners
+      muxVideoElement.removeEventListener('timeupdate', handleMuxTimeUpdate);
+      muxVideoElement.removeEventListener('play', handleMuxPlay);
+      muxVideoElement.removeEventListener('ended', handleMuxEnded);
+      muxVideoElement.removeEventListener('pause', handleMuxPause);
+    };
+  }, [videoData?.playbackId, effectiveContentId]);
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
@@ -193,13 +384,15 @@ export function VideoContent({
                 controls: true,
                 className: 'w-full h-full rounded-[10px]',
                 title: videoData.fileName || title,
-                style: { width: '100%', height: '100%' }
+                style: { width: '100%', height: '100%' },
+                ref: muxVideoRef
               })}
             </div>
           ) : videoData?.url ? (
             // Direct video URL
             <div className="w-full h-full">
               <video
+                ref={videoRef}
                 src={videoData.url}
                 className="w-full h-full rounded-[10px]"
                 controls
@@ -212,6 +405,7 @@ export function VideoContent({
             // File URL from DigitalOcean
             <div className="w-full h-full">
               <video
+                ref={videoRef}
                 src={videoData.fileUrl}
                 className="w-full h-full rounded-[10px]"
                 controls
@@ -224,6 +418,7 @@ export function VideoContent({
             // Video content as string (might be a URL)
             <div className="w-full h-full">
               <video
+                ref={videoRef}
                 src={videoData.content}
                 className="w-full h-full rounded-[10px]"
                 controls

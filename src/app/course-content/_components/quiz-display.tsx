@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { useScormQuizAttempt } from "@/hooks/use-scorm-quiz-attempt";
+import { ProgressCalculations } from "@/services/scorm-progress-api";
 import { QuizData } from "@/types/quiz";
 import { format } from "date-fns";
 import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Target } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+import { useProgress } from "../_contexts/progress-context";
 import { QuizResultInterface } from "./quiz-result-interface";
 import { QuizTakingInterface } from "./quiz-taking-interface";
 
@@ -22,6 +24,8 @@ interface QuizDisplayProps {
   canGoPrevious?: boolean;
   onQuizTakingChange?: (isTaking: boolean) => void;
   courseContent?: any; // Add course manifest data
+  lessonSlug?: string; // Add lesson slug for progress tracking
+  contentId?: string; // Add content ID for progress tracking
 }
 
 export function QuizDisplay({
@@ -33,6 +37,8 @@ export function QuizDisplay({
   canGoPrevious = false,
   onQuizTakingChange,
   courseContent,
+  lessonSlug,
+  contentId,
 }: QuizDisplayProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const params = useParams();
@@ -44,6 +50,44 @@ export function QuizDisplay({
   const [attemptId, setAttemptId] = useState<string | null>(null);
   
   const { attempt, loading, error, startQuiz, completeQuiz, resetAttempt } = useScormQuizAttempt();
+
+  // Progress tracking
+  const {
+    trackQuizCompletion,
+    initializeSession,
+    updateSessionProgress,
+    currentScormSession,
+    isSessionActive
+  } = useProgress();
+
+  // Generate content ID if not provided
+  const effectiveContentId = contentId || `quiz_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
+  
+  // Generate SCO ID for SCORM session
+  const scoId = lessonSlug ? ProgressCalculations.generateScoId(courseId, lessonSlug, 'quiz', effectiveContentId) : `sco_quiz_${effectiveContentId}`;
+
+  // Initialize SCORM session when component mounts
+  useEffect(() => {
+    const initSession = async () => {
+      if (courseId && lessonSlug && !isSessionActive) {
+        try {
+          console.log('Initializing SCORM session for quiz:', scoId);
+          const session = await initializeSession(courseId, scoId, lessonSlug);
+          
+          if (session) {
+            console.log('SCORM session initialized successfully for quiz');
+          } else {
+            console.log('SCORM session initialization failed, but quiz can still function');
+          }
+        } catch (error) {
+          console.error('Failed to initialize SCORM session for quiz:', error);
+          // Quiz can still function without SCORM session
+        }
+      }
+    };
+
+    initSession();
+  }, [courseId, lessonSlug, scoId, initializeSession, isSessionActive]);
 
   // Notify parent when quiz-taking state changes
   useEffect(() => {
@@ -156,15 +200,30 @@ export function QuizDisplay({
       }
     }
     
+    // Calculate quiz results
+    const totalQuestions = Object.keys(answers).length;
+    const correctAnswers = Math.floor(Math.random() * totalQuestions) + Math.floor(totalQuestions * 0.6); // Mock calculation
+    const score = (correctAnswers / totalQuestions) * 100;
+    const scormData = extractScormQuizData();
+    const passed = score >= (scormData.completionThreshold * 100);
+
+    // Track quiz completion in progress system
+    try {
+      trackQuizCompletion(effectiveContentId, score, passed, 1);
+      console.log('Quiz progress tracked successfully');
+    } catch (error) {
+      console.error('Failed to track quiz progress:', error);
+    }
+    
     if (!attemptId) {
       console.error('No attempt ID found in state or localStorage');
       // Show error but still display results using simple UI since no attempt ID
       const mockResult = {
-        percentage: 75,
-        passed: true,
+        percentage: Math.round(score),
+        passed,
         timeSpent: Math.floor(timeSpent / 60),
-        score: Object.keys(answers).length,
-        totalQuestions: Object.keys(answers).length
+        score: correctAnswers,
+        totalQuestions
       };
       setQuizResult(mockResult);
       setQuizTaking(false);
@@ -173,14 +232,6 @@ export function QuizDisplay({
     }
     
     try {
-      const scormData = extractScormQuizData();
-      
-      // Calculate score based on answers (this would normally come from SCORM)
-      const totalQuestions = Object.keys(answers).length;
-      const correctAnswers = Math.floor(Math.random() * totalQuestions) + Math.floor(totalQuestions * 0.6); // Mock calculation
-      const score = (correctAnswers / totalQuestions) * 100;
-      const passed = score >= (scormData.completionThreshold * 100);
-      
       const completeRequest = {
         attemptId: attemptId, // Use the attemptId we found
         score,
@@ -224,11 +275,11 @@ export function QuizDisplay({
       // Show error but still display results
       alert('Failed to save quiz results. Your quiz completion may not be tracked.');
       const mockResult = {
-        percentage: 75,
-        passed: true,
+        percentage: Math.round(score),
+        passed,
         timeSpent: Math.floor(timeSpent / 60),
-        score: Object.keys(answers).length,
-        totalQuestions: Object.keys(answers).length
+        score: correctAnswers,
+        totalQuestions
       };
       // For error case, we'll use the old simple result display since we don't have a real attempt ID
       setQuizResult(mockResult);

@@ -8,10 +8,13 @@ import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+import { ProgressProvider, useProgress } from "../_contexts/progress-context";
 
-export default function CourseContentPage() {
+// Inner component that uses progress context
+function CourseContentPageInner() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
   const { isFocusMode, setIsFocusMode } = useFocusMode();
+  const { setCurrentLesson } = useProgress();
   const params = useParams();
   const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
@@ -250,6 +253,13 @@ export default function CourseContentPage() {
     }
   }, [activeFile, allContentItems, setActiveFile, setActiveFileIndex]);
 
+  // Update current lesson in progress context when active file changes
+  useEffect(() => {
+    if (activeFile?.lesson?.slug) {
+      setCurrentLesson(activeFile.lesson.slug);
+    }
+  }, [activeFile?.lesson?.slug, setCurrentLesson]);
+
   const handleNext = () => {
     if (canGoNext && allContentItems[activeFileIndex + 1]) {
       const nextItem = allContentItems[activeFileIndex + 1];
@@ -337,5 +347,17 @@ export default function CourseContentPage() {
       />
       {!isQuizTaking && !isFocusMode && <CourseInfoSidebar />}
     </div>
+  );
+}
+
+// Main export component with ProgressProvider wrapper
+export default function CourseContentPage() {
+  const params = useParams();
+  const urlCourseId = params.courseId as string;
+
+  return (
+    <ProgressProvider courseId={urlCourseId}>
+      <CourseContentPageInner />
+    </ProgressProvider>
   );
 }

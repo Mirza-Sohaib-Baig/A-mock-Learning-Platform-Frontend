@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 import { AssignmentDisplay } from "./assignment-display";
 import { QuizDisplay } from "./quiz-display";
+import { ReadingContent } from "./reading-content";
 import { VideoContent } from "./video-content";
 
 interface ContentItem {
@@ -184,6 +185,17 @@ Python interpreters are available for many operating systems. A global community
 
   // Show VideoContent for video type
   if (content?.type === "video") {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     return (
       <VideoContent
         title={content.title}
@@ -194,6 +206,9 @@ Python interpreters are available for many operating systems. A global community
         canGoNext={canGoNext}
         canGoPrevious={canGoPrevious}
         contentData={contentData}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
+        contentId={content?.id}
       />
     );
   }
@@ -250,6 +265,43 @@ Python interpreters are available for many operating systems. A global community
         canGoPrevious={canGoPrevious}
         onQuizTakingChange={handleQuizTakingChange}
         courseContent={courseContent}
+        lessonSlug={content?.lesson?.slug}
+        contentId={content?.id}
+      />
+    );
+  }
+
+  // Show ReadingContent for reading type or default content
+  if (
+    content?.type === "reading" ||
+    contentData?.type === "reading" ||
+    contentData?.content?.type === "reading" ||
+    (!content?.type && !contentData?.type && !contentData?.content?.type) // Default to reading for unspecified content
+  ) {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
+    const displayContent = contentData?.content || contentData?.html || contentData || defaultContent.sections[0].content;
+    
+    return (
+      <ReadingContent
+        title={content?.title || displayTitle}
+        content={displayContent}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        canGoNext={canGoNext}
+        canGoPrevious={canGoPrevious}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
+        contentId={content?.id}
       />
     );
   }
