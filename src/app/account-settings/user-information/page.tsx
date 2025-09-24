@@ -4,6 +4,7 @@ import { GoogleDrive } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
 import { FaLinkedinIn } from "react-icons/fa";
 import { GiEarthAmerica } from "react-icons/gi";
 import { AccountInfoModal } from "../_components/account-info-modal";
@@ -33,6 +34,12 @@ function LoadingSkeleton() {
 
 export default function UserInformationPage() {
   const { data: profile, isLoading, error } = useProfile();
+  const user = useUser((state) => state.user);
+  
+  // Check if user is admin
+  const learnerRoles = ["Learner", "Student", "learner", "student"];
+  const isAdmin = user ? !learnerRoles.some(role => user.roles.includes(role)) : false;
+  
   // Derive username for display
   const displayUsername =
     profile?.username ||
@@ -46,6 +53,20 @@ export default function UserInformationPage() {
     if (!phone) return "Not provided";
     // Basic formatting - you can enhance this
     return phone;
+  };
+
+  // Format timezone for display
+  const formatTimezone = (timezone?: string) => {
+    if (!timezone) return "Not set";
+    
+    // Map timezone values to display names
+    const timezoneMap: Record<string, string> = {
+      "America/New_York": "Eastern Time (ET)",
+      "America/Chicago": "Central Time (CT)",
+      "America/Los_Angeles": "Pacific Time (PT)",
+    };
+    
+    return timezoneMap[timezone] || timezone;
   };
 
   if (error) {
@@ -104,6 +125,16 @@ export default function UserInformationPage() {
               {formatPhoneNumber(profile?.phone)}
             </p>
           </InfoCardContent>
+          
+          {/* Timezone - Only show for admin users */}
+          {isAdmin && (
+            <InfoCardContent className="space-y-1">
+              <p className="text-sm font-medium">Timezone</p>
+              <p className="text-sm text-muted-foreground">
+                {formatTimezone(profile?.timezone)}
+              </p>
+            </InfoCardContent>
+          )}
         </InfoCard>
       )}
 

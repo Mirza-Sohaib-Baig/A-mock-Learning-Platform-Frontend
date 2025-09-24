@@ -1,5 +1,5 @@
 import { Menu } from "@/types/menues";
-import { Book, Bookmark, FileText, Home, Settings, Users } from "lucide-react";
+import { Book, Bookmark, FileText, Home, Users } from "lucide-react";
 
 export const adminMenues: Menu[] = [
   {
@@ -61,10 +61,5 @@ export const userMenues = [
     name: "Exams",
     icon: <FileText className="size-4" />,
     path: "/exams",
-  },
-  {
-    name: "Account Settings",
-    icon: <Settings className="size-4" />,
-    path: "/account-settings",
   },
 ];

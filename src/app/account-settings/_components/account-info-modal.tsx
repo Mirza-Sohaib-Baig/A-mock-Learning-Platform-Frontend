@@ -2,22 +2,24 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
 import { UpdateProfileRequest } from "@/types/profile";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
@@ -26,8 +28,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-// Zod validation schema
-const userInfoSchema = z.object({
+// Base schema without timezone
+const baseUserInfoSchema = z.object({
   email: z
     .string()
     .min(1, "Email is required")
@@ -43,10 +45,29 @@ const userInfoSchema = z.object({
   phoneNumber: z.string().min(1, "Phone number is required"),
 });
 
-type UserInfoFormData = z.infer<typeof userInfoSchema>;
+// Schema with timezone for admin users
+const adminUserInfoSchema = baseUserInfoSchema.extend({
+  timezone: z.string().min(1, "Timezone is required"),
+});
+
+type BaseUserInfoFormData = z.infer<typeof baseUserInfoSchema>;
+type AdminUserInfoFormData = z.infer<typeof adminUserInfoSchema>;
+type UserInfoFormData = BaseUserInfoFormData | AdminUserInfoFormData;
+
+// Popular timezone options
+const timezoneOptions = [
+  { value: "America/New_York", label: "Eastern Time (ET)" },
+  { value: "America/Chicago", label: "Central Time (CT)" },
+  { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
+];
 
 export function AccountInfoModal() {
   const [open, setOpen] = useState(false);
+  const user = useUser((state) => state.user);
+
+  // Check if user is admin
+  const learnerRoles = ["Learner", "Student", "learner", "student"];
+  const isAdmin = user ? !learnerRoles.some(role => user.roles.includes(role)) : false;
 
   // Profile API hooks
   const {
@@ -57,11 +78,12 @@ export function AccountInfoModal() {
   const updateProfileMutation = useUpdateProfile();
 
   const form = useForm<UserInfoFormData>({
-    resolver: zodResolver(userInfoSchema),
+    resolver: zodResolver(isAdmin ? adminUserInfoSchema : baseUserInfoSchema),
     defaultValues: {
       email: "",
       username: "",
       phoneNumber: "",
+      ...(isAdmin && { timezone: "America/New_York" }),
     },
   });
 
@@ -79,6 +101,7 @@ export function AccountInfoModal() {
         email: profile.user.email || "",
         username: derivedUsername,
         phoneNumber: profile.phone || "",
+        ...(isAdmin && { timezone: profile.timezone || "America/New_York" }),
       });
     }
   }, [profile, form]);
@@ -89,6 +112,7 @@ export function AccountInfoModal() {
         username: data.username,
         phone: data.phoneNumber,
         email: data.email,
+        ...(isAdmin && { timezone: data.timezone }),
       };
 
       await updateProfileMutation.mutateAsync(updateData);
@@ -203,6 +227,34 @@ export function AccountInfoModal() {
                 </FormItem>
               )}
             />
+
+            {/* Timezone field - Only show for admin users */}
+            {isAdmin && (
+              <FormField
+                control={form.control}
+                name="timezone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Timezone</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select your timezone" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {timezoneOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <div className="flex justify-end space-x-2">
               <Button
