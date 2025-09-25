@@ -23,6 +23,7 @@ export function useUnifiedCourseProgress(courseId: string) {
     
     try {
       const progress = await unifiedProgressAPI.getCourseProgressSummary(courseId);
+      console.log('useUnifiedCourseProgress - Fetched progress data:', progress);
       setCourseProgress(progress);
     } catch (err: any) {
       setError(err.message || 'Failed to fetch course progress');
@@ -55,8 +56,11 @@ export function useUnifiedCourseProgress(courseId: string) {
   }, [fetchCourseProgress]);
 
   useEffect(() => {
-    fetchCourseProgress();
-  }, [fetchCourseProgress]);
+    if (courseId) {
+      console.log('useUnifiedCourseProgress - Fetching course progress for:', courseId);
+      fetchCourseProgress();
+    }
+  }, [courseId, fetchCourseProgress]);
 
   return {
     courseProgress,

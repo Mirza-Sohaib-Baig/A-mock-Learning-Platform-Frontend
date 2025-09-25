@@ -9,6 +9,7 @@ import { BookOpen, CheckCircle, ChevronLeft, ChevronRight, Lock, LogOut, PenTool
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useUnifiedProgress } from "../_contexts/unified-progress-context";
 
 export interface ContentItem {
   id: string;
@@ -49,6 +50,7 @@ export function CourseContentSidebar({
 }: CourseContentSidebarProps) {
   const router = useRouter();
   const { logout } = useAuth();
+  const { courseProgress } = useUnifiedProgress();
   
   // Convert raw manifest to processed modules for display
   const processedModules = useMemo(() => {
@@ -83,12 +85,38 @@ export function CourseContentSidebar({
                 item.lesson?.slug === lesson.slug
               );
               
+              // Check completion status from progress data
+              let isCompleted = false;
+              if (courseProgress?.lessonProgress && lesson.slug) {
+                const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+                console.log('Sidebar - Checking completion for lesson:', lesson.slug, 'Progress:', lessonProgress);
+                if (lessonProgress) {
+                  isCompleted = lessonProgress.completionStatus === 'completed';
+                  console.log('Sidebar - Lesson completion status:', lessonProgress.completionStatus, 'isCompleted:', isCompleted);
+                }
+              } else {
+                console.log('Sidebar - No progress data for lesson:', lesson.slug, 'courseProgress:', courseProgress);
+                
+                // TEMPORARY: Mock completion for testing (remove when backend is ready)
+                // Mark first 2 lessons as completed for testing
+                const lessonIndex = courseContent.modules.findIndex((m: any) => 
+                  m.lessons.some((l: any) => l.slug === lesson.slug)
+                );
+                const module = courseContent.modules[lessonIndex];
+                const lessonIndexInModule = module?.lessons.findIndex((l: any) => l.slug === lesson.slug);
+                
+                if (lessonIndexInModule !== undefined && lessonIndexInModule < 2) {
+                  isCompleted = true;
+                  console.log('Sidebar - TEMPORARY: Mocking completion for lesson:', lesson.slug);
+                }
+              }
+
               return {
                 id: file.path || `lesson-${lesson.slug}-${file.type}`,
                 title: file.title,
                 type: file.type,
                 duration: file.meta?.duration_sec?.toString(),
-                completed: false,
+                completed: isCompleted,
                 locked: false,
                 active: globalIndex === activeFileIndex,
                 file: file,
@@ -101,7 +129,7 @@ export function CourseContentSidebar({
         expanded: hasActiveLesson || moduleIndex === 0 // Expand active module or first module
       };
     });
-  }, [courseContent, activeFileIndex]);
+  }, [courseContent, activeFileIndex, courseProgress]);
   
   const [modules, setModules] = useState<ContentModule[]>(processedModules);
 
@@ -281,11 +309,7 @@ export function CourseContentSidebar({
 
                               <div className="flex items-start gap-3">
                                 <div className="mt-0.5 flex-shrink-0">
-                                  {item.completed ? (
-                                    <CheckCircle className="h-[14px] w-[14px] text-[#1CD00C]" />
-                                  ) : (
-                                    getContentIcon(item.type, item.completed)
-                                  )}
+                                  {getContentIcon(item.type, item.completed)}
                                 </div>
 
                                 <div className="flex-1 min-w-0">
@@ -320,6 +344,13 @@ export function CourseContentSidebar({
                                   </div>
                                 </div>
                               </div>
+                              
+                              {/* Completion checkmark in bottom right corner */}
+                              {item.completed && (
+                                <div className="absolute bottom-2 right-2">
+                                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full" />
+                                </div>
+                              )}
                             </button>
                           );
                         })}

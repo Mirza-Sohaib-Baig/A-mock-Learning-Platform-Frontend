@@ -9,15 +9,17 @@ import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useEffect, useMemo } from "react";
 import { FocusModeProvider, useFocusMode } from "../_contexts/focus-mode-context";
-import { UnifiedProgressProvider } from "../_contexts/unified-progress-context";
+import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unified-progress-context";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
 
-function CourseContentPageContent({
+// Inner component that can use unified progress context
+function CourseContentPageContentInner({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { isFocusMode } = useFocusMode();
+  const { courseProgress } = useUnifiedProgress();
   const { courseId } = useParams();
   const { setCourseContent, setCourseId, setActiveFileIndex, setActiveFile, activeFileIndex } =
     useCourseContentState();
@@ -118,14 +120,23 @@ function CourseContentPageContent({
           
           const isActive = globalIndex === Number(fileIndex);
           
-          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, fileIndex: ${fileIndex}, isActive: ${isActive}`);
+          // Check completion status from progress data
+          let isCompleted = false;
+          if (courseProgress?.lessonProgress && lesson.slug) {
+            const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+            if (lessonProgress) {
+              isCompleted = lessonProgress.completionStatus === 'completed';
+            }
+          }
+          
+          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, fileIndex: ${fileIndex}, isActive: ${isActive}, completed: ${isCompleted}`);
           
           return {
             id: file.path,
             title: file.title,
             type: file.type,
             duration: file.meta?.duration_sec?.toString(),
-            completed: false,
+            completed: isCompleted,
             locked: false,
             active: isActive,
             file: file, // Pass the file reference
@@ -136,7 +147,7 @@ function CourseContentPageContent({
       })),
       expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
     }));
-  }, [courseData, fileIndex]);
+  }, [courseData, fileIndex, courseProgress]);
 
   const onContentSelect = (content: ContentItem, index: number) => {
     console.log("onContentSelect called with:", { content, index });
@@ -175,7 +186,7 @@ export function CourseContentPageWrapper({
   return (
     <FocusModeProvider>
       <UnifiedProgressProvider courseId={courseId as string}>
-        <CourseContentPageContent>{children}</CourseContentPageContent>
+        <CourseContentPageContentInner>{children}</CourseContentPageContentInner>
       </UnifiedProgressProvider>
     </FocusModeProvider>
   );
