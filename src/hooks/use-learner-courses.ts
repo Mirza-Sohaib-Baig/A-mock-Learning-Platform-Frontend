@@ -17,6 +17,9 @@ export const learnerCourseKeys = {
   favorites: () => [...learnerCourseKeys.all, 'favorites'] as const,
   favoritesList: (params: LearnerCoursesQueryParams) => [...learnerCourseKeys.favorites(), params] as const,
   favoriteStatus: (courseId: string) => [...learnerCourseKeys.all, 'favorite-status', courseId] as const,
+  // Recommendations keys
+  recommendations: () => [...learnerCourseKeys.all, 'recommendations'] as const,
+  recommendationsList: (params: { limit?: number; excludeCourseId?: string }) => [...learnerCourseKeys.recommendations(), params] as const,
 };
 
 // Main hook for fetching courses
@@ -92,6 +95,17 @@ export function useFavoriteStatus(courseId: string) {
   });
 }
 
+// Hook for fetching course recommendations
+export function useCourseRecommendations(params: { limit?: number; excludeCourseId?: string } = {}) {
+  return useQuery({
+    queryKey: learnerCourseKeys.recommendationsList(params),
+    queryFn: () => learnerCoursesApi.getRecommendations(params),
+    staleTime: 10 * 60 * 1000, // 10 minutes - recommendations can be cached longer
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+}
+
 // Hook for toggling course favorite status
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
@@ -126,6 +140,11 @@ export function useToggleFavorite() {
       queryClient.invalidateQueries({
         queryKey: learnerCourseKeys.all
       });
+
+      // 6. Invalidate recommendations (favorites change might affect recommendations)
+      queryClient.invalidateQueries({
+        queryKey: learnerCourseKeys.recommendations()
+      });
     },
     onError: (error) => {
       console.error('Error toggling favorite:', error);
@@ -135,6 +154,12 @@ export function useToggleFavorite() {
 
 // Utility function to transform API course to display course
 export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
+  // Ensure we have a valid courseId
+  if (!apiCourse.courseId) {
+    console.error("Course missing courseId:", apiCourse);
+    throw new Error("Course data is missing required courseId field");
+  }
+  
   return {
     courseId: apiCourse.courseId, // Keep the original courseId from backend
     title: apiCourse.title,

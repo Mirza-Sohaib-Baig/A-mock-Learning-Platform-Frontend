@@ -1,5 +1,7 @@
 "use client";
 
+import { transformLearnerCourse, useCourseRecommendations } from "@/hooks/use-learner-courses";
+import { useMemo } from "react";
 import { CourseGrid } from "./_components/course-grid";
 import { CourseHeader } from "./_components/course-header";
 import { CourseSearch } from "./_components/course-search";
@@ -41,6 +43,12 @@ export default function UserCourses() {
     search: debouncedSearch,
   });
 
+  // Fetch course recommendations for sidebar
+  const {
+    data: recommendationsResponse,
+    isLoading: isLoadingRecommendations,
+  } = useCourseRecommendations({ limit: 3 });
+
   // Placeholder data for right sidebar
   const liveSessions = [
     { id: "1", name: "WCTD Hackathon", date: "10/12/2025" },
@@ -49,18 +57,40 @@ export default function UserCourses() {
     { id: "4", name: "Advanced Web Development", date: "10/15/2025" },
   ];
 
-  const recommendedCourses = courses
-    .filter(
-      (course) =>
-        course.title?.toLowerCase().includes("python") ||
-        course.description?.toLowerCase().includes("python")
-    )
-    .slice(0, 1);
+  // Transform API recommendations to display format
+  const recommendedCourses = useMemo(() => {
+    if (!recommendationsResponse?.courses) return [];
+    
+    try {
+      return recommendationsResponse.courses
+        .filter((apiCourse) => {
+          // Skip recommendations without valid courseId
+          if (!apiCourse?.courseId) {
+            console.warn("Skipping recommendation without courseId:", apiCourse);
+            return false;
+          }
+          return true;
+        })
+        .map((apiCourse, index) => {
+          try {
+            return transformLearnerCourse(apiCourse);
+          } catch (error) {
+            console.error(`Error transforming recommended course at index ${index}:`, error, apiCourse);
+            // Skip courses that can't be transformed properly
+            return null;
+          }
+        })
+        .filter((course): course is Course => course !== null);
+    } catch (error) {
+      console.error("Error processing recommendations:", error);
+      return [];
+    }
+  }, [recommendationsResponse]);
 
   // Determine empty state variant
   const getEmptyStateVariant = () => {
     if (activeTab === "favorites") return "favorites";
-    if (activeTab === "enrolled") return "enrolled";
+    if (activeTab === "popular") return "popular";
     if (search) return "search";
     return "courses";
   };
@@ -117,6 +147,7 @@ export default function UserCourses() {
           recommendedCourses={recommendedCourses}
           onFavoriteToggle={handleFavoriteToggle}
           isLoading={isLoading}
+          isLoadingRecommendations={isLoadingRecommendations}
         />
       </div>
     </>
