@@ -116,8 +116,7 @@ export default function ExamsPage() {
   };
 
   const handleQuickSchedule = () => {
-    console.log("Quick schedule");
-    // Implement quick schedule functionality
+    router.push("/admin/exams/quick-schedule");
   };
 
   const handlePageChange = (newPage: number) => {
