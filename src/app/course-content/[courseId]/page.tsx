@@ -328,6 +328,7 @@ export default function CourseContentPage() {
         activeFile={activeFile}
         contentData={contentData}
         loading={loading}
+        courseId={urlCourseId}
         onNext={handleNext}
         onPrevious={handlePrevious}
         canGoNext={canGoNext}
