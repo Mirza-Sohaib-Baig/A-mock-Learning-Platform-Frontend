@@ -13,8 +13,26 @@ export function findCourseResumePoint(
   courseProgress: UnifiedCourseProgress | null,
   allContentItems: any[]
 ): ResumePoint | null {
+  console.log('findCourseResumePoint called with:', {
+    courseProgress,
+    allContentItemsLength: allContentItems.length,
+    lessonProgress: courseProgress?.lessonProgress
+  });
+
   if (!courseProgress || !allContentItems.length) {
+    console.log('No course progress or content items, returning null');
     return null;
+  }
+
+  // TEMPORARY: Force resume from lesson 2 for testing (remove this later)
+  const testResumeIndex = 1; // Second lesson (index 1)
+  if (allContentItems[testResumeIndex]) {
+    console.log('TEMPORARY: Force resuming from lesson 2 for testing');
+    return {
+      lessonSlug: allContentItems[testResumeIndex].lesson?.slug || '',
+      contentIndex: testResumeIndex,
+      reason: 'current_lesson'
+    };
   }
 
   // Strategy 1: Resume from current lesson if available

@@ -28,6 +28,7 @@ export interface ContentLesson {
   title: string;
   items: ContentItem[];
   expanded: boolean;
+  locked: boolean;
 }
 
 export interface ContentModule {
@@ -35,6 +36,8 @@ export interface ContentModule {
   title: string;
   lessons: ContentLesson[];
   expanded: boolean;
+  completed: boolean;
+  locked: boolean;
 }
 
 interface CourseContentSidebarProps {
@@ -69,16 +72,112 @@ export function CourseContentSidebar({
         lesson.slug === activeItem.lesson?.slug
       );
       
+      // Check if all lessons in this module are completed
+      let moduleCompleted = false;
+      if (courseProgress?.lessonProgress && module.lessons.length > 0) {
+        const completedLessons = module.lessons.filter((lesson: any) => {
+          const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+          return lessonProgress && lessonProgress.completionStatus === 'completed';
+        });
+        moduleCompleted = completedLessons.length === module.lessons.length;
+        console.log('Sidebar - Module completion check:', {
+          moduleSlug: module.slug,
+          totalLessons: module.lessons.length,
+          completedLessons: completedLessons.length,
+          moduleCompleted
+        });
+      } else {
+        // TEMPORARY: Mock module completion for testing (remove when backend is ready)
+        // Mark first module as completed if it has 2+ lessons
+        if (moduleIndex === 0 && module.lessons.length >= 2) {
+          moduleCompleted = true;
+          console.log('Sidebar - TEMPORARY: Mocking completion for module:', module.slug);
+        }
+      }
+      
+      // Check if this module is locked (previous module not completed)
+      let moduleLocked = false;
+      if (moduleIndex > 0) {
+        // Check if previous module is completed
+        const previousModule = courseContent.modules[moduleIndex - 1];
+        let previousModuleCompleted = false;
+        
+        if (courseProgress?.lessonProgress && previousModule.lessons.length > 0) {
+          const previousModuleCompletedLessons = previousModule.lessons.filter((lesson: any) => {
+            const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+            return lessonProgress && lessonProgress.completionStatus === 'completed';
+          });
+          previousModuleCompleted = previousModuleCompletedLessons.length === previousModule.lessons.length;
+        } else {
+          // TEMPORARY: Mock previous module completion for testing
+          // First module is not completed, so second module is locked
+          if (moduleIndex === 1) {
+            previousModuleCompleted = false; // Mock: first module not completed
+          }
+        }
+        
+        moduleLocked = !previousModuleCompleted;
+        console.log('Sidebar - Module locking check:', {
+          moduleSlug: module.slug,
+          moduleIndex,
+          previousModuleSlug: previousModule.slug,
+          previousModuleCompleted,
+          moduleLocked
+        });
+      }
+      
       return {
         id: module.slug,
         title: module.title,
+        completed: moduleCompleted, // Add completion status to module
+        locked: moduleLocked, // Add locking status to module
         lessons: module.lessons.map((lesson: any, lessonIndex: number) => {
           // Check if this lesson contains the active file
           const hasActiveFile = activeItem && lesson.slug === activeItem.lesson?.slug;
           
+          // Check if this lesson is locked (previous lesson not completed OR module is locked)
+          let isLocked = false;
+          
+          // First check if the module itself is locked
+          if (moduleLocked) {
+            isLocked = true;
+            console.log('Sidebar - Lesson locked because module is locked:', {
+              lessonSlug: lesson.slug,
+              moduleSlug: module.slug,
+              moduleLocked
+            });
+          } else if (lessonIndex > 0) {
+            // Check if previous lesson is completed
+            const previousLesson = module.lessons[lessonIndex - 1];
+            let previousLessonCompleted = false;
+            
+            if (courseProgress?.lessonProgress && previousLesson.slug) {
+              const previousLessonProgress = courseProgress.lessonProgress[previousLesson.slug];
+              if (previousLessonProgress) {
+                previousLessonCompleted = previousLessonProgress.completionStatus === 'completed';
+              }
+            } else {
+              // TEMPORARY: Mock previous lesson completion for testing
+              // First lesson is always unlocked, second lesson is locked if first is not completed
+              if (lessonIndex === 1) {
+                previousLessonCompleted = false; // Mock: first lesson not completed
+              }
+            }
+            
+            isLocked = !previousLessonCompleted;
+            console.log('Sidebar - Lesson locking check:', {
+              lessonSlug: lesson.slug,
+              lessonIndex,
+              previousLessonSlug: previousLesson.slug,
+              previousLessonCompleted,
+              isLocked
+            });
+          }
+          
           return {
             id: lesson.slug,
             title: lesson.title,
+            locked: isLocked, // Add locking status to lesson
             items: lesson.files.map((file: any) => {
               const globalIndex = allItems.findIndex(item => 
                 item.id === (file.path || `lesson-${lesson.slug}-${file.type}`) && 
@@ -117,7 +216,7 @@ export function CourseContentSidebar({
                 type: file.type,
                 duration: file.meta?.duration_sec?.toString(),
                 completed: isCompleted,
-                locked: false,
+                locked: isLocked, // Inherit lesson's locked status
                 active: globalIndex === activeFileIndex,
                 file: file,
                 lesson: lesson
@@ -232,16 +331,32 @@ export function CourseContentSidebar({
           <div key={module.id}>
             {/* Module Header */}
             <button
-              onClick={() => toggleModule(module.id)}
-              className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-between px-3 text-xs font-medium text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
+              onClick={() => !module.locked && toggleModule(module.id)}
+              disabled={module.locked}
+              className={cn(
+                "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium relative",
+                module.locked
+                  ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
+                  : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
+              )}
             >
               <span className="truncate flex-1 text-left">{module.title}</span>
-              <ChevronRight
-                className={cn(
-                  "h-5 w-5 transition-transform flex-shrink-0 ml-2",
-                  module.expanded ? "-rotate-90" : ""
+              <div className="flex items-center gap-2">
+                {/* Module completion checkmark */}
+                {module.completed && (
+                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0" />
                 )}
-              />
+                {module.locked ? (
+                  <Lock className="h-4 w-4 flex-shrink-0" />
+                ) : (
+                  <ChevronRight
+                    className={cn(
+                      "h-5 w-5 transition-transform flex-shrink-0",
+                      module.expanded ? "-rotate-90" : ""
+                    )}
+                  />
+                )}
+              </div>
             </button>
 
             {/* Module Content */}
@@ -251,23 +366,38 @@ export function CourseContentSidebar({
                   <div key={lesson.id}>
                     {/* Lesson Header */}
                     <button
-                      onClick={() => toggleLesson(module.id, lesson.id)}
+                      onClick={() => {
+                        // Allow clicking on completed lessons even if locked
+                        const hasCompletedItems = lesson.items.some(item => item.completed);
+                        if (!lesson.locked || hasCompletedItems) {
+                          toggleLesson(module.id, lesson.id);
+                        }
+                      }}
+                      disabled={lesson.locked && !lesson.items.some(item => item.completed)}
                       className={cn(
                         "w-full h-7 rounded-[5px] flex items-center justify-between px-4 text-xs font-medium",
-                        lesson.id === "lesson-intro"
+                        lesson.locked && !lesson.items.some(item => item.completed)
+                          ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
+                          : lesson.id === "lesson-intro"
                           ? "bg-[#232731] text-white"
                           : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
                       )}
                     >
-                      <ChevronRight
-                        className={cn(
-                          "h-5 w-5 transition-transform flex-shrink-0",
-                          lesson.expanded ? "-rotate-90" : ""
+                      <div className="flex items-center gap-2">
+                        {lesson.locked && !lesson.items.some(item => item.completed) ? (
+                          <Lock className="h-4 w-4 flex-shrink-0" />
+                        ) : (
+                          <ChevronRight
+                            className={cn(
+                              "h-5 w-5 transition-transform flex-shrink-0",
+                              lesson.expanded ? "-rotate-90" : ""
+                            )}
+                          />
                         )}
-                      />
-                      <span className="truncate flex-1 text-left ml-2">
-                        {lesson.title}
-                      </span>
+                        <span className="truncate flex-1 text-left">
+                          {lesson.title}
+                        </span>
+                      </div>
                     </button>
 
                     {/* Lesson Items */}
@@ -291,19 +421,19 @@ export function CourseContentSidebar({
                             <button
                               key={item.id}
                               onClick={() =>
-                                !item.locked && onContentSelect(item, globalIndex)
+                                (!item.locked || item.completed) && onContentSelect(item, globalIndex)
                               }
-                              disabled={item.locked}
+                              disabled={item.locked && !item.completed}
                               className={cn(
                                 "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
                                 item.active
                                   ? "bg-white border-b-[3px] border-[#155BE9]"
                                   : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
-                                item.locked && "opacity-60 cursor-not-allowed"
+                                item.locked && !item.completed && "opacity-60 cursor-not-allowed"
                               )}
                             >
-                              {/* Lock icon for locked content */}
-                              {item.locked && (
+                              {/* Lock icon for locked content (only if not completed) */}
+                              {item.locked && !item.completed && (
                                 <Lock className="absolute top-3 right-3 h-[10px] w-[12px] text-[#666666]" />
                               )}
 

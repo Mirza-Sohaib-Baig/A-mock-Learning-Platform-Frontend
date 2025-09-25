@@ -16,7 +16,7 @@ import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unifie
 function CourseContentPageInner() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
   const { isFocusMode, setIsFocusMode } = useFocusMode();
-  const { setCurrentLesson, courseProgress } = useUnifiedProgress();
+  const { setCurrentLesson, courseProgress, refreshCourseProgress } = useUnifiedProgress();
   const params = useParams();
   const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
@@ -38,8 +38,100 @@ function CourseContentPageInner() {
     return items;
   }, [courseContent]);
 
-  // Determine navigation state
-  const canGoNext = activeFileIndex < allContentItems.length - 1;
+  // Force refresh course progress when page loads
+  useEffect(() => {
+    if (urlCourseId) {
+      console.log('Page loaded, refreshing course progress for:', urlCourseId);
+      refreshCourseProgress();
+    }
+  }, [urlCourseId, refreshCourseProgress]);
+
+  // Determine navigation state with lesson locking
+  const canGoNext = (() => {
+    if (activeFileIndex >= allContentItems.length - 1) return false;
+    
+    const nextItem = allContentItems[activeFileIndex + 1];
+    if (!nextItem || !nextItem.lesson) return true;
+    
+    // Check if next lesson is locked
+    const currentLessonSlug = activeFile?.lesson?.slug;
+    const nextLessonSlug = nextItem.lesson.slug;
+    
+    // If moving to a different lesson, check if it's locked
+    if (currentLessonSlug !== nextLessonSlug) {
+      // Find the module containing the next lesson
+      const nextModule = courseContent?.modules?.find((module: any) =>
+        module.lessons.some((lesson: any) => lesson.slug === nextLessonSlug)
+      );
+      
+      if (nextModule) {
+        const nextModuleIndex = courseContent?.modules?.findIndex((module: any) => module.slug === nextModule.slug);
+        
+        // First check if the next module is locked
+        if (nextModuleIndex > 0) {
+          const previousModule = courseContent.modules[nextModuleIndex - 1];
+          let previousModuleCompleted = false;
+          
+          if (courseProgress?.lessonProgress && previousModule.lessons.length > 0) {
+            const previousModuleCompletedLessons = previousModule.lessons.filter((lesson: any) => {
+              const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+              return lessonProgress && lessonProgress.completionStatus === 'completed';
+            });
+            previousModuleCompleted = previousModuleCompletedLessons.length === previousModule.lessons.length;
+          } else {
+            // TEMPORARY: Mock previous module completion for testing
+            previousModuleCompleted = nextModuleIndex === 1 ? false : true; // First module not completed
+          }
+          
+          const isNextModuleLocked = !previousModuleCompleted;
+          console.log('Navigation - Next module locking check:', {
+            nextModuleSlug: nextModule.slug,
+            nextModuleIndex,
+            previousModuleSlug: previousModule.slug,
+            previousModuleCompleted,
+            isNextModuleLocked
+          });
+          
+          if (isNextModuleLocked) {
+            return false; // Cannot navigate to locked module
+          }
+        }
+        
+        // Then check if the specific lesson within the module is locked
+        const nextLessonIndex = nextModule.lessons.findIndex((lesson: any) => lesson.slug === nextLessonSlug);
+        
+        // Check if previous lesson is completed
+        if (nextLessonIndex > 0) {
+          const previousLesson = nextModule.lessons[nextLessonIndex - 1];
+          let previousLessonCompleted = false;
+          
+          if (courseProgress?.lessonProgress && previousLesson.slug) {
+            const previousLessonProgress = courseProgress.lessonProgress[previousLesson.slug];
+            if (previousLessonProgress) {
+              previousLessonCompleted = previousLessonProgress.completionStatus === 'completed';
+            }
+          } else {
+            // TEMPORARY: Mock previous lesson completion for testing
+            previousLessonCompleted = nextLessonIndex === 1 ? false : true; // First lesson not completed
+          }
+          
+          const isNextLessonLocked = !previousLessonCompleted;
+          console.log('Navigation - Next lesson locking check:', {
+            nextLessonSlug,
+            nextLessonIndex,
+            previousLessonSlug: previousLesson.slug,
+            previousLessonCompleted,
+            isNextLessonLocked
+          });
+          
+          return !isNextLessonLocked;
+        }
+      }
+    }
+    
+    return true;
+  })();
+  
   const canGoPrevious = activeFileIndex > 0;
 
   // Fetch content when activeFile changes
@@ -240,51 +332,74 @@ function CourseContentPageInner() {
 
   // Find resume point and set initial content
   useEffect(() => {
-    if (!activeFile && allContentItems.length > 0 && courseProgress) {
-      const resume = findCourseResumePoint(courseProgress, allContentItems);
-      setResumePoint(resume);
-      
-      if (resume) {
-        const resumeItem = allContentItems[resume.contentIndex];
-        console.log('Resuming course from:', {
-          lessonSlug: resume.lessonSlug,
-          contentIndex: resume.contentIndex,
-          reason: resume.reason,
-          itemTitle: resumeItem?.title
-        });
+    console.log('Resume effect triggered:', {
+      hasActiveFile: !!activeFile,
+      allContentItemsLength: allContentItems.length,
+      hasCourseProgress: !!courseProgress,
+      courseProgressData: courseProgress
+    });
+
+    if (!activeFile && allContentItems.length > 0) {
+      if (courseProgress) {
+        const resume = findCourseResumePoint(courseProgress, allContentItems);
+        setResumePoint(resume);
         
-        setActiveFile({
-          id: resumeItem.id,
-          title: resumeItem.title,
-          type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
-          duration: resumeItem.duration,
-          completed: false,
-          locked: false,
-          active: true,
-          file: resumeItem.file,
-          lesson: resumeItem.lesson,
-        });
-        setActiveFileIndex(resume.contentIndex);
+        console.log('Found resume point:', resume);
         
-        // Show resume notification if appropriate
-        if (shouldShowResumeNotification(courseProgress, resume)) {
-          setShowResumeNotification(true);
+        if (resume) {
+          const resumeItem = allContentItems[resume.contentIndex];
+          console.log('Resuming course from:', {
+            lessonSlug: resume.lessonSlug,
+            contentIndex: resume.contentIndex,
+            reason: resume.reason,
+            itemTitle: resumeItem?.title
+          });
+          
+          setActiveFile({
+            id: resumeItem.id,
+            title: resumeItem.title,
+            type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
+            duration: resumeItem.duration,
+            completed: false,
+            locked: false,
+            active: true,
+            file: resumeItem.file,
+            lesson: resumeItem.lesson,
+          });
+          setActiveFileIndex(resume.contentIndex);
+          
+          // Show resume notification if appropriate
+          if (shouldShowResumeNotification(courseProgress, resume)) {
+            setShowResumeNotification(true);
+          }
+        } else {
+          // Fallback to first item if no resume point found
+          console.log('No resume point found, using first item');
+          console.log('Available course progress data:', {
+            currentLessonSlug: courseProgress.currentLessonSlug,
+            lessonProgress: courseProgress.lessonProgress,
+            overallProgressPercentage: courseProgress.overallProgressPercentage,
+            completedLessons: courseProgress.completedLessons,
+            totalLessons: courseProgress.totalLessons
+          });
+          
+          const firstItem = allContentItems[0];
+          setActiveFile({
+            id: firstItem.id,
+            title: firstItem.title,
+            type: firstItem.type as "reading" | "video" | "assignment" | "exam",
+            duration: firstItem.duration,
+            completed: false,
+            locked: false,
+            active: true,
+            file: firstItem.file,
+            lesson: firstItem.lesson,
+          });
+          setActiveFileIndex(0);
         }
       } else {
-        // Fallback to first item if no resume point found
-        const firstItem = allContentItems[0];
-        setActiveFile({
-          id: firstItem.id,
-          title: firstItem.title,
-          type: firstItem.type as "reading" | "video" | "assignment" | "exam",
-          duration: firstItem.duration,
-          completed: false,
-          locked: false,
-          active: true,
-          file: firstItem.file,
-          lesson: firstItem.lesson,
-        });
-        setActiveFileIndex(0);
+        // If no course progress yet, wait for it to load
+        console.log('Course progress not loaded yet, waiting...');
       }
     }
   }, [activeFile, allContentItems, courseProgress, setActiveFile, setActiveFileIndex]);

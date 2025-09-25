@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
+import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { getAllContentItems } from "@/lib/course-content-utils";
 import { BookOpen, Clock, Eye } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -36,178 +38,108 @@ export function ReadingContent({
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const params = useParams();
   const courseId = params.courseId as string;
+  const { activeFileIndex, setActiveFileIndex, setActiveFile, courseContent } = useCourseContentState();
 
   // Unified progress tracking
-  const { setCurrentLesson } = useUnifiedProgress();
+  const { setCurrentLesson, refreshCourseProgress } = useUnifiedProgress();
   const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
 
-  // Reading progress tracking state
+  // Simple progress tracking state
   const contentRef = useRef<HTMLDivElement>(null);
   const progressTrackingRef = useRef<{
     startTime: number;
-    lastScrollUpdate: number;
-    totalReadingTime: number;
-    maxScrollReached: number;
     sessionStarted: boolean;
   }>({
     startTime: 0,
-    lastScrollUpdate: 0,
-    totalReadingTime: 0,
-    maxScrollReached: 0,
     sessionStarted: false
   });
 
   // Generate content ID if not provided
   const effectiveContentId = contentId || `reading_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
-
+  
   // Initialize lesson tracking when component mounts
   useEffect(() => {
-    if (courseId && lessonSlug) {
+      if (courseId && lessonSlug) {
       console.log('Lesson navigation detected, initializing progress tracking for:', lessonSlug);
       setCurrentLesson(lessonSlug);
-      progressTrackingRef.current.sessionStarted = true;
-      progressTrackingRef.current.startTime = Date.now();
-      progressTrackingRef.current.maxScrollReached = 0;
+        progressTrackingRef.current.sessionStarted = true;
+        progressTrackingRef.current.startTime = Date.now();
       
       // Mark lesson as started
       markAsStarted();
     }
   }, [courseId, lessonSlug, setCurrentLesson, markAsStarted]);
 
-  // Calculate scroll progress
-  const calculateScrollProgress = (): number => {
-    const element = contentRef.current;
-    if (!element) return 0;
-
-    const scrollTop = element.scrollTop;
-    const scrollHeight = element.scrollHeight;
-    const clientHeight = element.clientHeight;
-
-    if (scrollHeight <= clientHeight) return 100; // Content fits in viewport
-
-    const scrollProgress = (scrollTop / (scrollHeight - clientHeight)) * 100;
-    return Math.min(Math.max(scrollProgress, 0), 100);
-  };
-
-  // Handle scroll events for progress tracking
-  const handleScroll = () => {
-    if (!progressTrackingRef.current.sessionStarted) return;
-
-    const scrollProgress = calculateScrollProgress();
-    const now = Date.now();
-    const timeSpent = Math.floor((now - progressTrackingRef.current.startTime) / 1000);
-
-    // Update max scroll reached
-    if (scrollProgress > progressTrackingRef.current.maxScrollReached) {
-      progressTrackingRef.current.maxScrollReached = scrollProgress;
-    }
-
-    // Update progress every 5 seconds or on significant scroll milestones
-    const timeSinceLastUpdate = now - progressTrackingRef.current.lastScrollUpdate;
-    const significantScrollMilestone = scrollProgress >= 25 && scrollProgress % 25 === 0; // 25%, 50%, 75%, 100%
-
-    if (timeSinceLastUpdate >= 5000 || significantScrollMilestone) {
-      // Update lesson progress
-      updateProgress(progressTrackingRef.current.maxScrollReached, timeSpent);
-      progressTrackingRef.current.lastScrollUpdate = now;
-
-      // Check if lesson is completed
-      const isCompleted = progressTrackingRef.current.maxScrollReached >= 100 || 
-                         (progressTrackingRef.current.maxScrollReached >= 95 && timeSpent >= 15);
+  // Handle Next button click to mark as completed
+  const handleNext = async () => {
+    if (progressTrackingRef.current.sessionStarted) {
+      const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
       
-      if (isCompleted) {
-        markAsCompleted();
-      }
-
-      console.log('Reading progress updated:', {
+      try {
+        // Mark lesson as completed when Next is clicked
+        await updateProgress(100, timeSpent);
+        await markAsCompleted();
+        
+        console.log('Reading lesson completed via Next button:', {
         contentId: effectiveContentId,
         moduleSlug,
         lessonSlug,
         lessonTitle: title,
-        scrollProgress: progressTrackingRef.current.maxScrollReached,
         timeSpent,
-        completed: isCompleted
-      });
-    }
-  };
-
-  // Setup scroll event listener and initial progress tracking
-  useEffect(() => {
-    const element = contentRef.current;
-    if (!element) return;
-
-    element.addEventListener('scroll', handleScroll);
-    
-    // Initial progress update when content loads - start tracking immediately
-    setTimeout(() => {
-      if (progressTrackingRef.current.sessionStarted) {
-        console.log('Starting initial progress tracking for reading content:', effectiveContentId);
-        updateProgress(0, 0); // 0% progress initially
-        progressTrackingRef.current.lastScrollUpdate = Date.now();
-        
-        // Also send an immediate progress update to ensure database logging
-        setTimeout(() => {
-          console.log('Sending immediate progress update to database');
-          const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
-          updateProgress(5, timeSpent); // 5% progress with actual time spent
-        }, 3000); // 3s after initial tracking
-      }
-    }, 1500); // 1.5s delay to ensure progress tracking is initialized
-
-    return () => {
-      element.removeEventListener('scroll', handleScroll);
-    };
-  }, [effectiveContentId, updateProgress]);
-
-  // Handle visibility change to track reading time more accurately
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      const now = Date.now();
-      
-      if (document.hidden) {
-        // Page became hidden, pause time tracking
-        if (progressTrackingRef.current.startTime > 0) {
-          progressTrackingRef.current.totalReadingTime += (now - progressTrackingRef.current.startTime) / 1000;
-        }
-      } else {
-        // Page became visible, resume time tracking
-        progressTrackingRef.current.startTime = now;
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
-
-  // Auto-complete when user reaches end and has spent minimum time
-  useEffect(() => {
-    const checkAutoComplete = () => {
-      if (!progressTrackingRef.current.sessionStarted) return;
-
-      const now = Date.now();
-      const totalTimeSpent = progressTrackingRef.current.totalReadingTime + 
-        (progressTrackingRef.current.startTime > 0 ? (now - progressTrackingRef.current.startTime) / 1000 : 0);
-      
-      const minimumReadingTime = estimatedReadingTime * 60 * 0.3; // 30% of estimated time
-      const scrolledToEnd = progressTrackingRef.current.maxScrollReached >= 95;
-
-      if (scrolledToEnd && totalTimeSpent >= minimumReadingTime) {
-        trackReadingProgress(effectiveContentId, 100, Math.floor(totalTimeSpent));
-        console.log('Reading auto-completed:', {
-          scrollProgress: 100,
-          timeSpent: totalTimeSpent,
           completed: true
         });
+        
+        // Refresh course progress to update canGoNext logic
+        await refreshCourseProgress();
+        
+        // Force navigation to next lesson by updating the state
+        // This bypasses the canGoNext logic
+        const allContentItems = getAllContentItems(courseContent);
+        const nextIndex = activeFileIndex + 1;
+        
+        if (nextIndex < allContentItems.length) {
+          const nextItem = allContentItems[nextIndex];
+          
+          console.log('Force navigating to next lesson:', {
+            currentIndex: activeFileIndex,
+            nextIndex,
+            nextItem: nextItem.title,
+            courseId
+          });
+          
+          // Set the next active file
+          setActiveFile({
+            id: nextItem.id,
+            title: nextItem.title,
+            type: nextItem.type as "reading" | "video" | "assignment" | "exam",
+            duration: nextItem.duration,
+            completed: false,
+            locked: false,
+            active: true,
+            file: nextItem.file,
+            lesson: nextItem.lesson,
+          });
+          
+          // Update the active file index
+          setActiveFileIndex(nextIndex);
+        } else {
+          console.log('No more lessons available, staying on current lesson');
+        }
+        
+      } catch (error) {
+        console.error('Error updating progress:', error);
+        // Fallback to original onNext
+        if (onNext) {
+          onNext();
+        }
       }
-    };
-
-    const interval = setInterval(checkAutoComplete, 10000); // Check every 10 seconds
-
-    return () => clearInterval(interval);
-  }, [effectiveContentId, estimatedReadingTime]);
+    } else {
+      // If no session started, just call onNext
+      if (onNext) {
+        onNext();
+      }
+    }
+  };
 
   // Process content for display
   const processContent = (rawContent: any): string => {
@@ -293,21 +225,6 @@ export function ReadingContent({
         </div>
       </div>
 
-      {/* Progress indicator */}
-      {progressTrackingRef.current.sessionStarted && (
-        <div className="px-6 py-2 bg-gray-50 border-t">
-          <div className="flex items-center justify-between text-sm text-gray-600">
-            <span>Reading Progress</span>
-            <span>{Math.round(progressTrackingRef.current.maxScrollReached)}% completed</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
-            <div
-              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progressTrackingRef.current.maxScrollReached}%` }}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Navigation Buttons */}
       {(onNext || onPrevious) && (
@@ -322,9 +239,8 @@ export function ReadingContent({
               Back
             </Button>
             <Button
-              className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
-              onClick={onNext}
-              disabled={!canGoNext}
+              className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white"
+              onClick={handleNext}
             >
               Next
             </Button>
