@@ -1,48 +1,54 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useUsers } from "@/hooks/use-users";
 import { Exam } from "@/types/exam";
-import { Calendar, Clock, Search, Users } from "lucide-react";
-import { useState } from "react";
-
-interface Student {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  course?: string;
-}
+import { PaginationInfo } from "@/types/user";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Clock,
+  Search,
+  Users
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface StudentAssignmentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedExams: Exam[];
-  onAssign: (examIds: string[], studentIds: string[], assignmentDate?: string) => void;
+  onAssign: (examIds: string[], studentIds: string[]) => void;
   isLoading?: boolean;
 }
-
-// Mock students data - in real implementation, this would come from an API
-const mockStudents: Student[] = [
-  { id: "1", firstName: "John", lastName: "Doe", email: "john.doe@example.com", course: "Mathematics 101" },
-  { id: "2", firstName: "Jane", lastName: "Smith", email: "jane.smith@example.com", course: "Physics 201" },
-  { id: "3", firstName: "Mike", lastName: "Johnson", email: "mike.johnson@example.com", course: "Mathematics 101" },
-  { id: "4", firstName: "Sarah", lastName: "Wilson", email: "sarah.wilson@example.com", course: "Chemistry 301" },
-  { id: "5", firstName: "David", lastName: "Brown", email: "david.brown@example.com", course: "Physics 201" },
-  { id: "6", firstName: "Emily", lastName: "Davis", email: "emily.davis@example.com", course: "Mathematics 101" },
-];
 
 export function StudentAssignmentModal({
   open,
@@ -52,16 +58,40 @@ export function StudentAssignmentModal({
   isLoading = false,
 }: StudentAssignmentModalProps) {
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [assignmentDate, setAssignmentDate] = useState("");
   const [allStudentsSelected, setAllStudentsSelected] = useState(false);
+  const [pagination, setPagination] = useState<PaginationInfo>({
+    currentPage: 1,
+    totalPages: 1,
+    totalEntries: 0,
+    entriesPerPage: 10,
+  });
 
-  // Filter students based on search query
-  const filteredStudents = mockStudents.filter(student =>
-    `${student.firstName} ${student.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    student.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    student.course?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Use debounced search hook
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 1000);
+
+  // Fetch users with both learner and student roles in a single call
+  const { users, total, totalPages, loading: usersLoading, error: usersError } = useUsers({
+    page: pagination.currentPage,
+    limit: pagination.entriesPerPage,
+    search: debouncedValue,
+    role: "student,learner", // Combined roles in single API call
+  });
+
+  // Update pagination when data changes
+  useEffect(() => {
+    if (total !== undefined && totalPages !== undefined) {
+      setPagination(prev => ({
+        ...prev,
+        totalEntries: total,
+        totalPages: totalPages,
+      }));
+    }
+  }, [total, totalPages]);
+
+  // Reset to first page when search changes
+  useEffect(() => {
+    setPagination(prev => ({ ...prev, currentPage: 1 }));
+  }, [debouncedValue]);
 
   const handleSelectStudent = (studentId: string) => {
     setSelectedStudents(prev =>
@@ -73,12 +103,16 @@ export function StudentAssignmentModal({
 
   const handleSelectAllStudents = (selected: boolean) => {
     if (selected) {
-      setSelectedStudents(filteredStudents.map(student => student.id));
+      setSelectedStudents(users.map(user => user.id));
       setAllStudentsSelected(true);
     } else {
       setSelectedStudents([]);
       setAllStudentsSelected(false);
     }
+  };
+
+  const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
+    setPagination(prev => ({ ...prev, ...newPagination }));
   };
 
   const handleAssign = () => {
@@ -87,14 +121,14 @@ export function StudentAssignmentModal({
     }
 
     const examIds = selectedExams.map(exam => exam.id);
-    onAssign(examIds, selectedStudents, assignmentDate || undefined);
+    onAssign(examIds, selectedStudents);
   };
 
   const handleClose = () => {
     setSelectedStudents([]);
-    setSearchQuery("");
-    setAssignmentDate("");
+    setSearchValue("");
     setAllStudentsSelected(false);
+    setPagination(prev => ({ ...prev, currentPage: 1 }));
     onOpenChange(false);
   };
 
@@ -113,43 +147,18 @@ export function StudentAssignmentModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+      <DialogContent className="w-[70vw] max-w-4xl max-h-[90vh] overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+            <Users className="h-5 w-5" />
             Assign Exams to Students
           </DialogTitle>
           <DialogDescription>
-            Assign the selected exams to specific students. You can set an assignment date for scheduling.
+            Assign the selected exams to specific students. Search and select students from the list below.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Selected Exams Summary */}
-          <div className="space-y-3">
-            <Label className="text-sm font-medium">Selected Exams ({selectedExams.length})</Label>
-            <div className="flex flex-wrap gap-2">
-              {selectedExams.map((exam) => (
-                <Badge key={exam.id} variant="outline" className="text-xs">
-                  {exam.title} ({formatExamType(exam.type)})
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          {/* Assignment Date */}
-          <div className="space-y-2">
-            <Label htmlFor="assignment-date" className="text-sm font-medium">
-              Assignment Date (Optional)
-            </Label>
-            <Input
-              id="assignment-date"
-              type="datetime-local"
-              value={assignmentDate}
-              onChange={(e) => setAssignmentDate(e.target.value)}
-              placeholder="Select assignment date and time"
-            />
-          </div>
+        <div className="space-y-6 overflow-y-auto max-h-[calc(95vh-200px)] pr-2">
 
           {/* Student Selection */}
           <div className="space-y-3">
@@ -160,7 +169,7 @@ export function StudentAssignmentModal({
               </Label>
               <div className="flex items-center gap-2">
                 <Checkbox
-                  checked={allStudentsSelected && filteredStudents.length > 0}
+                  checked={allStudentsSelected && users.length > 0}
                   onCheckedChange={handleSelectAllStudents}
                 />
                 <span className="text-xs text-gray-600">Select All</span>
@@ -171,51 +180,173 @@ export function StudentAssignmentModal({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <Input
-                placeholder="Search students by name, email, or course..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search students by name or email..."
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
                 className="pl-10"
               />
             </div>
 
-            {/* Students List */}
-            <ScrollArea className="h-64 border rounded-md">
-              <div className="p-2 space-y-1">
-                {filteredStudents.map((student) => (
-                  <div
-                    key={student.id}
-                    className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                    onClick={() => handleSelectStudent(student.id)}
-                  >
-                    <Checkbox
-                      checked={selectedStudents.includes(student.id)}
-                      onChange={() => {}} // Handled by parent div click
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-gray-900">
-                        {student.firstName} {student.lastName}
-                      </div>
-                      <div className="text-xs text-gray-500 truncate">
-                        {student.email}
-                      </div>
-                      {student.course && (
-                        <div className="text-xs text-blue-600">
-                          {student.course}
+            {/* Students Table */}
+            <div className="border border-[#E4E4E4] rounded-[10px] bg-white max-h-96 overflow-y-auto">
+              <Table>
+                <TableHeader className="sticky top-0 bg-white z-10">
+                  <TableRow className="border-b border-[#E4E4E4]">
+                    <TableHead className="w-12 pl-4">
+                      <Checkbox
+                        checked={allStudentsSelected && users.length > 0}
+                        onCheckedChange={handleSelectAllStudents}
+                      />
+                    </TableHead>
+                    <TableHead className="text-[#989898] text-xs font-medium">
+                      Name
+                    </TableHead>
+                    <TableHead className="text-[#989898] text-xs font-medium">
+                      Email
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {usersLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8">
+                        <div className="text-sm text-gray-500">Loading students...</div>
+                      </TableCell>
+                    </TableRow>
+                  ) : usersError ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8">
+                        <div className="text-sm text-red-500">Failed to load students. Please try again.</div>
+                      </TableCell>
+                    </TableRow>
+                  ) : users.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8">
+                        <div className="flex flex-col items-center justify-center text-gray-500">
+                          <Users className="h-8 w-8 mb-2 opacity-50" />
+                          <div className="text-sm">No students found</div>
+                          <div className="text-xs text-gray-400">Try adjusting your search</div>
                         </div>
-                      )}
-                    </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    users.map((user) => (
+                      <TableRow
+                        key={user.id}
+                        className="border-b border-[#E4E4E4] last:border-b-0 hover:bg-gray-50 cursor-pointer"
+                        onClick={() => handleSelectStudent(user.id)}
+                      >
+                        <TableCell className="pl-4">
+                          <Checkbox
+                            checked={selectedStudents.includes(user.id)}
+                            onCheckedChange={() => handleSelectStudent(user.id)}
+                          />
+                        </TableCell>
+                        <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+                          {user.fullName || user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim()}
+                        </TableCell>
+                        <TableCell className="text-[#333] text-xs font-medium">
+                          {user.email}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Pagination */}
+            {pagination.totalPages >= 1 && (
+              <div className="flex items-center justify-between py-4">
+                {/* Entries per page selector */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#333]">No. of entries</span>
+                  <Select
+                    value={pagination.entriesPerPage.toString()}
+                    onValueChange={(value) =>
+                      handlePaginationChange({ entriesPerPage: parseInt(value) })
+                    }
+                  >
+                    <SelectTrigger className="h-[26px] bg-[#F5F5F5] border-[#F5F6FB] text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Page navigation */}
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handlePaginationChange({ currentPage: 1 })}
+                      disabled={pagination.currentPage === 1}
+                      className="h-[18px] w-5 p-0"
+                    >
+                      <ChevronsLeft className="h-3 w-3 text-[#898F9B]" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handlePaginationChange({
+                          currentPage: Math.max(1, pagination.currentPage - 1),
+                        })
+                      }
+                      disabled={pagination.currentPage === 1}
+                      className="h-[18px] w-5 p-0"
+                    >
+                      <ChevronLeft className="h-3 w-3 text-[#898F9B]" />
+                    </Button>
                   </div>
-                ))}
-                
-                {filteredStudents.length === 0 && (
-                  <div className="text-center py-8 text-gray-500">
-                    <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <div className="text-sm">No students found</div>
-                    <div className="text-xs text-gray-400">Try adjusting your search</div>
+
+                  <span className="text-xs text-[#333] px-4">
+                    Page {pagination.currentPage} of {pagination.totalPages}
+                  </span>
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handlePaginationChange({
+                          currentPage: Math.min(
+                            pagination.totalPages,
+                            pagination.currentPage + 1
+                          ),
+                        })
+                      }
+                      disabled={pagination.currentPage === pagination.totalPages}
+                      className="h-[18px] w-5 p-0"
+                    >
+                      <ChevronRight className="h-3 w-3 text-transparent bg-gradient-to-r from-[#155BE9] to-[#BD23EF] bg-clip-text" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handlePaginationChange({ currentPage: pagination.totalPages })
+                      }
+                      disabled={pagination.currentPage === pagination.totalPages}
+                      className="h-[18px] w-5 p-0"
+                    >
+                      <ChevronsRight className="h-3 w-3 text-transparent bg-gradient-to-r from-[#155BE9] to-[#BD23EF] bg-clip-text" />
+                    </Button>
                   </div>
-                )}
+                </div>
+
+                {/* Entries count */}
+                <div className="text-xs text-[#333]">
+                  Showing {((pagination.currentPage - 1) * pagination.entriesPerPage) + 1}-{Math.min(pagination.currentPage * pagination.entriesPerPage, pagination.totalEntries)} of {pagination.totalEntries} entries
+                </div>
               </div>
-            </ScrollArea>
+            )}
           </div>
         </div>
 

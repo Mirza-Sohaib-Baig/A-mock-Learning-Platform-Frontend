@@ -77,7 +77,7 @@ export default function QuickSchedulePage() {
     setShowStudentModal(true);
   };
 
-  const handleAssignExams = async (examIds: string[], studentIds: string[], assignmentDate?: string) => {
+  const handleAssignExams = async (examIds: string[], studentIds: string[]) => {
     setIsAssigningExams(true);
     try {
       // TODO: Implement the actual API call to assign exams to students
@@ -85,7 +85,6 @@ export default function QuickSchedulePage() {
       console.log("Assigning exams:", {
         examIds,
         studentIds,
-        assignmentDate,
       });
       
       // Simulate API call delay
