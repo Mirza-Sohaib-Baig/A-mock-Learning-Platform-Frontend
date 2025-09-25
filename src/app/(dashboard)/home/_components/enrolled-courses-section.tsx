@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { useEnrolledCourses } from "@/hooks/use-learner-dashboard";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CourseCard } from "./course-card";
 
@@ -17,15 +19,18 @@ interface Course {
 }
 
 interface EnrolledCoursesSectionProps {
-  courses: Course[];
+  courses?: Course[]; // Make optional since we'll get from API
   onCourseClick: (courseId: string) => void;
 }
 
 export function EnrolledCoursesSection({
-  courses,
+  courses: propCourses,
   onCourseClick,
 }: EnrolledCoursesSectionProps) {
   const [isLargeScreen, setIsLargeScreen] = useState(false);
+  
+  // Fetch enrolled courses from API
+  const { data: apiCourses, isLoading, error } = useEnrolledCourses();
 
   useEffect(() => {
     const checkScreenSize = () => {
@@ -38,6 +43,24 @@ export function EnrolledCoursesSection({
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
+  // Transform API data to component format
+  const transformedCourses: Course[] = apiCourses?.map((course) => ({
+    id: course.courseId,
+    name: course.title,
+    description: `Progress: ${course.progressPercentage}%`,
+    instructor: course.instructorName || 'Instructor',
+    enrolledUsers: 0, // Not provided by API
+    pendingComments: 0, // Not provided by API
+    progress: course.progressPercentage,
+    lastAccessed: course.lastAccessedAt ? new Date(course.lastAccessedAt).toLocaleDateString() : undefined,
+    image: course.imageUrl || "/images/auth-image.png",
+    level: course.level,
+    duration: course.duration,
+  })) || [];
+
+  // Use API data if available, otherwise use prop data only when API hasn't loaded yet
+  const coursesToUse = apiCourses ? transformedCourses : (propCourses || []);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-3 lg:mb-4">
@@ -46,34 +69,50 @@ export function EnrolledCoursesSection({
           View All
         </Button>
       </div>
-      <div
-        className={`grid gap-3 lg:gap-4 ${
-          isLargeScreen ? "grid-cols-3" : "grid-cols-2"
-        }`}
-      >
-        {courses.length > 0 ? (
-          courses
-            .slice(0, isLargeScreen ? 9 : 4)
-            .map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                onClick={onCourseClick}
-                showProgress={true}
-                showLastAccessed={true}
-                className="w-full"
-              />
-            ))
-        ) : (
-          <div
-            className={`${
-              isLargeScreen ? "col-span-3" : "col-span-2"
-            } text-center py-6 lg:py-8 text-gray-500`}
-          >
-            No enrolled courses yet. Start exploring our course catalog!
-          </div>
-        )}
-      </div>
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+          <span className="ml-2 text-sm text-gray-500">Loading enrolled courses...</span>
+        </div>
+      )}
+      
+      {error && (
+        <div className="text-center py-8 text-gray-500">
+          <p className="text-sm">Failed to load enrolled courses</p>
+          <p className="text-xs mt-1">Using sample data</p>
+        </div>
+      )}
+      
+      {!isLoading && (
+        <div
+          className={`grid gap-3 lg:gap-4 ${
+            isLargeScreen ? "grid-cols-3" : "grid-cols-2"
+          }`}
+        >
+          {coursesToUse.length > 0 ? (
+            coursesToUse
+              .slice(0, isLargeScreen ? 9 : 4)
+              .map((course) => (
+                <CourseCard
+                  key={course.id}
+                  course={course}
+                  onClick={onCourseClick}
+                  showProgress={true}
+                  showLastAccessed={true}
+                  className="w-full"
+                />
+              ))
+          ) : (
+            <div
+              className={`${
+                isLargeScreen ? "col-span-3" : "col-span-2"
+              } text-center py-6 lg:py-8 text-gray-500`}
+            >
+              No enrolled courses yet. Start exploring our course catalog!
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
