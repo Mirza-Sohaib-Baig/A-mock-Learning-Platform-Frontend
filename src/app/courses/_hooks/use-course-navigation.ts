@@ -1,8 +1,8 @@
 "use client";
 
+import { useUnifiedCourseProgress } from "@/hooks/use-unified-progress";
 import { useEffect, useState } from "react";
 import { mockCourseData } from "../_lib/mock-course-data";
-import { useCourseProgress } from "./use-course-progress";
 
 interface ContentItem {
   id: string;
@@ -39,10 +39,10 @@ export function useCourseNavigation(courseId: string) {
   const [courseData, setCourseData] = useState<CourseData | null>(null);
   const [currentContent, setCurrentContent] = useState<ContentItem | null>(null);
 
-  const progressStore = useCourseProgress();
+  const { courseProgress } = useUnifiedCourseProgress(courseId);
 
-  // Subscribe to progress store changes to update course data
-  const progress = progressStore.progress;
+  // Use course progress data
+  const progress = courseProgress;
 
   useEffect(() => {
     // Simulate API call - in real app this would fetch from API

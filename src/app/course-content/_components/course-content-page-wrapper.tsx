@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useEffect, useMemo } from "react";
 import { FocusModeProvider, useFocusMode } from "../_contexts/focus-mode-context";
+import { UnifiedProgressProvider } from "../_contexts/unified-progress-context";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
 
 function CourseContentPageContent({
@@ -169,9 +170,13 @@ export function CourseContentPageWrapper({
 }: {
   children: React.ReactNode;
 }) {
+  const { courseId } = useParams();
+  
   return (
     <FocusModeProvider>
-      <CourseContentPageContent>{children}</CourseContentPageContent>
+      <UnifiedProgressProvider courseId={courseId as string}>
+        <CourseContentPageContent>{children}</CourseContentPageContent>
+      </UnifiedProgressProvider>
     </FocusModeProvider>
   );
 }

@@ -1,25 +1,29 @@
 "use client";
 
+import { CourseResumeNotification } from "@/components/course-resume-notification";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
+import { findCourseResumePoint, ResumePoint, shouldShowResumeNotification } from "@/lib/course-resume-utils";
 import { getFile } from "@/services/digital-ocean-api";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 import { useFocusMode } from "../_contexts/focus-mode-context";
-import { ProgressProvider, useProgress } from "../_contexts/progress-context";
+import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unified-progress-context";
 
 // Inner component that uses progress context
 function CourseContentPageInner() {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
   const { isFocusMode, setIsFocusMode } = useFocusMode();
-  const { setCurrentLesson } = useProgress();
+  const { setCurrentLesson, courseProgress } = useUnifiedProgress();
   const params = useParams();
   const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
+  const [resumePoint, setResumePoint] = useState<ResumePoint | null>(null);
+  const [showResumeNotification, setShowResumeNotification] = useState(false);
   const router = useRouter();
 
   // Create a flat list of all content items for navigation using utility function
@@ -234,31 +238,74 @@ function CourseContentPageInner() {
     fetchContent();
   }, [activeFile, urlCourseId, courseContent]);
 
-  // Get the first content item if no active file is set
+  // Find resume point and set initial content
   useEffect(() => {
-    if (!activeFile && allContentItems.length > 0) {
-      const firstItem = allContentItems[0];
-      setActiveFile({
-        id: firstItem.id,
-        title: firstItem.title,
-        type: firstItem.type as "reading" | "video" | "assignment" | "exam",
-        duration: firstItem.duration,
-        completed: false,
-        locked: false,
-        active: true,
-        file: firstItem.file, // Pass the file reference
-        lesson: firstItem.lesson, // Pass the lesson reference
-      });
-      setActiveFileIndex(0);
+    if (!activeFile && allContentItems.length > 0 && courseProgress) {
+      const resume = findCourseResumePoint(courseProgress, allContentItems);
+      setResumePoint(resume);
+      
+      if (resume) {
+        const resumeItem = allContentItems[resume.contentIndex];
+        console.log('Resuming course from:', {
+          lessonSlug: resume.lessonSlug,
+          contentIndex: resume.contentIndex,
+          reason: resume.reason,
+          itemTitle: resumeItem?.title
+        });
+        
+        setActiveFile({
+          id: resumeItem.id,
+          title: resumeItem.title,
+          type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
+          duration: resumeItem.duration,
+          completed: false,
+          locked: false,
+          active: true,
+          file: resumeItem.file,
+          lesson: resumeItem.lesson,
+        });
+        setActiveFileIndex(resume.contentIndex);
+        
+        // Show resume notification if appropriate
+        if (shouldShowResumeNotification(courseProgress, resume)) {
+          setShowResumeNotification(true);
+        }
+      } else {
+        // Fallback to first item if no resume point found
+        const firstItem = allContentItems[0];
+        setActiveFile({
+          id: firstItem.id,
+          title: firstItem.title,
+          type: firstItem.type as "reading" | "video" | "assignment" | "exam",
+          duration: firstItem.duration,
+          completed: false,
+          locked: false,
+          active: true,
+          file: firstItem.file,
+          lesson: firstItem.lesson,
+        });
+        setActiveFileIndex(0);
+      }
     }
-  }, [activeFile, allContentItems, setActiveFile, setActiveFileIndex]);
+  }, [activeFile, allContentItems, courseProgress, setActiveFile, setActiveFileIndex]);
 
   // Update current lesson in progress context when active file changes
   useEffect(() => {
     if (activeFile?.lesson?.slug) {
       setCurrentLesson(activeFile.lesson.slug);
+      
+      // Update current lesson in progress system for resume functionality
+      if (courseProgress && activeFile.lesson.slug !== courseProgress.currentLessonSlug) {
+        console.log('Updating current lesson in progress system:', {
+          from: courseProgress.currentLessonSlug,
+          to: activeFile.lesson.slug
+        });
+        
+        // This will be handled by the unified progress system
+        // The currentLessonSlug will be updated when progress is tracked
+      }
     }
-  }, [activeFile?.lesson?.slug, setCurrentLesson]);
+  }, [activeFile?.lesson?.slug, setCurrentLesson, courseProgress]);
 
   const handleNext = () => {
     if (canGoNext && allContentItems[activeFileIndex + 1]) {
@@ -332,6 +379,16 @@ function CourseContentPageInner() {
     }
   };
 
+  // Resume notification handlers
+  const handleResumeNotificationDismiss = () => {
+    setShowResumeNotification(false);
+  };
+
+  const handleResumeNotificationContinue = () => {
+    setShowResumeNotification(false);
+    // The course is already at the resume point, no action needed
+  };
+
   return (
     <div className="flex h-full min-h-0 overflow-hidden">
       <CourseContentMain
@@ -346,18 +403,27 @@ function CourseContentPageInner() {
         courseContent={courseContent}
       />
       {!isQuizTaking && !isFocusMode && <CourseInfoSidebar />}
+      
+      {/* Resume Notification */}
+      {showResumeNotification && resumePoint && (
+        <CourseResumeNotification
+          resumePoint={resumePoint}
+          onDismiss={handleResumeNotificationDismiss}
+          onResume={handleResumeNotificationContinue}
+        />
+      )}
     </div>
   );
 }
 
-// Main export component with ProgressProvider wrapper
+// Main export component with UnifiedProgressProvider wrapper
 export default function CourseContentPage() {
   const params = useParams();
   const urlCourseId = params.courseId as string;
 
   return (
-    <ProgressProvider courseId={urlCourseId}>
+    <UnifiedProgressProvider courseId={urlCourseId}>
       <CourseContentPageInner />
-    </ProgressProvider>
+    </UnifiedProgressProvider>
   );
 }

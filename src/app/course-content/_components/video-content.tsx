@@ -3,13 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { MuxTranscript, muxTranscriptService } from "@/services/mux-transcript-api";
-import { ProgressCalculations } from "@/services/scorm-progress-api";
 import { TranscriptionResult, videoTranscriptionService } from "@/services/video-transcription-service";
 import { Clock, Eye, Globe, Loader2, Play } from "lucide-react";
 import { useParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
-import { useProgress } from "../_contexts/progress-context";
+import { useLessonProgressTracking, useUnifiedProgress, useVideoProgressTracking } from "../_contexts/unified-progress-context";
 
 // TypeScript declaration for mux-video custom element
 declare global {
@@ -66,14 +65,10 @@ export function VideoContent({
   const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [enhancedTranscription, setEnhancedTranscription] = useState<TranscriptionResult | null>(null);
 
-  // Progress tracking
-  const {
-    trackVideoProgress,
-    initializeSession,
-    updateSessionProgress,
-    currentScormSession,
-    isSessionActive
-  } = useProgress();
+  // Unified progress tracking
+  const { setCurrentLesson } = useUnifiedProgress();
+  const { trackProgress, getBookmark, setBookmark } = useVideoProgressTracking(courseId, lessonSlug || '', moduleSlug);
+  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
 
   // Video element refs for progress tracking
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -92,36 +87,37 @@ export function VideoContent({
 
   // Generate content ID if not provided
   const effectiveContentId = contentId || `video_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
-  
-  // Generate SCO ID for SCORM session
-  const scoId = lessonSlug ? ProgressCalculations.generateScoId(courseId, lessonSlug, 'video', effectiveContentId) : `sco_video_${effectiveContentId}`;
 
-  // Initialize SCORM session when component mounts
+  // Initialize lesson tracking when component mounts
   useEffect(() => {
-    const initSession = async () => {
-      if (courseId && lessonSlug && !isSessionActive) {
-        try {
-          console.log('Initializing SCORM session for video:', scoId);
-          const session = await initializeSession(courseId, scoId, lessonSlug, moduleSlug);
-          
-          // Even if session initialization fails, we can still track progress locally
-          progressTrackingRef.current.sessionStarted = true;
-          
-          if (session) {
-            console.log('SCORM session initialized successfully for video');
-          } else {
-            console.log('SCORM session initialization failed, but continuing with local tracking');
-          }
-        } catch (error) {
-          console.error('Failed to initialize SCORM session:', error);
-          // Continue with local tracking even if SCORM session fails
-          progressTrackingRef.current.sessionStarted = true;
-        }
-      }
-    };
+    if (courseId && lessonSlug) {
+      console.log('Lesson navigation detected, initializing progress tracking for:', lessonSlug);
+      setCurrentLesson(lessonSlug);
+      progressTrackingRef.current.sessionStarted = true;
+      progressTrackingRef.current.startTime = Date.now();
+      
+      // Mark lesson as started
+      markAsStarted();
+    }
+  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted]);
 
-    initSession();
-  }, [courseId, lessonSlug, scoId, initializeSession, isSessionActive]);
+  // Start initial progress tracking for video content
+  useEffect(() => {
+    if (progressTrackingRef.current.sessionStarted && effectiveContentId) {
+      // Start tracking immediately when lesson loads
+      setTimeout(() => {
+        console.log('Starting initial progress tracking for video content:', effectiveContentId);
+        trackProgress(effectiveContentId, 0, 1, 'start'); // 0 progress initially
+        
+        // Also send an immediate progress update to ensure database logging
+        setTimeout(() => {
+          console.log('Sending immediate progress update to database for video');
+          const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
+          trackProgress(effectiveContentId, 5, 100, 'progress'); // 5% progress with actual time spent
+        }, 3000); // 3s after initial tracking
+      }, 2000); // 2s delay to ensure progress tracking is initialized
+    }
+  }, [progressTrackingRef.current.sessionStarted, effectiveContentId, trackProgress]);
 
   // Use contentData if provided, otherwise fetch it
   useEffect(() => {
@@ -197,14 +193,19 @@ export function VideoContent({
 
     // Update progress every 10 seconds or on significant milestones
     if (timeSinceLastUpdate >= 10000 || currentTime === 0 || currentTime >= duration * 0.95) {
-      trackVideoProgress(effectiveContentId, currentTime, duration);
+      trackProgress(effectiveContentId, currentTime, duration, 'progress');
       progressTrackingRef.current.lastUpdate = now;
       progressTrackingRef.current.totalWatchTime += timeSinceLastUpdate / 1000;
+
+      // Update lesson progress
+      const progressPercentage = (currentTime / duration) * 100;
+      const timeSpent = Math.floor((now - progressTrackingRef.current.startTime) / 1000);
+      updateProgress(progressPercentage, timeSpent);
 
       console.log('Video progress updated:', {
         currentTime,
         duration,
-        progress: (currentTime / duration) * 100,
+        progress: progressPercentage,
         totalWatchTime: progressTrackingRef.current.totalWatchTime
       });
     }
@@ -222,7 +223,8 @@ export function VideoContent({
     const videoElement = videoRef.current;
     if (videoElement && progressTrackingRef.current.sessionStarted) {
       // Mark as completed when video ends
-      trackVideoProgress(effectiveContentId, videoElement.duration, videoElement.duration);
+      trackProgress(effectiveContentId, videoElement.duration, videoElement.duration, 'complete');
+      markAsCompleted();
       
       console.log('Video playback completed');
     }
@@ -641,6 +643,7 @@ export function VideoContent({
           </Button>
         </div>
       </div>
+
     </div>
   );
 }

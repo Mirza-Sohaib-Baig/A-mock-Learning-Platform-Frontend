@@ -2,12 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
-import { ProgressCalculations } from "@/services/scorm-progress-api";
 import { BookOpen, Clock, Eye } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
-import { useProgress } from "../_contexts/progress-context";
+import { useLessonProgressTracking, useUnifiedProgress } from "../_contexts/unified-progress-context";
 
 interface ReadingContentProps {
   title: string;
@@ -38,14 +37,9 @@ export function ReadingContent({
   const params = useParams();
   const courseId = params.courseId as string;
 
-  // Progress tracking
-  const {
-    trackReadingProgress,
-    initializeSession,
-    updateSessionProgress,
-    currentScormSession,
-    isSessionActive
-  } = useProgress();
+  // Unified progress tracking
+  const { setCurrentLesson } = useUnifiedProgress();
+  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
 
   // Reading progress tracking state
   const contentRef = useRef<HTMLDivElement>(null);
@@ -65,42 +59,20 @@ export function ReadingContent({
 
   // Generate content ID if not provided
   const effectiveContentId = contentId || `reading_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
-  
-  // Generate SCO ID for SCORM session
-  const scoId = lessonSlug ? ProgressCalculations.generateScoId(courseId, lessonSlug, 'reading', effectiveContentId) : `sco_reading_${effectiveContentId}`;
 
-  // Initialize SCORM session when component mounts
+  // Initialize lesson tracking when component mounts
   useEffect(() => {
-    const initSession = async () => {
-      if (courseId && lessonSlug) {
-        // Always start tracking for this reading content
-        progressTrackingRef.current.sessionStarted = true;
-        progressTrackingRef.current.startTime = Date.now();
-        progressTrackingRef.current.maxScrollReached = 0; // Reset progress for new content
-        
-        // Try to initialize SCORM session only if not already active
-        if (!isSessionActive) {
-          try {
-            console.log('Initializing SCORM session for reading:', scoId);
-            const session = await initializeSession(courseId, scoId, lessonSlug, moduleSlug);
-            
-            if (session) {
-              console.log('SCORM session initialized successfully for reading');
-            } else {
-              console.log('SCORM session initialization failed, but continuing with local tracking');
-            }
-          } catch (error) {
-            console.error('Failed to initialize SCORM session for reading:', error);
-            console.log('Continuing with local tracking despite SCORM session failure');
-          }
-        } else {
-          console.log('SCORM session already active, continuing with local tracking');
-        }
-      }
-    };
-
-    initSession();
-  }, [courseId, lessonSlug, scoId, initializeSession, isSessionActive]);
+    if (courseId && lessonSlug) {
+      console.log('Lesson navigation detected, initializing progress tracking for:', lessonSlug);
+      setCurrentLesson(lessonSlug);
+      progressTrackingRef.current.sessionStarted = true;
+      progressTrackingRef.current.startTime = Date.now();
+      progressTrackingRef.current.maxScrollReached = 0;
+      
+      // Mark lesson as started
+      markAsStarted();
+    }
+  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted]);
 
   // Calculate scroll progress
   const calculateScrollProgress = (): number => {
@@ -135,14 +107,17 @@ export function ReadingContent({
     const significantScrollMilestone = scrollProgress >= 25 && scrollProgress % 25 === 0; // 25%, 50%, 75%, 100%
 
     if (timeSinceLastUpdate >= 5000 || significantScrollMilestone) {
-      trackReadingProgress(
-        effectiveContentId, 
-        progressTrackingRef.current.maxScrollReached, 
-        timeSpent,
-        moduleSlug,
-        title
-      );
+      // Update lesson progress
+      updateProgress(progressTrackingRef.current.maxScrollReached, timeSpent);
       progressTrackingRef.current.lastScrollUpdate = now;
+
+      // Check if lesson is completed
+      const isCompleted = progressTrackingRef.current.maxScrollReached >= 100 || 
+                         (progressTrackingRef.current.maxScrollReached >= 95 && timeSpent >= 15);
+      
+      if (isCompleted) {
+        markAsCompleted();
+      }
 
       console.log('Reading progress updated:', {
         contentId: effectiveContentId,
@@ -151,30 +126,38 @@ export function ReadingContent({
         lessonTitle: title,
         scrollProgress: progressTrackingRef.current.maxScrollReached,
         timeSpent,
-        completed: progressTrackingRef.current.maxScrollReached >= 100 || (progressTrackingRef.current.maxScrollReached >= 95 && timeSpent >= 15)
+        completed: isCompleted
       });
     }
   };
 
-  // Setup scroll event listener
+  // Setup scroll event listener and initial progress tracking
   useEffect(() => {
     const element = contentRef.current;
     if (!element) return;
 
     element.addEventListener('scroll', handleScroll);
     
-    // Initial progress update when content loads
+    // Initial progress update when content loads - start tracking immediately
     setTimeout(() => {
       if (progressTrackingRef.current.sessionStarted) {
-        trackReadingProgress(effectiveContentId, 0, 0, moduleSlug, title);
+        console.log('Starting initial progress tracking for reading content:', effectiveContentId);
+        updateProgress(0, 0); // 0% progress initially
         progressTrackingRef.current.lastScrollUpdate = Date.now();
+        
+        // Also send an immediate progress update to ensure database logging
+        setTimeout(() => {
+          console.log('Sending immediate progress update to database');
+          const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
+          updateProgress(5, timeSpent); // 5% progress with actual time spent
+        }, 3000); // 3s after initial tracking
       }
-    }, 1000);
+    }, 1500); // 1.5s delay to ensure progress tracking is initialized
 
     return () => {
       element.removeEventListener('scroll', handleScroll);
     };
-  }, [effectiveContentId]);
+  }, [effectiveContentId, updateProgress]);
 
   // Handle visibility change to track reading time more accurately
   useEffect(() => {
@@ -348,6 +331,7 @@ export function ReadingContent({
           </div>
         </div>
       )}
+
     </div>
   );
 }

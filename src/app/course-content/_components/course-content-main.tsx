@@ -198,7 +198,7 @@ Python interpreters are available for many operating systems. A global community
 
     return (
       <VideoContent
-        title={content.title}
+        title={content?.lesson?.title || content.title}
         duration={content.duration || "0m"}
         viewCount="321,198"
         onNext={onNext}
@@ -246,6 +246,17 @@ Python interpreters are available for many operating systems. A global community
     contentData?.type === "quiz" ||
     contentData?.content?.type === "quiz"
   ) {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     // Debug: Log the contentData to see what we're receiving
     console.log("CourseContentMain - Quiz contentData:", contentData);
     console.log("CourseContentMain - Quiz content:", content);
@@ -253,6 +264,7 @@ Python interpreters are available for many operating systems. A global community
       contentType: content?.type,
       contentDataType: contentData?.type,
       nestedType: contentData?.content?.type,
+      moduleSlug: moduleSlug,
     });
 
     return (
@@ -266,6 +278,7 @@ Python interpreters are available for many operating systems. A global community
         onQuizTakingChange={handleQuizTakingChange}
         courseContent={courseContent}
         lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
         contentId={content?.id}
       />
     );
@@ -293,7 +306,7 @@ Python interpreters are available for many operating systems. A global community
     
     return (
       <ReadingContent
-        title={content?.title || displayTitle}
+        title={content?.lesson?.title || content?.title || displayTitle}
         content={displayContent}
         onNext={onNext}
         onPrevious={onPrevious}

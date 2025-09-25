@@ -3,7 +3,6 @@
 import { BookOpen, ChevronRight, CircleDot, Flame } from "lucide-react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { ProgressIndicator } from "./progress-indicator";
 
 interface ContentItem {
   id: string;
@@ -97,10 +96,7 @@ export function CourseInfoSidebar({ currentContent }: CourseInfoSidebarProps) {
   return (
     <aside className="w-[386px] h-full bg-white border-l border-[#E4E4E4] flex flex-col p-6 min-h-0">
       {/* Learning Goals Section */}
-      {/* Progress Indicator */}
-      <div className="mb-6 flex-shrink-0">
-        <ProgressIndicator courseId={courseId} compact={false} showDetails={true} />
-      </div>
+      {/* Progress tracking will be handled by the unified progress system */}
 
       <div className="mb-8 flex-shrink-0">
         <h3 className="text-sm font-bold text-black mb-3">

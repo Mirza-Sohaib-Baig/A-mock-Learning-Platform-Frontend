@@ -3,15 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
-import { useScormQuizAttempt } from "@/hooks/use-scorm-quiz-attempt";
-import { ProgressCalculations } from "@/services/scorm-progress-api";
 import { QuizData } from "@/types/quiz";
 import { format } from "date-fns";
 import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Target } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
-import { useProgress } from "../_contexts/progress-context";
+import { useUnifiedProgress } from "../_contexts/unified-progress-context";
 import { QuizResultInterface } from "./quiz-result-interface";
 import { QuizTakingInterface } from "./quiz-taking-interface";
 
@@ -25,6 +23,7 @@ interface QuizDisplayProps {
   onQuizTakingChange?: (isTaking: boolean) => void;
   courseContent?: any; // Add course manifest data
   lessonSlug?: string; // Add lesson slug for progress tracking
+  moduleSlug?: string; // Add module slug for progress tracking
   contentId?: string; // Add content ID for progress tracking
 }
 
@@ -38,6 +37,7 @@ export function QuizDisplay({
   onQuizTakingChange,
   courseContent,
   lessonSlug,
+  moduleSlug,
   contentId,
 }: QuizDisplayProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
@@ -49,45 +49,27 @@ export function QuizDisplay({
   const [showReview, setShowReview] = useState(false);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   
-  const { attempt, loading, error, startQuiz, completeQuiz, resetAttempt } = useScormQuizAttempt();
+  // Quiz state management (simplified without SCORM)
+  const [attempt, setAttempt] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Progress tracking
   const {
-    trackQuizCompletion,
-    initializeSession,
-    updateSessionProgress,
-    currentScormSession,
-    isSessionActive
-  } = useProgress();
+    updateLessonProgress,
+    setCurrentLesson
+  } = useUnifiedProgress();
 
   // Generate content ID if not provided
   const effectiveContentId = contentId || `quiz_${lessonSlug || 'unknown'}_${title.replace(/\s+/g, '_').toLowerCase()}`;
-  
-  // Generate SCO ID for SCORM session
-  const scoId = lessonSlug ? ProgressCalculations.generateScoId(courseId, lessonSlug, 'quiz', effectiveContentId) : `sco_quiz_${effectiveContentId}`;
 
-  // Initialize SCORM session when component mounts
+  // Initialize lesson tracking when component mounts
   useEffect(() => {
-    const initSession = async () => {
-      if (courseId && lessonSlug && !isSessionActive) {
-        try {
-          console.log('Initializing SCORM session for quiz:', scoId);
-          const session = await initializeSession(courseId, scoId, lessonSlug);
-          
-          if (session) {
-            console.log('SCORM session initialized successfully for quiz');
-          } else {
-            console.log('SCORM session initialization failed, but quiz can still function');
-          }
-        } catch (error) {
-          console.error('Failed to initialize SCORM session for quiz:', error);
-          // Quiz can still function without SCORM session
-        }
-      }
-    };
-
-    initSession();
-  }, [courseId, lessonSlug, scoId, initializeSession, isSessionActive]);
+    if (courseId && lessonSlug) {
+      console.log('Setting current lesson for quiz:', lessonSlug);
+      setCurrentLesson(lessonSlug);
+    }
+  }, [courseId, lessonSlug, setCurrentLesson]);
 
   // Notify parent when quiz-taking state changes
   useEffect(() => {
@@ -147,33 +129,56 @@ export function QuizDisplay({
 
   const handleStartQuiz = async () => {
     try {
-      const scormData = extractScormQuizData();
+      console.log('QuizDisplay - Starting quiz with unified progress tracking');
       
-      console.log('QuizDisplay - Starting quiz with scormData:', scormData);
-      console.log('QuizDisplay - About to call startQuiz API...');
+      // Mark lesson as started in unified progress system
+      if (courseId && lessonSlug) {
+        await updateLessonProgress({
+          courseId,
+          lessonSlug,
+          moduleSlug,
+          completionStatus: 'in_progress',
+          progressPercentage: 1, // Mark as started with minimal progress
+          timeSpent: 1
+        });
+        console.log('QuizDisplay - Lesson marked as started in unified progress system');
+      }
       
-      await startQuiz({
-        courseId: scormData.courseId,
-        lessonSlug: scormData.lessonSlug,
-        moduleSlug: scormData.moduleSlug,
-        quizTitle: scormData.quizTitle,
-        scoId: scormData.scoId,
-        metadata: {
-          browser: navigator.userAgent,
-          platform: navigator.platform,
-          contentType: content.content?.type || 'quiz'
-        }
-      });
+      // Create a simple attempt object
+      const newAttempt = {
+        id: `attempt_${Date.now()}`,
+        courseId,
+        lessonSlug,
+        moduleSlug,
+        quizTitle: title,
+        startTime: new Date().toISOString(),
+        status: 'in_progress'
+      };
       
-      console.log('QuizDisplay - startQuiz completed, current attempt:', attempt);
-      console.log('QuizDisplay - localStorage attemptId:', localStorage.getItem('currentQuizAttemptId'));
-      
+      setAttempt(newAttempt);
+      setAttemptId(newAttempt.id);
       setQuizTaking(true);
       setQuizResult(null);
+      
+      console.log('QuizDisplay - Quiz started successfully with progress tracking');
     } catch (err: any) {
-      console.error('Failed to start SCORM quiz:', err);
-      // Show error to user but don't prevent quiz from starting
-      alert('Failed to start quiz tracking. Quiz will continue without tracking.');
+      console.error('Failed to start quiz tracking:', err);
+      // Still allow quiz to start even if tracking fails
+      console.warn('Quiz will continue without progress tracking');
+      
+      // Create attempt object even if tracking fails
+      const newAttempt = {
+        id: `attempt_${Date.now()}`,
+        courseId,
+        lessonSlug,
+        moduleSlug,
+        quizTitle: title,
+        startTime: new Date().toISOString(),
+        status: 'in_progress'
+      };
+      
+      setAttempt(newAttempt);
+      setAttemptId(newAttempt.id);
       setQuizTaking(true);
       setQuizResult(null);
     }
@@ -184,7 +189,7 @@ export function QuizDisplay({
     setQuizResult(null);
     setShowReview(false);
     setAttemptId(null);
-    resetAttempt();
+    setAttempt(null);
   };
 
   const handleQuizComplete = async (answers: Record<string, string | string[]>, timeSpent: number) => {
@@ -209,7 +214,16 @@ export function QuizDisplay({
 
     // Track quiz completion in progress system
     try {
-      trackQuizCompletion(effectiveContentId, score, passed, 1);
+      await updateLessonProgress({
+        courseId,
+        lessonSlug,
+        moduleSlug,
+        completionStatus: 'completed',
+        progressPercentage: 100,
+        timeSpent,
+        score,
+        passed
+      });
       console.log('Quiz progress tracked successfully');
     } catch (error) {
       console.error('Failed to track quiz progress:', error);
@@ -252,23 +266,28 @@ export function QuizDisplay({
         }, {} as any)
       };
       
-      console.log('QuizDisplay - Calling completeQuiz with request:', completeRequest);
-      console.log('QuizDisplay - Attempt ID being used:', attemptId);
-      console.log('QuizDisplay - About to call completeQuiz API...');
+      console.log('QuizDisplay - Completing quiz');
       
-      const result = await completeQuiz(completeRequest);
-      
-      console.log('QuizDisplay - completeQuiz API call completed successfully!');
-      console.log('QuizDisplay - API Response:', result);
+      // Create a simple result object
+      const result = {
+        attemptId: attemptId || `attempt_${Date.now()}`,
+        score: Math.round(score),
+        percentage: Math.round(score),
+        passed,
+        totalQuestions,
+        correctAnswers: Math.floor((score / 100) * totalQuestions),
+        timeSpent,
+        completedAt: new Date().toISOString()
+      };
       
       // Store attempt ID for review
-      setAttemptId(attemptId);
+      setAttemptId(result.attemptId);
       setQuizResult(result);
       setQuizTaking(false);
       setShowQuiz(false);
       setShowReview(true);
       
-      console.log('SCORM quiz completed successfully:', result);
+      console.log('Quiz completed successfully:', result);
       
     } catch (err: any) {
       console.error('Failed to complete SCORM quiz:', err);
