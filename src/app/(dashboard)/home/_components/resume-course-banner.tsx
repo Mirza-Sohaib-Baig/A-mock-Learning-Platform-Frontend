@@ -1,10 +1,11 @@
-import { ArrowRight } from "lucide-react";
+import { useResumeCourse } from "@/hooks/use-learner-dashboard";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 interface ResumeCourseBannerProps {
-  imageUrl: string;
-  category: string;
-  title: string;
-  onResume: () => void;
+  imageUrl?: string;
+  category?: string;
+  title?: string;
+  onResume?: () => void;
 }
 
 // Add custom keyframes for arrow animation
@@ -16,11 +17,48 @@ const arrowAnimation = `
 `;
 
 export function ResumeCourseBanner({
-  imageUrl,
-  category,
-  title,
-  onResume,
+  imageUrl: propImageUrl,
+  category: propCategory,
+  title: propTitle,
+  onResume: propOnResume,
 }: ResumeCourseBannerProps) {
+  // Fetch resume course from API
+  const { data: resumeCourse, isLoading, error } = useResumeCourse();
+
+  // Use API data or fallback to props
+  const imageUrl = resumeCourse?.imageUrl || propImageUrl || "/images/auth-image.png";
+  const category = resumeCourse?.category || propCategory || "Course";
+  const title = resumeCourse?.title || propTitle || "Continue Learning";
+  
+  const handleResume = () => {
+    if (resumeCourse?.courseId) {
+      // Navigate to the course content page
+      window.location.href = `/course-content/${resumeCourse.courseId}`;
+    } else if (propOnResume) {
+      propOnResume();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="relative h-36 lg:h-48 rounded-2xl shadow-lg w-full bg-gray-100 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+        <span className="ml-2 text-gray-500">Loading current course...</span>
+      </div>
+    );
+  }
+
+  if (error || !resumeCourse) {
+    return (
+      <div className="relative h-36 lg:h-48 rounded-2xl shadow-lg w-full bg-gray-100 flex items-center justify-center">
+        <div className="text-center text-gray-500">
+          <p className="text-sm">No course in progress</p>
+          <p className="text-xs mt-1">Start a new course to see it here</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <style>{arrowAnimation}</style>
@@ -51,7 +89,7 @@ export function ResumeCourseBanner({
           {/* Resume Button bottom right, text-only */}
           <button
             className="absolute bottom-4 lg:bottom-6 right-6 lg:right-12 text-white text-sm lg:text-base font-semibold flex items-center gap-1 lg:gap-2 hover:underline focus:outline-none z-20"
-            onClick={onResume}
+            onClick={handleResume}
           >
             Resume Course
             <span

@@ -31,7 +31,7 @@ function CourseContentPageContent({
   console.log('Course data loading state:', { courseId, isLoading, isSuccess, error, courseData });
 
   useEffect(() => {
-    if (isSuccess) {
+    if (isSuccess && courseData?.data) {
       console.log("courseData", courseData);
       console.log("Setting courseId from API response:", courseData.data.courseId);
       console.log("CourseId from URL params:", courseId);
@@ -72,7 +72,7 @@ function CourseContentPageContent({
   }, [fileIndex, courseData, setFileIndex, setActiveFileIndex, setActiveFile]);
 
   const courseContent = useMemo(() => {
-    if (!courseData) return [];
+    if (!courseData || !courseData.data || !courseData.data.manifest) return [];
     
     // Use the utility function to get all content items
     const allItems = getAllContentItems(courseData.data.manifest);
@@ -88,8 +88,8 @@ function CourseContentPageContent({
         if (activeItem.lesson) {
           activeLessonId = activeItem.lesson.slug;
           // Find the module that contains this lesson
-          const courseModule = courseData.data.manifest.modules.find(m => 
-            m.lessons.some(l => l.slug === activeLessonId)
+          const courseModule = (courseData.data.manifest.modules || []).find(m => 
+            m.lessons && m.lessons.some(l => l.slug === activeLessonId)
           );
           if (courseModule) {
             activeModuleId = courseModule.slug;
@@ -103,13 +103,13 @@ function CourseContentPageContent({
     console.log('Current fileIndex:', fileIndex);
     console.log('All items:', allItems.map((item, index) => ({ index, id: item.id, title: item.title })));
     
-    return courseData.data.manifest.modules.map((module, moduleIndex) => ({
+    return (courseData.data.manifest.modules || []).map((module, moduleIndex) => ({
       id: module.slug,
       title: module.title,
-      lessons: module.lessons.map((lesson, lessonIndex) => ({
+      lessons: (module.lessons || []).map((lesson, lessonIndex) => ({
         id: lesson.slug,
         title: lesson.title,
-        items: lesson.files.map((file, itemIndex) => {
+        items: (lesson.files || []).map((file, itemIndex) => {
           // Find the global index of this file in allItems
           const globalIndex = allItems.findIndex(item => 
             item.id === file.path && item.lesson?.slug === lesson.slug
