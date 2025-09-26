@@ -1,14 +1,15 @@
 "use client";
 
 import { Course } from "@/types/course";
+import { useRouter } from "next/navigation";
 import React from "react";
 import {
-  FaArrowRight,
-  FaCrown,
-  FaHeart,
-  FaRegHeart,
-  FaStar,
-  FaUsers,
+    FaArrowRight,
+    FaCrown,
+    FaHeart,
+    FaRegHeart,
+    FaStar,
+    FaUsers,
 } from "react-icons/fa";
 
 interface CourseCardProps {
@@ -18,8 +19,9 @@ interface CourseCardProps {
   showProgress?: boolean;
   showLastAccessed?: boolean;
   className?: string;
-  onFavoriteToggle?: (courseId: string, isNowFavorite: boolean) => void;
+  onFavoriteToggle?: (courseId: string) => void;
   activeTab?: string;
+  variant?: "default" | "recommendation";
 }
 
 // Fallbacks for missing data (easy to remove later)
@@ -76,12 +78,19 @@ const CourseCard: React.FC<CourseCardProps> = ({
   className = "",
   onFavoriteToggle,
   activeTab = "all-available",
+  variant = "default",
 }) => {
   const [isFavorite, setIsFavorite] = React.useState(course.isFavorite);
   const [animateHeart, setAnimateHeart] = React.useState(false);
+  const router = useRouter();
 
   const handleClick = () => {
-    if (onClick && course.courseId) onClick(course.courseId);
+    if (variant === "recommendation") {
+      // Navigate to course overview/get started page for recommendations
+      router.push(`/courses/overview/${course.courseId}`);
+    } else if (onClick && course.courseId) {
+      onClick(course.courseId);
+    }
   };
 
   // Use real data if available, otherwise fallback
@@ -103,11 +112,18 @@ const CourseCard: React.FC<CourseCardProps> = ({
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    
+    // Check if courseId is valid before proceeding
+    if (!course.courseId) {
+      console.error("Cannot toggle favorite: courseId is missing", course);
+      return;
+    }
+    
     setAnimateHeart(true);
 
     try {
-      // Call the real API
-      onFavoriteToggle?.(course.courseId, !isFavorite);
+      // Call the real API with just the courseId
+      onFavoriteToggle?.(course.courseId);
       // Optimistically update the UI
       setIsFavorite((fav: boolean | undefined) => !fav);
     } catch (err) {
@@ -165,11 +181,69 @@ const CourseCard: React.FC<CourseCardProps> = ({
     }
   };
 
+  // Sleeker design for recommendation cards - replicating the modern design
+  if (variant === "recommendation") {
+    return (
+      <div
+        onClick={handleClick}
+        className={`relative w-full bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group overflow-hidden ${className} max-w-[320px]`}
+      >
+        {/* Course Illustration */}
+        <div className="relative h-32 bg-gradient-to-br from-purple-100 via-indigo-50 to-blue-50 flex items-center justify-center overflow-hidden">
+          {/* Background decorative elements */}
+          <div className="absolute inset-0">
+            {/* Chart/Graph illustration */}
+            <div className="absolute top-4 left-4 w-8 h-6 bg-green-200 rounded-sm opacity-60"></div>
+            <div className="absolute top-6 right-6 w-12 h-8 bg-blue-400 rounded-md flex items-center justify-center">
+              <div className="w-8 h-1 bg-white rounded-full"></div>
+            </div>
+            <div className="absolute bottom-4 right-4 w-6 h-4 bg-pink-200 rounded-sm opacity-70"></div>
+            
+            {/* Floating UI elements */}
+            <div className="absolute top-3 right-12 w-4 h-4 bg-white rounded border border-gray-200 shadow-sm"></div>
+            <div className="absolute bottom-6 left-6 w-3 h-3 bg-yellow-300 rounded-full"></div>
+          </div>
+          
+          {/* Books icon illustration */}
+          <div className="relative z-10 flex items-center justify-center">
+            <div className="text-6xl opacity-90 group-hover:scale-110 transition-transform duration-300">📚</div>
+          </div>
+          
+          {/* Circular arrow button */}
+          <div className="absolute bottom-3 right-3 w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center group-hover:bg-gray-900 transition-colors duration-200">
+            <FaArrowRight className="text-white text-xs group-hover:translate-x-0.5 transition-transform duration-200" />
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 space-y-2">
+          {/* Title */}
+          <h3 className="font-semibold text-gray-900 text-base leading-tight overflow-hidden" 
+              style={{
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+              }}>
+            {course.title}
+          </h3>
+
+          {/* Instructor and category */}
+          <div className="flex items-center text-sm text-gray-500">
+            <span className="truncate">{instructor}</span>
+            <span className="mx-2">-</span>
+            <span className="truncate">{category}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Default card design for main course grid
   return (
     <div
       onClick={handleClick}
       className={`relative w-full h-full bg-white border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col rounded-xl p-2 ${className} ${
-        onClick ? "cursor-pointer" : ""
+        onClick || variant === "recommendation" ? "cursor-pointer" : ""
       } max-w-[300px]`}
     >
       {/* Course Image and overlays */}

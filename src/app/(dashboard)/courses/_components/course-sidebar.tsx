@@ -13,6 +13,7 @@ interface CourseSidebarProps {
   recommendedCourses: Course[];
   onFavoriteToggle: (courseId: string) => void;
   isLoading?: boolean;
+  isLoadingRecommendations?: boolean;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function CourseSidebar({
   recommendedCourses,
   onFavoriteToggle,
   isLoading = false,
+  isLoadingRecommendations = false,
   className = "",
 }: CourseSidebarProps) {
   return (
@@ -76,7 +78,7 @@ export function CourseSidebar({
       <div>
         <div className="font-bold text-[18px] mb-3">You may also like</div>
         <div className="w-full">
-          {isLoading ? (
+          {isLoadingRecommendations ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
               <p className="text-gray-500 text-sm">
@@ -84,13 +86,16 @@ export function CourseSidebar({
               </p>
             </div>
           ) : recommendedCourses.length > 0 ? (
-            recommendedCourses.map((course) => (
-              <CourseCard
-                key={`${course.courseId}-${course.title}`}
-                course={course}
-                onFavoriteToggle={onFavoriteToggle}
-              />
-            ))
+            <div className="space-y-4">
+              {recommendedCourses.map((course) => (
+                <CourseCard
+                  key={`${course.courseId}-${course.title}`}
+                  course={course}
+                  onFavoriteToggle={onFavoriteToggle}
+                  variant="recommendation"
+                />
+              ))}
+            </div>
           ) : (
             <div className="text-center py-8">
               <p className="text-gray-500 text-sm">
