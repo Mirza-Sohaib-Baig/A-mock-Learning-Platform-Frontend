@@ -4,15 +4,22 @@ import { transformLearnerCourse, useCourseRecommendations } from "@/hooks/use-le
 import { useMemo } from "react";
 import { CourseGrid } from "./_components/course-grid";
 import { CourseHeader } from "./_components/course-header";
+import { CoursePagination } from "./_components/course-pagination";
 import { CourseSearch } from "./_components/course-search";
 import { CourseSidebar } from "./_components/course-sidebar";
 import { CourseTabs } from "./_components/course-tabs";
 import { LoadingOverlay } from "./_components/loading-overlay";
 import { useCourseFilters } from "./_hooks/use-course-filters";
 import { useCourseManagement } from "./_hooks/use-course-management";
+import { useCoursePagination } from "./_hooks/use-course-pagination";
 import { useTabManagement } from "./_hooks/use-tab-management";
 
 export default function UserCourses() {
+  // Pagination management
+  const { pagination, handlePaginationChange, resetPagination } = useCoursePagination({
+    initialLimit: 12, // Show 12 courses per page by default
+  });
+
   // Tab and search management
   const {
     activeTab,
@@ -25,6 +32,18 @@ export default function UserCourses() {
     getActiveTabApiValue,
   } = useTabManagement();
 
+  // Handle tab changes - reset pagination when switching tabs
+  const handleTabChange = (newTab: string) => {
+    setActiveTab(newTab);
+    resetPagination();
+  };
+
+  // Handle search changes - reset pagination when searching
+  const handleSearchChange = (newSearch: string) => {
+    setSearch(newSearch);
+    resetPagination();
+  };
+
   // Course data and operations
   const {
     courses,
@@ -33,7 +52,13 @@ export default function UserCourses() {
     error,
     isTabLoading,
     handleFavoriteToggle,
-  } = useCourseManagement({ activeTab, search: debouncedSearch, getActiveTabApiValue });
+    pagination: apiPagination,
+  } = useCourseManagement({ 
+    activeTab, 
+    search: debouncedSearch, 
+    getActiveTabApiValue,
+    pagination,
+  });
 
   // Course filtering and display
   const { displayedCourses } = useCourseFilters({
@@ -116,7 +141,7 @@ export default function UserCourses() {
           <CourseTabs
             tabs={tabs}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
             isLoading={isLoading}
             isTabLoading={isTabLoading}
           />
@@ -124,7 +149,7 @@ export default function UserCourses() {
           {/* Search */}
           <CourseSearch
             value={search}
-            onChange={setSearch}
+            onChange={handleSearchChange}
             placeholder={getSearchPlaceholder()}
             isLoading={isLoading}
             disabled={isLoading}
@@ -138,6 +163,13 @@ export default function UserCourses() {
             error={error}
             emptyStateVariant={getEmptyStateVariant()}
             activeTab={activeTab}
+          />
+
+          {/* Pagination */}
+          <CoursePagination
+            pagination={apiPagination}
+            onPaginationChange={handlePaginationChange}
+            isLoading={isTabLoading}
           />
         </div>
 
