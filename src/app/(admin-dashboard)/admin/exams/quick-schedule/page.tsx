@@ -35,6 +35,7 @@ export default function QuickSchedulePage() {
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
     search: debouncedValue,
+    hasValidTimeslots: true,
   });
 
   // Update pagination when data changes

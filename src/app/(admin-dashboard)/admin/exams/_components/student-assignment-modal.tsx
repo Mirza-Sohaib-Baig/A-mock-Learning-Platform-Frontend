@@ -28,7 +28,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
-import { useUsers } from "@/hooks/use-users";
+import { useEligibleStudents } from "@/hooks/use-eligible-students";
+import { useBulkAssignExams } from "@/hooks/use-exam-assignment";
 import { Exam } from "@/types/exam";
 import { PaginationInfo } from "@/types/user";
 import {
@@ -69,24 +70,40 @@ export function StudentAssignmentModal({
   // Use debounced search hook
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 1000);
 
-  // Fetch users with both learner and student roles in a single call
-  const { users, total, totalPages, loading: usersLoading, error: usersError } = useUsers({
+  // Fetch eligible students for the selected exams
+  const examIds = selectedExams.map(exam => exam.id);
+  const { 
+    data: eligibleStudentsData, 
+    isLoading: usersLoading, 
+    error: usersError 
+  } = useEligibleStudents({
+    examIds,
     page: pagination.currentPage,
     limit: pagination.entriesPerPage,
     search: debouncedValue,
-    role: "student,learner", // Combined roles in single API call
+    enabled: open
   });
+
+  // Bulk assign exams mutation
+  const bulkAssignMutation = useBulkAssignExams();
+
+  // Process eligible students data (server-side pagination)
+  const eligibleStudents = eligibleStudentsData?.eligibleStudents || [];
+  const serverPagination = eligibleStudentsData?.pagination;
+  const summary = eligibleStudentsData?.summary;
 
   // Update pagination when data changes
   useEffect(() => {
-    if (total !== undefined && totalPages !== undefined) {
+    if (serverPagination) {
       setPagination(prev => ({
         ...prev,
-        totalEntries: total,
-        totalPages: totalPages,
+        totalEntries: serverPagination.total,
+        totalPages: serverPagination.totalPages,
+        currentPage: serverPagination.page,
+        entriesPerPage: serverPagination.limit,
       }));
     }
-  }, [total, totalPages]);
+  }, [serverPagination]);
 
   // Reset to first page when search changes
   useEffect(() => {
@@ -103,7 +120,7 @@ export function StudentAssignmentModal({
 
   const handleSelectAllStudents = (selected: boolean) => {
     if (selected) {
-      setSelectedStudents(users.map(user => user.id));
+      setSelectedStudents(eligibleStudents.map(student => student.userId));
       setAllStudentsSelected(true);
     } else {
       setSelectedStudents([]);
@@ -115,13 +132,32 @@ export function StudentAssignmentModal({
     setPagination(prev => ({ ...prev, ...newPagination }));
   };
 
-  const handleAssign = () => {
+  const handleAssign = async () => {
     if (selectedStudents.length === 0) {
       return;
     }
 
-    const examIds = selectedExams.map(exam => exam.id);
-    onAssign(examIds, selectedStudents);
+    try {
+      // Prepare the bulk assign request
+      const request = {
+        studentIds: selectedStudents,
+        exams: selectedExams.map(exam => ({
+          examId: exam.id,
+          // Optional: Add timeslotId and notes if needed
+          // timeslotId: "some-timeslot-id",
+          // notes: "Assignment from Quick Schedule"
+        }))
+      };
+
+      // Call the bulk assign API
+      await bulkAssignMutation.mutateAsync(request);
+      
+      // Close the modal on success
+      handleClose();
+    } catch (error) {
+      console.error("Failed to assign exams:", error);
+      // Error handling is done in the mutation's onError callback
+    }
   };
 
   const handleClose = () => {
@@ -169,7 +205,7 @@ export function StudentAssignmentModal({
               </Label>
               <div className="flex items-center gap-2">
                 <Checkbox
-                  checked={allStudentsSelected && users.length > 0}
+                  checked={allStudentsSelected && eligibleStudents.length > 0}
                   onCheckedChange={handleSelectAllStudents}
                 />
                 <span className="text-xs text-gray-600">Select All</span>
@@ -194,7 +230,7 @@ export function StudentAssignmentModal({
                   <TableRow className="border-b border-[#E4E4E4]">
                     <TableHead className="w-12 pl-4">
                       <Checkbox
-                        checked={allStudentsSelected && users.length > 0}
+                        checked={allStudentsSelected && eligibleStudents.length > 0}
                         onCheckedChange={handleSelectAllStudents}
                       />
                     </TableHead>
@@ -219,34 +255,36 @@ export function StudentAssignmentModal({
                         <div className="text-sm text-red-500">Failed to load students. Please try again.</div>
                       </TableCell>
                     </TableRow>
-                  ) : users.length === 0 ? (
+                  ) : eligibleStudents.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={3} className="text-center py-8">
                         <div className="flex flex-col items-center justify-center text-gray-500">
                           <Users className="h-8 w-8 mb-2 opacity-50" />
-                          <div className="text-sm">No students found</div>
-                          <div className="text-xs text-gray-400">Try adjusting your search</div>
+                          <div className="text-sm">No eligible students found</div>
+                          <div className="text-xs text-gray-400">
+                            No students are eligible for the selected exams
+                          </div>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    users.map((user) => (
+                    eligibleStudents.map((student) => (
                       <TableRow
-                        key={user.id}
+                        key={student.userId}
                         className="border-b border-[#E4E4E4] last:border-b-0 hover:bg-gray-50 cursor-pointer"
-                        onClick={() => handleSelectStudent(user.id)}
+                        onClick={() => handleSelectStudent(student.userId)}
                       >
                         <TableCell className="pl-4">
                           <Checkbox
-                            checked={selectedStudents.includes(user.id)}
-                            onCheckedChange={() => handleSelectStudent(user.id)}
+                            checked={selectedStudents.includes(student.userId)}
+                            onCheckedChange={() => handleSelectStudent(student.userId)}
                           />
                         </TableCell>
                         <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
-                          {user.fullName || user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim()}
+                          {`${student.firstName} ${student.lastName}`.trim()}
                         </TableCell>
                         <TableCell className="text-[#333] text-xs font-medium">
-                          {user.email}
+                          {student.email}
                         </TableCell>
                       </TableRow>
                     ))
@@ -351,15 +389,15 @@ export function StudentAssignmentModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={isLoading}>
+          <Button variant="outline" onClick={handleClose} disabled={bulkAssignMutation.isPending}>
             Cancel
           </Button>
           <Button 
             onClick={handleAssign} 
-            disabled={selectedStudents.length === 0 || isLoading}
+            disabled={selectedStudents.length === 0 || bulkAssignMutation.isPending}
             className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
           >
-            {isLoading ? (
+            {bulkAssignMutation.isPending ? (
               <>
                 <Clock className="h-4 w-4 mr-2 animate-spin" />
                 Assigning...
