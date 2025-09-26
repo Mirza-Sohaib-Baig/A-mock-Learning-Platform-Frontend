@@ -1,38 +1,11 @@
 import { cn } from "@/lib/utils";
+import { RecentCourseCreation } from "@/types/admin-dashboard";
 
-interface Course {
-  id: number;
-  name: string;
-  learners: number;
-  createdAt: string;
-  status: "Active" | "Draft";
+interface RecentCoursesTableProps {
+  courses: RecentCourseCreation[];
 }
 
-const courses: Course[] = [
-  {
-    id: 1,
-    name: "Advanced React Patterns",
-    learners: 234,
-    createdAt: "12-06-2025",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Python for Data Science",
-    learners: 1232,
-    createdAt: "30-03-2025",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Mobile App Security",
-    learners: 543,
-    createdAt: "06-02-2025",
-    status: "Draft",
-  },
-];
-
-function StatusBadge({ status }: { status: "Active" | "Draft" }) {
+function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
@@ -47,7 +20,16 @@ function StatusBadge({ status }: { status: "Active" | "Draft" }) {
   );
 }
 
-export function RecentCoursesTable() {
+function formatDate(dateString: string): string {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric'
+  });
+}
+
+export function RecentCoursesTable({ courses }: RecentCoursesTableProps) {
   return (
     <section className="w-full">
       <div className="flex justify-between items-center mb-6">
@@ -68,36 +50,44 @@ export function RecentCoursesTable() {
                     Course Name
                   </th>
                   <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
+                    Instructor
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
                     No of Learners
                   </th>
                   <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
                     Created At
                   </th>
-                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
-                    Status
-                  </th>
                 </tr>
               </thead>
               <tbody>
-                {courses.map((course) => (
-                  <tr
-                    key={course.id}
-                    className="border-b border-gray-100 last:border-b-0"
-                  >
-                    <td className="py-3 px-4 text-sm text-gray-900 font-medium">
-                      {course.name}
-                    </td>
-                    <td className="py-3 px-4 text-sm text-gray-700">
-                      {course.learners.toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 text-sm text-gray-700">
-                      {course.createdAt}
-                    </td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={course.status} />
+                {courses.length > 0 ? (
+                  courses.map((course) => (
+                    <tr
+                      key={course.courseId}
+                      className="border-b border-gray-100 last:border-b-0"
+                    >
+                      <td className="py-3 px-4 text-sm text-gray-900 font-medium">
+                        {course.title}
+                      </td>
+                      <td className="py-3 px-4 text-sm text-gray-700">
+                        {course.instructorName}
+                      </td>
+                      <td className="py-3 px-4 text-sm text-gray-700">
+                        {course.learnerCount.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 text-sm text-gray-700">
+                        {formatDate(course.createdAt)}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="py-8 px-4 text-center text-gray-500">
+                      No recent courses found
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
@@ -106,26 +96,35 @@ export function RecentCoursesTable() {
         {/* Mobile Cards */}
         <div className="md:hidden">
           <div className="divide-y divide-gray-100">
-            {courses.map((course) => (
-              <div key={course.id} className="p-4 space-y-2">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-medium text-sm text-gray-900 flex-1 pr-2">
-                    {course.name}
-                  </h3>
-                  <StatusBadge status={course.status} />
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
-                  <div>
-                    <span className="text-gray-500">Learners:</span>{" "}
-                    {course.learners.toLocaleString()}
+            {courses.length > 0 ? (
+              courses.map((course) => (
+                <div key={course.courseId} className="p-4 space-y-2">
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-medium text-sm text-gray-900 flex-1 pr-2">
+                      {course.title}
+                    </h3>
                   </div>
-                  <div>
-                    <span className="text-gray-500">Created:</span>{" "}
-                    {course.createdAt}
+                  <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
+                    <div>
+                      <span className="text-gray-500">Instructor:</span>{" "}
+                      {course.instructorName}
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Learners:</span>{" "}
+                      {course.learnerCount.toLocaleString()}
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-gray-500">Created:</span>{" "}
+                      {formatDate(course.createdAt)}
+                    </div>
                   </div>
                 </div>
+              ))
+            ) : (
+              <div className="p-8 text-center text-gray-500">
+                No recent courses found
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
