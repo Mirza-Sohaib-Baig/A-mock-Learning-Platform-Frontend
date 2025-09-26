@@ -238,11 +238,11 @@ export function AccountInfoModal() {
                     <FormLabel>Timezone</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select your timezone" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="w-full">
                         {timezoneOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}

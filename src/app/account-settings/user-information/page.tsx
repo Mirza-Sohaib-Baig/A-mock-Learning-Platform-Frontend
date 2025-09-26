@@ -1,16 +1,12 @@
 "use client";
 
-import { GoogleDrive } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
-import { FaLinkedinIn } from "react-icons/fa";
-import { GiEarthAmerica } from "react-icons/gi";
 import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
-import { ProfileInfoModal } from "../_components/profile-inof-modal";
 import { UploadableAvatar } from "../_components/uploadable-avatar";
 
 function LoadingSkeleton() {
@@ -138,44 +134,6 @@ export default function UserInformationPage() {
         </InfoCard>
       )}
 
-      <div className="flex items-center justify-between mb-2 mt-4">
-        <PageContentTitle>Profile Information</PageContentTitle>
-        <ProfileInfoModal />
-      </div>
-
-      {isLoading ? (
-        <LoadingSkeleton />
-      ) : (
-        <InfoCard>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full bg-[#0575B3] flex items-center justify-center">
-                <FaLinkedinIn className="size-4 text-white" />
-              </div>
-              <p>LinkedIn</p>
-            </div>
-            <p>{profile?.linkedinUrl || "Not provided"}</p>
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full flex items-center justify-center">
-                <GiEarthAmerica className="size-7 text-[#E58310]" />
-              </div>
-              <p>Website</p>
-            </div>
-            <p>{profile?.websiteUrl || "Not provided"}</p>
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full flex items-center justify-center">
-                <GoogleDrive size={24} />
-              </div>
-              <p>Portfolio</p>
-            </div>
-            <p>{profile?.portfolioUrl || "Not provided"}</p>
-          </InfoCardContent>
-        </InfoCard>
-      )}
     </PageWrapper>
   );
 }

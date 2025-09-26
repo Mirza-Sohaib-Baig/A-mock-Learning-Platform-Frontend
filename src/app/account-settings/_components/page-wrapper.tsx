@@ -2,7 +2,6 @@
 
 import { useUser } from "@/hooks/use-user";
 import { LearningGoals } from "./learning-goals";
-import { ProfileCompletionCard } from "./profile-completion-card";
 import { QuickStatsCard } from "./quick-stats-card";
 
 const learnerRoles = ["Learner", "Student", "learner", "student"];
@@ -18,8 +17,6 @@ export function PageWrapper({ children }: { children: React.ReactNode }) {
     <div className="grid grid-cols-12 gap-4 min-h-[calc(100vh-3.5rem)] overflow-y-auto">
       <div className="lg:col-span-9 col-span-12 px-6 py-4">{children}</div>
       <div className="lg:col-span-3 col-span-12 p-6 border-l space-y-4">
-        {/* profile completion */}
-        <ProfileCompletionCard />
         {/* Quick stats - only show for learners */}
         {isLearner && <QuickStatsCard />}
         {/* learning goal - only show for learners */}
