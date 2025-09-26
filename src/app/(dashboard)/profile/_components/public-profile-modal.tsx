@@ -57,7 +57,7 @@ export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps)
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto p-0" showCloseButton={false}>
+      <DialogContent className="w-[72vw] h-[85vh] overflow-y-auto p-0 !max-w-none sm:!max-w-none" showCloseButton={false}>
         <DialogTitle className="sr-only">
           Public Profile - {profile.user?.firstName} {profile.user?.lastName}
         </DialogTitle>
