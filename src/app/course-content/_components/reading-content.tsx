@@ -41,7 +41,7 @@ export function ReadingContent({
   const { activeFileIndex, setActiveFileIndex, setActiveFile, courseContent } = useCourseContentState();
 
   // Unified progress tracking
-  const { setCurrentLesson, refreshCourseProgress } = useUnifiedProgress();
+  const { setCurrentLesson, refreshCourseProgress, refreshDetailedProgress, detailedProgress, courseProgress } = useUnifiedProgress();
   const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
 
   // Simple progress tracking state
@@ -59,16 +59,49 @@ export function ReadingContent({
   
   // Initialize lesson tracking when component mounts
   useEffect(() => {
-      if (courseId && lessonSlug) {
+    if (courseId && lessonSlug) {
       console.log('Lesson navigation detected, initializing progress tracking for:', lessonSlug);
       setCurrentLesson(lessonSlug);
-        progressTrackingRef.current.sessionStarted = true;
-        progressTrackingRef.current.startTime = Date.now();
+      progressTrackingRef.current.sessionStarted = true;
+      progressTrackingRef.current.startTime = Date.now();
       
-      // Mark lesson as started
-      markAsStarted();
+      // Check completion status from summary API (courseProgress) first, as it's the source of truth
+      let completionStatus: 'not_started' | 'in_progress' | 'completed' | undefined = undefined;
+      
+      if (courseProgress?.lessonProgress?.[lessonSlug]) {
+        completionStatus = courseProgress.lessonProgress[lessonSlug].completionStatus;
+        console.log('📊 Lesson status from summary API:', {
+          lessonSlug,
+          completionStatus,
+          lastAccessed: courseProgress.lessonProgress[lessonSlug].lastAccessed,
+          progressPercentage: courseProgress.lessonProgress[lessonSlug].progressPercentage
+        });
+      } else {
+        console.log('📊 Lesson not found in summary API, checking detailed progress');
+        // Fallback to detailed progress if not in summary
+        const lessonProgress = detailedProgress?.unifiedLessons?.find(
+          (l: any) => l.lessonSlug === lessonSlug
+        );
+        completionStatus = lessonProgress?.completionStatus;
+      }
+      
+      const shouldMarkAsStarted = !completionStatus || completionStatus === 'not_started';
+      
+      console.log('📊 Final lesson status check:', {
+        lessonSlug,
+        completionStatus,
+        shouldMarkAsStarted
+      });
+      
+      // Only call update API if lesson hasn't been started yet
+      if (shouldMarkAsStarted) {
+        console.log('📤 Marking lesson as started:', lessonSlug);
+        markAsStarted();
+      } else {
+        console.log('⏭️  Lesson already ' + completionStatus + ', skipping update API call');
+      }
     }
-  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted]);
+  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted, courseProgress, detailedProgress]);
 
   // Handle Next button click to mark as completed
   const handleNext = async () => {
@@ -76,21 +109,46 @@ export function ReadingContent({
       const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
       
       try {
-        // Mark lesson as completed when Next is clicked
-        await updateProgress(100, timeSpent);
-        await markAsCompleted();
+        // Check if lesson is already completed from summary API
+        const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+        const isAlreadyCompleted = completionStatus === 'completed';
         
-        console.log('Reading lesson completed via Next button:', {
-        contentId: effectiveContentId,
-        moduleSlug,
-        lessonSlug,
-        lessonTitle: title,
-        timeSpent,
-          completed: true
+        console.log('📊 Next button clicked - Lesson status check:', {
+          lessonSlug,
+          completionStatus,
+          isAlreadyCompleted,
+          willCallUpdateAPI: !isAlreadyCompleted
         });
         
-        // Refresh course progress to update canGoNext logic
-        await refreshCourseProgress();
+        // Only call update API if lesson is not already completed
+        if (!isAlreadyCompleted) {
+          // Mark lesson as completed when Next is clicked
+          // Pass timeSpent to markAsCompleted which updates progress to 100% and refreshes
+          console.log('📤 Sending completion request for:', lessonSlug, 'with timeSpent:', timeSpent);
+          await markAsCompleted(undefined, undefined, timeSpent);
+          
+          // Explicitly refresh detailed progress to ensure sidebar updates
+          console.log('🔄 Explicitly refreshing detailed progress after completion');
+          await refreshDetailedProgress();
+        } else {
+          console.log('⏭️  Lesson already completed, skipping update API call');
+        }
+        
+        console.log('✅ Reading lesson handling via Next button:', {
+          contentId: effectiveContentId,
+          moduleSlug,
+          lessonSlug,
+          lessonTitle: title,
+          timeSpent,
+          wasAlreadyCompleted: isAlreadyCompleted
+        });
+        
+        // Small delay to ensure backend has processed the update (if called) and refresh has completed
+        if (!isAlreadyCompleted) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        
+        console.log('🔄 Progress refresh completed, proceeding to navigation');
         
         // Force navigation to next lesson by updating the state
         // This bypasses the canGoNext logic

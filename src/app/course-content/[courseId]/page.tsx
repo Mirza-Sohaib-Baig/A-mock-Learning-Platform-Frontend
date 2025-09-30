@@ -3,17 +3,24 @@
 import { CourseResumeNotification } from "@/components/course-resume-notification";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
-import { findCourseResumePoint, ResumePoint, shouldShowResumeNotification } from "@/lib/course-resume-utils";
+import { ResumePoint, findCourseResumePoint, shouldShowResumeNotification } from "@/lib/course-resume-utils";
 import { getFile } from "@/services/digital-ocean-api";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unified-progress-context";
 
 // Inner component that uses progress context
-function CourseContentPageInner() {
+function CourseContentPageInner({ 
+  wrapperRefreshFn, 
+  setWrapperRefreshFn 
+}: { 
+  wrapperRefreshFn: (() => Promise<void>) | null;
+  setWrapperRefreshFn: (fn: (() => Promise<void>) | null) => void;
+}) {
   const { courseId, activeFile, courseContent, activeFileIndex, setActiveFile, setActiveFileIndex } = useCourseContentState();
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const { setCurrentLesson, courseProgress, refreshCourseProgress } = useUnifiedProgress();
@@ -25,6 +32,35 @@ function CourseContentPageInner() {
   const [resumePoint, setResumePoint] = useState<ResumePoint | null>(null);
   const [showResumeNotification, setShowResumeNotification] = useState(false);
   const router = useRouter();
+
+  // Use unified progress context instead of separate progress manager
+  const { 
+    courseProgress: summary, 
+    detailedProgress: progress, 
+    isLoading: progressLoading, 
+    getLastAccessedLesson, 
+    handleNextLesson, 
+    isLessonUnlocked,
+    refreshAllProgress
+  } = useUnifiedProgress();
+
+  // Create getInitialLesson function based on unified progress
+  const getInitialLesson = useCallback(() => {
+    const lastLesson = getLastAccessedLesson();
+    if (lastLesson) {
+      console.log('Navigating to last accessed lesson:', lastLesson);
+      return lastLesson;
+    }
+    
+    // If no last accessed lesson, start with first lesson
+    if (progress && progress.unifiedLessons && progress.unifiedLessons.length > 0) {
+      const firstLesson = progress.unifiedLessons[0].lessonSlug;
+      console.log('No last accessed lesson, starting with first lesson:', firstLesson);
+      return firstLesson;
+    }
+    
+    return null;
+  }, [getLastAccessedLesson, progress]);
 
   // Create a flat list of all content items for navigation using utility function
   const allContentItems = useMemo(() => {
@@ -46,87 +82,27 @@ function CourseContentPageInner() {
     }
   }, [urlCourseId, refreshCourseProgress]);
 
-  // Determine navigation state with lesson locking
+  // Note: Initial lesson navigation is now handled by the CourseContentPageWrapper component
+
+  // Determine navigation state using progress API
   const canGoNext = (() => {
     if (activeFileIndex >= allContentItems.length - 1) return false;
     
     const nextItem = allContentItems[activeFileIndex + 1];
     if (!nextItem || !nextItem.lesson) return true;
     
-    // Check if next lesson is locked
-    const currentLessonSlug = activeFile?.lesson?.slug;
+    // Use the progress API to check if the next lesson is unlocked
     const nextLessonSlug = nextItem.lesson.slug;
+    const currentLessonSlug = activeFile?.lesson?.slug;
     
-    // If moving to a different lesson, check if it's locked
+    // If moving to a different lesson, check if it's unlocked
     if (currentLessonSlug !== nextLessonSlug) {
-      // Find the module containing the next lesson
-      const nextModule = courseContent?.modules?.find((module: any) =>
-        module.lessons.some((lesson: any) => lesson.slug === nextLessonSlug)
-      );
-      
-      if (nextModule) {
-        const nextModuleIndex = courseContent?.modules?.findIndex((module: any) => module.slug === nextModule.slug);
-        
-        // First check if the next module is locked
-        if (nextModuleIndex > 0) {
-          const previousModule = courseContent.modules[nextModuleIndex - 1];
-          let previousModuleCompleted = false;
-          
-          if (courseProgress?.lessonProgress && previousModule.lessons.length > 0) {
-            const previousModuleCompletedLessons = previousModule.lessons.filter((lesson: any) => {
-              const lessonProgress = courseProgress.lessonProgress[lesson.slug];
-              return lessonProgress && lessonProgress.completionStatus === 'completed';
-            });
-            previousModuleCompleted = previousModuleCompletedLessons.length === previousModule.lessons.length;
-          } else {
-            // TEMPORARY: Mock previous module completion for testing
-            previousModuleCompleted = nextModuleIndex === 1 ? false : true; // First module not completed
-          }
-          
-          const isNextModuleLocked = !previousModuleCompleted;
-          console.log('Navigation - Next module locking check:', {
-            nextModuleSlug: nextModule.slug,
-            nextModuleIndex,
-            previousModuleSlug: previousModule.slug,
-            previousModuleCompleted,
-            isNextModuleLocked
-          });
-          
-          if (isNextModuleLocked) {
-            return false; // Cannot navigate to locked module
-          }
-        }
-        
-        // Then check if the specific lesson within the module is locked
-        const nextLessonIndex = nextModule.lessons.findIndex((lesson: any) => lesson.slug === nextLessonSlug);
-        
-        // Check if previous lesson is completed
-        if (nextLessonIndex > 0) {
-          const previousLesson = nextModule.lessons[nextLessonIndex - 1];
-          let previousLessonCompleted = false;
-          
-          if (courseProgress?.lessonProgress && previousLesson.slug) {
-            const previousLessonProgress = courseProgress.lessonProgress[previousLesson.slug];
-            if (previousLessonProgress) {
-              previousLessonCompleted = previousLessonProgress.completionStatus === 'completed';
-            }
-          } else {
-            // TEMPORARY: Mock previous lesson completion for testing
-            previousLessonCompleted = nextLessonIndex === 1 ? false : true; // First lesson not completed
-          }
-          
-          const isNextLessonLocked = !previousLessonCompleted;
-          console.log('Navigation - Next lesson locking check:', {
-            nextLessonSlug,
-            nextLessonIndex,
-            previousLessonSlug: previousLesson.slug,
-            previousLessonCompleted,
-            isNextLessonLocked
-          });
-          
-          return !isNextLessonLocked;
-        }
-      }
+      const isNextLessonUnlocked = isLessonUnlocked(nextLessonSlug);
+      console.log('Navigation - Next lesson check:', {
+        nextLessonSlug,
+        isNextLessonUnlocked
+      });
+      return isNextLessonUnlocked;
     }
     
     return true;
@@ -422,56 +398,87 @@ function CourseContentPageInner() {
     }
   }, [activeFile?.lesson?.slug, setCurrentLesson, courseProgress]);
 
-  const handleNext = () => {
-    if (canGoNext && allContentItems[activeFileIndex + 1]) {
-      const nextItem = allContentItems[activeFileIndex + 1];
-      
-      // Check if the next item has a valid file path
-      if (!nextItem.file || !nextItem.file.path || nextItem.file.path.trim() === '') {
-        console.warn('Next item has no valid file path, skipping to next available item:', nextItem);
-        // Try to find the next item with a valid file path
-        let nextValidIndex = activeFileIndex + 1;
-        while (nextValidIndex < allContentItems.length) {
-          const item = allContentItems[nextValidIndex];
-          if (item.file && item.file.path && item.file.path.trim() !== '') {
-            console.log('Found next valid item at index:', nextValidIndex, item);
-            setActiveFile({
-              id: item.id,
-              title: item.title,
-              type: item.type as "reading" | "video" | "assignment" | "exam",
-              duration: item.duration,
-              completed: false,
-              locked: false,
-              active: true,
-              file: item.file,
-              lesson: item.lesson,
-            });
-            setActiveFileIndex(nextValidIndex);
-            return;
+  const handleNext = async () => {
+    if (!activeFile?.lesson?.slug) {
+      console.warn('No active lesson to mark as completed');
+      return;
+    }
+
+    try {
+      // Use the new progress update logic
+      const nextLessonSlug = await handleNextLesson(
+        activeFile.lesson.slug, 
+        activeFile.lesson.moduleSlug
+      );
+
+      // Refresh all progress data to ensure everything is in sync
+      await refreshAllProgress();
+
+      if (nextLessonSlug) {
+        // Find the content item for the next lesson
+        const nextItemIndex = allContentItems.findIndex(item => 
+          item.lesson?.slug === nextLessonSlug
+        );
+
+        if (nextItemIndex !== -1) {
+          const nextItem = allContentItems[nextItemIndex];
+          
+          // Check if the next item has a valid file path
+          if (!nextItem.file || !nextItem.file.path || nextItem.file.path.trim() === '') {
+            console.warn('Next item has no valid file path, skipping to next available item:', nextItem);
+            // Try to find the next item with a valid file path in the same lesson
+            let nextValidIndex = nextItemIndex + 1;
+            while (nextValidIndex < allContentItems.length) {
+              const item = allContentItems[nextValidIndex];
+              if (item.lesson?.slug === nextLessonSlug && item.file && item.file.path && item.file.path.trim() !== '') {
+                console.log('Found next valid item at index:', nextValidIndex, item);
+                setActiveFile({
+                  id: item.id,
+                  title: item.title,
+                  type: item.type as "reading" | "video" | "assignment" | "exam",
+                  duration: item.duration,
+                  completed: false,
+                  locked: false,
+                  active: true,
+                  file: item.file,
+                  lesson: item.lesson,
+                });
+                setActiveFileIndex(nextValidIndex);
+                toast.success('Lesson completed! Moving to next lesson.');
+                return;
+              }
+              nextValidIndex++;
+            }
+            // If no valid item found in next lesson, just use the first item
+            console.log('Using first item of next lesson despite invalid file path');
           }
-          nextValidIndex++;
+          
+          setActiveFile({
+            id: nextItem.id,
+            title: nextItem.title,
+            type: nextItem.type as "reading" | "video" | "assignment" | "exam",
+            duration: nextItem.duration,
+            completed: false,
+            locked: false,
+            active: true,
+            file: nextItem.file,
+            lesson: nextItem.lesson,
+          });
+          setActiveFileIndex(nextItemIndex);
+          toast.success('Lesson completed! Moving to next lesson.');
+          console.log('Navigating to next lesson:', nextLessonSlug, 'item:', nextItem);
+        } else {
+          console.warn('Could not find content item for next lesson:', nextLessonSlug);
+          toast.error('Could not navigate to next lesson');
         }
-        // If no valid item found, go to courses page
-        console.log('No valid items found, redirecting to courses');
+      } else {
+        // No more lessons to unlock - course completed
+        toast.success('Congratulations! You have completed the course.');
         router.push(`/courses/`);
-        return;
       }
-      
-      setActiveFile({
-        id: nextItem.id,
-        title: nextItem.title,
-        type: nextItem.type as "reading" | "video" | "assignment" | "exam",
-        duration: nextItem.duration,
-        completed: false,
-        locked: false,
-        active: true,
-        file: nextItem.file, // Pass the file reference
-        lesson: nextItem.lesson, // Pass the lesson reference
-      });
-      setActiveFileIndex(activeFileIndex + 1);
-      console.log('Navigating to next item:', nextItem.title, 'with file:', nextItem.file);
-    } else {
-      router.push(`/courses/`);
+    } catch (error) {
+      console.error('Error handling next lesson:', error);
+      toast.error('Failed to update progress. Please try again.');
     }
   };
 
@@ -535,10 +542,11 @@ function CourseContentPageInner() {
 export default function CourseContentPage() {
   const params = useParams();
   const urlCourseId = params.courseId as string;
+  const [wrapperRefreshFn, setWrapperRefreshFn] = useState<(() => Promise<void>) | null>(null);
 
   return (
     <UnifiedProgressProvider courseId={urlCourseId}>
-      <CourseContentPageInner />
+      <CourseContentPageInner wrapperRefreshFn={wrapperRefreshFn} setWrapperRefreshFn={setWrapperRefreshFn} />
     </UnifiedProgressProvider>
   );
 }

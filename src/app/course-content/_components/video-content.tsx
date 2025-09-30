@@ -66,7 +66,7 @@ export function VideoContent({
   const [enhancedTranscription, setEnhancedTranscription] = useState<TranscriptionResult | null>(null);
 
   // Unified progress tracking
-  const { setCurrentLesson } = useUnifiedProgress();
+  const { setCurrentLesson, refreshDetailedProgress, courseProgress, detailedProgress } = useUnifiedProgress();
   const { trackProgress, getBookmark, setBookmark } = useVideoProgressTracking(courseId, lessonSlug || '', moduleSlug);
   const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
 
@@ -96,10 +96,43 @@ export function VideoContent({
       progressTrackingRef.current.sessionStarted = true;
       progressTrackingRef.current.startTime = Date.now();
       
-      // Mark lesson as started
-      markAsStarted();
+      // Check completion status from summary API (courseProgress) first, as it's the source of truth
+      let completionStatus: 'not_started' | 'in_progress' | 'completed' | undefined = undefined;
+      
+      if (courseProgress?.lessonProgress?.[lessonSlug]) {
+        completionStatus = courseProgress.lessonProgress[lessonSlug].completionStatus;
+        console.log('📊 Video lesson status from summary API:', {
+          lessonSlug,
+          completionStatus,
+          lastAccessed: courseProgress.lessonProgress[lessonSlug].lastAccessed,
+          progressPercentage: courseProgress.lessonProgress[lessonSlug].progressPercentage
+        });
+      } else {
+        console.log('📊 Video lesson not found in summary API, checking detailed progress');
+        // Fallback to detailed progress if not in summary
+        const lessonProgress = detailedProgress?.unifiedLessons?.find(
+          (l: any) => l.lessonSlug === lessonSlug
+        );
+        completionStatus = lessonProgress?.completionStatus;
+      }
+      
+      const shouldMarkAsStarted = !completionStatus || completionStatus === 'not_started';
+      
+      console.log('📊 Final video lesson status check:', {
+        lessonSlug,
+        completionStatus,
+        shouldMarkAsStarted
+      });
+      
+      // Only call update API if lesson hasn't been started yet
+      if (shouldMarkAsStarted) {
+        console.log('📤 Marking video lesson as started:', lessonSlug);
+        markAsStarted();
+      } else {
+        console.log('⏭️  Video lesson already ' + completionStatus + ', skipping update API call');
+      }
     }
-  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted]);
+  }, [courseId, lessonSlug, setCurrentLesson, markAsStarted, courseProgress, detailedProgress]);
 
   // Start initial progress tracking for video content
   useEffect(() => {
@@ -197,17 +230,22 @@ export function VideoContent({
       progressTrackingRef.current.lastUpdate = now;
       progressTrackingRef.current.totalWatchTime += timeSinceLastUpdate / 1000;
 
-      // Update lesson progress
-      const progressPercentage = (currentTime / duration) * 100;
-      const timeSpent = Math.floor((now - progressTrackingRef.current.startTime) / 1000);
-      updateProgress(progressPercentage, timeSpent);
+      // Only update lesson progress if not already completed
+      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+      if (completionStatus !== 'completed') {
+        const progressPercentage = (currentTime / duration) * 100;
+        const timeSpent = Math.floor((now - progressTrackingRef.current.startTime) / 1000);
+        updateProgress(progressPercentage, timeSpent);
 
-      console.log('Video progress updated:', {
-        currentTime,
-        duration,
-        progress: progressPercentage,
-        totalWatchTime: progressTrackingRef.current.totalWatchTime
-      });
+        console.log('Video progress updated:', {
+          currentTime,
+          duration,
+          progress: progressPercentage,
+          totalWatchTime: progressTrackingRef.current.totalWatchTime
+        });
+      } else {
+        console.log('⏭️  Video lesson already completed, skipping progress update');
+      }
     }
   };
 
@@ -219,14 +257,25 @@ export function VideoContent({
     console.log('Video playback started');
   };
 
-  const handleVideoEnd = () => {
+  const handleVideoEnd = async () => {
     const videoElement = videoRef.current;
     if (videoElement && progressTrackingRef.current.sessionStarted) {
-      // Mark as completed when video ends
-      trackProgress(effectiveContentId, videoElement.duration, videoElement.duration, 'complete');
-      markAsCompleted();
+      // Only mark as completed if not already completed
+      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
       
-      console.log('Video playback completed');
+      if (completionStatus !== 'completed') {
+        // Mark as completed when video ends
+        trackProgress(effectiveContentId, videoElement.duration, videoElement.duration, 'complete');
+        await markAsCompleted();
+        
+        // Explicitly refresh detailed progress to ensure sidebar updates
+        console.log('🔄 Explicitly refreshing detailed progress after video completion');
+        await refreshDetailedProgress();
+        
+        console.log('Video playback completed - marking lesson as completed');
+      } else {
+        console.log('⏭️  Video lesson already completed, skipping completion API call');
+      }
     }
   };
 
@@ -289,11 +338,22 @@ export function VideoContent({
       handleVideoStart();
     };
 
-    const handleMuxEnded = () => {
+    const handleMuxEnded = async () => {
       const duration = muxVideoElement.duration || 0;
       if (duration > 0) {
         trackVideoProgress(effectiveContentId, duration, duration);
       }
+      
+      // Also mark lesson as completed if not already
+      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+      if (completionStatus !== 'completed') {
+        await markAsCompleted();
+        
+        // Explicitly refresh detailed progress to ensure sidebar updates
+        console.log('🔄 Explicitly refreshing detailed progress after MUX video completion');
+        await refreshDetailedProgress();
+      }
+      
       console.log('MUX Video playback completed');
     };
 

@@ -6,8 +6,7 @@ import { getAllContentItems } from "@/lib/course-content-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useQueryState } from "nuqs";
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FocusModeProvider, useFocusMode } from "../_contexts/focus-mode-context";
 import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unified-progress-context";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
@@ -15,15 +14,79 @@ import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
 // Inner component that can use unified progress context
 function CourseContentPageContentInner({
   children,
+  onProgressRefresh,
 }: {
   children: React.ReactNode;
+  onProgressRefresh?: (refreshFn: () => Promise<void>) => void;
 }) {
   const { isFocusMode } = useFocusMode();
-  const { courseProgress } = useUnifiedProgress();
   const { courseId } = useParams();
   const { setCourseContent, setCourseId, setActiveFileIndex, setActiveFile, activeFileIndex } =
     useCourseContentState();
-  const [fileIndex, setFileIndex] = useQueryState("file");
+  
+  // Use unified progress context
+  const unifiedProgressData = useUnifiedProgress();
+  const { 
+    courseProgress: summary, 
+    detailedProgress: progress, 
+    isLoading: progressLoading, 
+    getLastAccessedLesson,
+    isLessonUnlocked
+  } = unifiedProgressData;
+  
+  // Debug log to ensure we have the right data
+  console.log('📦 Wrapper - Unified progress data:', {
+    hasSummary: !!summary,
+    hasProgress: !!progress,
+    isLoading: progressLoading,
+    unifiedLessonsCount: progress?.unifiedLessons?.length,
+    unifiedLessons: progress?.unifiedLessons?.map(l => ({
+      slug: l.lessonSlug,
+      status: l.completionStatus,
+      progress: l.progressPercentage
+    })),
+    timestamp: new Date().toISOString()
+  });
+  
+  // Log when progress changes
+  useEffect(() => {
+    if (progress) {
+      console.log('✅ Wrapper - Progress data updated with valid data:', {
+        hasProgress: true,
+        lessonsCount: progress.unifiedLessons?.length,
+        lessons: progress.unifiedLessons?.map(l => ({ slug: l.lessonSlug, status: l.completionStatus })),
+        timestamp: new Date().toISOString()
+      });
+    } else {
+      console.warn('⚠️ Wrapper - Progress became undefined!', {
+        hasProgress: false,
+        timestamp: new Date().toISOString(),
+        stackTrace: new Error().stack
+      });
+    }
+  }, [progress]);
+
+  // Create getInitialLesson function
+  const getInitialLesson = useCallback(() => {
+    const lastLesson = getLastAccessedLesson();
+    if (lastLesson) {
+      console.log('Wrapper - Navigating to last accessed lesson:', lastLesson);
+      return lastLesson;
+    }
+    
+    // If no last accessed lesson, start with first lesson
+    if (progress && progress.unifiedLessons && progress.unifiedLessons.length > 0) {
+      const firstLesson = progress.unifiedLessons[0].lessonSlug;
+      console.log('Wrapper - No last accessed lesson, starting with first lesson:', firstLesson);
+      return firstLesson;
+    }
+    
+    return null;
+  }, [getLastAccessedLesson, progress]);
+  
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Note: Progress refresh is now handled by unified context
 
   const { data: courseData, isSuccess, isLoading, error } = useQuery({
     queryKey: ["course", courseId],
@@ -43,51 +106,83 @@ function CourseContentPageContentInner({
     }
   }, [isSuccess, courseData, setCourseContent, setCourseId, courseId]);
 
-  // Update URL when activeFileIndex changes
+  // Initialize content based on progress APIs
   useEffect(() => {
-    if (activeFileIndex !== undefined && activeFileIndex !== Number(fileIndex)) {
-      setFileIndex(activeFileIndex.toString());
-    }
-  }, [activeFileIndex, fileIndex, setFileIndex]);
-
-  // Handle file=-1 case - set to first file
-  useEffect(() => {
-    if (fileIndex === '-1' && courseData && courseData.data.manifest) {
+    if (courseData && courseData.data.manifest && summary && progress && !hasInitialized && !progressLoading) {
+      console.log('Initializing content based on progress APIs');
+      
       const allItems = getAllContentItems(courseData.data.manifest);
-      if (allItems.length > 0) {
-        console.log('Setting first file as default due to file=-1');
-        setFileIndex('0');
-        setActiveFileIndex(0);
-        const firstItem = allItems[0];
-        setActiveFile({
-          id: firstItem.id,
-          title: firstItem.title,
-          type: firstItem.type as "reading" | "video" | "assignment" | "exam",
-          duration: firstItem.duration,
-          completed: false,
-          locked: false,
-          active: true,
-          file: firstItem.file,
-          lesson: firstItem.lesson,
-        });
+      if (allItems.length === 0) {
+        console.warn('No content items found in manifest');
+        return;
       }
+
+      // Get the initial lesson based on progress
+      const initialLessonSlug = getInitialLesson();
+      console.log('Initial lesson from progress:', initialLessonSlug);
+
+      let targetIndex = 0;
+      let targetItem = allItems[0];
+
+      if (initialLessonSlug) {
+        // Find the first content item for this lesson
+        const lessonItemIndex = allItems.findIndex(item => 
+          item.lesson?.slug === initialLessonSlug
+        );
+        
+        if (lessonItemIndex !== -1) {
+          targetIndex = lessonItemIndex;
+          targetItem = allItems[lessonItemIndex];
+          console.log('Found target item for initial lesson:', targetItem);
+        } else {
+          console.warn('Could not find content item for initial lesson, using first item');
+        }
+      } else {
+        console.log('No initial lesson found, using first available item');
+      }
+
+      // Set the active file and index
+      setActiveFileIndex(targetIndex);
+      setActiveFile({
+        id: targetItem.id,
+        title: targetItem.title,
+        type: targetItem.type as "reading" | "video" | "assignment" | "exam",
+        duration: targetItem.duration,
+        completed: false,
+        locked: false,
+        active: true,
+        file: targetItem.file,
+        lesson: targetItem.lesson,
+      });
+
+      setHasInitialized(true);
+      console.log('Content initialized with progress-based selection:', {
+        targetIndex,
+        targetItem: targetItem.title,
+        lessonSlug: targetItem.lesson?.slug
+      });
     }
-  }, [fileIndex, courseData, setFileIndex, setActiveFileIndex, setActiveFile]);
+  }, [courseData, summary, progress, hasInitialized, progressLoading, getInitialLesson, setActiveFileIndex, setActiveFile]);
 
   const courseContent = useMemo(() => {
     if (!courseData) return [];
     
+    // Add safety check for unified progress context
+    console.log('Wrapper - courseContent useMemo - Summary:', !!summary, 'Progress:', !!progress);
+    
+    // Force rebuild by adding timestamp
+    console.log('Wrapper rebuild timestamp:', new Date().toISOString());
+    
     // Use the utility function to get all content items
     const allItems = getAllContentItems(courseData.data.manifest);
     
-    // Find which lesson contains the currently active content
+    // Find which lesson contains the currently active content based on activeFileIndex
     let activeLessonId: string | null = null;
     let activeModuleId: string | null = null;
     
-    if (fileIndex !== null && allItems.length > 0) {
-      const currentIndex = Number(fileIndex);
-      if (currentIndex >= 0 && currentIndex < allItems.length) {
-        const activeItem = allItems[currentIndex];
+    if (activeFileIndex !== undefined && allItems.length > 0) {
+      if (activeFileIndex >= 0 && activeFileIndex < allItems.length) {
+        const activeItem = allItems[activeFileIndex];
         if (activeItem.lesson) {
           activeLessonId = activeItem.lesson.slug;
           // Find the module that contains this lesson
@@ -103,7 +198,7 @@ function CourseContentPageContentInner({
     
     console.log('Active lesson ID:', activeLessonId);
     console.log('Active module ID:', activeModuleId);
-    console.log('Current fileIndex:', fileIndex);
+    console.log('Current activeFileIndex:', activeFileIndex);
     console.log('All items:', allItems.map((item, index) => ({ index, id: item.id, title: item.title })));
     
     return courseData.data.manifest.modules.map((module, moduleIndex) => ({
@@ -118,18 +213,22 @@ function CourseContentPageContentInner({
             item.id === file.path && item.lesson?.slug === lesson.slug
           );
           
-          const isActive = globalIndex === Number(fileIndex);
+          const isActive = globalIndex === activeFileIndex;
           
           // Check completion status from progress data
           let isCompleted = false;
-          if (courseProgress?.lessonProgress && lesson.slug) {
-            const lessonProgress = courseProgress.lessonProgress[lesson.slug];
+          console.log('Wrapper - Checking completion for lesson:', lesson.slug, 'Summary:', !!summary);
+          if (summary?.lessonProgress && lesson.slug) {
+            const lessonProgress = summary.lessonProgress[lesson.slug];
             if (lessonProgress) {
               isCompleted = lessonProgress.completionStatus === 'completed';
             }
           }
           
-          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, fileIndex: ${fileIndex}, isActive: ${isActive}, completed: ${isCompleted}`);
+          // Check if lesson is locked based on progress
+          const isLocked = progress ? !isLessonUnlocked(lesson.slug) : false;
+          
+          console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, activeFileIndex: ${activeFileIndex}, isActive: ${isActive}, completed: ${isCompleted}, locked: ${isLocked}`);
           
           return {
             id: file.path,
@@ -137,7 +236,7 @@ function CourseContentPageContentInner({
             type: file.type,
             duration: file.meta?.duration_sec?.toString(),
             completed: isCompleted,
-            locked: false,
+            locked: isLocked,
             active: isActive,
             file: file, // Pass the file reference
             lesson: lesson // Pass the lesson reference
@@ -147,12 +246,18 @@ function CourseContentPageContentInner({
       })),
       expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
     }));
-  }, [courseData, fileIndex, courseProgress]);
+  }, [courseData, activeFileIndex, summary, progress, isLessonUnlocked]);
 
   const onContentSelect = (content: ContentItem, index: number) => {
     console.log("onContentSelect called with:", { content, index });
     console.log("Content structure:", JSON.stringify(content, null, 2));
-    setFileIndex(index.toString());
+    
+    // Check if the content is locked
+    if (content.locked && !content.completed) {
+      console.log("Cannot select locked content:", content.title);
+      return;
+    }
+    
     setActiveFileIndex(index);
     setActiveFile(content);
   };
@@ -163,7 +268,9 @@ function CourseContentPageContentInner({
         <CourseContentSidebar
           courseContent={courseData?.data?.manifest || null}
           onContentSelect={onContentSelect}
-          activeFileIndex={Number(fileIndex) || 0}
+          activeFileIndex={activeFileIndex || 0}
+          detailedProgress={progress}
+          isLessonUnlocked={isLessonUnlocked}
         />
       )}
       <main className="flex-1 flex flex-col min-h-0">
@@ -178,15 +285,19 @@ function CourseContentPageContentInner({
 
 export function CourseContentPageWrapper({
   children,
+  onProgressRefresh,
 }: {
   children: React.ReactNode;
+  onProgressRefresh?: (refreshFn: () => Promise<void>) => void;
 }) {
   const { courseId } = useParams();
   
   return (
     <FocusModeProvider>
       <UnifiedProgressProvider courseId={courseId as string}>
-        <CourseContentPageContentInner>{children}</CourseContentPageContentInner>
+        <CourseContentPageContentInner onProgressRefresh={onProgressRefresh}>
+          {children}
+        </CourseContentPageContentInner>
       </UnifiedProgressProvider>
     </FocusModeProvider>
   );
