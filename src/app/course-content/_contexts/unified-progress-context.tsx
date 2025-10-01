@@ -87,6 +87,8 @@ interface UnifiedProgressProviderProps {
 export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressProviderProps) {
   const [currentLessonSlug, setCurrentLessonSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Guard to prevent immediate downgrades or duplicate updates
+  const recentUpdatesRef = React.useRef<Record<string, { lastCompletedAt?: number; lastPayload?: any }>>({});
   
   // Add detailed progress state - use ref to prevent losing data during re-renders
   const [detailedProgress, setDetailedProgress] = useState<CourseProgressDetail | null>(null);
@@ -411,18 +413,55 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         timestamp: new Date().toISOString()
       });
       
-      if (currentLessonSlug) {
-        await updateProgress({
-          lessonSlug: currentLessonSlug,
-          ...updates
-        });
-      } else {
-        // If no current lesson slug, we need to provide one in the updates
-        if (!updates.lessonSlug) {
-          console.warn('No lesson slug available for progress update');
+      const targetLesson = (updates.lessonSlug || currentLessonSlug) as string | undefined;
+      if (!targetLesson) {
+        console.warn('No lesson slug available for progress update');
+        return;
+      }
+
+      // Determine existing status/progress from available sources
+      const summaryProgress = courseProgress?.lessonProgress?.[targetLesson];
+      const detailed = (detailedProgress || detailedProgressRef.current)?.unifiedLessons?.find((l: any) => l.lessonSlug === targetLesson);
+      const existingStatus: any = summaryProgress?.completionStatus || detailed?.completionStatus;
+      const existingPct: number = summaryProgress?.progressPercentage ?? detailed?.progressPercentage ?? 0;
+
+      // Prevent downgrades: do not change completed -> in_progress/not_started
+      const requestedStatus = updates.completionStatus;
+      const requestedPct = updates.progressPercentage ?? existingPct;
+
+      // Avoid immediate downgrade right after completion (in case of stale mounts)
+      const recent = recentUpdatesRef.current[targetLesson];
+      const justCompleted = recent?.lastCompletedAt && Date.now() - recent.lastCompletedAt < 3000; // 3s window
+
+      if ((existingStatus === 'completed' || justCompleted) && requestedStatus && requestedStatus !== 'completed') {
+        console.warn('Skipping downgrade progress update for completed lesson:', targetLesson, updates);
+        return;
+      }
+
+      // Skip no-op or regress percentage
+      if (requestedStatus === 'in_progress' && (existingStatus === 'in_progress' || existingStatus === 'completed')) {
+        if (requestedPct <= existingPct) {
+          console.warn('Skipping non-improving in_progress update:', { targetLesson, requestedPct, existingPct });
           return;
         }
-        await updateProgress(updates);
+      }
+
+      const payload = { lessonSlug: targetLesson, ...updates } as LessonProgressUpdateRequest;
+
+      await updateProgress(payload);
+
+      // Record completion timestamp
+      if (payload.completionStatus === 'completed') {
+        recentUpdatesRef.current[targetLesson] = {
+          ...(recentUpdatesRef.current[targetLesson] || {}),
+          lastCompletedAt: Date.now(),
+          lastPayload: payload
+        };
+      } else {
+        recentUpdatesRef.current[targetLesson] = {
+          ...(recentUpdatesRef.current[targetLesson] || {}),
+          lastPayload: payload
+        };
       }
       
       console.log('✅ Progress update API call completed');

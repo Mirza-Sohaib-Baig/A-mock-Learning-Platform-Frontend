@@ -85,7 +85,7 @@ export function ReadingContent({
         completionStatus = lessonProgress?.completionStatus;
       }
       
-      const shouldMarkAsStarted = !completionStatus || completionStatus === 'not_started';
+      const shouldMarkAsStarted = (!completionStatus || completionStatus === 'not_started');
       
       console.log('📊 Final lesson status check:', {
         lessonSlug,
@@ -94,6 +94,7 @@ export function ReadingContent({
       });
       
       // Only call update API if lesson hasn't been started yet
+      // Never send a downgrade: if already completed/in_progress, do not send 'in_progress' 1%
       if (shouldMarkAsStarted) {
         console.log('📤 Marking lesson as started:', lessonSlug);
         markAsStarted();
