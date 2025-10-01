@@ -332,10 +332,10 @@ export function CourseContentSidebar({
                 lesson: lesson
               };
             }),
-            expanded: hasActiveFile || lessonIndex === 0 // Expand active lesson or first lesson
+            expanded: hasActiveFile || (!activeItem && lessonIndex === 0) // Expand only active; fall back to first if none active
           };
         }),
-        expanded: hasActiveLesson || moduleIndex === 0 // Expand active module or first module
+        expanded: hasActiveLesson || (!activeItem && moduleIndex === 0) // Expand only active; fall back to first if none active
       };
     });
   }, [

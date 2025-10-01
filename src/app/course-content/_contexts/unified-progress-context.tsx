@@ -1,21 +1,21 @@
 "use client";
 
 import {
-    useUnifiedCourseAnalytics,
-    useUnifiedCourseProgress,
-    useUnifiedLessonProgress,
-    useUnifiedVideoProgress
+  useUnifiedCourseAnalytics,
+  useUnifiedCourseProgress,
+  useUnifiedLessonProgress,
+  useUnifiedVideoProgress
 } from '@/hooks/use-unified-progress';
 import {
-    CourseProgressDetail,
-    ProgressUpdateRequest,
-    courseProgressAPI
+  CourseProgressDetail,
+  ProgressUpdateRequest,
+  courseProgressAPI
 } from '@/services/course-progress-api';
 import {
-    LessonProgressData,
-    LessonProgressUpdateRequest,
-    UnifiedCourseProgress,
-    VideoProgressRequest
+  LessonProgressData,
+  LessonProgressUpdateRequest,
+  UnifiedCourseProgress,
+  VideoProgressRequest
 } from '@/services/unified-progress-api';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -35,11 +35,10 @@ interface UnifiedProgressContextType {
 
   // Detailed progress (from course-progress API)
   detailedProgress: CourseProgressDetail | null;
-  hierarchicalProgress: any | null; // Add hierarchical progress
   isDetailedProgressLoading: boolean;
 
-  // Hierarchical progress (from NEW progress API)
-  hierarchicalProgress: HierarchicalCourseProgress | null;
+  // Hierarchical progress (placeholder until wired to API)
+  hierarchicalProgress: any | null;
   isHierarchicalProgressLoading: boolean;
 
   // Current lesson progress
@@ -299,7 +298,25 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
 
   const getLastAccessedLesson = useCallback((): string | null => {
     if (!courseProgress?.lessonProgress) return null;
-    return courseProgressAPI.getLastAccessedLesson(courseProgress);
+    // Adapt summary (UnifiedCourseProgress) to CourseProgressSummary shape for helper
+    const summaryLike: any = {
+      lessonProgress: courseProgress.lessonProgress,
+      overallProgress: String(courseProgress.overallProgressPercentage ?? 0),
+      overallCompletionStatus: courseProgress.overallCompletionStatus,
+      overallSuccessStatus: courseProgress.overallSuccessStatus,
+      totalLessons: courseProgress.totalLessons,
+      completedLessons: courseProgress.completedLessons,
+      inProgressLessons: courseProgress.inProgressLessons,
+      notStartedLessons: courseProgress.notStartedLessons,
+      totalTimeSpent: courseProgress.totalTimeSpent,
+      currentLesson: courseProgress.currentLessonSlug,
+      currentModule: courseProgress.currentModuleSlug,
+      contentProgress: courseProgress.contentProgress,
+      activeSessions: 0,
+      firstAccessed: courseProgress.firstAccessed,
+      lastAccessed: courseProgress.lastAccessed,
+    };
+    return courseProgressAPI.getLastAccessedLesson(summaryLike);
   }, [courseProgress]);
 
   const updateCourseProgress = useCallback(async (request: ProgressUpdateRequest) => {
@@ -466,6 +483,7 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     detailedProgress: detailedProgress || detailedProgressRef.current,
     hierarchicalProgress: null, // Currently not implemented, added for sidebar compatibility
     isDetailedProgressLoading,
+    isHierarchicalProgressLoading: false,
 
     // Current lesson progress
     currentLessonProgress,
