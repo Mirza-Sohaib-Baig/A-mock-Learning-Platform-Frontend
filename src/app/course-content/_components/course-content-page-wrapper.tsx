@@ -103,6 +103,7 @@ function CourseContentPageContentInner({
   }, [getLastAccessedLesson, progress]);
   
   const [hasInitialized, setHasInitialized] = useState(false);
+  const [isSidebarReady, setIsSidebarReady] = useState(false);
 
   // Note: Progress refresh is now handled by unified context
 
@@ -179,6 +180,9 @@ function CourseContentPageContentInner({
         targetItem: targetItem.title,
         lessonSlug: targetItem.lesson?.slug
       });
+      
+      // Mark sidebar as ready after initialization
+      setIsSidebarReady(true);
     }
   }, [courseData, summary, progress, hasInitialized, progressLoading, getInitialLesson, setActiveFileIndex, setActiveFile]);
 
@@ -283,13 +287,22 @@ function CourseContentPageContentInner({
   return (
     <div className="flex h-screen overflow-hidden">
       {!isFocusMode && (
-        <CourseContentSidebar
-          courseContent={courseData?.data?.manifest || null}
-          onContentSelect={onContentSelect}
-          activeFileIndex={activeFileIndex || 0}
-          detailedProgress={progress}
-          isLessonUnlocked={isLessonUnlocked}
-        />
+        <>
+          {!isSidebarReady ? (
+            <div className="w-[280px] h-full bg-[#F4F6F8] rounded-r-[20px] flex flex-col items-center justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#155BE9]"></div>
+              <p className="mt-4 text-sm text-[#666666]">Loading course content...</p>
+            </div>
+          ) : (
+            <CourseContentSidebar
+              courseContent={courseData?.data?.manifest || null}
+              onContentSelect={onContentSelect}
+              activeFileIndex={activeFileIndex || 0}
+              detailedProgress={progress}
+              isLessonUnlocked={isLessonUnlocked}
+            />
+          )}
+        </>
       )}
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
