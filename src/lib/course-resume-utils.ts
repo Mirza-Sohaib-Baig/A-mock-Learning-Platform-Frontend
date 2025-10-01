@@ -24,16 +24,7 @@ export function findCourseResumePoint(
     return null;
   }
 
-  // TEMPORARY: Force resume from lesson 2 for testing (remove this later)
-  const testResumeIndex = 1; // Second lesson (index 1)
-  if (allContentItems[testResumeIndex]) {
-    console.log('TEMPORARY: Force resuming from lesson 2 for testing');
-    return {
-      lessonSlug: allContentItems[testResumeIndex].lesson?.slug || '',
-      contentIndex: testResumeIndex,
-      reason: 'current_lesson'
-    };
-  }
+  // Removed temporary forced resume logic
 
   // Strategy 1: Resume from current lesson if available
   if (courseProgress.currentLessonSlug) {

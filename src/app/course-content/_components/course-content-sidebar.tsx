@@ -252,21 +252,6 @@ export function CourseContentSidebar({
               const previousLessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === previousLesson.slug);
               previousLessonCompleted = previousLessonProgress?.completionStatus === 'completed';
               
-              // 🔍 DETAILED DEBUG for lesson-1-2
-              if (lesson.slug === 'lesson-1-2') {
-                console.error('🔍 DEBUG LESSON-1-2 LOCKING:', {
-                  currentLessonSlug: lesson.slug,
-                  previousLessonSlug: previousLesson.slug,
-                  previousLessonProgress,
-                  previousLessonStatus: previousLessonProgress?.completionStatus,
-                  previousLessonCompleted,
-                  isLocked: !previousLessonCompleted,
-                  allUnifiedLessons: detailedProgress.unifiedLessons.map((l: any) => ({
-                    slug: l.lessonSlug,
-                    status: l.completionStatus
-                  }))
-                });
-              }
             } else if (unifiedProgress?.courseProgress?.lessonProgress) {
               const previousLessonProgress = unifiedProgress?.courseProgress?.lessonProgress[previousLesson.slug];
               previousLessonCompleted = previousLessonProgress?.completionStatus === 'completed';

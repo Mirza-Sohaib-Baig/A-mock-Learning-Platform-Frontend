@@ -68,19 +68,37 @@ function CourseContentPageContentInner({
 
   // Create getInitialLesson function
   const getInitialLesson = useCallback(() => {
-    const lastLesson = getLastAccessedLesson();
-    if (lastLesson) {
-      console.log('Wrapper - Navigating to last accessed lesson:', lastLesson);
-      return lastLesson;
+    // 1) Prefer last accessed from summary API
+    const lastFromSummary = getLastAccessedLesson();
+    if (lastFromSummary) {
+      console.log('Wrapper - Navigating to last accessed lesson (summary):', lastFromSummary);
+      return lastFromSummary;
     }
-    
-    // If no last accessed lesson, start with first lesson
-    if (progress && progress.unifiedLessons && progress.unifiedLessons.length > 0) {
+
+    // 2) Fallback: choose last accessed from detailed progress unifiedLessons
+    if (progress && Array.isArray(progress.unifiedLessons) && progress.unifiedLessons.length > 0) {
+      // Try to pick the most recently accessed lesson when lastAccessed exists
+      const lessonsWithAccess = progress.unifiedLessons
+        .filter((l: any) => !!l.lastAccessed)
+        .sort((a: any, b: any) => new Date(b.lastAccessed).getTime() - new Date(a.lastAccessed).getTime());
+      if (lessonsWithAccess.length > 0) {
+        console.log('Wrapper - Using most recently accessed from detailed progress:', lessonsWithAccess[0].lessonSlug);
+        return lessonsWithAccess[0].lessonSlug;
+      }
+
+      // Otherwise prefer last completed, else the first lesson
+      const lastCompletedIdx = [...progress.unifiedLessons].reverse().findIndex((l: any) => l.completionStatus === 'completed');
+      if (lastCompletedIdx !== -1) {
+        const actualIndex = progress.unifiedLessons.length - 1 - lastCompletedIdx;
+        console.log('Wrapper - Using last completed from detailed progress:', progress.unifiedLessons[actualIndex].lessonSlug);
+        return progress.unifiedLessons[actualIndex].lessonSlug;
+      }
+
       const firstLesson = progress.unifiedLessons[0].lessonSlug;
-      console.log('Wrapper - No last accessed lesson, starting with first lesson:', firstLesson);
+      console.log('Wrapper - No access/completion data, starting with first lesson:', firstLesson);
       return firstLesson;
     }
-    
+
     return null;
   }, [getLastAccessedLesson, progress]);
   
@@ -108,7 +126,7 @@ function CourseContentPageContentInner({
 
   // Initialize content based on progress APIs
   useEffect(() => {
-    if (courseData && courseData.data.manifest && summary && progress && !hasInitialized && !progressLoading) {
+    if (courseData && courseData.data.manifest && (summary || progress) && !hasInitialized && !progressLoading) {
       console.log('Initializing content based on progress APIs');
       
       const allItems = getAllContentItems(courseData.data.manifest);

@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { CourseContentMain } from "../_components/course-content-main";
 import { CourseInfoSidebar } from "../_components/course-info-sidebar";
 import { useFocusMode } from "../_contexts/focus-mode-context";
-import { UnifiedProgressProvider, useUnifiedProgress } from "../_contexts/unified-progress-context";
+import { useUnifiedProgress } from "../_contexts/unified-progress-context";
 
 // Inner component that uses progress context
 function CourseContentPageInner({ 
@@ -540,13 +540,8 @@ function CourseContentPageInner({
 
 // Main export component with UnifiedProgressProvider wrapper
 export default function CourseContentPage() {
-  const params = useParams();
-  const urlCourseId = params.courseId as string;
   const [wrapperRefreshFn, setWrapperRefreshFn] = useState<(() => Promise<void>) | null>(null);
-
   return (
-    <UnifiedProgressProvider courseId={urlCourseId}>
-      <CourseContentPageInner wrapperRefreshFn={wrapperRefreshFn} setWrapperRefreshFn={setWrapperRefreshFn} />
-    </UnifiedProgressProvider>
+    <CourseContentPageInner wrapperRefreshFn={wrapperRefreshFn} setWrapperRefreshFn={setWrapperRefreshFn} />
   );
 }
