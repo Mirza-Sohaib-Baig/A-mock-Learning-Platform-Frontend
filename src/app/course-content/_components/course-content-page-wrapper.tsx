@@ -81,13 +81,27 @@ function CourseContentPageContentInner({
       const completedLessons = Object.entries(summary.lessonProgress)
         .filter(([_, lessonData]: [string, any]) => lessonData.completionStatus === 'completed')
         .sort(([slugA, _]: [string, any], [slugB, __]: [string, any]) => {
-          // Sort by lesson slug to get sequential order (lesson-1-1, lesson-1-2, lesson-1-3, etc.)
-          // This ensures we show the highest lesson number that is completed
-          return slugA.localeCompare(slugB);
+          // Parse lesson slugs to extract module and lesson numbers for proper ordering
+          const parseLessonSlug = (slug: string) => {
+            const match = slug.match(/lesson-(\d+)-(\d+)/);
+            if (match) {
+              return { module: parseInt(match[1]), lesson: parseInt(match[2]) };
+            }
+            return { module: 0, lesson: 0 };
+          };
+          
+          const lessonA = parseLessonSlug(slugA);
+          const lessonB = parseLessonSlug(slugB);
+          
+          // First sort by module, then by lesson within module
+          if (lessonA.module !== lessonB.module) {
+            return lessonA.module - lessonB.module;
+          }
+          return lessonA.lesson - lessonB.lesson;
         });
       
       if (completedLessons.length > 0) {
-        // Select the last lesson in sequence (highest lesson number) that is completed
+        // Select the last lesson in sequence (highest module and lesson number) that is completed
         const lastCompletedInSequence = completedLessons[completedLessons.length - 1][0];
         console.log('🎯 INITIAL LESSON SELECTION:', {
           selectedLesson: lastCompletedInSequence,
@@ -96,7 +110,7 @@ function CourseContentPageContentInner({
             lastAccessed: data.lastAccessed,
             completionStatus: data.completionStatus
           })),
-          selectionCriteria: 'last_completed_lesson_in_sequence'
+          selectionCriteria: 'last_completed_lesson_in_sequence_by_module_order'
         });
         return lastCompletedInSequence;
       }
@@ -157,6 +171,14 @@ function CourseContentPageContentInner({
 
   // Initialize content based on progress APIs
   useEffect(() => {
+    console.log('🔍 WRAPPER - Initialize effect triggered:', {
+      hasCourseData: !!courseData,
+      hasManifest: !!courseData?.data?.manifest,
+      hasSummary: !!summary,
+      hasInitialized: hasInitialized,
+      timestamp: new Date().toISOString()
+    });
+    
     if (courseData && courseData.data.manifest && summary && !hasInitialized) {
       
       const allItems = getAllContentItems(courseData.data.manifest);
@@ -167,7 +189,7 @@ function CourseContentPageContentInner({
 
       // Get the initial lesson based on progress
       const initialLessonSlug = getInitialLesson();
-      console.log('🎯 INITIAL LESSON RESULT:', {
+      console.log('🎯 WRAPPER - INITIAL LESSON RESULT:', {
         selectedLesson: initialLessonSlug,
         allItemsCount: allItems.length,
         allItems: allItems.map((item, index) => ({ index, id: item.id, title: item.title, lessonSlug: item.lesson?.slug }))
@@ -363,7 +385,7 @@ function CourseContentPageContentInner({
         <CourseContentSidebar
           courseContent={courseData?.data?.manifest || null}
           onContentSelect={onContentSelect}
-          activeFileIndex={activeFileIndex || 0}
+          activeFileIndex={activeFileIndex !== undefined ? activeFileIndex : -1}
           detailedProgress={progress}
           isLessonUnlocked={isLessonUnlocked}
         />

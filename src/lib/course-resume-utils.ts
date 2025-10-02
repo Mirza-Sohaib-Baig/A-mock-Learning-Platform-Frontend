@@ -11,12 +11,14 @@ export interface ResumePoint {
  */
 export function findCourseResumePoint(
   courseProgress: UnifiedCourseProgress | null,
-  allContentItems: any[]
+  allContentItems: any[],
+  detailedProgress?: any
 ): ResumePoint | null {
   console.log('findCourseResumePoint called with:', {
     courseProgress,
     allContentItemsLength: allContentItems.length,
-    lessonProgress: courseProgress?.lessonProgress
+    lessonProgress: courseProgress?.lessonProgress,
+    hasDetailedProgress: !!detailedProgress
   });
 
   if (!courseProgress || !allContentItems.length) {
@@ -24,35 +26,62 @@ export function findCourseResumePoint(
     return null;
   }
 
-  // Removed temporary forced resume logic
-
-  // Strategy 1: Resume from most recently completed lesson
-  const lessonProgress = courseProgress.lessonProgress || {};
-  const completedLessons = Object.entries(lessonProgress)
-    .filter(([_, progress]) => progress.completionStatus === 'completed')
-    .sort(([slugA, _], [slugB, __]) => {
-      // Sort by lesson slug to get sequential order (lesson-1-1, lesson-1-2, lesson-1-3, etc.)
-      // This ensures we show the highest lesson number that is completed
-      return slugA.localeCompare(slugB);
-    });
+  // Strategy 1: Use detailed progress data (unifiedLessons) instead of summary data
+  // The summary data (lessonProgress) is empty, but detailed progress has the correct data
+  let completedLessons: string[] = [];
+  
+  // Try to get completed lessons from detailed progress first
+  if (detailedProgress?.unifiedLessons) {
+    completedLessons = detailedProgress.unifiedLessons
+      .filter((lesson: any) => lesson.completionStatus === 'completed')
+      .map((lesson: any) => lesson.lessonSlug);
+    console.log('🔍 RESUME FUNCTION - Using detailed progress, completed lessons:', completedLessons);
+  } else if (courseProgress.lessonProgress) {
+    // Fallback to summary data if detailed progress not available
+    completedLessons = Object.entries(courseProgress.lessonProgress)
+      .filter(([_, progress]) => progress.completionStatus === 'completed')
+      .map(([slug, _]) => slug);
+    console.log('🔍 RESUME FUNCTION - Using summary progress, completed lessons:', completedLessons);
+  }
 
   if (completedLessons.length > 0) {
-    const mostRecentlyCompletedSlug = completedLessons[completedLessons.length - 1][0];
+    // Sort by module and lesson order
+    const sortedCompletedLessons = completedLessons.sort((slugA, slugB) => {
+      const parseLessonSlug = (slug: string) => {
+        const match = slug.match(/lesson-(\d+)-(\d+)/);
+        if (match) {
+          return { module: parseInt(match[1]), lesson: parseInt(match[2]) };
+        }
+        return { module: 0, lesson: 0 };
+      };
+      
+      const lessonA = parseLessonSlug(slugA);
+      const lessonB = parseLessonSlug(slugB);
+      
+      if (lessonA.module !== lessonB.module) {
+        return lessonA.module - lessonB.module;
+      }
+      return lessonA.lesson - lessonB.lesson;
+    });
+
+    console.log('🔍 RESUME FUNCTION - Completed lessons sorted:', sortedCompletedLessons);
     
-    // Find the FIRST file within the most recently completed lesson
+    const lastCompletedSlug = sortedCompletedLessons[sortedCompletedLessons.length - 1];
+    
+    // Find the FIRST file within the last completed lesson
     const completedLessonIndex = allContentItems.findIndex(
-      item => item.lesson?.slug === mostRecentlyCompletedSlug
+      item => item.lesson?.slug === lastCompletedSlug
     );
     
     if (completedLessonIndex !== -1) {
-      console.log('Resume: Found most recently completed lesson', {
-        lessonSlug: mostRecentlyCompletedSlug,
+      console.log('Resume: Found last completed lesson', {
+        lessonSlug: lastCompletedSlug,
         index: completedLessonIndex,
-        reason: 'most_recently_completed'
+        reason: 'last_completed_lesson'
       });
       
       return {
-        lessonSlug: mostRecentlyCompletedSlug,
+        lessonSlug: lastCompletedSlug,
         contentIndex: completedLessonIndex,
         reason: 'most_recently_completed'
       };
@@ -89,11 +118,19 @@ export function findCourseResumePoint(
     const item = allContentItems[i];
     const lessonSlug = item.lesson?.slug;
     
-    if (lessonSlug && lessonProgress[lessonSlug]) {
-      const progress = lessonProgress[lessonSlug];
+    if (lessonSlug) {
+      // Check completion status from detailed progress or summary
+      let isCompleted = false;
+      
+      if (detailedProgress?.unifiedLessons) {
+        const lessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === lessonSlug);
+        isCompleted = lessonProgress?.completionStatus === 'completed';
+      } else if (courseProgress.lessonProgress?.[lessonSlug]) {
+        isCompleted = courseProgress.lessonProgress[lessonSlug].completionStatus === 'completed';
+      }
       
       // If lesson is not completed, this could be our resume point
-      if (progress.completionStatus !== 'completed') {
+      if (!isCompleted) {
         lastIncompleteIndex = i;
         lastIncompleteSlug = lessonSlug;
       }

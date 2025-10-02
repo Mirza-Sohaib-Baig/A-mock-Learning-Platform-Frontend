@@ -398,109 +398,87 @@ function CourseContentPageInner({
 
   // Find resume point and set initial content
   useEffect(() => {
-    console.log('Resume effect triggered:', {
+    console.log('🔍 MAIN PAGE - Resume effect triggered:', {
       hasActiveFile: !!activeFile,
       allContentItemsLength: allContentItems.length,
       hasCourseProgress: !!courseProgress,
-      courseProgressData: courseProgress
+      hasCourseContent: !!courseContent,
+      courseProgressData: courseProgress,
+      progressLoading: progressLoading,
+      activeFileIndex: activeFileIndex,
+      timestamp: new Date().toISOString()
     });
 
-    if (!activeFile && allContentItems.length > 0) {
-      // Wait for course progress to be loaded
-      if (courseProgress) {
-        // DIRECT FIX: Force selection of lesson-1-3 (Types of Video Testing)
-        const targetLessonSlug = 'lesson-1-3';
-        const targetIndex = allContentItems.findIndex(item => item.lesson?.slug === targetLessonSlug);
+    // Debug: Log the exact lesson progress data
+    if (courseProgress?.lessonProgress) {
+      console.log('📊 LESSON PROGRESS DATA:', courseProgress.lessonProgress);
+      const completedLessons = Object.entries(courseProgress.lessonProgress)
+        .filter(([_, progress]) => progress.completionStatus === 'completed')
+        .map(([slug, _]) => slug);
+      console.log('✅ COMPLETED LESSONS:', completedLessons);
+    }
+
+    // Simple logic: if no active file and we have data, select the resume point
+    if (!activeFile && allContentItems.length > 0 && courseProgress) {
+      console.log('🎯 MAIN PAGE - Selecting resume point');
+      const resume = findCourseResumePoint(courseProgress, allContentItems, progress);
+      setResumePoint(resume);
+      
+      console.log('Found resume point:', resume);
+      
+      if (resume) {
+        const resumeItem = allContentItems[resume.contentIndex];
+        console.log('Resuming course from:', {
+          lessonSlug: resume.lessonSlug,
+          contentIndex: resume.contentIndex,
+          reason: resume.reason,
+          itemTitle: resumeItem?.title
+        });
         
-        if (targetIndex !== -1) {
-          const targetItem = allContentItems[targetIndex];
-          console.log('🎯 FORCING SELECTION OF LESSON-1-3:', {
-            targetIndex,
-            targetItem: targetItem.title,
-            lessonSlug: targetItem.lesson?.slug
-          });
-          
-          setActiveFile({
-            id: targetItem.id,
-            title: targetItem.title,
-            type: targetItem.type as "reading" | "video" | "assignment" | "exam",
-            duration: targetItem.duration,
-            completed: false,
-            locked: false,
-            active: true,
-            file: targetItem.file,
-            lesson: targetItem.lesson,
-          });
-          setActiveFileIndex(targetIndex);
-          setIsInitialized(true); // Mark as initialized
-          return; // Exit early to prevent other logic from running
-        }
+        setActiveFile({
+          id: resumeItem.id,
+          title: resumeItem.title,
+          type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
+          duration: resumeItem.duration,
+          completed: false,
+          locked: false,
+          active: true,
+          file: resumeItem.file,
+          lesson: resumeItem.lesson,
+        });
+        setActiveFileIndex(resume.contentIndex);
+        setIsInitialized(true);
         
-        // Fallback to original logic if lesson-1-3 not found
-        const resume = findCourseResumePoint(courseProgress, allContentItems);
-        setResumePoint(resume);
-        
-        console.log('Found resume point:', resume);
-        
-        if (resume) {
-          const resumeItem = allContentItems[resume.contentIndex];
-          console.log('Resuming course from:', {
-            lessonSlug: resume.lessonSlug,
-            contentIndex: resume.contentIndex,
-            reason: resume.reason,
-            itemTitle: resumeItem?.title
-          });
-          
-          setActiveFile({
-            id: resumeItem.id,
-            title: resumeItem.title,
-            type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
-            duration: resumeItem.duration,
-            completed: false,
-            locked: false,
-            active: true,
-            file: resumeItem.file,
-            lesson: resumeItem.lesson,
-          });
-          setActiveFileIndex(resume.contentIndex);
-          setIsInitialized(true); // Mark as initialized
-          
-          // Show resume notification if appropriate
-          if (shouldShowResumeNotification(courseProgress, resume)) {
-            setShowResumeNotification(true);
-          }
-        } else {
-          // Fallback to first item if no resume point found
-          console.log('No resume point found, using first item');
-          console.log('Available course progress data:', {
-            currentLessonSlug: courseProgress.currentLessonSlug,
-            lessonProgress: courseProgress.lessonProgress,
-            overallProgressPercentage: courseProgress.overallProgressPercentage,
-            completedLessons: courseProgress.completedLessons,
-            totalLessons: courseProgress.totalLessons
-          });
-          
-          const firstItem = allContentItems[0];
-          setActiveFile({
-            id: firstItem.id,
-            title: firstItem.title,
-            type: firstItem.type as "reading" | "video" | "assignment" | "exam",
-            duration: firstItem.duration,
-            completed: false,
-            locked: false,
-            active: true,
-            file: firstItem.file,
-            lesson: firstItem.lesson,
-          });
-          setActiveFileIndex(0);
-          setIsInitialized(true); // Mark as initialized
+        // Show resume notification if appropriate
+        if (shouldShowResumeNotification(courseProgress, resume)) {
+          setShowResumeNotification(true);
         }
       } else {
-        // If no course progress yet, wait for it to load
-        console.log('Course progress not loaded yet, waiting...');
+        // Fallback to first item
+        console.log('No resume point found, using first item');
+        const firstItem = allContentItems[0];
+        setActiveFile({
+          id: firstItem.id,
+          title: firstItem.title,
+          type: firstItem.type as "reading" | "video" | "assignment" | "exam",
+          duration: firstItem.duration,
+          completed: false,
+          locked: false,
+          active: true,
+          file: firstItem.file,
+          lesson: firstItem.lesson,
+        });
+        setActiveFileIndex(0);
+        setIsInitialized(true);
       }
+    } else {
+      console.log('⏳ MAIN PAGE - Waiting for data:', {
+        hasActiveFile: !!activeFile,
+        allContentItemsLength: allContentItems.length,
+        hasCourseProgress: !!courseProgress
+      });
     }
-  }, [activeFile, allContentItems, courseProgress, progressLoading, setActiveFile, setActiveFileIndex]);
+  }, [activeFile, allContentItems, courseProgress, courseContent, progressLoading, setActiveFile, setActiveFileIndex]);
 
   // Update current lesson in progress context when active file changes
   useEffect(() => {
