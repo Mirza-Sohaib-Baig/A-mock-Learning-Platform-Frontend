@@ -1,9 +1,8 @@
 "use client";
 
-import { CourseResumeNotification } from "@/components/course-resume-notification";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems, loadLessonContent } from "@/lib/course-content-utils";
-import { ResumePoint, findCourseResumePoint, shouldShowResumeNotification } from "@/lib/course-resume-utils";
+import { findCourseResumePoint } from "@/lib/course-resume-utils";
 import { getFile } from "@/services/digital-ocean-api";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -30,8 +29,6 @@ function CourseContentPageInner({
   const [loading, setLoading] = useState(true); // Start with loading true
   const [isInitialized, setIsInitialized] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
-  const [resumePoint, setResumePoint] = useState<ResumePoint | null>(null);
-  const [showResumeNotification, setShowResumeNotification] = useState(false);
   const router = useRouter();
 
   // Use unified progress context instead of separate progress manager
@@ -422,7 +419,6 @@ function CourseContentPageInner({
     if (!activeFile && allContentItems.length > 0 && courseProgress) {
       console.log('🎯 MAIN PAGE - Selecting resume point');
       const resume = findCourseResumePoint(courseProgress, allContentItems, progress);
-      setResumePoint(resume);
       
       console.log('Found resume point:', resume);
       
@@ -448,11 +444,6 @@ function CourseContentPageInner({
         });
         setActiveFileIndex(resume.contentIndex);
         setIsInitialized(true);
-        
-        // Show resume notification if appropriate
-        if (shouldShowResumeNotification(courseProgress, resume)) {
-          setShowResumeNotification(true);
-        }
       } else {
         // Fallback to first item
         console.log('No resume point found, using first item');
@@ -601,15 +592,6 @@ function CourseContentPageInner({
     }
   };
 
-  // Resume notification handlers
-  const handleResumeNotificationDismiss = () => {
-    setShowResumeNotification(false);
-  };
-
-  const handleResumeNotificationContinue = () => {
-    setShowResumeNotification(false);
-    // The course is already at the resume point, no action needed
-  };
 
   return (
     <div className="flex h-full min-h-0 overflow-hidden">
@@ -626,15 +608,6 @@ function CourseContentPageInner({
         courseContent={courseContent}
       />
       {!isQuizTaking && !isFocusMode && <CourseInfoSidebar />}
-      
-      {/* Resume Notification */}
-      {showResumeNotification && resumePoint && (
-        <CourseResumeNotification
-          resumePoint={resumePoint}
-          onDismiss={handleResumeNotificationDismiss}
-          onResume={handleResumeNotificationContinue}
-        />
-      )}
     </div>
   );
 }
