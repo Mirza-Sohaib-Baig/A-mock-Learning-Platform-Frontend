@@ -93,8 +93,6 @@ export function VideoContent({
     if (courseId && lessonSlug) {
       console.log('Lesson navigation detected, initializing progress tracking for:', lessonSlug);
       setCurrentLesson(lessonSlug);
-      progressTrackingRef.current.sessionStarted = true;
-      progressTrackingRef.current.startTime = Date.now();
       
       // Check completion status from summary API (courseProgress) first, as it's the source of truth
       let completionStatus: 'not_started' | 'in_progress' | 'completed' | undefined = undefined;
@@ -124,12 +122,21 @@ export function VideoContent({
         shouldMarkAsStarted
       });
       
-      // Only call update API if lesson hasn't been started yet
-      if (shouldMarkAsStarted) {
-        console.log('📤 Marking video lesson as started:', lessonSlug);
-        markAsStarted();
+      // Only initialize session tracking if lesson is not completed
+      if (completionStatus !== 'completed') {
+        progressTrackingRef.current.sessionStarted = true;
+        progressTrackingRef.current.startTime = Date.now();
+        
+        // Only call update API if lesson hasn't been started yet
+        if (shouldMarkAsStarted) {
+          console.log('📤 Marking video lesson as started:', lessonSlug);
+          markAsStarted();
+        } else {
+          console.log('⏭️  Video lesson already ' + completionStatus + ', skipping update API call');
+        }
       } else {
-        console.log('⏭️  Video lesson already ' + completionStatus + ', skipping update API call');
+        console.log('✅ Video lesson already completed - NO progress tracking will be initialized');
+        progressTrackingRef.current.sessionStarted = false; // Explicitly disable tracking
       }
     }
   }, [courseId, lessonSlug, setCurrentLesson, markAsStarted, courseProgress, detailedProgress]);
@@ -219,7 +226,16 @@ export function VideoContent({
 
   // Progress tracking functions
   const handleVideoProgress = (currentTime: number, duration: number) => {
+    // CRITICAL: Don't track progress if session is not started (completed lessons)
     if (!progressTrackingRef.current.sessionStarted || !duration || duration === 0) return;
+
+    // Additional safety check: verify lesson is not completed
+    const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+    if (completionStatus === 'completed') {
+      console.log('🛡️  Video lesson already completed - stopping all progress tracking');
+      progressTrackingRef.current.sessionStarted = false; // Disable tracking completely
+      return;
+    }
 
     const now = Date.now();
     const timeSinceLastUpdate = now - progressTrackingRef.current.lastUpdate;
@@ -230,8 +246,7 @@ export function VideoContent({
       progressTrackingRef.current.lastUpdate = now;
       progressTrackingRef.current.totalWatchTime += timeSinceLastUpdate / 1000;
 
-      // Only update lesson progress if not already completed
-      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+      // Only update lesson progress if not already completed (double-check)
       if (completionStatus !== 'completed') {
         const progressPercentage = (currentTime / duration) * 100;
         const timeSpent = Math.floor((now - progressTrackingRef.current.startTime) / 1000);
@@ -250,6 +265,13 @@ export function VideoContent({
   };
 
   const handleVideoStart = () => {
+    // Don't start tracking if lesson is already completed
+    const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+    if (completionStatus === 'completed') {
+      console.log('🛡️  Video lesson already completed - not starting progress tracking');
+      return;
+    }
+
     const now = Date.now();
     progressTrackingRef.current.startTime = now;
     progressTrackingRef.current.lastUpdate = now;
@@ -339,13 +361,19 @@ export function VideoContent({
     };
 
     const handleMuxEnded = async () => {
+      // Don't track completion if lesson is already completed
+      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
+      if (completionStatus === 'completed') {
+        console.log('🛡️  MUX Video lesson already completed - not tracking completion');
+        return;
+      }
+
       const duration = muxVideoElement.duration || 0;
       if (duration > 0) {
         trackProgress(effectiveContentId, duration, duration, 'complete');
       }
       
       // Also mark lesson as completed if not already
-      const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
       if (completionStatus !== 'completed') {
         await markAsCompleted();
         

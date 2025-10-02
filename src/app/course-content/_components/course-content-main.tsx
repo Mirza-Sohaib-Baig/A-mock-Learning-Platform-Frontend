@@ -243,12 +243,25 @@ Python interpreters are available for many operating systems. A global community
       finalPath: assignmentPath
     });
 
+    // Find moduleSlug from courseContent (same logic as VideoContent)
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     return (
       <AssignmentDisplay
         content={contentData || {}}
         title={content?.title || "Assignment"}
         courseId={courseId || ""}
         assignmentPath={assignmentPath}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
         onNext={onNext}
         onPrevious={onPrevious}
         canGoNext={canGoNext}

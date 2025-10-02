@@ -678,3 +678,31 @@ export function useLessonProgressTracking(courseId: string, lessonSlug: string, 
     markAsCompleted
   };
 }
+
+// Helper hook for assignment progress tracking
+export function useAssignmentProgressTracking(courseId: string, lessonSlug: string, moduleSlug?: string) {
+  const { updateLessonProgress } = useUnifiedProgress();
+
+  const markAssignmentStarted = useCallback(async () => {
+    await updateLessonProgress({
+      completionStatus: 'in_progress',
+      progressPercentage: 1,
+      timeSpent: 1
+    });
+  }, [updateLessonProgress]);
+
+  const markAssignmentCompleted = useCallback(async (score?: number, passed?: boolean, timeSpent?: number) => {
+    await updateLessonProgress({
+      completionStatus: 'completed',
+      progressPercentage: 100,
+      timeSpent: timeSpent || 1,
+      score,
+      passed
+    });
+  }, [updateLessonProgress]);
+
+  return {
+    markAssignmentStarted,
+    markAssignmentCompleted
+  };
+}
