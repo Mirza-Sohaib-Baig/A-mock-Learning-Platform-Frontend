@@ -3,7 +3,7 @@ import { UnifiedCourseProgress } from '@/services/unified-progress-api';
 export interface ResumePoint {
   lessonSlug: string;
   contentIndex: number;
-  reason: 'current_lesson' | 'last_incomplete' | 'first_lesson';
+  reason: 'most_recently_completed' | 'current_lesson' | 'last_incomplete' | 'first_lesson';
 }
 
 /**
@@ -26,7 +26,40 @@ export function findCourseResumePoint(
 
   // Removed temporary forced resume logic
 
-  // Strategy 1: Resume from current lesson if available
+  // Strategy 1: Resume from most recently completed lesson
+  const lessonProgress = courseProgress.lessonProgress || {};
+  const completedLessons = Object.entries(lessonProgress)
+    .filter(([_, progress]) => progress.completionStatus === 'completed')
+    .sort(([slugA, _], [slugB, __]) => {
+      // Sort by lesson slug to get sequential order (lesson-1-1, lesson-1-2, lesson-1-3, etc.)
+      // This ensures we show the highest lesson number that is completed
+      return slugA.localeCompare(slugB);
+    });
+
+  if (completedLessons.length > 0) {
+    const mostRecentlyCompletedSlug = completedLessons[completedLessons.length - 1][0];
+    
+    // Find the FIRST file within the most recently completed lesson
+    const completedLessonIndex = allContentItems.findIndex(
+      item => item.lesson?.slug === mostRecentlyCompletedSlug
+    );
+    
+    if (completedLessonIndex !== -1) {
+      console.log('Resume: Found most recently completed lesson', {
+        lessonSlug: mostRecentlyCompletedSlug,
+        index: completedLessonIndex,
+        reason: 'most_recently_completed'
+      });
+      
+      return {
+        lessonSlug: mostRecentlyCompletedSlug,
+        contentIndex: completedLessonIndex,
+        reason: 'most_recently_completed'
+      };
+    }
+  }
+
+  // Strategy 2: Resume from current lesson if available
   if (courseProgress.currentLessonSlug) {
     const currentLessonIndex = allContentItems.findIndex(
       item => item.lesson?.slug === courseProgress.currentLessonSlug
@@ -47,8 +80,7 @@ export function findCourseResumePoint(
     }
   }
 
-  // Strategy 2: Find the last incomplete lesson
-  const lessonProgress = courseProgress.lessonProgress || {};
+  // Strategy 3: Find the last incomplete lesson
   let lastIncompleteIndex = -1;
   let lastIncompleteSlug = '';
 
@@ -103,6 +135,8 @@ export function getResumeMessage(resumePoint: ResumePoint | null): string {
   }
 
   switch (resumePoint.reason) {
+    case 'most_recently_completed':
+      return `Resuming from your most recently completed lesson`;
     case 'current_lesson':
       return `Resuming from where you left off`;
     case 'last_incomplete':

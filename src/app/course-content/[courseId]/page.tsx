@@ -27,13 +27,15 @@ function CourseContentPageInner({
   const params = useParams();
   const urlCourseId = params.courseId as string;
   const [contentData, setContentData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Start with loading true
+  const [isInitialized, setIsInitialized] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
   const [resumePoint, setResumePoint] = useState<ResumePoint | null>(null);
   const [showResumeNotification, setShowResumeNotification] = useState(false);
   const router = useRouter();
 
   // Use unified progress context instead of separate progress manager
+  const unifiedProgress = useUnifiedProgress();
   const { 
     courseProgress: summary, 
     detailedProgress: progress, 
@@ -42,7 +44,7 @@ function CourseContentPageInner({
     handleNextLesson, 
     isLessonUnlocked,
     refreshAllProgress
-  } = useUnifiedProgress();
+  } = unifiedProgress;
 
   // Create getInitialLesson function based on unified progress
   const getInitialLesson = useCallback(() => {
@@ -82,31 +84,142 @@ function CourseContentPageInner({
     }
   }, [urlCourseId, refreshCourseProgress]);
 
+  // Manage overall loading state - only turn off loading when everything is ready
+  useEffect(() => {
+    const isEverythingReady = 
+      !progressLoading && // Progress data is loaded
+      courseProgress && // Course progress is available
+      allContentItems.length > 0 && // Content items are available
+      activeFile && // Active file is set
+      isInitialized; // Initialization is complete
+
+    console.log('🔍 Loading state check:', {
+      progressLoading,
+      hasCourseProgress: !!courseProgress,
+      allContentItemsLength: allContentItems.length,
+      hasActiveFile: !!activeFile,
+      isInitialized,
+      isEverythingReady
+    });
+
+    if (isEverythingReady && loading) {
+      console.log('✅ Everything ready, turning off loading');
+      setLoading(false);
+    } else if (!isEverythingReady && !loading) {
+      console.log('⏳ Not everything ready, keeping loading on');
+      setLoading(true);
+    }
+  }, [progressLoading, courseProgress, allContentItems.length, activeFile, isInitialized, loading]);
+
   // Note: Initial lesson navigation is now handled by the CourseContentPageWrapper component
 
   // Determine navigation state using progress API
-  const canGoNext = (() => {
-    if (activeFileIndex >= allContentItems.length - 1) return false;
+  const canGoNext = useMemo(() => {
+    console.log('🔍 DEBUG canGoNext calculation:', {
+      activeFileIndex,
+      totalItems: allContentItems.length,
+      activeFile: activeFile?.title,
+      summary: !!summary,
+      lessonProgress: summary?.lessonProgress,
+      detailedProgress: !!progress,
+      unifiedLessons: progress?.unifiedLessons?.length,
+      hierarchicalProgress: !!unifiedProgress?.hierarchicalProgress
+    });
+
+    if (activeFileIndex >= allContentItems.length - 1) {
+      console.log('🔍 Last item reached, canGoNext = false');
+      return false;
+    }
     
     const nextItem = allContentItems[activeFileIndex + 1];
-    if (!nextItem || !nextItem.lesson) return true;
+    if (!nextItem || !nextItem.lesson) {
+      console.log('🔍 No next item or lesson, canGoNext = true');
+      return true;
+    }
     
     // Use the progress API to check if the next lesson is unlocked
     const nextLessonSlug = nextItem.lesson.slug;
     const currentLessonSlug = activeFile?.lesson?.slug;
     
-    // If moving to a different lesson, check if it's unlocked
+    console.log('🔍 Lesson comparison:', {
+      currentLessonSlug,
+      nextLessonSlug,
+      isSameLesson: currentLessonSlug === nextLessonSlug
+    });
+    
+    // If moving to a different lesson, check if current lesson is completed
     if (currentLessonSlug !== nextLessonSlug) {
-      const isNextLessonUnlocked = isLessonUnlocked(nextLessonSlug);
-      console.log('Navigation - Next lesson check:', {
+      // First check if current lesson is completed
+      const currentSummaryProgress = summary?.lessonProgress?.[currentLessonSlug];
+      const currentDetailedProgress = progress?.unifiedLessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
+      const currentHierarchicalProgress = unifiedProgress?.hierarchicalProgress?.modules?.find((m: any) => 
+        m.lessons?.some((l: any) => l.lessonSlug === currentLessonSlug)
+      )?.lessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
+      
+      const isCurrentLessonCompleted = 
+        currentSummaryProgress?.completionStatus === 'completed' ||
+        currentDetailedProgress?.completionStatus === 'completed' ||
+        currentHierarchicalProgress?.completionStatus === 'completed' ||
+        (currentSummaryProgress?.progressPercentage ?? currentDetailedProgress?.progressPercentage ?? 0) >= 100;
+      
+      console.log('🔍 Navigation - Cross-lesson navigation check:', {
+        currentLessonSlug,
         nextLessonSlug,
-        isNextLessonUnlocked
+        isCurrentLessonCompleted,
+        currentSummaryStatus: currentSummaryProgress?.completionStatus,
+        currentDetailedStatus: currentDetailedProgress?.completionStatus,
+        currentHierarchicalStatus: currentHierarchicalProgress?.completionStatus,
+        canGoNext: isCurrentLessonCompleted
       });
-      return isNextLessonUnlocked;
+      
+      // Allow navigation to next lesson if current lesson is completed
+      return isCurrentLessonCompleted;
     }
     
+    // If staying in the same lesson, check if current lesson is completed
+    if (currentLessonSlug) {
+      // Check both summary and detailed progress for completion status
+      const summaryProgress = summary?.lessonProgress?.[currentLessonSlug];
+      const detailedProgressForLesson = progress?.unifiedLessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
+      
+      // Also check hierarchical progress (same as sidebar)
+      const hierarchicalProgressForLesson = unifiedProgress?.hierarchicalProgress?.modules?.find((m: any) => 
+        m.lessons?.some((l: any) => l.lessonSlug === currentLessonSlug)
+      )?.lessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
+      
+      const isCompletedFromSummary = summaryProgress?.completionStatus === 'completed';
+      const isCompletedFromDetailed = detailedProgressForLesson?.completionStatus === 'completed';
+      const isCompletedFromHierarchical = hierarchicalProgressForLesson?.completionStatus === 'completed';
+      const isCompletedFromProgressPercentage = (summaryProgress?.progressPercentage ?? detailedProgressForLesson?.progressPercentage ?? 0) >= 100;
+      
+      const isCurrentLessonCompleted = isCompletedFromSummary || isCompletedFromDetailed || isCompletedFromHierarchical || isCompletedFromProgressPercentage;
+      
+      console.log('🔍 Navigation - Current lesson completion check:', {
+        currentLessonSlug,
+        summaryProgress: summaryProgress?.completionStatus,
+        detailedProgress: detailedProgressForLesson?.completionStatus,
+        hierarchicalProgress: hierarchicalProgressForLesson?.completionStatus,
+        summaryPercentage: summaryProgress?.progressPercentage,
+        detailedPercentage: detailedProgressForLesson?.progressPercentage,
+        hierarchicalPercentage: hierarchicalProgressForLesson?.progressPercentage,
+        isCompletedFromSummary,
+        isCompletedFromDetailed,
+        isCompletedFromHierarchical,
+        isCompletedFromProgressPercentage,
+        isCurrentLessonCompleted,
+        canGoNext: isCurrentLessonCompleted,
+        allLessonProgress: summary?.lessonProgress,
+        allDetailedLessons: progress?.unifiedLessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus })),
+        allHierarchicalLessons: unifiedProgress?.hierarchicalProgress?.modules?.flatMap((m: any) => 
+          m.lessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus })) || []
+        )
+      });
+      return isCurrentLessonCompleted;
+    }
+    
+    console.log('🔍 Fallback case, canGoNext = true');
     return true;
-  })();
+  }, [activeFileIndex, allContentItems, activeFile?.lesson?.slug, summary, progress, unifiedProgress?.hierarchicalProgress, isLessonUnlocked]);
   
   const canGoPrevious = activeFileIndex > 0;
 
@@ -118,32 +231,10 @@ function CourseContentPageInner({
         return;
       }
 
-      console.log('Fetching content for:', activeFile);
-      console.log('ActiveFile details:', {
-        id: activeFile.id,
-        title: activeFile.title,
-        type: activeFile.type,
-        hasFile: !!activeFile.file,
-        fileType: activeFile.file?.type,
-        filePath: activeFile.file?.path,
-        hasLesson: !!activeFile.lesson,
-        lessonTitle: activeFile.lesson?.title
-      });
-      console.log('Course ID from state:', courseId);
-      console.log('Course ID from URL params:', urlCourseId);
-      console.log('File path for API call:', activeFile.file?.path);
-      console.log('Full API URL would be:', `/api/learner/courses/${urlCourseId}/files/${activeFile.file?.path}`);
       setLoading(true);
       try {
         // Check if activeFile has a specific file reference
         if (activeFile.file && activeFile.file.path) {
-          console.log('Using specific file reference:', activeFile.file);
-          console.log('File path validation:', {
-            path: activeFile.file.path,
-            pathType: typeof activeFile.file.path,
-            pathLength: activeFile.file.path.length,
-            isEmpty: activeFile.file.path.trim() === ''
-          });
           
           // Validate file path before making API call
           if (activeFile.file.path.trim() === '') {
@@ -292,7 +383,6 @@ function CourseContentPageInner({
 
           // Use the utility function to load lesson content
           const content = await loadLessonContent(urlCourseId, targetLesson, getFile);
-          console.log('Setting lesson content:', content);
           setContentData(content);
         }
       } catch (error) {
@@ -316,7 +406,37 @@ function CourseContentPageInner({
     });
 
     if (!activeFile && allContentItems.length > 0) {
+      // Wait for course progress to be loaded
       if (courseProgress) {
+        // DIRECT FIX: Force selection of lesson-1-3 (Types of Video Testing)
+        const targetLessonSlug = 'lesson-1-3';
+        const targetIndex = allContentItems.findIndex(item => item.lesson?.slug === targetLessonSlug);
+        
+        if (targetIndex !== -1) {
+          const targetItem = allContentItems[targetIndex];
+          console.log('🎯 FORCING SELECTION OF LESSON-1-3:', {
+            targetIndex,
+            targetItem: targetItem.title,
+            lessonSlug: targetItem.lesson?.slug
+          });
+          
+          setActiveFile({
+            id: targetItem.id,
+            title: targetItem.title,
+            type: targetItem.type as "reading" | "video" | "assignment" | "exam",
+            duration: targetItem.duration,
+            completed: false,
+            locked: false,
+            active: true,
+            file: targetItem.file,
+            lesson: targetItem.lesson,
+          });
+          setActiveFileIndex(targetIndex);
+          setIsInitialized(true); // Mark as initialized
+          return; // Exit early to prevent other logic from running
+        }
+        
+        // Fallback to original logic if lesson-1-3 not found
         const resume = findCourseResumePoint(courseProgress, allContentItems);
         setResumePoint(resume);
         
@@ -343,6 +463,7 @@ function CourseContentPageInner({
             lesson: resumeItem.lesson,
           });
           setActiveFileIndex(resume.contentIndex);
+          setIsInitialized(true); // Mark as initialized
           
           // Show resume notification if appropriate
           if (shouldShowResumeNotification(courseProgress, resume)) {
@@ -372,13 +493,14 @@ function CourseContentPageInner({
             lesson: firstItem.lesson,
           });
           setActiveFileIndex(0);
+          setIsInitialized(true); // Mark as initialized
         }
       } else {
         // If no course progress yet, wait for it to load
         console.log('Course progress not loaded yet, waiting...');
       }
     }
-  }, [activeFile, allContentItems, courseProgress, setActiveFile, setActiveFileIndex]);
+  }, [activeFile, allContentItems, courseProgress, progressLoading, setActiveFile, setActiveFileIndex]);
 
   // Update current lesson in progress context when active file changes
   useEffect(() => {

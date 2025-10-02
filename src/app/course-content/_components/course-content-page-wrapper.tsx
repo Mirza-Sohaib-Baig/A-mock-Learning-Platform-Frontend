@@ -68,14 +68,48 @@ function CourseContentPageContentInner({
 
   // Create getInitialLesson function
   const getInitialLesson = useCallback(() => {
-    // 1) Prefer last accessed from summary API
+    console.log('🔍 getInitialLesson called with:', {
+      hasSummary: !!summary,
+      hasLessonProgress: !!summary?.lessonProgress,
+      lessonProgressKeys: summary?.lessonProgress ? Object.keys(summary.lessonProgress) : [],
+      hasProgress: !!progress,
+      hasUnifiedLessons: !!progress?.unifiedLessons
+    });
+    
+    // 1) Prefer most recently completed lesson from summary API
+    if (summary?.lessonProgress) {
+      const completedLessons = Object.entries(summary.lessonProgress)
+        .filter(([_, lessonData]: [string, any]) => lessonData.completionStatus === 'completed')
+        .sort(([slugA, _]: [string, any], [slugB, __]: [string, any]) => {
+          // Sort by lesson slug to get sequential order (lesson-1-1, lesson-1-2, lesson-1-3, etc.)
+          // This ensures we show the highest lesson number that is completed
+          return slugA.localeCompare(slugB);
+        });
+      
+      if (completedLessons.length > 0) {
+        // Select the last lesson in sequence (highest lesson number) that is completed
+        const lastCompletedInSequence = completedLessons[completedLessons.length - 1][0];
+        console.log('🎯 INITIAL LESSON SELECTION:', {
+          selectedLesson: lastCompletedInSequence,
+          allCompletedLessons: completedLessons.map(([slug, data]) => ({
+            slug,
+            lastAccessed: data.lastAccessed,
+            completionStatus: data.completionStatus
+          })),
+          selectionCriteria: 'last_completed_lesson_in_sequence'
+        });
+        return lastCompletedInSequence;
+      }
+    }
+
+    // 2) Fallback: use last accessed from summary API
     const lastFromSummary = getLastAccessedLesson();
     if (lastFromSummary) {
-      console.log('Wrapper - Navigating to last accessed lesson (summary):', lastFromSummary);
+      console.log('Wrapper - Fallback to last accessed lesson (summary):', lastFromSummary);
       return lastFromSummary;
     }
 
-    // 2) Fallback: choose last accessed from detailed progress unifiedLessons
+    // 3) Fallback: choose last accessed from detailed progress unifiedLessons
     if (progress && Array.isArray(progress.unifiedLessons) && progress.unifiedLessons.length > 0) {
       // Try to pick the most recently accessed lesson when lastAccessed exists
       const lessonsWithAccess = progress.unifiedLessons
@@ -98,9 +132,9 @@ function CourseContentPageContentInner({
       console.log('Wrapper - No access/completion data, starting with first lesson:', firstLesson);
       return firstLesson;
     }
-
+    
     return null;
-  }, [getLastAccessedLesson, progress]);
+  }, [summary, getLastAccessedLesson, progress]);
   
   const [hasInitialized, setHasInitialized] = useState(false);
   const [isSidebarReady, setIsSidebarReady] = useState(false);
@@ -113,13 +147,9 @@ function CourseContentPageContentInner({
     enabled: !!courseId, // Only run query if courseId exists
   });
 
-  console.log('Course data loading state:', { courseId, isLoading, isSuccess, error, courseData });
 
   useEffect(() => {
     if (isSuccess && courseData?.data) {
-      console.log("courseData", courseData);
-      console.log("Setting courseId from API response:", courseData.data.courseId);
-      console.log("CourseId from URL params:", courseId);
       setCourseContent(courseData.data.manifest);
       setCourseId(courseData.data.courseId);
     }
@@ -127,8 +157,7 @@ function CourseContentPageContentInner({
 
   // Initialize content based on progress APIs
   useEffect(() => {
-    if (courseData && courseData.data.manifest && (summary || progress) && !hasInitialized && !progressLoading) {
-      console.log('Initializing content based on progress APIs');
+    if (courseData && courseData.data.manifest && summary && !hasInitialized) {
       
       const allItems = getAllContentItems(courseData.data.manifest);
       if (allItems.length === 0) {
@@ -138,41 +167,78 @@ function CourseContentPageContentInner({
 
       // Get the initial lesson based on progress
       const initialLessonSlug = getInitialLesson();
-      console.log('Initial lesson from progress:', initialLessonSlug);
+      console.log('🎯 INITIAL LESSON RESULT:', {
+        selectedLesson: initialLessonSlug,
+        allItemsCount: allItems.length,
+        allItems: allItems.map((item, index) => ({ index, id: item.id, title: item.title, lessonSlug: item.lesson?.slug }))
+      });
 
       let targetIndex = 0;
       let targetItem = allItems[0];
 
       if (initialLessonSlug) {
-        // Find the first content item for this lesson
-        const lessonItemIndex = allItems.findIndex(item => 
+        // Find all content items for this lesson
+        const lessonItems = allItems.filter(item => 
           item.lesson?.slug === initialLessonSlug
         );
         
-        if (lessonItemIndex !== -1) {
-          targetIndex = lessonItemIndex;
-          targetItem = allItems[lessonItemIndex];
-          console.log('Found target item for initial lesson:', targetItem);
+        if (lessonItems.length > 0) {
+          // Find the most recently completed file within this lesson
+          // Priority: last completed file > last accessed file > first file
+          let targetLessonItem = lessonItems[0]; // Default to first file
+          
+          // Check if any files in this lesson are completed
+          const completedFiles = lessonItems.filter(item => {
+            // Check completion status from progress data
+            if (summary?.lessonProgress && initialLessonSlug) {
+              const lessonProgress = summary.lessonProgress[initialLessonSlug];
+              return lessonProgress?.completionStatus === 'completed';
+            }
+            return false;
+          });
+          
+          if (completedFiles.length > 0) {
+            // If lesson is completed, find the last file in the lesson (most recently completed)
+            targetLessonItem = lessonItems[lessonItems.length - 1];
+            console.log('Lesson is completed, using last file:', targetLessonItem.title);
+          } else {
+            // If lesson is not completed, use the first file
+            targetLessonItem = lessonItems[0];
+            console.log('Lesson not completed, using first file:', targetLessonItem.title);
+          }
+          
+          // Find the global index of the target item
+          const foundIndex = allItems.findIndex(item => 
+            item.id === targetLessonItem.id && item.lesson?.slug === initialLessonSlug
+          );
+          
+          if (foundIndex !== -1) {
+            targetIndex = foundIndex;
+            targetItem = allItems[foundIndex];
+            console.log('Found target lesson item at index:', foundIndex, 'Title:', targetItem.title);
+          } else {
+            console.log('Target lesson item not found, using first available item');
+          }
         } else {
-          console.warn('Could not find content item for initial lesson, using first item');
+          console.log('No items found for lesson, using first available item');
         }
       } else {
         console.log('No initial lesson found, using first available item');
       }
 
-      // Set the active file and index
-      setActiveFileIndex(targetIndex);
-      setActiveFile({
-        id: targetItem.id,
-        title: targetItem.title,
-        type: targetItem.type as "reading" | "video" | "assignment" | "exam",
-        duration: targetItem.duration,
-        completed: false,
-        locked: false,
-        active: true,
-        file: targetItem.file,
-        lesson: targetItem.lesson,
-      });
+      // Set the active file and index - DISABLED to let main page handle lesson selection
+      // setActiveFileIndex(targetIndex);
+      // setActiveFile({
+      //   id: targetItem.id,
+      //   title: targetItem.title,
+      //   type: targetItem.type as "reading" | "video" | "assignment" | "exam",
+      //   duration: targetItem.duration,
+      //   completed: false,
+      //   locked: false,
+      //   active: true,
+      //   file: targetItem.file,
+      //   lesson: targetItem.lesson,
+      // });
 
       setHasInitialized(true);
       console.log('Content initialized with progress-based selection:', {
@@ -294,13 +360,13 @@ function CourseContentPageContentInner({
               <p className="mt-4 text-sm text-[#666666]">Loading course content...</p>
             </div>
           ) : (
-            <CourseContentSidebar
-              courseContent={courseData?.data?.manifest || null}
-              onContentSelect={onContentSelect}
-              activeFileIndex={activeFileIndex || 0}
-              detailedProgress={progress}
-              isLessonUnlocked={isLessonUnlocked}
-            />
+        <CourseContentSidebar
+          courseContent={courseData?.data?.manifest || null}
+          onContentSelect={onContentSelect}
+          activeFileIndex={activeFileIndex || 0}
+          detailedProgress={progress}
+          isLessonUnlocked={isLessonUnlocked}
+        />
           )}
         </>
       )}

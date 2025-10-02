@@ -110,11 +110,6 @@ Python interpreters are available for many operating systems. A global community
   // Check if this is the Why Python content
   const isWhyPythonContent = activeFile?.title === "Why Python?";
 
-  // Debug: Log contentData to understand what we're receiving
-  console.log("CourseContentMain - contentData:", contentData);
-  console.log("CourseContentMain - contentData type:", typeof contentData);
-  console.log("CourseContentMain - contentData length:", contentData?.length);
-  console.log("CourseContentMain - isWhyPythonContent:", isWhyPythonContent);
 
   // Show error state if contentData is null/undefined/empty and we're not in Why Python content
   const hasContent =
@@ -126,14 +121,6 @@ Python interpreters are available for many operating systems. A global community
       : contentData !== null && contentData !== undefined);
 
   if (!hasContent && !isWhyPythonContent) {
-    console.log(
-      "CourseContentMain - Showing 'Content not available' because:",
-      {
-        contentData,
-        hasContent,
-        isWhyPythonContent,
-      }
-    );
     return (
       <div className="flex-1 bg-white flex flex-col h-full">
         <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
@@ -498,7 +485,7 @@ Python interpreters are available for many operating systems. A global community
           </Button>
           <Button
             onClick={onNext}
-            // disabled={!canGoNext}
+            disabled={!canGoNext}
             className="flex items-center gap-2"
           >
             {canGoNext ? "Next" : "Finish"}
