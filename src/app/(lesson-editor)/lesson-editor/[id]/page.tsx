@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -21,10 +21,10 @@ import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
 import {
-  deleteFile as deleteFileFromDO,
-  getFile,
-  renameFile,
-  uploadFile,
+    deleteFile as deleteFileFromDO,
+    getFile,
+    renameFile,
+    uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -89,10 +89,16 @@ export default function CourseContentPage() {
   } | null>(null);
 
   const addModule = async () => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
-      const moduleCount = course.manifest.modules.length + 1;
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
+      const moduleCount = currentManifest.modules.length + 1;
       // Use module count for stable slug generation
       const uniquePathId = `module-${moduleCount}-${Date.now()}`;
 
@@ -104,22 +110,36 @@ export default function CourseContentPage() {
       };
 
       const updatedManifest = {
-        ...course.manifest,
-        modules: [...course.manifest.modules, newModule],
+        ...currentManifest,
+        modules: [...currentManifest.modules, newModule],
       };
 
       await updateCourse({ manifest: updatedManifest });
+      toast.success("Module created successfully");
     } catch (error) {
       console.error("Error adding module:", error);
+      toast.error("Failed to create module. Please try again.");
     }
   };
 
   // Update the lesson creation to use a default title
   const addLesson = async (moduleIndex: number) => {
-    if (!course?.manifest || !course.manifest.modules[moduleIndex]) return;
+    if (!course) return;
 
     try {
-      const currentModule = course.manifest.modules[moduleIndex];
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
+      // Ensure the module exists
+      if (!currentManifest.modules[moduleIndex]) {
+        toast.error("Module not found. Please try again.");
+        return;
+      }
+
+      const currentModule = currentManifest.modules[moduleIndex];
       const lessonCount = currentModule.lessons.length + 1;
 
       // Use lesson count for stable slug generation
@@ -133,8 +153,8 @@ export default function CourseContentPage() {
       };
 
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, index: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, index: number) => {
           if (index === moduleIndex) {
             return {
               ...module,
@@ -156,6 +176,7 @@ export default function CourseContentPage() {
       toast.success("Lesson created successfully");
     } catch (error) {
       console.error("Error adding lesson:", error);
+      toast.error("Failed to create lesson. Please try again.");
     }
   };
 
@@ -164,15 +185,27 @@ export default function CourseContentPage() {
     lessonIndex: number,
     fileType: string
   ) => {
-    if (!course?.manifest || !course.manifest.modules[moduleIndex]) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
+      // Ensure the module exists
+      if (!currentManifest.modules[moduleIndex]) {
+        toast.error("Module not found. Please try again.");
+        return;
+      }
+
       // Remove ALL untitled files before creating a new one
-      let workingManifest = course.manifest;
-      if (course?.manifest) {
+      let workingManifest = currentManifest;
+      if (currentManifest) {
         workingManifest = {
-          ...course.manifest,
-          modules: course.manifest.modules.map(
+          ...currentManifest,
+          modules: currentManifest.modules.map(
             (module: any, mIndex: number) => {
               return {
                 ...module,
@@ -1049,12 +1082,18 @@ export default function CourseContentPage() {
   ]);
 
   const updateModuleTitle = async (moduleIndex: number, newTitle: string) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, index: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, index: number) => {
           if (index === moduleIndex) {
             return {
               ...module,
@@ -1076,12 +1115,18 @@ export default function CourseContentPage() {
     lessonIndex: number,
     newTitle: string
   ) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, mIndex: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, mIndex: number) => {
           if (mIndex === moduleIndex) {
             return {
               ...module,
@@ -1111,14 +1156,20 @@ export default function CourseContentPage() {
     lessonIndex: number,
     fileIndex: number
   ) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const currentFile =
-        course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
+        currentManifest.modules[moduleIndex].lessons[lessonIndex].files[
           fileIndex
         ];
-      const currentModule = course.manifest.modules[moduleIndex];
+      const currentModule = currentManifest.modules[moduleIndex];
       const currentLesson = currentModule.lessons[lessonIndex];
 
       // Delete main file from Digital Ocean
@@ -1162,8 +1213,8 @@ export default function CourseContentPage() {
 
       // Remove file from manifest
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, mIndex: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, mIndex: number) => {
           if (mIndex === moduleIndex) {
             return {
               ...module,
@@ -1195,10 +1246,16 @@ export default function CourseContentPage() {
   // Add these delete functions after the existing deleteFile function
 
   const deleteModule = async (moduleIndex: number) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
-      const currentModule = course.manifest.modules[moduleIndex];
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
+      const currentModule = currentManifest.modules[moduleIndex];
 
       // Always clear selected file when deleting a module (indices will change)
       if (selectedFile) {
@@ -1260,8 +1317,8 @@ export default function CourseContentPage() {
 
       // Remove module from manifest and reorder remaining modules
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules
+        ...currentManifest,
+        modules: currentManifest.modules
           .filter((_: any, index: number) => index !== moduleIndex)
           .map((module: any, newIndex: number) => {
             const newOrder = newIndex + 1;
@@ -1284,11 +1341,17 @@ export default function CourseContentPage() {
   };
 
   const deleteLesson = async (moduleIndex: number, lessonIndex: number) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const currentLesson =
-        course.manifest.modules[moduleIndex].lessons[lessonIndex];
+        currentManifest.modules[moduleIndex].lessons[lessonIndex];
 
       // Clear selected file if it's in the same module (any lesson in that module)
       if (selectedFile && selectedFile.moduleIndex === moduleIndex) {
@@ -1326,8 +1389,8 @@ export default function CourseContentPage() {
 
       // Remove lesson from manifest and reorder remaining lessons
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, mIndex: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, mIndex: number) => {
           if (mIndex === moduleIndex) {
             return {
               ...module,
@@ -1395,11 +1458,17 @@ export default function CourseContentPage() {
 
   // Add the order update functions
   const updateModuleOrder = async (reorderedModules: any[]) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const updatedManifest = {
-        ...course.manifest,
+        ...currentManifest,
         modules: reorderedModules,
       };
 
@@ -1415,12 +1484,18 @@ export default function CourseContentPage() {
     moduleIndex: number,
     reorderedLessons: any[]
   ) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, index: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, index: number) => {
           if (index === moduleIndex) {
             return {
               ...module,
@@ -1444,12 +1519,18 @@ export default function CourseContentPage() {
     lessonIndex: number,
     reorderedFiles: any[]
   ) => {
-    if (!course?.manifest) return;
+    if (!course) return;
 
     try {
+      // Initialize manifest if it doesn't exist
+      const currentManifest = course.manifest || {
+        title: course.title || "Course Content",
+        modules: [],
+      };
+
       const updatedManifest = {
-        ...course.manifest,
-        modules: course.manifest.modules.map((module: any, index: number) => {
+        ...currentManifest,
+        modules: currentManifest.modules.map((module: any, index: number) => {
           if (index === moduleIndex) {
             return {
               ...module,
