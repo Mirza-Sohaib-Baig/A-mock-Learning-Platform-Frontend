@@ -416,8 +416,9 @@ function CourseContentPageInner({
     }
 
     // Simple logic: if no active file and we have data, select the resume point
-    if (!activeFile && allContentItems.length > 0 && courseProgress) {
-      console.log('🎯 MAIN PAGE - Selecting resume point');
+    // BUT: Don't reset if we're already initialized (prevents quiz state reset)
+    if (!activeFile && allContentItems.length > 0 && courseProgress && !isInitialized) {
+      console.log('🎯 MAIN PAGE - Selecting resume point (initial load)');
       const resume = findCourseResumePoint(courseProgress, allContentItems, progress);
       
       console.log('Found resume point:', resume);
@@ -462,11 +463,14 @@ function CourseContentPageInner({
         setActiveFileIndex(0);
         setIsInitialized(true);
       }
+    } else if (!activeFile && allContentItems.length > 0 && courseProgress && isInitialized) {
+      console.log('⚠️ MAIN PAGE - Active file lost but already initialized, skipping reset to prevent quiz disruption');
     } else {
       console.log('⏳ MAIN PAGE - Waiting for data:', {
         hasActiveFile: !!activeFile,
         allContentItemsLength: allContentItems.length,
-        hasCourseProgress: !!courseProgress
+        hasCourseProgress: !!courseProgress,
+        isInitialized
       });
     }
   }, [activeFile, allContentItems, courseProgress, courseContent, progressLoading, setActiveFile, setActiveFileIndex]);

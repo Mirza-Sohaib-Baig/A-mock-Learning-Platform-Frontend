@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
+import { courseQuizAttemptsService } from "@/services/course-quiz-attempts-api";
+import { scormQuizAttemptsService } from "@/services/scorm-quiz-attempts-api";
 import { QuizData } from "@/types/quiz";
 import { format } from "date-fns";
 import { AlertCircle, Brain, CheckCircle, CheckCircle2, Circle, Clock, FileText, Target } from "lucide-react";
@@ -81,13 +83,17 @@ export function QuizDisplay({
     console.log("QuizDisplay - Received content:", content);
   }, [content]);
 
-  // Debug: Monitor attempt state changes
+  // Debug: Monitor quiz state changes
   useEffect(() => {
-    console.log("QuizDisplay - Attempt state changed:", attempt);
-    if (attempt) {
-      console.log("QuizDisplay - Attempt ID:", attempt.attemptId);
-    }
-  }, [attempt]);
+    console.log('🔍 QuizDisplay - State changed:', {
+      showQuiz,
+      quizTaking,
+      showReview,
+      attemptId,
+      hasQuizResult: !!quizResult,
+      timestamp: new Date().toISOString()
+    });
+  }, [showQuiz, quizTaking, showReview, attemptId, quizResult]);
 
   // Extract SCORM quiz data from course manifest
   const extractScormQuizData = () => {
@@ -144,23 +150,30 @@ export function QuizDisplay({
         console.log('QuizDisplay - Lesson marked as started in unified progress system');
       }
       
-      // Create a simple attempt object
-      const newAttempt = {
-        id: `attempt_${Date.now()}`,
+      // Extract SCORM data for API call
+      const scormData = extractScormQuizData();
+      
+      // Call the SCORM quiz start API
+      const startRequest = {
         courseId,
-        lessonSlug,
-        moduleSlug,
+        lessonSlug: lessonSlug || '',
+        moduleSlug: moduleSlug || '',
         quizTitle: title,
-        startTime: new Date().toISOString(),
-        status: 'in_progress'
+        scoId: scormData.scoId,
+        completionThreshold: scormData.completionThreshold
       };
       
-      setAttempt(newAttempt);
-      setAttemptId(newAttempt.id);
+      console.log('QuizDisplay - Starting SCORM quiz via API:', startRequest);
+      const startedAttempt = await scormQuizAttemptsService.startQuiz(startRequest);
+      console.log('QuizDisplay - SCORM quiz started successfully:', startedAttempt);
+      
+      // Use the attempt from API response
+      setAttempt(startedAttempt);
+      setAttemptId(startedAttempt.attemptId);
       setQuizTaking(true);
       setQuizResult(null);
       
-      console.log('QuizDisplay - Quiz started successfully with progress tracking');
+      console.log('QuizDisplay - Quiz started successfully with API tracking');
     } catch (err: any) {
       console.error('Failed to start quiz tracking:', err);
       // Still allow quiz to start even if tracking fails
@@ -212,22 +225,8 @@ export function QuizDisplay({
     const scormData = extractScormQuizData();
     const passed = score >= (scormData.completionThreshold * 100);
 
-    // Track quiz completion in progress system
-    try {
-      await updateLessonProgress({
-        courseId,
-        lessonSlug,
-        moduleSlug,
-        completionStatus: 'completed',
-        progressPercentage: 100,
-        timeSpent,
-        score,
-        passed
-      });
-      console.log('Quiz progress tracked successfully');
-    } catch (error) {
-      console.error('Failed to track quiz progress:', error);
-    }
+    // Track quiz completion in progress system - only if quiz is passed
+    // We'll update this after getting the review data
     
     if (!attemptId) {
       console.error('No attempt ID found in state or localStorage');
@@ -246,8 +245,9 @@ export function QuizDisplay({
     }
     
     try {
+      // Step 1: Complete quiz with answers
       const completeRequest = {
-        attemptId: attemptId, // Use the attemptId we found
+        attemptId: attemptId,
         score,
         completionThreshold: scormData.completionThreshold * 100,
         passed,
@@ -267,17 +267,36 @@ export function QuizDisplay({
       };
       
       console.log('QuizDisplay - Completing quiz');
+      const completedAttempt = await scormQuizAttemptsService.completeQuiz(completeRequest);
+      console.log('QuizDisplay - Quiz completed successfully:', completedAttempt);
       
-      // Create a simple result object
+      // Step 2: Get quiz review/results
+      console.log('QuizDisplay - Getting quiz review');
+      const reviewData = await courseQuizAttemptsService.getQuizReview(attemptId);
+      console.log('QuizDisplay - Quiz review received:', reviewData);
+      
+      // Don't update progress here - wait for Next button click
+      console.log('🎯 Quiz completed - progress will be updated when Next button is clicked');
+      if (reviewData.results.passed) {
+        console.log('✅ Quiz passed - will update progress on Next button click. Score:', reviewData.results.score);
+      } else {
+        console.log('❌ Quiz failed - no progress will be updated. Score:', reviewData.results.score);
+      }
+      
+      // Store quiz results with review data for progress update on Next button
+      console.log('🎯 Setting quiz results - progress will be updated on Next button click');
       const result = {
-        attemptId: attemptId || `attempt_${Date.now()}`,
-        score: Math.round(score),
-        percentage: Math.round(score),
-        passed,
-        totalQuestions,
-        correctAnswers: Math.floor((score / 100) * totalQuestions),
+        attemptId: attemptId,
+        score: reviewData.results.score,
+        percentage: reviewData.results.percentage,
+        passed: reviewData.results.passed,
+        totalQuestions: reviewData.results.totalQuestions,
+        correctAnswers: reviewData.results.correctAnswers,
         timeSpent,
-        completedAt: new Date().toISOString()
+        completedAt: completedAttempt.completedAt || new Date().toISOString(),
+        // Store review data for progress update
+        reviewData: reviewData,
+        completedAttempt: completedAttempt
       };
       
       // Store attempt ID for review
@@ -287,7 +306,13 @@ export function QuizDisplay({
       setShowQuiz(false);
       setShowReview(true);
       
-      console.log('Quiz completed successfully:', result);
+      console.log('✅ Quiz completed successfully with review data:', result);
+      console.log('🎯 Quiz state after completion:', { 
+        showReview: true, 
+        quizTaking: false, 
+        showQuiz: false, 
+        attemptId: result.attemptId 
+      });
       
     } catch (err: any) {
       console.error('Failed to complete SCORM quiz:', err);
@@ -389,7 +414,38 @@ export function QuizDisplay({
           setAttemptId(null);
           handleBackToOverview();
         }}
-        onContinueToNext={() => {
+        onContinueToNext={async () => {
+          console.log('🎯 Next button clicked - updating progress if quiz was passed');
+          
+          // Update progress if quiz was passed
+          if (quizResult?.passed && quizResult?.reviewData) {
+            try {
+              console.log('🎯 Updating progress for passed quiz:', {
+                score: quizResult.score,
+                timeSpent: quizResult.timeSpent
+              });
+              
+              await updateLessonProgress({
+                courseId,
+                lessonSlug,
+                moduleSlug,
+                completionStatus: 'completed',
+                progressPercentage: 100,
+                timeSpent: quizResult.timeSpent,
+                score: quizResult.score,
+                passed: quizResult.passed
+              });
+              
+              console.log('✅ Progress updated successfully for passed quiz');
+            } catch (error) {
+              console.error('❌ Failed to update progress on Next button:', error);
+              // Continue with navigation even if progress update fails
+            }
+          } else {
+            console.log('ℹ️ Quiz not passed or no review data - skipping progress update');
+          }
+          
+          // Clear quiz state and navigate
           setShowReview(false);
           setQuizResult(null);
           setAttemptId(null);
@@ -443,7 +499,38 @@ export function QuizDisplay({
                 Take Quiz Again
               </Button>
               <Button
-                onClick={() => {
+                onClick={async () => {
+                  console.log('🎯 Next button clicked (fallback) - updating progress if quiz was passed');
+                  
+                  // Update progress if quiz was passed
+                  if (quizResult?.passed) {
+                    try {
+                      console.log('🎯 Updating progress for passed quiz (fallback):', {
+                        score: quizResult.score,
+                        timeSpent: quizResult.timeSpent
+                      });
+                      
+                      await updateLessonProgress({
+                        courseId,
+                        lessonSlug,
+                        moduleSlug,
+                        completionStatus: 'completed',
+                        progressPercentage: 100,
+                        timeSpent: quizResult.timeSpent,
+                        score: quizResult.score,
+                        passed: quizResult.passed
+                      });
+                      
+                      console.log('✅ Progress updated successfully for passed quiz (fallback)');
+                    } catch (error) {
+                      console.error('❌ Failed to update progress on Next button (fallback):', error);
+                      // Continue with navigation even if progress update fails
+                    }
+                  } else {
+                    console.log('ℹ️ Quiz not passed - skipping progress update (fallback)');
+                  }
+                  
+                  // Clear quiz state and navigate
                   setQuizResult(null);
                   onNext?.();
                 }}
