@@ -341,7 +341,7 @@ export function VideoContent({
     const handleMuxEnded = async () => {
       const duration = muxVideoElement.duration || 0;
       if (duration > 0) {
-        trackVideoProgress(effectiveContentId, duration, duration);
+        trackProgress(effectiveContentId, duration, duration, 'complete');
       }
       
       // Also mark lesson as completed if not already
