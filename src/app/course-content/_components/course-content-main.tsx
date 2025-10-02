@@ -23,6 +23,7 @@ interface CourseContentMainProps {
   activeFile: ContentItem | null;
   contentData?: any;
   loading?: boolean;
+  courseId?: string;
   onNext?: () => void;
   onPrevious?: () => void;
   canGoNext?: boolean;
@@ -35,6 +36,7 @@ export function CourseContentMain({
   activeFile,
   contentData,
   loading = false,
+  courseId,
   onNext,
   onPrevious,
   canGoNext = false,
@@ -228,10 +230,25 @@ Python interpreters are available for many operating systems. A global community
       nestedType: contentData?.content?.type,
     });
 
+    // Construct assignment path from activeFile data
+    const rawPath = activeFile?.file?.path || activeFile?.path || "";
+    // Remove .json extension if present (backend expects path without extension)
+    const assignmentPath = rawPath.replace(/\.json$/, "");
+    
+    console.log("AssignmentDisplay - Constructing assignment path:", {
+      activeFile,
+      filePath: activeFile?.file?.path,
+      path: activeFile?.path,
+      rawPath,
+      finalPath: assignmentPath
+    });
+
     return (
       <AssignmentDisplay
         content={contentData || {}}
         title={content?.title || "Assignment"}
+        courseId={courseId || ""}
+        assignmentPath={assignmentPath}
         onNext={onNext}
         onPrevious={onPrevious}
         canGoNext={canGoNext}

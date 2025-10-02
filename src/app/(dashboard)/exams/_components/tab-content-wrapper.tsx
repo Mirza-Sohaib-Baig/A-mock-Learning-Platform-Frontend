@@ -8,7 +8,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLearnerCourses } from "@/hooks/use-learner-courses";
+import { learnerCoursesApi } from "@/services/learner-courses-api";
+import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import ScheduleExamDialog from "./schedule-exam-dialog";
 
@@ -27,20 +28,26 @@ export function TabContentWrapper({
   searchValue?: string;
   selectedCourse?: string;
 }) {
-  // Fetch learner's enrolled courses for the filter dropdown
+  // Fetch learner's enrolled courses for the filter dropdown using specialized API
   const {
     data: coursesData,
     isLoading: isLoadingCourses,
     error: coursesError,
-  } = useLearnerCourses();
+  } = useQuery({
+    queryKey: ["enrolled-courses-filter"],
+    queryFn: () => learnerCoursesApi.getCourses({ tab: 'enrolled' }),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
 
   // Transform courses data for dropdown
   const courses = React.useMemo(() => {
     if (!coursesData?.courses) return [];
     
-    return coursesData.courses.map((course, index) => ({
-      value: course.courseId || `course-${index}`,
-      label: course.title || `Course ${index + 1}`,
+    return coursesData.courses.map((course: any) => ({
+      value: course.courseId,
+      label: course.name || course.title || 'Unnamed Course',
     }));
   }, [coursesData?.courses]);
 
@@ -82,7 +89,7 @@ export function TabContentWrapper({
                     No courses found
                   </SelectItem>
                 ) : (
-                  courses.map((course) => (
+                  courses.map((course: { value: string; label: string }) => (
                     <SelectItem key={course.value} value={course.value}>
                       {course.label}
                     </SelectItem>

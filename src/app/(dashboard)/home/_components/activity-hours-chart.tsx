@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronDown } from "lucide-react";
+import { useActivityHours } from "@/hooks/use-learner-dashboard";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface ActivityData {
@@ -10,12 +11,20 @@ interface ActivityData {
 }
 
 interface ActivityHoursChartProps {
-  data: ActivityData[];
+  data?: ActivityData[]; // Make optional since we'll get from API
 }
 
-export function ActivityHoursChart({ data }: ActivityHoursChartProps) {
+export function ActivityHoursChart({ data: propData }: ActivityHoursChartProps) {
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [isLargeScreen, setIsLargeScreen] = useState(false);
+  const [filterBy, setFilterBy] = useState<'month' | 'year'>('year');
+
+  // Fetch activity hours from API
+  const currentYear = new Date().getFullYear();
+  const { data: apiData, isLoading, error } = useActivityHours({
+    filterBy,
+    year: currentYear,
+  });
 
   useEffect(() => {
     const checkScreenSize = () => {
@@ -28,25 +37,69 @@ export function ActivityHoursChart({ data }: ActivityHoursChartProps) {
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
+  // Transform API data to component format
+  const transformedData: ActivityData[] = apiData?.data?.map((item) => {
+    const date = new Date(item.date);
+    const month = date.toLocaleDateString('en-US', { month: 'short' });
+    
+    return {
+      month,
+      hours: item.hours,
+      label: month,
+      timeSpent: `${Math.floor(item.hours)}h ${Math.round((item.hours % 1) * 60)}m`,
+    };
+  }) || [];
+
+  // Use API data if available, otherwise use prop data only when API hasn't loaded yet
+  const dataToUse = apiData ? transformedData : (propData || []);
+  
   // Show only 6 months on smaller screens, all 12 on larger screens (above 1540px)
-  const displayData = data.slice(0, isLargeScreen ? 12 : 6);
-  const maxHours = Math.max(...displayData.map((d) => d.hours));
+  const displayData = dataToUse.slice(0, isLargeScreen ? 12 : 6);
+  const maxHours = displayData.length > 0 ? Math.max(...displayData.map((d) => d.hours)) : 160;
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3 lg:mb-4">
         <h3 className="text-lg lg:text-xl font-semibold">Activity Hours</h3>
         <div className="relative">
-          <select className="text-xs lg:text-sm bg-gray-100 rounded-lg px-3 lg:px-4 py-1.5 lg:py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-200 appearance-none pr-6 lg:pr-8">
-            <option>{isLargeScreen ? "12 Months" : "6 Months"}</option>
-            <option>{isLargeScreen ? "6 Months" : "12 Months"}</option>
+          <select 
+            value={filterBy}
+            onChange={(e) => setFilterBy(e.target.value as 'month' | 'year')}
+            className="text-xs lg:text-sm bg-gray-100 rounded-lg px-3 lg:px-4 py-1.5 lg:py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-200 appearance-none pr-6 lg:pr-8"
+            disabled={isLoading}
+          >
+            <option value="year">12 Months</option>
+            <option value="month">Current Month</option>
           </select>
           <ChevronDown className="w-3 h-3 lg:w-4 lg:h-4 text-gray-500 absolute right-1.5 lg:right-2 top-1/2 transform -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
       <Card>
         <CardContent className="p-4 lg:p-6">
-          <div className="relative h-36 lg:h-48">
+          {isLoading && (
+            <div className="flex items-center justify-center h-36 lg:h-48">
+              <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+              <span className="ml-2 text-sm text-gray-500">Loading activity data...</span>
+            </div>
+          )}
+          {error && (
+            <div className="flex items-center justify-center h-36 lg:h-48">
+              <div className="text-center text-gray-500">
+                <p className="text-sm">Failed to load activity data</p>
+                <p className="text-xs mt-1">Using sample data</p>
+              </div>
+            </div>
+          )}
+          {!isLoading && displayData.length === 0 && (
+            <div className="flex items-center justify-center h-36 lg:h-48">
+              <div className="text-center text-gray-500">
+                <p className="text-sm">No activity data available</p>
+                <p className="text-xs mt-1">Start learning to see your activity here</p>
+              </div>
+            </div>
+          )}
+          {!isLoading && displayData.length > 0 && (
+            <div className="relative h-36 lg:h-48">
             {/* Y-axis labels */}
             <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-gray-500 py-2 w-12 lg:w-14 z-10">
               <span>160 Hr</span>
@@ -114,6 +167,7 @@ export function ActivityHoursChart({ data }: ActivityHoursChartProps) {
               ))}
             </div>
           </div>
+          )}
         </CardContent>
       </Card>
     </div>

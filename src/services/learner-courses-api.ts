@@ -129,4 +129,41 @@ export const learnerCoursesApi = {
       throw error;
     }
   },
+
+  // Get course recommendations for the user
+  getRecommendations: async (params: { limit?: number; excludeCourseId?: string } = {}): Promise<LearnerCoursesResponse> => {
+    try {
+      const response = await httpClient.get('/learner/courses/recommendations', { params });
+      console.log("Raw recommendations API response:", response.data);
+      
+      // Handle different response structures
+      let recommendationsData = response.data;
+      
+      if (response.data?.data) {
+        recommendationsData = response.data.data;
+        console.log("Using response.data.data structure for recommendations");
+      } else if (response.data) {
+        recommendationsData = response.data;
+        console.log("Using direct response.data structure for recommendations");
+      }
+      
+      console.log("Processed recommendations data:", recommendationsData);
+      
+      // If the response is an array of courses (direct format), wrap it in the expected structure
+      if (Array.isArray(recommendationsData)) {
+        return {
+          courses: recommendationsData,
+          total: recommendationsData.length,
+          page: 1,
+          limit: params.limit || 10,
+          totalPages: 1,
+        };
+      }
+      
+      return recommendationsData;
+    } catch (error: any) {
+      console.error('Error fetching course recommendations:', error);
+      throw error;
+    }
+  },
 };

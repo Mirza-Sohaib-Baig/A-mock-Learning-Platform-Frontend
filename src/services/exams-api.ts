@@ -25,6 +25,7 @@ export interface ExamsListResponse {
   total: number;
   page: number;
   limit: number;
+  totalPages: number;
 }
 
 export interface ApiResponse<T> {
@@ -44,6 +45,7 @@ export interface ExamsQueryParams {
   status?: "draft" | "published" | "scheduled" | "archived";
   courseId?: string;
   instructorId?: string;
+  hasValidTimeslots?: boolean;
 }
 
 export class ExamsApiService {
@@ -59,6 +61,7 @@ export class ExamsApiService {
     if (params.status) queryParams.append('status', params.status);
     if (params.courseId) queryParams.append('courseId', params.courseId);
     if (params.instructorId) queryParams.append('instructorId', params.instructorId);
+    if (params.hasValidTimeslots !== undefined) queryParams.append('hasValidTimeslots', params.hasValidTimeslots.toString());
 
     const url = `/exams${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     

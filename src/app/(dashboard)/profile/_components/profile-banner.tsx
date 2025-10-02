@@ -8,7 +8,6 @@ import { ProfileActions } from "./profile-actions";
 import { ProfileAvatar } from "./profile-avatar";
 import { ProfileEditModal } from "./profile-edit-modal";
 import { ProfileHeader } from "./profile-header";
-import { ProfileProgress } from "./profile-progress";
 
 export function ProfileBanner() {
   const router = useRouter();
@@ -17,9 +16,6 @@ export function ProfileBanner() {
   // Profile edit modal state
   const [isProfileEditModalOpen, setIsProfileEditModalOpen] = useState(false);
 
-  const handleProfileCompletionClick = () => {
-    router.push("/signup/onboarding");
-  };
 
   const handleEditProfile = () => {
     setIsProfileEditModalOpen(true);
@@ -56,10 +52,6 @@ export function ProfileBanner() {
           />
         </div>
 
-        {/* Profile Progress */}
-        <ProfileProgress
-          onProfileCompletionClick={handleProfileCompletionClick}
-        />
       </div>
 
       {/* Profile Edit Modal */}

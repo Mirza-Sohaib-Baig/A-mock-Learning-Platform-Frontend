@@ -130,6 +130,68 @@ function mapStatusToFrontend(status: ExamApiResponse['status']): Exam['status'] 
   }
 }
 
+// Interface for exams with timeslots (from the new API)
+export interface ExamWithTimeslotsApiResponse {
+  examId: string;
+  title: string;
+  description: string;
+  examType: string;
+  examCategory: string;
+  maxAttempts: number;
+  courseId: string;
+  passingScore: string;
+  duration: number;
+  examDate: string;
+  instructions: string;
+  status: string;
+  publishedAt: string;
+  scheduledFor: string | null;
+  isActive: boolean;
+  createdBy: string;
+  instructorId: string;
+  createdAt: string;
+  updatedAt: string;
+  validTimeslots: Array<{
+    timeslotId: string;
+    startTime: string;
+    endTime: string;
+    availableSeats: number;
+    totalSeats: number;
+  }>;
+  totalTimeslots: number;
+  availableTimeslots: number;
+}
+
+// Helper function to convert ExamWithTimeslots API response to frontend format
+export function convertExamWithTimeslotsToFrontend(apiExam: ExamWithTimeslotsApiResponse): Exam {
+  return {
+    id: apiExam.examId,
+    title: apiExam.title,
+    course: {
+      id: apiExam.courseId,
+      name: apiExam.description, // Using description as course name for now
+      code: apiExam.examCategory.toUpperCase(), // Using examCategory as course code
+    },
+    instructor: {
+      id: apiExam.instructorId,
+      name: "Instructor", // This would need to be fetched separately
+    },
+    totalMarks: parseInt(apiExam.passingScore) || 0, // Convert string to number
+    passingMarks: parseInt(apiExam.passingScore) || 0,
+    questions: 0, // Not provided in API response
+    type: mapExamTypeToFrontend(apiExam.examType as ExamApiResponse['examType']),
+    duration: apiExam.duration,
+    scheduledAt: new Date(apiExam.examDate),
+    submissions: {
+      submitted: 0, // Not provided in API response
+      total: 0, // Not provided in API response
+    },
+    status: mapStatusToFrontend(apiExam.status as ExamApiResponse['status']),
+    createdAt: new Date(apiExam.createdAt),
+    updatedAt: new Date(apiExam.updatedAt),
+  };
+}
+
 export interface ExamSummary {
   duration: number;
   totalQuestions: number;

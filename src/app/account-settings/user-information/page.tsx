@@ -1,15 +1,12 @@
 "use client";
 
-import { GoogleDrive } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
-import { FaLinkedinIn } from "react-icons/fa";
-import { GiEarthAmerica } from "react-icons/gi";
+import { useUser } from "@/hooks/use-user";
 import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
-import { ProfileInfoModal } from "../_components/profile-inof-modal";
 import { UploadableAvatar } from "../_components/uploadable-avatar";
 
 function LoadingSkeleton() {
@@ -33,6 +30,12 @@ function LoadingSkeleton() {
 
 export default function UserInformationPage() {
   const { data: profile, isLoading, error } = useProfile();
+  const user = useUser((state) => state.user);
+  
+  // Check if user is admin
+  const learnerRoles = ["Learner", "Student", "learner", "student"];
+  const isAdmin = user ? !learnerRoles.some(role => user.roles.includes(role)) : false;
+  
   // Derive username for display
   const displayUsername =
     profile?.username ||
@@ -46,6 +49,20 @@ export default function UserInformationPage() {
     if (!phone) return "Not provided";
     // Basic formatting - you can enhance this
     return phone;
+  };
+
+  // Format timezone for display
+  const formatTimezone = (timezone?: string) => {
+    if (!timezone) return "Not set";
+    
+    // Map timezone values to display names
+    const timezoneMap: Record<string, string> = {
+      "America/New_York": "Eastern Time (ET)",
+      "America/Chicago": "Central Time (CT)",
+      "America/Los_Angeles": "Pacific Time (PT)",
+    };
+    
+    return timezoneMap[timezone] || timezone;
   };
 
   if (error) {
@@ -104,47 +121,19 @@ export default function UserInformationPage() {
               {formatPhoneNumber(profile?.phone)}
             </p>
           </InfoCardContent>
+          
+          {/* Timezone - Only show for admin users */}
+          {isAdmin && (
+            <InfoCardContent className="space-y-1">
+              <p className="text-sm font-medium">Timezone</p>
+              <p className="text-sm text-muted-foreground">
+                {formatTimezone(profile?.timezone)}
+              </p>
+            </InfoCardContent>
+          )}
         </InfoCard>
       )}
 
-      <div className="flex items-center justify-between mb-2 mt-4">
-        <PageContentTitle>Profile Information</PageContentTitle>
-        <ProfileInfoModal />
-      </div>
-
-      {isLoading ? (
-        <LoadingSkeleton />
-      ) : (
-        <InfoCard>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full bg-[#0575B3] flex items-center justify-center">
-                <FaLinkedinIn className="size-4 text-white" />
-              </div>
-              <p>LinkedIn</p>
-            </div>
-            <p>{profile?.linkedinUrl || "Not provided"}</p>
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full flex items-center justify-center">
-                <GiEarthAmerica className="size-7 text-[#E58310]" />
-              </div>
-              <p>Website</p>
-            </div>
-            <p>{profile?.websiteUrl || "Not provided"}</p>
-          </InfoCardContent>
-          <InfoCardContent className="flex items-center gap-4 justify-between">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-full flex items-center justify-center">
-                <GoogleDrive size={24} />
-              </div>
-              <p>Portfolio</p>
-            </div>
-            <p>{profile?.portfolioUrl || "Not provided"}</p>
-          </InfoCardContent>
-        </InfoCard>
-      )}
     </PageWrapper>
   );
 }

@@ -4,10 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
+import { AssignmentSubmission as ApiAssignmentSubmission, assignmentSubmissionApi, AssignmentSubmissionRequirement } from "@/services/assignment-submission-api";
 import { format } from "date-fns";
-import { Calendar, Clock, Code, FileText, Link, Users } from "lucide-react";
-import { useEffect } from "react";
+import { Calendar, Clock, Code, Download, FileText, Link, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+import { AssignmentFileUpload } from "./assignment-file-upload";
+import { AssignmentSubmission } from "./assignment-submission-form";
+import { AssignmentTextSubmission } from "./assignment-text-submission";
 
 interface AssignmentItem {
   id?: string;
@@ -51,6 +56,8 @@ interface AssignmentData {
 interface AssignmentDisplayProps {
   content: AssignmentData;
   title: string;
+  courseId: string;
+  assignmentPath: string;
   onNext?: () => void;
   onPrevious?: () => void;
   canGoNext?: boolean;
@@ -60,17 +67,66 @@ interface AssignmentDisplayProps {
 export function AssignmentDisplay({
   content,
   title,
+  courseId,
+  assignmentPath,
   onNext,
   onPrevious,
   canGoNext = false,
   canGoPrevious = false,
 }: AssignmentDisplayProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSubmissionForm, setShowSubmissionForm] = useState(false);
+  const [submissions, setSubmissions] = useState<Record<string, AssignmentSubmission>>({});
+  const [existingSubmission, setExistingSubmission] = useState<ApiAssignmentSubmission | null>(null);
+  const [submissionStats, setSubmissionStats] = useState<any>(null);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   
   // Debug: Log the content to see what we're receiving
   useEffect(() => {
-    console.log("AssignmentDisplay - Received content:", content);
-  }, [content]);
+    console.log("AssignmentDisplay - Received props:", {
+      content,
+      title,
+      courseId,
+      assignmentPath
+    });
+  }, [content, title, courseId, assignmentPath]);
+
+  // Fetch existing submissions when component mounts
+  useEffect(() => {
+    const fetchExistingSubmissions = async () => {
+      if (!courseId || !assignmentPath) return;
+      
+      setLoadingSubmissions(true);
+      try {
+        const assignmentData = await assignmentSubmissionApi.getAssignmentWithSubmissions(courseId, assignmentPath);
+        
+        console.log('Assignment data received:', assignmentData);
+        
+        // Check if user has previous submissions (with null safety)
+        if (assignmentData?.userSubmissions && Array.isArray(assignmentData.userSubmissions) && assignmentData.userSubmissions.length > 0) {
+          const latestSubmission = assignmentData.userSubmissions[0];
+          setExistingSubmission(latestSubmission);
+          
+          // Pre-populate form with previous submission
+          populateFormWithSubmission(latestSubmission);
+        }
+        
+        // Set submission stats (with null safety)
+        if (assignmentData?.submissionStats) {
+          setSubmissionStats(assignmentData.submissionStats);
+        }
+        
+      } catch (error) {
+        console.error('Failed to load existing submissions:', error);
+        // Don't show error toast for this - it's not critical
+      } finally {
+        setLoadingSubmissions(false);
+      }
+    };
+
+    fetchExistingSubmissions();
+  }, [courseId, assignmentPath]);
 
   // Function to map file extensions to human-readable names
   const getFileTypeDisplayName = (fileType: string): string => {
@@ -184,6 +240,243 @@ export function AssignmentDisplay({
       return format(new Date(dateString), "MMM dd, yyyy 'at' h:mm a");
     } catch {
       return dateString;
+    }
+  };
+
+  const handleEntryPointChange = (requirementId: string, entryPoint: string) => {
+    setSubmissions(prev => ({
+      ...prev,
+      [requirementId]: {
+        ...prev[requirementId],
+        requirementId,
+        type: "code",
+        entryPoint: entryPoint,
+      }
+    }));
+  };
+
+
+  const populateFormWithSubmission = (submission: ApiAssignmentSubmission) => {
+    // Pre-populate form fields with previous submission data
+    submission.requirementResults.forEach(result => {
+      if (result.type === 'file' && result.details.fileName) {
+        // Create a mock file object for display
+        const mockFile = new File([], result.details.fileName, { type: 'application/octet-stream' });
+        handleFileSelect(result.requirementId, mockFile);
+      }
+      
+      if (result.type === 'link' && result.details.url) {
+        handleLinkSubmit(result.requirementId, result.details.url);
+      }
+      
+      if (result.type === 'code' && result.details.url) {
+        handleLinkSubmit(result.requirementId, result.details.url);
+      }
+      
+      if (result.type === 'code' && result.details.fileName) {
+        // Handle code file submission with optional entry point
+        const mockFile = new File([], result.details.fileName, { type: 'application/octet-stream' });
+        handleFileSelect(result.requirementId, mockFile);
+        
+        const details = result.details as any;
+        if (details.entryPoint) {
+          handleEntryPointChange(result.requirementId, details.entryPoint);
+        }
+      }
+      
+      if (result.type === 'text' && result.details.content) {
+        handleTextChange(result.requirementId, result.details.content);
+      }
+      
+    });
+  };
+
+
+  const handleFileSelect = (requirementId: string, file: File | null) => {
+    setSubmissions(prev => ({
+      ...prev,
+      [requirementId]: {
+        requirementId,
+        type: "file",
+        content: file,
+      }
+    }));
+  };
+
+  const handleTextChange = (requirementId: string, text: string) => {
+    setSubmissions(prev => ({
+      ...prev,
+      [requirementId]: {
+        requirementId,
+        type: "text",
+        content: text,
+      }
+    }));
+  };
+
+
+  const handleLinkSubmit = (requirementId: string, url: string) => {
+    setSubmissions(prev => ({
+      ...prev,
+      [requirementId]: {
+        requirementId,
+        type: "link",
+        content: url,
+      }
+    }));
+  };
+
+  const validateCodeUrl = (url: string): { isValid: boolean; error?: string } => {
+    if (!url) return { isValid: true }; // Empty is valid (optional)
+    
+    // Check if URL has protocol
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      return { isValid: false, error: 'URL must start with http:// or https://' };
+    }
+    
+    // Check if it's a GitHub or GitLab URL
+    const githubPattern = /^https:\/\/github\.com\/[^\/]+\/[^\/]+/;
+    const gitlabPattern = /^https:\/\/gitlab\.com\/[^\/]+\/[^\/]+/;
+    
+    if (!githubPattern.test(url) && !gitlabPattern.test(url)) {
+      return { isValid: false, error: 'Only GitHub and GitLab repository URLs are accepted' };
+    }
+    
+    return { isValid: true };
+  };
+
+  const validateSubmissions = () => {
+    const requiredRequirements = items.filter(req => req.required);
+    const hasAllRequired = requiredRequirements.every(req => {
+      const submission = submissions[req.id || ''];
+      return submission && submission.content !== null && submission.content !== '';
+    });
+    
+    // Additional validation for code submissions (only on submit)
+    const codeSubmissions = Object.values(submissions).filter(sub => sub.type === 'code');
+    for (const submission of codeSubmissions) {
+      if (typeof submission.content === 'string' && submission.content.trim()) {
+        const urlValidation = validateCodeUrl(submission.content);
+        if (!urlValidation.isValid) {
+          toast.error(`Code submission error: ${urlValidation.error}`);
+          return false;
+        }
+      }
+    }
+    
+    return hasAllRequired;
+  };
+
+  const refreshSubmissionData = async () => {
+    if (!courseId || !assignmentPath) return;
+    
+    try {
+      const assignmentData = await assignmentSubmissionApi.getAssignmentWithSubmissions(courseId, assignmentPath);
+      console.log('Refreshed assignment data:', assignmentData);
+      
+      if (assignmentData?.userSubmissions && Array.isArray(assignmentData.userSubmissions) && assignmentData.userSubmissions.length > 0) {
+        const latestSubmission = assignmentData.userSubmissions[0];
+        setExistingSubmission(latestSubmission);
+      }
+      
+      if (assignmentData?.submissionStats) {
+        setSubmissionStats(assignmentData.submissionStats);
+      }
+    } catch (error) {
+      console.error('Failed to refresh submission data:', error);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!validateSubmissions()) {
+      toast.error("Please complete all required fields before submitting.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    
+    try {
+      // Convert submissions to API format
+      const submissionArray = Object.values(submissions).filter(sub => 
+        sub.content !== null && sub.content !== ''
+      );
+
+      const requirementSubmissions: AssignmentSubmissionRequirement[] = submissionArray.map(submission => {
+        const requirement = items.find(item => item.id === submission.requirementId);
+        
+        if (submission.type === 'file' && submission.content instanceof File) {
+          return {
+            requirementId: submission.requirementId,
+            type: 'file',
+            fileName: submission.content.name,
+          };
+        } else if (submission.type === 'link') {
+          return {
+            requirementId: submission.requirementId,
+            type: 'link',
+            url: submission.content as string,
+            description: requirement?.description || '',
+          };
+        } else if (submission.type === 'text') {
+          return {
+            requirementId: submission.requirementId,
+            type: 'text',
+            content: submission.content as string,
+          };
+        } else if (submission.type === 'code') {
+          // Code can be either a file or a URL - prioritize file if both are present
+          if (submission.content instanceof File) {
+            return {
+              requirementId: submission.requirementId,
+              type: 'code',
+              entryPoint: submission.entryPoint || undefined, // Optional - fileName auto-detected by backend
+            };
+          } else if (typeof submission.content === 'string' && submission.content.trim()) {
+            return {
+              requirementId: submission.requirementId,
+              type: 'code',
+              url: submission.content as string,
+            };
+          }
+        }
+        
+        return {
+          requirementId: submission.requirementId,
+          type: submission.type,
+          content: submission.content as string,
+        };
+      });
+
+      // Get files for upload (both regular files and code files)
+      const files = submissionArray
+        .filter(sub => sub.content instanceof File)
+        .map(sub => sub.content as File);
+
+      // Submit to API
+      const response = await assignmentSubmissionApi.submitAssignment({
+        courseId,
+        assignmentPath,
+        requirementSubmissions,
+        files,
+        metadata: {
+          submissionNotes: `Assignment submission for ${title}`,
+        },
+      });
+      
+      toast.success("Assignment submitted successfully!");
+      setShowSubmissionForm(false);
+      
+      // Refresh submission data to show the latest submission
+      await refreshSubmissionData();
+      
+      // You might want to call onNext here or handle navigation
+      // onNext?.();
+      
+    } catch (error) {
+      console.error("Submission error:", error);
+      toast.error("Failed to submit assignment. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -382,12 +675,391 @@ export function AssignmentDisplay({
                           </p>
                         </div>
                       )}
+
+                      {/* Submission Components - Show when assignment is started */}
+                      {showSubmissionForm && (
+                        <div className="mt-4 pt-4 border-t border-gray-200">
+                          {item.type === "file" && (
+                            <AssignmentFileUpload
+                              requirement={item as any}
+                              onFileSelect={(file: File | null) => handleFileSelect(item.id || '', file)}
+                              selectedFile={submissions[item.id || '']?.content as File || null}
+                              isUploading={isSubmitting}
+                            />
+                          )}
+
+                          {item.type === "text" && (
+                            <AssignmentTextSubmission
+                              requirement={item as any}
+                              onTextChange={(text: string) => handleTextChange(item.id || '', text)}
+                              initialValue={submissions[item.id || '']?.content as string || ''}
+                            />
+                          )}
+
+                          {item.type === "link" && (
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                              <p className="text-sm text-blue-700 mb-2">
+                                <strong>External Link Submission:</strong>
+                              </p>
+                              <p className="text-sm text-blue-600 mb-3">
+                                Complete your work using the external link: {item.url}
+                              </p>
+                              
+                              <div className="space-y-3">
+                                <div>
+                                  <label className="text-xs font-medium text-blue-700 block mb-1">
+                                    Assignment Link:
+                                  </label>
+                                  <a 
+                                    href={item.url} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="text-sm text-blue-600 hover:text-blue-800 underline break-all"
+                                  >
+                                    {item.url}
+                                  </a>
+                                </div>
+                                
+                                <div>
+                                  <label className="text-xs font-medium text-blue-700 block mb-1">
+                                    Submit your completed work link:
+                                  </label>
+                                  <input
+                                    type="url"
+                                    placeholder="Paste the link to your completed work here..."
+                                    className="w-full p-2 border border-blue-300 rounded text-sm"
+                                    onChange={(e) => handleLinkSubmit(item.id || '', e.target.value)}
+                                    value={submissions[item.id || '']?.content as string || ''}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {item.type === "code" && (
+                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                              <p className="text-sm text-gray-700 mb-2">
+                                <strong>Code Submission:</strong>
+                              </p>
+                              <p className="text-xs text-gray-600 mb-3">
+                                Submit your code implementation as a file upload or provide a URL to your code repository.
+                              </p>
+                              
+                              <div className="space-y-3">
+                                {/* File Upload Option */}
+                                <div className="bg-white border border-gray-300 rounded p-3">
+                                  <p className="text-xs text-gray-500 mb-2">Option 1: Upload Code File</p>
+                                  <div className="space-y-3">
+                                    <AssignmentFileUpload
+                                      requirement={{
+                                        ...item,
+                                        fileTypes: ['js', 'ts', 'py', 'java', 'cpp', 'c', 'cs', 'php', 'rb', 'go', 'rs', 'swift', 'kt', 'scala', 'r', 'm', 'sql', 'html', 'css', 'xml', 'json', 'yaml', 'yml', 'md', 'txt', 'zip'],
+                                        maxFileSize: 10
+                                      } as any}
+                                      onFileSelect={(file: File | null) => {
+                                        // For code submissions, clear URL content when uploading file
+                                        if (file) {
+                                          setSubmissions(prev => ({
+                                            ...prev,
+                                            [item.id || '']: {
+                                              requirementId: item.id || '',
+                                              type: "code",
+                                              content: file,
+                                              entryPoint: prev[item.id || '']?.entryPoint || ''
+                                            }
+                                          }));
+                                        } else {
+                                          handleFileSelect(item.id || '', file);
+                                        }
+                                      }}
+                                      selectedFile={submissions[item.id || '']?.content instanceof File ? submissions[item.id || '']?.content as File : null}
+                                      isUploading={isSubmitting}
+                                    />
+                                    
+                                    <div>
+                                      <label className="text-xs font-medium text-gray-700 block mb-1">
+                                        Entry Point (optional):
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="src/main.py, index.js, main.cpp, etc."
+                                        className="w-full p-2 border border-gray-300 rounded text-xs"
+                                        onChange={(e) => handleEntryPointChange(item.id || '', e.target.value)}
+                                        value={submissions[item.id || '']?.entryPoint || ''}
+                                      />
+                                      <p className="text-xs text-gray-500 mt-1">
+                                        Specify the main file or entry point of your code. File name will be auto-detected from your ZIP file.
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                {/* URL Option */}
+                                <div className="bg-white border border-gray-300 rounded p-3">
+                                  <p className="text-xs text-gray-500 mb-2">Option 2: Submit Code Repository URL</p>
+                                  <div>
+                                    <label className="text-xs font-medium text-gray-700 block mb-1">
+                                      Repository URL:
+                                    </label>
+                                    <input
+                                      type="url"
+                                      placeholder="https://github.com/username/repo"
+                                      className="w-full p-2 border border-gray-300 rounded text-xs"
+                                      onChange={(e) => {
+                                        const url = e.target.value;
+                                        // For code submissions, clear file content when entering URL
+                                        setSubmissions(prev => ({
+                                          ...prev,
+                                          [item.id || '']: {
+                                            requirementId: item.id || '',
+                                            type: "code",
+                                            content: url,
+                                            entryPoint: prev[item.id || '']?.entryPoint || ''
+                                          }
+                                        }));
+                                      }}
+                                      onBlur={(e) => {
+                                        // Only validate on blur (when user finishes typing)
+                                        const url = e.target.value;
+                                        if (url.trim()) {
+                                          const validation = validateCodeUrl(url);
+                                          if (!validation.isValid) {
+                                            toast.error(`Code submission error: ${validation.error}`);
+                                          }
+                                        }
+                                      }}
+                                      value={typeof submissions[item.id || '']?.content === 'string' ? submissions[item.id || '']?.content as string : ''}
+                                    />
+                                    <p className="text-xs text-gray-500 mt-1">
+                                      Provide a link to your GitHub or GitLab repository (must start with https://).
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               )}
             </CardContent>
           </Card>
+
+        {/* Submission Status - Hide when form is shown */}
+        {submissionStats && !showSubmissionForm && (
+          <Card className="border border-gray-200">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">Submission Status</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {submissionStats.submittedCount > 0 ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span className="text-sm font-medium text-green-700">
+                        Assignment Submitted
+                      </span>
+                    </div>
+                    
+                    {existingSubmission && (
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <p><strong>Submitted:</strong> {formatDueDate(existingSubmission.submittedAt)}</p>
+                        <p><strong>Status:</strong> {existingSubmission.status}</p>
+                        
+                        {existingSubmission.grading?.grade !== undefined && (
+                          <p><strong>Grade:</strong> {existingSubmission.grading.grade}%</p>
+                        )}
+                        
+                        {existingSubmission.grading?.feedback && (
+                          <div className="mt-3 p-3 bg-gray-50 rounded-lg">
+                            <p className="text-sm font-medium text-gray-700 mb-1">Feedback:</p>
+                            <p className="text-sm text-gray-600">{existingSubmission.grading.feedback}</p>
+                          </div>
+                        )}
+                        
+                        {submissionStats.isLate && (
+                          <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                            <p className="text-sm text-yellow-700">
+                              <strong>Late Submission:</strong> This assignment was submitted after the due date.
+                            </p>
+                          </div>
+                        )}
+                        
+                      </div>
+                    )}
+                    
+                    {/* Display Submitted Content */}
+                    {existingSubmission && existingSubmission.requirementResults && existingSubmission.requirementResults.length > 0 ? (
+                      <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                        <h4 className="text-sm font-semibold text-blue-800 mb-3">Your Submitted Work</h4>
+                        <div className="space-y-3">
+                          {existingSubmission.requirementResults.map((result, index) => (
+                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded border">
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-700">
+                                  {result.type === 'file' && '📄 File Submission'}
+                                  {result.type === 'link' && '🔗 Link Submission'}
+                                  {result.type === 'text' && '📝 Text Submission'}
+                                  {result.type === 'code' && '💻 Code Submission'}
+                                </p>
+                                {result.type === 'file' && result.details?.fileName && (
+                                  <p className="text-sm text-gray-600 mt-1">
+                                    File: {result.details.fileName}
+                                  </p>
+                                )}
+                                {result.type === 'link' && result.details?.url && (
+                                  <p className="text-sm text-gray-600 mt-1">
+                                    URL: {result.details.url}
+                                  </p>
+                                )}
+                                {result.type === 'text' && ((result.details as any)?.textContent || result.details?.content) && (
+                                  <div className="mt-1">
+                                    <p className="text-sm text-gray-600">Content:</p>
+                                    <p className="text-sm text-gray-500 bg-gray-50 p-2 rounded mt-1 max-h-20 overflow-y-auto">
+                                      {(result.details as any).textContent || result.details.content}
+                                    </p>
+                                  </div>
+                                )}
+                                {result.type === 'code' && ((result.details as any)?.repositoryUrl || result.details?.content) && (
+                                  <div className="mt-1">
+                                    <p className="text-sm text-gray-600">
+                                      {(result.details as any).repositoryUrl ? 'Repository URL:' : 'Code:'}
+                                    </p>
+                                    <p className="text-sm text-gray-500 bg-gray-50 p-2 rounded mt-1">
+                                      {(result.details as any).repositoryUrl || result.details.content}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="ml-3">
+                                {result.type === 'file' && result.details?.uploadUrl && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => window.open(result.details.uploadUrl, '_blank')}
+                                    className="text-blue-600 hover:text-blue-700"
+                                  >
+                                    <Download className="w-4 h-4 mr-1" />
+                                    Download
+                                  </Button>
+                                )}
+                                {result.type === 'link' && result.details?.url && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => window.open(result.details.url, '_blank')}
+                                    className="text-blue-600 hover:text-blue-700"
+                                  >
+                                    <Link className="w-4 h-4 mr-1" />
+                                    Open Link
+                                  </Button>
+                                )}
+                                {result.type === 'code' && (result.details as any)?.repositoryUrl && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => window.open((result.details as any).repositoryUrl, '_blank')}
+                                    className="text-blue-600 hover:text-blue-700"
+                                  >
+                                    <Link className="w-4 h-4 mr-1" />
+                                    Open Repository
+                                  </Button>
+                                )}
+                                {result.type === 'code' && (result.details as any)?.downloadUrl && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => window.open((result.details as any).downloadUrl, '_blank')}
+                                    className="text-blue-600 hover:text-blue-700"
+                                  >
+                                    <Download className="w-4 h-4 mr-1" />
+                                    Download
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : existingSubmission && (
+                      <div className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <h4 className="text-sm font-semibold text-gray-700 mb-2">Your Submitted Work</h4>
+                        <p className="text-sm text-gray-600">
+                          Assignment submitted successfully, but no detailed submission content is available to display.
+                        </p>
+                      </div>
+                    )}
+                    
+                    {submissionStats.canSubmit && (
+                      <div className="pt-3 border-t border-gray-200">
+                        <Button
+                          onClick={() => setShowSubmissionForm(true)}
+                          variant="outline"
+                          className="w-full"
+                        >
+                          Resubmit Assignment ({submissionStats.remainingAttempts} attempts remaining)
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                      <span className="text-sm font-medium text-gray-600">
+                        Not Submitted
+                      </span>
+                    </div>
+                    <Button
+                      onClick={() => setShowSubmissionForm(true)}
+                      className="px-8"
+                    >
+                      Start Assignment
+                    </Button>
+                    <p className="text-sm text-gray-600 mt-2">
+                      Click to begin working on this assignment
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Start Assignment Button (fallback if no submission stats) */}
+          {!submissionStats && items.length > 0 && !showSubmissionForm && (
+            <div className="text-center py-8">
+              <Button
+                onClick={() => setShowSubmissionForm(true)}
+                className="px-8"
+              >
+                Start Assignment
+              </Button>
+              <p className="text-sm text-gray-600 mt-2">
+                Click to begin working on this assignment
+              </p>
+            </div>
+          )}
+
+          {/* Submit Button - Show when assignment is started */}
+          {showSubmissionForm && items.length > 0 && (
+            <div className="pt-6 border-t border-gray-200">
+              <Button
+                onClick={handleSubmit}
+                disabled={!validateSubmissions() || isSubmitting}
+                className="w-full"
+              >
+                {isSubmitting ? "Submitting..." : "Submit Assignment"}
+              </Button>
+              
+              {!validateSubmissions() && (
+                <p className="text-xs text-red-600 mt-2 text-center">
+                  Please complete all required fields before submitting.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

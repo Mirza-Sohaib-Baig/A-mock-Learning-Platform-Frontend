@@ -3,14 +3,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-    useDeleteProfileImage,
-    useUploadProfileImage,
+  useDeleteProfileImage,
+  useUploadProfileImage,
 } from "@/hooks/use-profile";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -29,7 +29,7 @@ const sizeClasses = {
   lg: "size-24",
 };
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export function UploadableAvatar({
   imageUrl,
@@ -127,16 +127,16 @@ export function UploadableAvatar({
       return imageUrl;
     }
 
-    // If we have a baseUrl, prepend it
-    if (baseUrl) {
-      // Remove leading slash from imageUrl and trailing slash from baseUrl to avoid double slashes
+    // For API paths like "/api/uploads/user/...", append to base URL
+    if (imageUrl.startsWith("/api/")) {
       const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-      const cleanImageUrl = imageUrl.replace(/^\//, "");
-      return `${cleanBaseUrl}/${cleanImageUrl}`;
+      return `${cleanBaseUrl}${imageUrl}`;
     }
 
-    // Fallback: return the imageUrl as is
-    return imageUrl;
+    // For relative paths like "uploads/user/...", construct the full API URL
+    const cleanBaseUrl = baseUrl.replace(/\/$/, "");
+    const cleanImageUrl = imageUrl.replace(/^\//, "");
+    return `${cleanBaseUrl}/api/${cleanImageUrl}`;
   };
 
   const fullImageUrl = getImageUrl(imageUrl);
@@ -144,6 +144,12 @@ export function UploadableAvatar({
     original: imageUrl,
     baseUrl,
     fullImageUrl,
+    constructedUrl: baseUrl ? `${baseUrl.replace(/\/$/, "")}${imageUrl}` : imageUrl,
+    uploadMutation: {
+      isPending: uploadMutation.isPending,
+      isSuccess: uploadMutation.isSuccess,
+      data: uploadMutation.data,
+    },
   });
 
   return (

@@ -8,12 +8,9 @@ export interface TabConfig {
 }
 
 const filterTabs: TabConfig[] = [
-  // Temporarily hiding other tabs - only showing enrolled courses
-  // { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
-  { key: "enrolled", label: "Enrolled Courses", apiValue: "enrolled" },
-  // { key: "popular", label: "Popular Courses", apiValue: "popular" },
-  // { key: "top-rated", label: "Top Rated", apiValue: "top-rated" },
-  // { key: "favorites", label: "Favorites", apiValue: "favorites" },
+  { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
+  { key: "popular", label: "Popular Courses", apiValue: "popular" },
+  { key: "favorites", label: "Favorites", apiValue: "favorites" },
 ];
 
 interface UseTabManagementReturn {
@@ -29,7 +26,7 @@ interface UseTabManagementReturn {
 }
 
 export function useTabManagement(): UseTabManagementReturn {
-  const [activeTab, setActiveTab] = useState("enrolled");
+  const [activeTab, setActiveTab] = useState("all-available");
   
   // Use debounced search hook
   const { searchValue: search, debouncedValue: debouncedSearch, setSearchValue: setSearch } = useDebouncedSearch("", 3000);
@@ -42,8 +39,8 @@ export function useTabManagement(): UseTabManagementReturn {
     if (activeTab === "favorites") {
       return "Search in favorites...";
     }
-    if (activeTab === "enrolled") {
-      return "Search enrolled courses...";
+    if (activeTab === "popular") {
+      return "Search popular courses...";
     }
     return "Search courses...";
   }, [activeTab]);

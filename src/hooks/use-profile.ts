@@ -1,3 +1,4 @@
+import { useUser } from "@/hooks/use-user";
 import { ProfileAPI } from "@/services/profile-api";
 import {
     AnswerQuestionRequest,
@@ -58,23 +59,25 @@ export function useUpdateProfile() {
 }
 
 // Profile Questions
-export function useProfileQuestions() {
+export function useProfileQuestions(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: profileQueryKeys.questions(),
     queryFn: async () => {
       const response = await ProfileAPI.getProfileQuestions();
       return response.data;
     },
+    enabled: options?.enabled !== false, // Default to true if not specified
   });
 }
 
-export function useUserAnswers() {
+export function useUserAnswers(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: profileQueryKeys.answers(),
     queryFn: async () => {
       const response = await ProfileAPI.getUserAnswers();
       return response.data;
     },
+    enabled: options?.enabled !== false, // Default to true if not specified
   });
 }
 
@@ -355,8 +358,16 @@ export function useIsProfileComplete() {
 
 // Custom hook to calculate completion based on required questions and answers
 export function useProfileCompletionCalculation() {
-  const { data: questions, isLoading: questionsLoading, error: questionsError } = useProfileQuestions();
-  const { data: answers, isLoading: answersLoading, error: answersError } = useUserAnswers();
+  const user = useUser((state) => state.user);
+  const learnerRoles = ["Learner", "Student", "learner", "student"];
+  const isLearner = user ? learnerRoles.some(role => user.roles.includes(role)) : true; // Default to true for safety
+  
+  const { data: questions, isLoading: questionsLoading, error: questionsError } = useProfileQuestions({
+    enabled: isLearner, // Only fetch for learners
+  });
+  const { data: answers, isLoading: answersLoading, error: answersError } = useUserAnswers({
+    enabled: isLearner, // Only fetch for learners
+  });
 
   const requiredQuestions = (questions || []).filter((q) => q.isActive && q.isRequired);
   const answeredRequiredQuestions = (answers || []).filter((answer) =>
@@ -391,6 +402,19 @@ export function useProfileCompletionCalculation() {
   const missingQuestions = requiredQuestions
     .filter((q: any) => !(answers || []).some((a: any) => a.questionId === q.id))
     .map((q: any) => q.questionText);
+
+  // For admin users, return default values without making API calls
+  if (!isLearner) {
+    return {
+      completionPercentage: 100, // Assume complete for admins
+      totalRequiredQuestions: 0,
+      answeredRequiredQuestions: 0,
+      missingQuestions: [],
+      isComplete: true,
+      isLoading: false,
+      hasError: false
+    };
+  }
 
   return {
     completionPercentage,
@@ -470,9 +494,18 @@ export function useUploadProfileImage() {
       const response = await ProfileAPI.uploadProfileImage(file);
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Invalidate profile queries to refetch updated data
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+      
+      // Also invalidate all profile-related queries to ensure fresh data
+      queryClient.invalidateQueries({ queryKey: profileQueryKeys.all });
+      
+      // Force refetch of profile data immediately
+      queryClient.refetchQueries({ queryKey: profileQueryKeys.profile() });
+      
+      console.log("Profile image upload successful:", data);
     },
   });
 }

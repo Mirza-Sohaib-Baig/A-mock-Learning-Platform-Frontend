@@ -5,12 +5,14 @@ import {
     useToggleFavorite,
 } from '@/hooks/use-learner-courses';
 import { Course } from '@/types/course';
+import { PaginationInfo } from '@/types/user';
 import { useMemo } from 'react';
 
 interface UseCourseManagementProps {
   activeTab: string;
   search: string;
   getActiveTabApiValue: () => string;
+  pagination: PaginationInfo;
 }
 
 interface CourseManagementState {
@@ -21,12 +23,21 @@ interface CourseManagementState {
   isTabLoading: boolean;
   handleFavoriteToggle: (courseId: string) => Promise<void>;
   refetchCourses: () => void;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalEntries: number;
+    entriesPerPage: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
 }
 
 export function useCourseManagement({
   activeTab,
   search,
   getActiveTabApiValue,
+  pagination,
 }: UseCourseManagementProps): CourseManagementState {
   // Get the API tab value for the current active tab
   const apiTabValue = getActiveTabApiValue();
@@ -39,20 +50,13 @@ export function useCourseManagement({
     refetch: refetchCourses,
   } = useLearnerCourses(
     {
-      tab: apiTabValue as "all-available" | "enrolled" | "popular" | "top-rated" | "favorites" | undefined,
-      limit: 20,
+      tab: apiTabValue as "all-available" | "popular" | "favorites" | undefined,
+      page: pagination.currentPage,
+      limit: pagination.entriesPerPage,
       search: search || undefined,
       ...(apiTabValue === "popular" && {
         sortBy: "enrollmentCount",
         sortOrder: "DESC",
-      }),
-      ...(apiTabValue === "top-rated" && { 
-        sortBy: "rating", 
-        sortOrder: "DESC" 
-      }),
-      ...(apiTabValue === "enrolled" && { 
-        sortBy: "dateCreated", 
-        sortOrder: "DESC" 
       }),
     },
     apiTabValue
@@ -67,7 +71,8 @@ export function useCourseManagement({
     activeTab === "favorites"
       ? {
         tab: "favorites",
-        limit: 20,
+        page: pagination.currentPage,
+        limit: pagination.entriesPerPage,
         search: search || undefined,
       }
       : undefined
@@ -79,38 +84,29 @@ export function useCourseManagement({
   // Transform API courses to display format
   const courses = useMemo(() => {
     const apiCourses = coursesResponse?.courses || [];
-    return apiCourses.map((course, index) => {
-      try {
-        return transformLearnerCourse(course);
-      } catch (error) {
-        console.error(
-          `Error transforming course at index ${index}:`,
-          error,
-          course
-        );
-        // Return a fallback course object
-        return {
-          courseId: `fallback-${index}`,
-          title: course?.title || `Course ${index + 1}`,
-          description: course?.description || "No description available",
-          instructor: {
-            userId: `fallback-instructor-${index}`,
-            firstName: course?.instructor?.firstName || "Unknown",
-            lastName: course?.instructor?.lastName || "Instructor",
-            email: course?.instructor?.email,
-          },
-          enrolledUsers: course?.popularity?.enrollmentCount || 0,
-          pendingComments: 0,
-          rating: course?.rating?.averageRating || 0,
-          reviews: course?.rating?.ratingCount || 0,
-          lessons: Math.ceil((course?.duration || 60) / 60), // Estimate lessons based on duration
-          hours: Math.round((course?.duration || 60) / 60), // Convert minutes to hours
-          category: course?.level || "General",
-          image: course?.imageUrl,
-          isFavorite: course?.isFavorited ?? false,
-        } as Course;
-      }
-    });
+    return apiCourses
+      .filter((course) => {
+        // Skip courses without valid courseId
+        if (!course?.courseId) {
+          console.warn("Skipping course without courseId:", course);
+          return false;
+        }
+        return true;
+      })
+      .map((course, index) => {
+        try {
+          return transformLearnerCourse(course);
+        } catch (error) {
+          console.error(
+            `Error transforming course at index ${index}:`,
+            error,
+            course
+          );
+          // Skip courses that can't be transformed properly
+          return null;
+        }
+      })
+      .filter((course): course is Course => course !== null);
   }, [coursesResponse]);
 
   // Transform favorite courses
@@ -134,6 +130,19 @@ export function useCourseManagement({
     (isLoading && coursesResponse) ||
     (activeTab === "favorites" && isLoadingFavorites);
 
+  // Extract pagination information from API response
+  const paginationData = useMemo(() => {
+    const responseData = activeTab === "favorites" ? favoriteCoursesResponse : coursesResponse;
+    return {
+      currentPage: responseData?.page || pagination.currentPage,
+      totalPages: responseData?.totalPages || 1,
+      totalEntries: responseData?.total || 0,
+      entriesPerPage: responseData?.limit || pagination.entriesPerPage,
+      hasNextPage: responseData?.hasNextPage || false,
+      hasPrevPage: responseData?.hasPrevPage || false,
+    };
+  }, [coursesResponse, favoriteCoursesResponse, activeTab, pagination]);
+
   return {
     courses,
     favoriteCourses,
@@ -142,5 +151,6 @@ export function useCourseManagement({
     isTabLoading,
     handleFavoriteToggle,
     refetchCourses,
+    pagination: paginationData,
   };
 } 

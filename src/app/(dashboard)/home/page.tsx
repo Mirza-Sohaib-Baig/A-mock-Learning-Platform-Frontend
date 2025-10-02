@@ -7,12 +7,12 @@ import { AssignmentsTable } from "./_components/assignments-table";
 import { EnrolledCoursesSection } from "./_components/enrolled-courses-section";
 import { LecturesCalendar } from "./_components/lectures-calendar";
 import {
-  mockActivityData,
-  mockAssignments,
-  mockCoachingSessions,
-  mockEnrolledCourses,
-  mockExams,
-  mockLectures,
+    mockActivityData,
+    mockAssignments,
+    mockCoachingSessions,
+    mockEnrolledCourses,
+    mockExams,
+    mockLectures,
 } from "./_components/mock-data";
 import { OverviewCards } from "./_components/overview-cards";
 import { ResumeCourseBanner } from "./_components/resume-course-banner";
@@ -28,7 +28,7 @@ export default function Home() {
   };
 
   const handleResumeCourse = () => {
-    router.push("/courses/ux-design");
+    router.push("/course-content/ux-design");
   };
 
   return (
@@ -45,7 +45,7 @@ export default function Home() {
         <div className="flex gap-4 lg:gap-6">
           {/* Main Content */}
           <div className="flex-1 space-y-4 lg:space-y-6 min-w-0">
-            {/* Hero Banner */}
+            {/* Hero Banner - Now uses dynamic API data */}
             <ResumeCourseBanner
               imageUrl="/images/auth-image.png"
               category="Design"
@@ -53,13 +53,13 @@ export default function Home() {
               onResume={handleResumeCourse}
             />
 
-            {/* Overview Cards */}
+            {/* Overview Cards - Now uses dynamic API data */}
             <OverviewCards enrolledCoursesCount={mockEnrolledCourses.length} />
 
-            {/* Activity Hours Chart */}
+            {/* Activity Hours Chart - Now uses dynamic API data */}
             <ActivityHoursChart data={mockActivityData} />
 
-            {/* Enrolled Courses */}
+            {/* Enrolled Courses - Now uses dynamic API data */}
             <EnrolledCoursesSection
               courses={mockEnrolledCourses}
               onCourseClick={handleCourseClick}
