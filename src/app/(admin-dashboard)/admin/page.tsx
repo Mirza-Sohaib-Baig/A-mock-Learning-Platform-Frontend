@@ -5,11 +5,11 @@ import {
     AverageRevenueIcon,
     ChatBotIcon,
     ChurnRateIcon,
-    RevenueMembershipIcon,
-    SalesIcon,
+    DocumentCompletedIcon,
+    DocumentsIcon,
     TotalRevenueIcon,
     TotalUsersIcon,
-    WavingHandIcon,
+    WavingHandIcon
 } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
@@ -82,7 +82,10 @@ export default function Admin() {
   }
 
   // Format numbers for display
-  const formatNumber = (num: number): string => {
+  const formatNumber = (num: number | undefined | null): string => {
+    if (num === undefined || num === null || isNaN(num)) {
+      return '0';
+    }
     if (num >= 1000000) {
       return (num / 1000000).toFixed(1) + 'M';
     } else if (num >= 1000) {
@@ -91,7 +94,10 @@ export default function Admin() {
     return num.toLocaleString();
   };
 
-  const formatCurrency = (amount: number): string => {
+  const formatCurrency = (amount: number | undefined | null): string => {
+    if (amount === undefined || amount === null || isNaN(amount)) {
+      return '$0';
+    }
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
@@ -100,48 +106,43 @@ export default function Admin() {
     }).format(amount);
   };
 
-  const formatPercentage = (value: number): string => {
+  const formatPercentage = (value: number | undefined | null): string => {
+    if (value === undefined || value === null || isNaN(value)) {
+      return '0.0%';
+    }
     return `${value.toFixed(1)}%`;
   };
 
-  // Safe data access with fallbacks - using actual API structure
-  const userStats = dashboardData?.userStats || {
+  // Safe data access with fallbacks - using new v2 API structure
+  const keyMetrics = dashboardData?.keyMetrics || {
     totalUsers: 0,
-    activeUsers: 0,
-    newUsersThisMonth: 0,
-    usersByRole: {
-      superadmin: 0,
-      learner: 0,
-      student: 0,
-      instructor: 0,
-      admin: 0
+    topCompletionCategory: {
+      courseName: "No data",
+      completionPercentage: 0
     },
-    usersByStatus: {}
+    mostEnrolledCourse: {
+      courseName: "No data",
+      enrollmentCount: 0
+    },
+    topCompletedCourse: {
+      courseName: "No data",
+      completedUsers: 0,
+      totalEnrolledUsers: 0,
+      completionRatio: 0
+    }
   };
 
-  const courseStats = dashboardData?.courseStats || {
-    totalCourses: 0,
-    publishedCourses: 0,
-    draftCourses: 0,
-    coursesByLevel: {},
-    coursesByLanguage: {},
-    coursesByDeliveryMode: {},
-    totalEnrollments: 0,
-    averageEnrollmentsPerCourse: 0
+  const coursePopularity = dashboardData?.coursePopularity || {
+    courses: [],
+    filterPeriod: "All time"
   };
 
-  const examStats = dashboardData?.examStats || {
-    totalExams: 0,
-    publishedExams: 0,
-    draftExams: 0,
-    examsByType: {
-      practice_assignment: 0,
-      proctored: 0,
-      practicum: 0
-    },
-    totalAttempts: 0,
-    averageScore: 0,
-    passRate: 0
+  const recentCourses = dashboardData?.recentCourses || {
+    courses: []
+  };
+
+  const popularCourses = dashboardData?.popularCourses || {
+    courses: []
   };
 
   return (
@@ -177,42 +178,42 @@ export default function Admin() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <MetricCard
                     title="Total Users"
-                    value={formatNumber(userStats.totalUsers)}
+                    value={formatNumber(keyMetrics?.totalUsers)}
                     icon={<TotalUsersIcon />}
                     backgroundColor="#E9EFF3"
                     iconBackgroundColor="#1A59C5"
                   />
                   <MetricCard
-                    title="Active Users"
-                    value={formatNumber(userStats.activeUsers)}
+                    title="Top Completion Rate"
+                    value={formatPercentage(keyMetrics?.topCompletionCategory?.completionPercentage)}
                     icon={<TotalRevenueIcon />}
                     backgroundColor="#E3F8F5"
                     iconBackgroundColor="#16B4A2"
                   />
                   <MetricCard
-                    title="Total Courses"
-                    value={formatNumber(courseStats.totalCourses)}
-                    icon={<SalesIcon />}
+                    title="Most Enrolled Course"
+                    value={`${keyMetrics?.mostEnrolledCourse?.courseName || "No data"} – ${formatNumber(keyMetrics?.mostEnrolledCourse?.enrollmentCount)}`}
+                    icon={<DocumentsIcon />}
                     backgroundColor="#FFF6E7"
                     iconBackgroundColor="#FC9F09"
                   />
                   <MetricCard
-                    title="Total Exams"
-                    value={formatNumber(examStats.totalExams)}
+                    title="Top Completion Course"
+                    value={keyMetrics?.topCompletionCategory?.courseName || "No data"}
                     icon={<AverageRevenueIcon />}
                     backgroundColor="#FAF5FF"
                     iconBackgroundColor="#9333EA"
                   />
                   <MetricCard
-                    title="New Users This Month"
-                    value={formatNumber(userStats.newUsersThisMonth)}
-                    icon={<RevenueMembershipIcon />}
-                    backgroundColor="#F0FDEF"
-                    iconBackgroundColor="#26C817"
+                    title="Top Completed Course"
+                    value={`${keyMetrics?.topCompletedCourse?.courseName || "No data"} – ${formatPercentage(keyMetrics?.topCompletedCourse?.completionRatio || 0)}`}
+                    icon={<DocumentCompletedIcon />}
+                    backgroundColor="#E3F8F5"
+                    iconBackgroundColor="#16B4A2"
                   />
                   <MetricCard
-                    title="Exam Pass Rate"
-                    value={formatPercentage(examStats.passRate)}
+                    title="Total Courses"
+                    value={formatNumber(popularCourses?.courses?.length)}
                     icon={<ChurnRateIcon />}
                     backgroundColor="#E9FCFF"
                     iconBackgroundColor="#13B0CC"
@@ -221,16 +222,16 @@ export default function Admin() {
               </section>
 
               {/* Course Popularity & Trends */}
-              <CoursePopularityChart />
+              <CoursePopularityChart data={coursePopularity} />
 
               {/* Recent Courses */}
-              <RecentCoursesTable courses={dashboardData?.recentActivity?.recentCourseCreations || []} />
+              <RecentCoursesTable courses={recentCourses.courses} />
             </div>
 
             {/* Popular Courses Sidebar */}
             <div className="xl:col-span-1 flex flex-col border-l border-gray-200 pl-6">
               <div className="flex-1 xl:sticky xl:top-6 h-full">
-                <PopularCourses courses={dashboardData?.courseStats?.popularCourses || []} />
+                <PopularCourses courses={popularCourses.courses} />
               </div>
             </div>
           </div>
