@@ -17,7 +17,7 @@ function CourseCard({ course }: { course: PopularCourse }) {
           <Image
             className="w-full h-full object-cover"
             src={PLACEHOLDER_IMAGE}
-            alt={course.title}
+            alt={course.courseName}
             width={64}
             height={48}
             onError={(e) => {
@@ -28,7 +28,7 @@ function CourseCard({ course }: { course: PopularCourse }) {
               if (parent) {
                 parent.innerHTML = `
                   <div class="w-full h-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
-                    <span class="text-white text-xs font-bold">${course.title.charAt(0).toUpperCase()}</span>
+                    <span class="text-white text-xs font-bold">${course.courseName.charAt(0).toUpperCase()}</span>
                   </div>
                 `;
               }
@@ -38,16 +38,16 @@ function CourseCard({ course }: { course: PopularCourse }) {
 
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-xs text-black truncate mb-1">
-            {course.title}
+            {course.courseName}
           </h3>
           <div className="flex items-center justify-between">
             <p className="text-xs text-gray-600">
-              {course.enrollmentCount} {course.enrollmentCount === 1 ? 'enrollment' : 'enrollments'}
+              {course.learnersEnrolled} {course.learnersEnrolled === 1 ? 'learner' : 'learners'}
             </p>
             <div className="flex items-center gap-1">
               <StarIcon size={10} />
               <span className="text-xs text-gray-700 font-medium">
-                {course.instructorName}
+                Popular
               </span>
             </div>
           </div>
@@ -64,8 +64,8 @@ export function PopularCourses({ courses }: PopularCoursesProps) {
 
       <div className="space-y-3 flex-1 overflow-y-auto">
         {courses.length > 0 ? (
-          courses.map((course) => (
-            <CourseCard key={course.courseId} course={course} />
+          courses.map((course, index) => (
+            <CourseCard key={`${course.courseName}-${index}`} course={course} />
           ))
         ) : (
           <div className="text-center text-gray-500 text-sm py-8">

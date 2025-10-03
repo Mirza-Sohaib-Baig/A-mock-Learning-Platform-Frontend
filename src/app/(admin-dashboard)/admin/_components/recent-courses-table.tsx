@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
-import { RecentCourseCreation } from "@/types/admin-dashboard";
+import { RecentCourse } from "@/types/admin-dashboard";
 
 interface RecentCoursesTableProps {
-  courses: RecentCourseCreation[];
+  courses: RecentCourse[];
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -50,34 +50,34 @@ export function RecentCoursesTable({ courses }: RecentCoursesTableProps) {
                     Course Name
                   </th>
                   <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
-                    Instructor
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
-                    No of Learners
+                    Enrolled Learners
                   </th>
                   <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
                     Created At
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-medium text-gray-500">
+                    Status
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {courses.length > 0 ? (
-                  courses.map((course) => (
+                  courses.map((course, index) => (
                     <tr
-                      key={course.courseId}
+                      key={`${course.courseName}-${index}`}
                       className="border-b border-gray-100 last:border-b-0"
                     >
                       <td className="py-3 px-4 text-sm text-gray-900 font-medium">
-                        {course.title}
+                        {course.courseName}
                       </td>
                       <td className="py-3 px-4 text-sm text-gray-700">
-                        {course.instructorName}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-gray-700">
-                        {course.learnerCount.toLocaleString()}
+                        {course.enrolledLearners.toLocaleString()}
                       </td>
                       <td className="py-3 px-4 text-sm text-gray-700">
                         {formatDate(course.createdAt)}
+                      </td>
+                      <td className="py-3 px-4 text-sm text-gray-700">
+                        <StatusBadge status={course.status} />
                       </td>
                     </tr>
                   ))
@@ -97,23 +97,20 @@ export function RecentCoursesTable({ courses }: RecentCoursesTableProps) {
         <div className="md:hidden">
           <div className="divide-y divide-gray-100">
             {courses.length > 0 ? (
-              courses.map((course) => (
-                <div key={course.courseId} className="p-4 space-y-2">
+              courses.map((course, index) => (
+                <div key={`${course.courseName}-${index}`} className="p-4 space-y-2">
                   <div className="flex justify-between items-start">
                     <h3 className="font-medium text-sm text-gray-900 flex-1 pr-2">
-                      {course.title}
+                      {course.courseName}
                     </h3>
+                    <StatusBadge status={course.status} />
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
                     <div>
-                      <span className="text-gray-500">Instructor:</span>{" "}
-                      {course.instructorName}
+                      <span className="text-gray-500">Learners:</span>{" "}
+                      {course.enrolledLearners.toLocaleString()}
                     </div>
                     <div>
-                      <span className="text-gray-500">Learners:</span>{" "}
-                      {course.learnerCount.toLocaleString()}
-                    </div>
-                    <div className="col-span-2">
                       <span className="text-gray-500">Created:</span>{" "}
                       {formatDate(course.createdAt)}
                     </div>

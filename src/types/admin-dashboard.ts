@@ -1,4 +1,81 @@
-// Admin Dashboard Types - Updated to match actual API response
+// Admin Dashboard Types - Updated to match new v2 API response structure
+
+// Key Metrics from new API
+export interface KeyMetrics {
+  totalUsers: number;
+  topCompletionCategory: {
+    courseName: string;
+    completionPercentage: number;
+  };
+  mostEnrolledCourse: {
+    courseName: string;
+    enrollmentCount: number;
+  };
+  topCompletedCourse: {
+    courseName: string;
+    completedUsers: number;
+    totalEnrolledUsers: number;
+    completionRatio: number;
+  };
+}
+
+// Course Popularity from new API
+export interface CoursePopularityItem {
+  courseName: string;
+  learnersEnrolled: number;
+}
+
+export interface CoursePopularityData {
+  courses: CoursePopularityItem[];
+  filterPeriod: string;
+}
+
+// Recent Courses from new API
+export interface RecentCourse {
+  courseName: string;
+  enrolledLearners: number;
+  createdAt: string;
+  status: string;
+}
+
+export interface RecentCoursesData {
+  courses: RecentCourse[];
+}
+
+// Popular Courses from new API
+export interface PopularCourse {
+  courseName: string;
+  learnersEnrolled: number;
+}
+
+export interface PopularCoursesData {
+  courses: PopularCourse[];
+}
+
+// Main Dashboard Data from new API
+export interface AdminDashboardData {
+  keyMetrics: KeyMetrics;
+  coursePopularity: CoursePopularityData;
+  recentCourses: RecentCoursesData;
+  popularCourses: PopularCoursesData;
+}
+
+// API Response wrappers
+export interface AdminDashboardResponse {
+  code: number;
+  status: string;
+  message: string;
+  data: AdminDashboardData;
+}
+
+export interface CoursePopularityResponse {
+  code: number;
+  status: string;
+  message: string;
+  data: CoursePopularityData;
+}
+
+// Legacy types for backward compatibility (if needed)
 export interface UserStats {
   totalUsers: number;
   activeUsers: number;
@@ -13,14 +90,6 @@ export interface UserStats {
   usersByStatus: {
     [key: string]: number;
   };
-}
-
-export interface PopularCourse {
-  courseId: string;
-  title: string;
-  instructorName: string;
-  enrollmentCount: number;
-  createdAt: string;
 }
 
 export interface CourseStats {
@@ -77,21 +146,4 @@ export interface RecentActivity {
   recentRegistrations: any[];
   recentCourseCreations: RecentCourseCreation[];
   recentExamCompletions: any[];
-}
-
-export interface AdminDashboardData {
-  userStats: UserStats;
-  courseStats: CourseStats;
-  examStats: ExamStats;
-  resourceStats: ResourceStats;
-  systemStats: SystemStats;
-  recentActivity: RecentActivity;
-  lastUpdated: string;
-}
-
-export interface AdminDashboardResponse {
-  code: number;
-  status: string;
-  message: string;
-  data: AdminDashboardData;
 }
