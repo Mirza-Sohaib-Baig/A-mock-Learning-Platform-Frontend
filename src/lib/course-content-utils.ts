@@ -161,7 +161,8 @@ export function getApiFilePath(lesson: any): string | null {
  */
 export function isDraftPlaceholder(file: any): boolean {
   return file.type === 'reading' && 
-         (file.path?.startsWith('content-') || 
+         (file.path?.startsWith('content-') || // Old format compatibility
+          file.path?.endsWith('.html') || // New format for reading files
           file.path?.includes('draft') || 
           !file.url);
 }

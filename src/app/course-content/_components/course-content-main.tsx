@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 import { AssignmentDisplay } from "./assignment-display";
 import { QuizDisplay } from "./quiz-display";
+import { ReadingContent } from "./reading-content";
 import { VideoContent } from "./video-content";
 
 interface ContentItem {
@@ -109,11 +110,6 @@ Python interpreters are available for many operating systems. A global community
   // Check if this is the Why Python content
   const isWhyPythonContent = activeFile?.title === "Why Python?";
 
-  // Debug: Log contentData to understand what we're receiving
-  console.log("CourseContentMain - contentData:", contentData);
-  console.log("CourseContentMain - contentData type:", typeof contentData);
-  console.log("CourseContentMain - contentData length:", contentData?.length);
-  console.log("CourseContentMain - isWhyPythonContent:", isWhyPythonContent);
 
   // Show error state if contentData is null/undefined/empty and we're not in Why Python content
   const hasContent =
@@ -125,14 +121,6 @@ Python interpreters are available for many operating systems. A global community
       : contentData !== null && contentData !== undefined);
 
   if (!hasContent && !isWhyPythonContent) {
-    console.log(
-      "CourseContentMain - Showing 'Content not available' because:",
-      {
-        contentData,
-        hasContent,
-        isWhyPythonContent,
-      }
-    );
     return (
       <div className="flex-1 bg-white flex flex-col h-full">
         <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
@@ -186,9 +174,20 @@ Python interpreters are available for many operating systems. A global community
 
   // Show VideoContent for video type
   if (content?.type === "video") {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     return (
       <VideoContent
-        title={content.title}
+        title={content?.lesson?.title || content.title}
         duration={content.duration || "0m"}
         viewCount="321,198"
         onNext={onNext}
@@ -196,6 +195,9 @@ Python interpreters are available for many operating systems. A global community
         canGoNext={canGoNext}
         canGoPrevious={canGoPrevious}
         contentData={contentData}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
+        contentId={content?.id}
       />
     );
   }
@@ -228,12 +230,25 @@ Python interpreters are available for many operating systems. A global community
       finalPath: assignmentPath
     });
 
+    // Find moduleSlug from courseContent (same logic as VideoContent)
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     return (
       <AssignmentDisplay
         content={contentData || {}}
         title={content?.title || "Assignment"}
         courseId={courseId || ""}
         assignmentPath={assignmentPath}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
         onNext={onNext}
         onPrevious={onPrevious}
         canGoNext={canGoNext}
@@ -248,6 +263,17 @@ Python interpreters are available for many operating systems. A global community
     contentData?.type === "quiz" ||
     contentData?.content?.type === "quiz"
   ) {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
     // Debug: Log the contentData to see what we're receiving
     console.log("CourseContentMain - Quiz contentData:", contentData);
     console.log("CourseContentMain - Quiz content:", content);
@@ -255,6 +281,7 @@ Python interpreters are available for many operating systems. A global community
       contentType: content?.type,
       contentDataType: contentData?.type,
       nestedType: contentData?.content?.type,
+      moduleSlug: moduleSlug,
     });
 
     return (
@@ -267,6 +294,44 @@ Python interpreters are available for many operating systems. A global community
         canGoPrevious={canGoPrevious}
         onQuizTakingChange={handleQuizTakingChange}
         courseContent={courseContent}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
+        contentId={content?.id}
+      />
+    );
+  }
+
+  // Show ReadingContent for reading type or default content
+  if (
+    content?.type === "reading" ||
+    contentData?.type === "reading" ||
+    contentData?.content?.type === "reading" ||
+    (!content?.type && !contentData?.type && !contentData?.content?.type) // Default to reading for unspecified content
+  ) {
+    // Find moduleSlug from courseContent
+    let moduleSlug = 'default-module';
+    if (courseContent?.modules && content?.lesson?.slug) {
+      for (const module of courseContent.modules) {
+        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+          moduleSlug = module.slug;
+          break;
+        }
+      }
+    }
+
+    const displayContent = contentData?.content || contentData?.html || contentData || defaultContent.sections[0].content;
+    
+    return (
+      <ReadingContent
+        title={content?.lesson?.title || content?.title || displayTitle}
+        content={displayContent}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        canGoNext={canGoNext}
+        canGoPrevious={canGoPrevious}
+        lessonSlug={content?.lesson?.slug}
+        moduleSlug={moduleSlug}
+        contentId={content?.id}
       />
     );
   }
@@ -420,7 +485,7 @@ Python interpreters are available for many operating systems. A global community
           </Button>
           <Button
             onClick={onNext}
-            // disabled={!canGoNext}
+            disabled={!canGoNext}
             className="flex items-center gap-2"
           >
             {canGoNext ? "Next" : "Finish"}

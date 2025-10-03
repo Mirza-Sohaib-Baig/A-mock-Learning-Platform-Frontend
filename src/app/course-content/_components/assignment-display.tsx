@@ -10,6 +10,7 @@ import { Calendar, Clock, Code, Download, FileText, Link, Users } from "lucide-r
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useFocusMode } from "../_contexts/focus-mode-context";
+import { useAssignmentProgressTracking } from "../_contexts/unified-progress-context";
 import { AssignmentFileUpload } from "./assignment-file-upload";
 import { AssignmentSubmission } from "./assignment-submission-form";
 import { AssignmentTextSubmission } from "./assignment-text-submission";
@@ -58,6 +59,8 @@ interface AssignmentDisplayProps {
   title: string;
   courseId: string;
   assignmentPath: string;
+  lessonSlug?: string;
+  moduleSlug?: string;
   onNext?: () => void;
   onPrevious?: () => void;
   canGoNext?: boolean;
@@ -69,6 +72,8 @@ export function AssignmentDisplay({
   title,
   courseId,
   assignmentPath,
+  lessonSlug,
+  moduleSlug,
   onNext,
   onPrevious,
   canGoNext = false,
@@ -82,15 +87,34 @@ export function AssignmentDisplay({
   const [submissionStats, setSubmissionStats] = useState<any>(null);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   
+  // Unified progress tracking
+  const { markAssignmentStarted, markAssignmentCompleted } = useAssignmentProgressTracking(
+    courseId, 
+    lessonSlug || '', 
+    moduleSlug
+  );
+  
   // Debug: Log the content to see what we're receiving
   useEffect(() => {
     console.log("AssignmentDisplay - Received props:", {
       content,
       title,
       courseId,
-      assignmentPath
+      assignmentPath,
+      lessonSlug,
+      moduleSlug
     });
-  }, [content, title, courseId, assignmentPath]);
+  }, [content, title, courseId, assignmentPath, lessonSlug, moduleSlug]);
+
+  // Track assignment progress when user starts working on assignment
+  useEffect(() => {
+    if (showSubmissionForm && lessonSlug) {
+      console.log('📝 Assignment started - marking lesson as in progress:', lessonSlug);
+      markAssignmentStarted().catch(error => {
+        console.error('Failed to mark assignment as started:', error);
+      });
+    }
+  }, [showSubmissionForm, lessonSlug, markAssignmentStarted]);
 
   // Fetch existing submissions when component mounts
   useEffect(() => {
@@ -465,6 +489,23 @@ export function AssignmentDisplay({
       
       toast.success("Assignment submitted successfully!");
       setShowSubmissionForm(false);
+      
+      // Mark assignment as completed in unified progress system ONLY after successful submission
+      if (lessonSlug) {
+        console.log('📝 Assignment submitted successfully - marking lesson as completed:', lessonSlug);
+        try {
+          // Extract score and passed status from response if available
+          const score = (response as any)?.grading?.grade;
+          const passed = score !== undefined ? score >= 70 : undefined; // Assuming 70% is passing
+          const timeSpent = Math.floor(Date.now() / 1000) - Math.floor(Date.now() / 1000); // Placeholder - could track actual time
+          
+          await markAssignmentCompleted(score, passed, timeSpent);
+          console.log('✅ Assignment progress updated successfully');
+        } catch (error) {
+          console.error('Failed to mark assignment as completed:', error);
+          // Don't show error toast for progress tracking failure - submission was successful
+        }
+      }
       
       // Refresh submission data to show the latest submission
       await refreshSubmissionData();

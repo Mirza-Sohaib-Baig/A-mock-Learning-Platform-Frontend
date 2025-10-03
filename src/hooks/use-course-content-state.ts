@@ -20,7 +20,7 @@ export const useCourseContentState = create<CourseContentState>((set) => ({
   courseContent: null,
   courseId: "",
   courseTitle: "",
-  activeFileIndex: 0,
+  activeFileIndex: -1, // Use -1 to indicate no file selected initially
   activeFile: null,
   setCourseContent: (courseContent) => set({ courseContent }),
   setCourseId: (courseId) => set({ courseId }),
