@@ -9,11 +9,11 @@ import {
 // Admin Dashboard API Service
 export class AdminDashboardApiService {
   /**
-   * Get admin dashboard data from v2 endpoint
+   * Get admin dashboard data from endpoint
    */
   static async getDashboardData(): Promise<AdminDashboardData> {
     try {
-      const response = await httpClient.get<AdminDashboardResponse>('/admin/dashboard/v2');
+      const response = await httpClient.get<AdminDashboardResponse>('/admin/dashboard/');
       
       // Handle the wrapped response structure
       if (response.data?.data) {
