@@ -419,6 +419,15 @@ function CourseContentPageInner({
     // BUT: Don't reset if we're already initialized (prevents quiz state reset)
     if (!activeFile && allContentItems.length > 0 && courseProgress && !isInitialized) {
       console.log('🎯 MAIN PAGE - Selecting resume point (initial load)');
+      
+      // Check if there's any progress at all
+      const hasAnyProgress = courseProgress.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0;
+      console.log('🔍 MAIN PAGE - Progress check:', {
+        hasAnyProgress,
+        lessonProgressKeys: courseProgress.lessonProgress ? Object.keys(courseProgress.lessonProgress) : [],
+        overallCompletionStatus: courseProgress.overallCompletionStatus
+      });
+      
       const resume = findCourseResumePoint(courseProgress, allContentItems, progress);
       
       console.log('Found resume point:', resume);

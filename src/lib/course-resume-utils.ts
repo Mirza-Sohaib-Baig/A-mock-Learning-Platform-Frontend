@@ -36,12 +36,33 @@ export function findCourseResumePoint(
       .filter((lesson: any) => lesson.completionStatus === 'completed')
       .map((lesson: any) => lesson.lessonSlug);
     console.log('🔍 RESUME FUNCTION - Using detailed progress, completed lessons:', completedLessons);
-  } else if (courseProgress.lessonProgress) {
+  } else if (courseProgress.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0) {
     // Fallback to summary data if detailed progress not available
     completedLessons = Object.entries(courseProgress.lessonProgress)
       .filter(([_, progress]) => progress.completionStatus === 'completed')
       .map(([slug, _]) => slug);
     console.log('🔍 RESUME FUNCTION - Using summary progress, completed lessons:', completedLessons);
+  }
+
+  // If no completed lessons found, start from the very first lesson
+  if (completedLessons.length === 0) {
+    console.log('🔍 RESUME FUNCTION - No completed lessons found, starting from first lesson');
+    
+    // Find the first lesson in the first module
+    const firstItem = allContentItems[0];
+    if (firstItem) {
+      console.log('Resume: Starting from first lesson (no progress)', {
+        lessonSlug: firstItem.lesson?.slug,
+        index: 0,
+        reason: 'first_lesson'
+      });
+      
+      return {
+        lessonSlug: firstItem.lesson?.slug || '',
+        contentIndex: 0,
+        reason: 'first_lesson'
+      };
+    }
   }
 
   if (completedLessons.length > 0) {
