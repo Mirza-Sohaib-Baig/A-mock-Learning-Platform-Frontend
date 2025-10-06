@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -20,12 +20,14 @@ import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
+import { AITextChatInterface } from "@/components/ai-text-chat-interface";
+import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
 import {
-    deleteFile as deleteFileFromDO,
-    getFile,
-    renameFile,
-    uploadFile,
+  deleteFile as deleteFileFromDO,
+  getFile,
+  renameFile,
+  uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -34,6 +36,9 @@ export default function CourseContentPage() {
   const params = useParams();
   const courseId = params.id as string;
   const { course, updateCourse, loading, error } = useCourseById(courseId);
+
+  // Lesson-specific AI content generation (separate from course generation)
+  const { isGenerating: isGeneratingLessonContent } = useLessonAIContent();
 
   // Add state for share modal
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -245,9 +250,14 @@ export default function CourseContentPage() {
       // Use lesson and file count for stable path generation
       const fileCount = currentLesson.files.length + 1;
       const uniqueTitle = `${baseTitle} ${fileCount}`;
-      
+
       // Use our improved generateFilePath function to ensure clean paths
-      const initialPath = generateFilePath(currentModule.slug, lessonSlug, uniqueTitle, fileType);
+      const initialPath = generateFilePath(
+        currentModule.slug,
+        lessonSlug,
+        uniqueTitle,
+        fileType
+      );
 
       const newFile = {
         path: initialPath,
@@ -327,10 +337,27 @@ export default function CourseContentPage() {
   // Handle AI Help button click
   const handleAIHelp = () => {
     if (!course) return;
-    
+
     // Navigate to AI course generation page with just the courseId
     // The backend will fetch the course outline internally
     router.push(`/admin/courses/content-generator?courseId=${courseId}`);
+  };
+
+  // Handle AI text content generation
+  const handleAITextContentGenerated = async (content: string) => {
+    if (!selectedFile) {
+      toast.error("Please select a lesson file first");
+      return;
+    }
+
+    try {
+      // Update the selected file content with the AI-generated content
+      setSelectedFileContent(content);
+      toast.success("AI content generated and inserted into editor!");
+    } catch (error) {
+      console.error("Error handling AI content:", error);
+      toast.error("Failed to insert AI content");
+    }
   };
 
   // Update the saveFile function logic:
@@ -353,8 +380,12 @@ export default function CourseContentPage() {
 
       // Add safety check for currentFile
       if (!currentFile) {
-        console.error('Current file not found:', { moduleIndex, lessonIndex, fileIndex });
-        toast.error('File not found. Please refresh and try again.');
+        console.error("Current file not found:", {
+          moduleIndex,
+          lessonIndex,
+          fileIndex,
+        });
+        toast.error("File not found. Please refresh and try again.");
         setIsUploading(false);
         return;
       }
@@ -387,10 +418,21 @@ export default function CourseContentPage() {
       const isAssignmentFile = currentFile?.type === "assignment";
 
       // Determine file type for path generation
-      const fileType = isVideoFile ? "video" : isQuizFile ? "quiz" : isAssignmentFile ? "assignment" : "reading";
-      
+      const fileType = isVideoFile
+        ? "video"
+        : isQuizFile
+        ? "quiz"
+        : isAssignmentFile
+        ? "assignment"
+        : "reading";
+
       // Use our improved generateFilePath function to ensure clean paths
-      const newPath = generateFilePath(currentModule.slug, lessonSlug, title, fileType);
+      const newPath = generateFilePath(
+        currentModule.slug,
+        lessonSlug,
+        title,
+        fileType
+      );
 
       // Handle content structure - content can be a string or an object with content and attachments
       let fileContent: string;
@@ -791,13 +833,19 @@ export default function CourseContentPage() {
   }, [course?.bucketUrl]);
 
   // Function to check if a lesson has a quiz file
-  const hasQuizInLesson = (moduleIndex: number, lessonIndex: number): boolean => {
-    if (!course?.manifest?.modules?.[moduleIndex]?.lessons?.[lessonIndex]?.files) {
+  const hasQuizInLesson = (
+    moduleIndex: number,
+    lessonIndex: number
+  ): boolean => {
+    if (
+      !course?.manifest?.modules?.[moduleIndex]?.lessons?.[lessonIndex]?.files
+    ) {
       return false;
     }
-    
-    const lessonFiles = course.manifest.modules[moduleIndex].lessons[lessonIndex].files;
-    return lessonFiles.some((file: any) => file.type === 'quiz');
+
+    const lessonFiles =
+      course.manifest.modules[moduleIndex].lessons[lessonIndex].files;
+    return lessonFiles.some((file: any) => file.type === "quiz");
   };
 
   // Update handleSelectFile to remove ALL untitled files when clicking off
@@ -1748,7 +1796,10 @@ export default function CourseContentPage() {
                     courseId={courseId}
                     isUploading={isUploading}
                     bucketName={bucketName}
-                    hasQuizInLesson={hasQuizInLesson(selectedFile.moduleIndex, selectedFile.lessonIndex)}
+                    hasQuizInLesson={hasQuizInLesson(
+                      selectedFile.moduleIndex,
+                      selectedFile.lessonIndex
+                    )}
                   />
                 </div>
               ) : (
@@ -1790,6 +1841,16 @@ export default function CourseContentPage() {
         courseUrl={courseUrl}
         copied={copied}
         onCopy={handleCopyUrl}
+      />
+
+      {/* AI Text Content Chat Interface */}
+      <AITextChatInterface
+        courseId={courseId}
+        lessonTitle={selectedFile?.file?.title || "Untitled Lesson"}
+        lessonDescription={selectedFile?.file?.description}
+        existingContent={selectedFileContent}
+        onContentGenerated={handleAITextContentGenerated}
+        isGenerating={isGeneratingLessonContent}
       />
     </div>
   );
