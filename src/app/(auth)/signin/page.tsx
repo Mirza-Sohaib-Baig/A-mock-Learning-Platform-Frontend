@@ -16,9 +16,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import { adminMenues, userMenues } from "@/constants/menues";
+import { adminMenues, superadminMenues, userMenues } from "@/constants/menues";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
+import { isLearnerRole, isSuperadminRole } from "@/lib/role-utils";
 import { AuthUser } from "@/types/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
@@ -28,12 +29,6 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { signinSchema, type SigninFormData } from "./schema";
-
-// Helper function to determine if user should be redirected to learner dashboard
-const isLearnerRole = (roles: string[]): boolean => {
-  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
-  return roles.some(role => learnerRoles.includes(role));
-};
 
 export default function SigninPage() {
   const router = useRouter();
@@ -54,18 +49,31 @@ export default function SigninPage() {
         const token = localStorage.getItem("access_token");
         if (token) {
           // Set the token in axios headers
-          httpClient.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-          
+          httpClient.defaults.headers.common[
+            "Authorization"
+          ] = `Bearer ${token}`;
+
           // Check if the token is valid
           const response = await httpClient.get("/auth/whoami");
           const user = response.data.data;
-          
+
           if (user) {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
             const isLearner = isLearnerRole(user.roles);
-            setMenues(isLearner ? userMenues : adminMenues);
-            router.push(isLearner ? "/home" : "/admin");
+            const isSuperadmin = isSuperadminRole(user.roles);
+
+            // Set appropriate menu based on role
+            if (isLearner) {
+              setMenues(userMenues);
+              router.push("/home");
+            } else if (isSuperadmin) {
+              setMenues(superadminMenues);
+              router.push("/admin");
+            } else {
+              setMenues(adminMenues);
+              router.push("/admin");
+            }
           }
         }
       } catch (error) {
@@ -89,20 +97,36 @@ export default function SigninPage() {
   const onSubmit = async (data: SigninFormData) => {
     // Save token to localStorage for future use (e.g. after page reload)
     try {
-      const res = await httpClient.post<{ data: AuthUser }>("/auth/login", data);
+      const res = await httpClient.post<{ data: AuthUser }>(
+        "/auth/login",
+        data
+      );
       const user = res.data.data;
       localStorage.setItem("access_token", user.access_token);
       // Set default Authorization header for all future axios requests
-      httpClient.defaults.headers.common["Authorization"] = `Bearer ${user.access_token}`;
-      setUser(user)
+      httpClient.defaults.headers.common[
+        "Authorization"
+      ] = `Bearer ${user.access_token}`;
+      setUser(user);
       if (!user) {
         toast.error("Invalid username or password");
       } else {
         toast.success("Login successful");
         setUser(user);
         const isLearner = isLearnerRole(user.roles);
-        setMenues(isLearner ? userMenues : adminMenues);
-        router.push(isLearner ? "/home" : "/admin");
+        const isSuperadmin = isSuperadminRole(user.roles);
+
+        // Set appropriate menu based on role
+        if (isLearner) {
+          setMenues(userMenues);
+          router.push("/home");
+        } else if (isSuperadmin) {
+          setMenues(superadminMenues);
+          router.push("/admin");
+        } else {
+          setMenues(adminMenues);
+          router.push("/admin");
+        }
       }
     } catch (error) {
       toast.error("Something went wrong");
@@ -222,7 +246,10 @@ export default function SigninPage() {
             </div>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="top" className="bg-gray-900 text-white text-sm px-3 py-2 z-50">
+        <TooltipContent
+          side="top"
+          className="bg-gray-900 text-white text-sm px-3 py-2 z-50"
+        >
           <p>This feature is coming soon!</p>
         </TooltipContent>
       </Tooltip>
