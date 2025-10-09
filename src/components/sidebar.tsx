@@ -5,9 +5,8 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, LogOut, Settings } from "lucide-react";
+import { ChevronLeft, LogOut } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { MenueItem } from "./menue-item";
@@ -79,22 +78,6 @@ export function Sidebar() {
           ))}
         </ul>
         <Separator />
-        <Link
-          className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
-            "bg-[#232731] text-white": pathname === "/account-settings",
-            "justify-center": isCollapsed,
-          })}
-          href="/account-settings"
-        >
-          <div
-            className={cn("flex items-center justify-center", {
-              "size-4": isCollapsed,
-            })}
-          >
-            <Settings className="size-4" />
-          </div>
-          <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
-        </Link>
 
         <Button
           variant="ghost"
