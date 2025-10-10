@@ -5,10 +5,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ApiOrganization } from "@/services/organizations-api";
+import {
+  ApiOrganization,
+  organizationsApi,
+} from "@/services/organizations-api";
 import { Edit, Eye, MoreHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
+import { DeleteOrganizationDialog } from "./delete-organization-dialog";
 import { EditOrganizationDialog } from "./edit-organization-dialog";
 
 interface OrganizationActionsProps {
@@ -21,11 +26,32 @@ export function OrganizationActions({
   onOrganizationUpdated,
 }: OrganizationActionsProps) {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
 
   const handleDelete = () => {
-    // TODO: Implement delete functionality
-    console.log("Delete organization:", organization.organizationId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      console.log("Deleting organization:", organization.organizationId);
+      await organizationsApi.deleteOrganization(organization.organizationId);
+      console.log("Organization deleted successfully");
+
+      toast.success("Organization deleted successfully!");
+      setDeleteDialogOpen(false);
+      onOrganizationUpdated?.();
+    } catch (error: any) {
+      console.error("Failed to delete organization:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to delete organization"
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleView = () => {
@@ -68,18 +94,29 @@ export function OrganizationActions({
             <Edit className="mr-2 h-4 w-4" />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDelete} className="text-red-600">
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete
-          </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={handleDelete}
+          className="text-red-600"
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          Delete
+        </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <EditOrganizationDialog
         organization={organization}
-        onOrganizationUpdated={handleOrganizationUpdated}
+        onOrganizationUpdated={onOrganizationUpdated}
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
+      />
+
+      <DeleteOrganizationDialog
+        organization={organization}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        isLoading={isDeleting}
       />
     </>
   );

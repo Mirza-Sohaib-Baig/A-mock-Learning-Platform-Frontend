@@ -5,9 +5,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ApiOrganizationAdmin } from "@/services/organization-admins-api";
+import {
+  ApiOrganizationAdmin,
+  organizationAdminsApi,
+} from "@/services/organization-admins-api";
 import { Edit, Eye, MoreHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { DeleteOrganizationAdminDialog } from "./delete-organization-admin-dialog";
 import { EditOrganizationAdminDialog } from "./edit-organization-admin-dialog";
 
 interface OrganizationAdminActionsProps {
@@ -20,10 +25,38 @@ export function OrganizationAdminActions({
   onAdminUpdated,
 }: OrganizationAdminActionsProps) {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = () => {
-    // TODO: Implement delete functionality
-    console.log("Delete organization admin:", admin.userId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      console.log(
+        "Deleting organization admin:",
+        admin.userId,
+        admin.organizationId
+      );
+      await organizationAdminsApi.removeOrganizationAdmin(
+        admin.userId,
+        admin.organizationId
+      );
+      console.log("Organization admin deleted successfully");
+
+      toast.success("Organization admin deleted successfully!");
+      setDeleteDialogOpen(false);
+      onAdminUpdated?.();
+    } catch (error: any) {
+      console.error("Failed to delete organization admin:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to delete organization admin"
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleView = () => {
@@ -64,18 +97,29 @@ export function OrganizationAdminActions({
             <Edit className="mr-2 h-4 w-4" />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDelete} className="text-red-600">
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete
-          </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={handleDelete}
+          className="text-red-600"
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          Delete
+        </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <EditOrganizationAdminDialog
         admin={admin}
-        onAdminUpdated={handleAdminUpdated}
+        onAdminUpdated={onAdminUpdated}
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
+      />
+
+      <DeleteOrganizationAdminDialog
+        admin={admin}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        isLoading={isDeleting}
       />
     </>
   );

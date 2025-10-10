@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -26,14 +25,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
-import { toast } from "sonner";
-import { updateUserSchema, UpdateUserFormData } from "./schemas/create-user";
-import { useUsers } from "@/hooks/use-users";
 import { useRoles } from "@/hooks/use-roles";
-import { Loader2 } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+import { useUsers } from "@/hooks/use-users";
+import { isSuperadminRole } from "@/lib/role-utils";
 import { User } from "@/types/user";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { UpdateUserFormData, updateUserSchema } from "./schemas/create-user";
 
 interface EditUserProps {
   children?: React.ReactNode;
@@ -57,10 +58,25 @@ function ClientOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function EditUser({ children, user, open: externalOpen, onOpenChange: externalOnOpenChange }: EditUserProps) {
+export function EditUser({
+  children,
+  user,
+  open: externalOpen,
+  onOpenChange: externalOnOpenChange,
+}: EditUserProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const { updateUser, isUpdating } = useUsers();
   const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+  const currentUser = useUser((state) => state.user);
+
+  // Check if current user is admin (not superadmin)
+  const isCurrentUserAdmin =
+    currentUser && !isSuperadminRole(currentUser.roles);
+
+  // Filter out superadmin roles if current user is admin
+  const availableRoles = isCurrentUserAdmin
+    ? roles?.filter((role) => !isSuperadminRole([role.name]))
+    : roles;
 
   // Use external state if provided, otherwise use internal state
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
@@ -83,26 +99,31 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
   useEffect(() => {
     if (user && open) {
       console.log("EditUser - Resetting form with user data:", user);
-      
+
       // Combine firstName and lastName into fullName
-      const fullName = user?.fullName || 
-                      user?.name || 
-                      `${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "";
-      
+      const fullName =
+        user?.fullName ||
+        user?.name ||
+        `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
+        "";
+
       // Determine roleId from various possible sources
       let roleId = user?.roleId || "";
-      
+
       // If roleId is not available, try to find it from roles array
       if (!roleId && user?.roles && user.roles.length > 0) {
         roleId = user.roles[0].id;
         console.log("EditUser - Found roleId from roles array:", roleId);
       }
-      
+
       // If still no roleId but we have roleName, we'll need to find the role by name
       if (!roleId && user?.roleName) {
-        console.log("EditUser - Have roleName but no roleId, will need to find role by name:", user.roleName);
+        console.log(
+          "EditUser - Have roleName but no roleId, will need to find role by name:",
+          user.roleName
+        );
       }
-      
+
       // Convert status to proper format (1/0 -> active/inactive)
       let status: "active" | "inactive" = "active";
       if (user?.status !== undefined) {
@@ -112,7 +133,7 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
           status = user.status.toLowerCase() as "active" | "inactive";
         }
       }
-      
+
       // Handle date conversion safely to avoid hydration issues
       let joinDate: Date | undefined = undefined;
       if (user?.joinDate) {
@@ -127,7 +148,7 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
           joinDate = undefined;
         }
       }
-      
+
       const formData = {
         fullName: fullName,
         email: user?.email || "",
@@ -137,9 +158,16 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
         roleId: roleId,
         status: status,
       };
-      
+
       console.log("EditUser - Form data to set:", formData);
-      console.log("EditUser - Role debugging - roleId:", roleId, "roleName:", user?.roleName, "roles array:", user?.roles);
+      console.log(
+        "EditUser - Role debugging - roleId:",
+        roleId,
+        "roleName:",
+        user?.roleName,
+        "roles array:",
+        user?.roles
+      );
       form.reset(formData);
     }
   }, [user, open, form]);
@@ -156,9 +184,16 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
 
   // Find roleId by roleName when roles are loaded
   useEffect(() => {
-    if (open && roles && roles.length > 0 && user?.roleName && !user?.roleId && !user?.roles) {
+    if (
+      open &&
+      roles &&
+      roles.length > 0 &&
+      user?.roleName &&
+      !user?.roleId &&
+      !user?.roles
+    ) {
       // Find role by name
-      const matchingRole = roles.find(role => role.name === user.roleName);
+      const matchingRole = roles.find((role) => role.name === user.roleName);
       if (matchingRole) {
         console.log("EditUser - Found matching role by name:", matchingRole);
         form.setValue("roleId", matchingRole.id);
@@ -200,18 +235,21 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
   const onSubmit = async (data: UpdateUserFormData) => {
     try {
       console.log("EditUser - Submitting form data:", data);
-      
+
       // Update user
       const payload = {
         ...data,
-        joinDate: data.joinDate ? formatDateToYYYYMMDD(data.joinDate) : undefined,
+        joinDate: data.joinDate
+          ? formatDateToYYYYMMDD(data.joinDate)
+          : undefined,
       };
-      
-      const userId = "userId" in user ? user.userId as string : user.id as string;
+
+      const userId =
+        "userId" in user ? (user.userId as string) : (user.id as string);
       console.log("EditUser - Using user ID:", userId);
-      
+
       await updateUser({ id: userId, data: payload });
-      
+
       // Only close and reset on success
       setOpen(false);
       form.reset();
@@ -224,8 +262,8 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
   // Helper function to format date as YYYY-MM-DD without timezone issues
   const formatDateToYYYYMMDD = (date: Date): string => {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
 
@@ -365,12 +403,16 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
                     >
                       <FormControl>
                         <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
-                          <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select role"} />
+                          <SelectValue
+                            placeholder={
+                              rolesLoading ? "Loading roles..." : "Select role"
+                            }
+                          />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {roles && roles.length > 0 ? (
-                          roles.map((role) => (
+                        {availableRoles && availableRoles.length > 0 ? (
+                          availableRoles.map((role) => (
                             <SelectItem key={role.id} value={role.id}>
                               {role.name || "Unnamed Role"}
                             </SelectItem>
@@ -446,4 +488,4 @@ export function EditUser({ children, user, open: externalOpen, onOpenChange: ext
       </DialogContent>
     </Dialog>
   );
-} 
+}

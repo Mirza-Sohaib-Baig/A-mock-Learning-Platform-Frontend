@@ -1,7 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { organizationAdminsApi } from "@/services/organization-admins-api";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -65,12 +71,15 @@ export function CreateOrganizationAdminDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Create New Organization Admin</DialogTitle>
+        </DialogHeader>
         <OrganizationAdminForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           isSubmitting={isSubmitting}
           submitButtonText="Create Admin"
-          title="Create New Organization Admin"
+          title=""
           description="Add a new admin to this organization. Fill in the required information below."
         />
       </DialogContent>

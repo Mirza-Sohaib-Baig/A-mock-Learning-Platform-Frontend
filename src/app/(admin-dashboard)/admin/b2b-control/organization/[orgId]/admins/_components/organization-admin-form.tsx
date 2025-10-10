@@ -22,6 +22,18 @@ const organizationAdminSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Please enter a valid email address"),
   username: z.string().min(1, "Username is required"),
+  password: z.string().optional(),
+  role: z.string().min(1, "Role is required"),
+  isAdmin: z.boolean().default(true),
+  organizationId: z.string().min(1, "Organization ID is required"),
+});
+
+// Create a separate schema for create (password required)
+const createOrganizationAdminSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Please enter a valid email address"),
+  username: z.string().min(1, "Username is required"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.string().min(1, "Role is required"),
   isAdmin: z.boolean().default(true),
@@ -38,6 +50,7 @@ interface OrganizationAdminFormProps {
   submitButtonText: string;
   title: string;
   description: string;
+  isEdit?: boolean;
 }
 
 export function OrganizationAdminForm({
@@ -48,12 +61,18 @@ export function OrganizationAdminForm({
   submitButtonText,
   title,
   description,
+  isEdit = false,
 }: OrganizationAdminFormProps) {
   const params = useParams();
   const orgId = params.orgId as string;
 
+  // Use different schema based on whether we're editing or creating
+  const schema = isEdit
+    ? organizationAdminSchema
+    : createOrganizationAdminSchema;
+
   const form = useForm<OrganizationAdminFormData>({
-    resolver: zodResolver(organizationAdminSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -88,10 +107,17 @@ export function OrganizationAdminForm({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-gray-600 mt-1">{description}</p>
-      </div>
+      {title && (
+        <div>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-sm text-gray-600 mt-1">{description}</p>
+        </div>
+      )}
+      {!title && description && (
+        <div>
+          <p className="text-sm text-gray-600">{description}</p>
+        </div>
+      )}
 
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
@@ -171,12 +197,19 @@ export function OrganizationAdminForm({
 
         <div className="space-y-2">
           <Label htmlFor="password">
-            Password <span className="text-red-500">*</span>
+            Password {!isEdit && <span className="text-red-500">*</span>}
+            {isEdit && (
+              <span className="text-gray-500 text-xs ml-2">
+                (Leave blank to keep current password)
+              </span>
+            )}
           </Label>
           <Input
             id="password"
             type="password"
-            placeholder="Enter password"
+            placeholder={
+              isEdit ? "Enter new password (optional)" : "Enter password"
+            }
             {...form.register("password")}
             className={form.formState.errors.password ? "border-red-500" : ""}
           />

@@ -1,6 +1,11 @@
 "use client";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   ApiOrganizationAdmin,
   organizationAdminsApi,
@@ -27,12 +32,21 @@ export function EditOrganizationAdminDialog({
   const handleSubmit = async (data: any) => {
     setIsSubmitting(true);
     try {
-      // Clean up empty strings to undefined
-      const cleanedData = {
+      // Clean up empty strings to undefined and send all form fields
+      const cleanedData: any = {
+        firstName: data.firstName || undefined,
+        lastName: data.lastName || undefined,
+        email: data.email || undefined,
+        username: data.username || undefined,
         role: data.role,
         isAdmin: data.isAdmin,
         status: data.status || "active",
       };
+
+      // Only include password if it's provided (not empty)
+      if (data.password && data.password.trim() !== "") {
+        cleanedData.password = data.password;
+      }
 
       console.log("Updating organization admin with data:", cleanedData);
       const result = await organizationAdminsApi.updateOrganizationAdmin(
@@ -62,14 +76,18 @@ export function EditOrganizationAdminDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Edit Organization Admin</DialogTitle>
+        </DialogHeader>
         <OrganizationAdminForm
           admin={admin}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           isSubmitting={isSubmitting}
           submitButtonText="Update Admin"
-          title="Edit Organization Admin"
+          title=""
           description="Update the organization admin information below."
+          isEdit={true}
         />
       </DialogContent>
     </Dialog>

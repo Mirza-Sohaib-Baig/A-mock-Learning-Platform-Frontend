@@ -94,6 +94,11 @@ export const organizationAdminsApi = {
     userId: string,
     organizationId: string,
     data: {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      username?: string;
+      password?: string;
       role?: string;
       isAdmin?: boolean;
       status?: "active" | "inactive";
