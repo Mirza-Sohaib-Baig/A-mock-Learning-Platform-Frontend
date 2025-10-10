@@ -1,0 +1,22 @@
+import {
+  organizationsApi,
+  OrganizationsQueryParams,
+} from "@/services/organizations-api";
+import { useQuery } from "@tanstack/react-query";
+
+export function useOrganizations(params: OrganizationsQueryParams = {}) {
+  return useQuery({
+    queryKey: ["organizations", params],
+    queryFn: () => organizationsApi.getOrganizations(params),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+export function useOrganization(organizationId: string) {
+  return useQuery({
+    queryKey: ["organization", organizationId],
+    queryFn: () => organizationsApi.getOrganization(organizationId),
+    enabled: !!organizationId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}

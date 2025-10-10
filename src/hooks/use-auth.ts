@@ -1,5 +1,6 @@
 import { httpClient } from "@/config/http-client";
-import { adminMenues, userMenues } from "@/constants/menues";
+import { adminMenues, superadminMenues, userMenues } from "@/constants/menues";
+import { isLearnerRole, isSuperadminRole } from "@/lib/role-utils";
 import { Session as UserSession } from "@/types/session";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -14,66 +15,72 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-const authPages = ['/signin', '/signup', '/'];
-
-// Helper function to determine if user should be redirected to learner dashboard
-const isLearnerRole = (roles: string[]): boolean => {
-  const learnerRoles = ['learner', 'Learner', 'student', 'Student'];
-  return roles.some(role => learnerRoles.includes(role));
-};
+const authPages = ["/signin", "/signup", "/"];
 
 export function useAuth() {
   const router = useRouter();
-  const setUser = useUser(state => state.setUser);
-  const clearUser = useUser(state => state.clearUser);
-  const setMenues = useSidebar(state => state.setMenues);
+  const setUser = useUser((state) => state.setUser);
+  const clearUser = useUser((state) => state.clearUser);
+  const setMenues = useSidebar((state) => state.setMenues);
   const pathname = usePathname();
 
   const [authState, setAuthState] = useState<AuthState>({
     user: null,
     token: null,
     isLoading: true,
-    isAuthenticated: false
+    isAuthenticated: false,
   });
 
-  const fetchUser = useCallback(async (token: string) => {
-    try {
-      const res = await httpClient.get("/auth/whoami");
-      if (res.data.data) {
-        const userData = res.data.data;
-        setUser(userData);
-        const isLearner = isLearnerRole(userData.roles);
-        setMenues(isLearner ? userMenues : adminMenues);
-        setAuthState(prev => ({
-          ...prev,
-          user: userData,
-          isLoading: false,
-          isAuthenticated: true
-        }));
-      }
-    } catch (error: any) {
-      console.error("Failed to fetch user:", error);
+  const fetchUser = useCallback(
+    async (token: string) => {
+      try {
+        const res = await httpClient.get("/auth/whoami");
+        if (res.data.data) {
+          const userData = res.data.data;
+          setUser(userData);
+          const isLearner = isLearnerRole(userData.roles);
+          const isSuperadmin = isSuperadminRole(userData.roles);
 
-      if (error?.response?.status === 401) {
-        toast.error("Authentication failed. Please sign in again.");
-        localStorage.removeItem("access_token");
-        setAuthState(prev => ({
-          ...prev,
-          user: null,
-          token: null,
-          isLoading: false,
-          isAuthenticated: false
-        }));
-        router.push('/signin');
-      } else {
-        setAuthState(prev => ({
-          ...prev,
-          isLoading: false,
-          isAuthenticated: false
-        }));
+          // Set appropriate menu based on role
+          if (isLearner) {
+            setMenues(userMenues);
+          } else if (isSuperadmin) {
+            setMenues(superadminMenues);
+          } else {
+            setMenues(adminMenues);
+          }
+          setAuthState((prev) => ({
+            ...prev,
+            user: userData,
+            isLoading: false,
+            isAuthenticated: true,
+          }));
+        }
+      } catch (error: any) {
+        console.error("Failed to fetch user:", error);
+
+        if (error?.response?.status === 401) {
+          toast.error("Authentication failed. Please sign in again.");
+          localStorage.removeItem("access_token");
+          setAuthState((prev) => ({
+            ...prev,
+            user: null,
+            token: null,
+            isLoading: false,
+            isAuthenticated: false,
+          }));
+          router.push("/signin");
+        } else {
+          setAuthState((prev) => ({
+            ...prev,
+            isLoading: false,
+            isAuthenticated: false,
+          }));
+        }
       }
-    }
-  }, [setUser, setMenues, router]);
+    },
+    [setUser, setMenues, router]
+  );
 
   const logout = useCallback(() => {
     // Set flag to prevent auto-authentication on signin page
@@ -86,7 +93,7 @@ export function useAuth() {
       user: null,
       token: null,
       isLoading: false,
-      isAuthenticated: false
+      isAuthenticated: false,
     });
 
     // Clear axios authorization header
@@ -95,7 +102,7 @@ export function useAuth() {
     }
 
     // Redirect to signin page
-    router.push('/signin');
+    router.push("/signin");
   }, [clearUser, router]);
 
   const checkAuth = useCallback(() => {
@@ -104,16 +111,16 @@ export function useAuth() {
     const token = localStorage.getItem("access_token");
 
     if (!token) {
-      setAuthState(prev => ({
+      setAuthState((prev) => ({
         ...prev,
         token: null,
         isLoading: false,
-        isAuthenticated: false
+        isAuthenticated: false,
       }));
       return false;
     }
 
-    setAuthState(prev => ({ ...prev, token }));
+    setAuthState((prev) => ({ ...prev, token }));
     return true;
   }, []);
 
@@ -123,30 +130,30 @@ export function useAuth() {
 
     const token = localStorage.getItem("access_token");
 
-    console.log('pathname', pathname);
+    console.log("pathname", pathname);
 
     // Don't redirect immediately, just set the state
     if (!token) {
-      setAuthState(prev => ({
+      setAuthState((prev) => ({
         ...prev,
         isLoading: false,
-        isAuthenticated: false
+        isAuthenticated: false,
       }));
       return;
     }
 
     // Don't auto-authenticate if user is on auth pages
     if (authPages.includes(pathname)) {
-      setAuthState(prev => ({
+      setAuthState((prev) => ({
         ...prev,
         isLoading: false,
-        isAuthenticated: false
+        isAuthenticated: false,
       }));
       return;
     }
 
     // If we have a token, try to fetch user data
-    setAuthState(prev => ({ ...prev, token }));
+    setAuthState((prev) => ({ ...prev, token }));
 
     const fetchUserData = async () => {
       try {
@@ -155,33 +162,45 @@ export function useAuth() {
           const userData = res.data.data;
           setUser(userData);
           const isLearner = isLearnerRole(userData.roles);
-          setMenues(isLearner ? userMenues : adminMenues);
-          setAuthState(prev => ({
+          const isSuperadmin = isSuperadminRole(userData.roles);
+
+          // Set appropriate menu based on role
+          if (isLearner) {
+            setMenues(userMenues);
+          } else if (isSuperadmin) {
+            setMenues(superadminMenues);
+          } else {
+            setMenues(adminMenues);
+          }
+          setAuthState((prev) => ({
             ...prev,
             user: userData,
             isLoading: false,
-            isAuthenticated: true
+            isAuthenticated: true,
           }));
         }
       } catch (error: any) {
         console.error("Failed to fetch user:", error);
 
-        if (error?.response?.status === 401 || error?.response?.status === 403) {
+        if (
+          error?.response?.status === 401 ||
+          error?.response?.status === 403
+        ) {
           toast.error("Authentication failed. Please sign in again.");
           localStorage.removeItem("access_token");
-          setAuthState(prev => ({
+          setAuthState((prev) => ({
             ...prev,
             user: null,
             token: null,
             isLoading: false,
-            isAuthenticated: false
+            isAuthenticated: false,
           }));
           // Don't redirect here, let the component handle it
         } else {
-          setAuthState(prev => ({
+          setAuthState((prev) => ({
             ...prev,
             isLoading: false,
-            isAuthenticated: false
+            isAuthenticated: false,
           }));
         }
       }
@@ -194,6 +213,6 @@ export function useAuth() {
     ...authState,
     fetchUser,
     logout,
-    checkAuth
+    checkAuth,
   };
-} 
+}

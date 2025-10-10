@@ -1,0 +1,289 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ApiOrganizationAdmin } from "@/services/organization-admins-api";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useParams } from "next/navigation";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+const organizationAdminSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Please enter a valid email address"),
+  username: z.string().min(1, "Username is required"),
+  password: z.string().optional(),
+  role: z.string().min(1, "Role is required"),
+  isAdmin: z.boolean().default(true),
+  organizationId: z.string().min(1, "Organization ID is required"),
+});
+
+// Create a separate schema for create (password required)
+const createOrganizationAdminSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Please enter a valid email address"),
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.string().min(1, "Role is required"),
+  isAdmin: z.boolean().default(true),
+  organizationId: z.string().min(1, "Organization ID is required"),
+});
+
+type OrganizationAdminFormData = z.infer<typeof organizationAdminSchema>;
+
+interface OrganizationAdminFormProps {
+  admin?: ApiOrganizationAdmin;
+  onSubmit: (data: OrganizationAdminFormData) => Promise<void>;
+  onCancel: () => void;
+  isSubmitting: boolean;
+  submitButtonText: string;
+  title: string;
+  description: string;
+  isEdit?: boolean;
+}
+
+export function OrganizationAdminForm({
+  admin,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+  submitButtonText,
+  title,
+  description,
+  isEdit = false,
+}: OrganizationAdminFormProps) {
+  const params = useParams();
+  const orgId = params.orgId as string;
+
+  // Use different schema based on whether we're editing or creating
+  const schema = isEdit
+    ? organizationAdminSchema
+    : createOrganizationAdminSchema;
+
+  const form = useForm<OrganizationAdminFormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      username: "",
+      password: "",
+      role: "admin",
+      isAdmin: true,
+      organizationId: orgId,
+    },
+  });
+
+  // Populate form with admin data when editing
+  useEffect(() => {
+    if (admin) {
+      form.reset({
+        firstName: admin.firstName || "",
+        lastName: admin.lastName || "",
+        email: admin.email || "",
+        username: admin.username || "",
+        password: "", // Don't populate password for security
+        role: admin.role || "admin",
+        isAdmin: admin.isAdmin || true,
+        organizationId: admin.organizationId || "",
+      });
+    }
+  }, [admin, form]);
+
+  const handleSubmit = async (data: OrganizationAdminFormData) => {
+    await onSubmit(data);
+  };
+
+  return (
+    <div className="space-y-4">
+      {title && (
+        <div>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-sm text-gray-600 mt-1">{description}</p>
+        </div>
+      )}
+      {!title && description && (
+        <div>
+          <p className="text-sm text-gray-600">{description}</p>
+        </div>
+      )}
+
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="firstName">
+              First Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="firstName"
+              placeholder="Enter first name"
+              {...form.register("firstName")}
+              className={
+                form.formState.errors.firstName ? "border-red-500" : ""
+              }
+            />
+            {form.formState.errors.firstName && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.firstName.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="lastName">
+              Last Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="lastName"
+              placeholder="Enter last name"
+              {...form.register("lastName")}
+              className={form.formState.errors.lastName ? "border-red-500" : ""}
+            />
+            {form.formState.errors.lastName && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.lastName.message}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">
+              Email <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="Enter email address"
+              {...form.register("email")}
+              className={form.formState.errors.email ? "border-red-500" : ""}
+            />
+            {form.formState.errors.email && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.email.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="username">
+              Username <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="username"
+              placeholder="Enter username"
+              {...form.register("username")}
+              className={form.formState.errors.username ? "border-red-500" : ""}
+            />
+            {form.formState.errors.username && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.username.message}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="password">
+            Password {!isEdit && <span className="text-red-500">*</span>}
+            {isEdit && (
+              <span className="text-gray-500 text-xs ml-2">
+                (Leave blank to keep current password)
+              </span>
+            )}
+          </Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder={
+              isEdit ? "Enter new password (optional)" : "Enter password"
+            }
+            {...form.register("password")}
+            className={form.formState.errors.password ? "border-red-500" : ""}
+          />
+          {form.formState.errors.password && (
+            <p className="text-sm text-red-600">
+              {form.formState.errors.password.message}
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="role">
+              Role <span className="text-red-500">*</span>
+            </Label>
+            <Select
+              value={form.watch("role")}
+              onValueChange={(value) => form.setValue("role", value)}
+            >
+              <SelectTrigger
+                className={form.formState.errors.role ? "border-red-500" : ""}
+              >
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="user">User</SelectItem>
+              </SelectContent>
+            </Select>
+            {form.formState.errors.role && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.role.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="isAdmin">Admin Status</Label>
+            <Select
+              value={form.watch("isAdmin") ? "true" : "false"}
+              onValueChange={(value) =>
+                form.setValue("isAdmin", value === "true")
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="true">Admin</SelectItem>
+                <SelectItem value="false">Regular User</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
+          >
+            {isSubmitting ? "Saving..." : submitButtonText}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

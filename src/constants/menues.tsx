@@ -2,6 +2,7 @@ import { Menu } from "@/types/menues";
 import {
   Book,
   Bookmark,
+  Building2,
   ClipboardCheck,
   FileText,
   Home,
@@ -51,6 +52,49 @@ export const adminMenues: Menu[] = [
   },
 
   // Report & Analytics removed - hidden for now
+];
+
+export const superadminMenues: Menu[] = [
+  {
+    name: "Home",
+    icon: <Home className="size-4" />,
+    path: "/admin",
+  },
+  {
+    name: "B2B Control",
+    icon: <Building2 className="size-4" />,
+    path: "/admin/b2b-control",
+  },
+  {
+    name: "Users",
+    icon: <Users className="size-4" />,
+    path: "",
+    children: [
+      {
+        name: "Manage Users",
+        path: "/admin/users",
+      },
+      {
+        name: "Roles & Permissions",
+        path: "/admin/users/roles-permissions",
+      },
+    ],
+  },
+  {
+    name: "Courses",
+    icon: <Book className="size-4" />,
+    path: "/admin/courses",
+  },
+  {
+    name: "Exams",
+    icon: <FileText className="size-4" />,
+    path: "/admin/exams",
+  },
+  {
+    name: "Resources",
+    icon: <Bookmark className="size-4" />,
+    path: "/admin/resources",
+  },
 ];
 
 export const userMenues = [
