@@ -6,7 +6,7 @@ export interface ExamApiResponse {
   title: string;
   description: string;
   examType: "practicum" | "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
   duration: number; // in minutes
   examScore: number; // total marks
   passingScore: number;
@@ -41,7 +41,7 @@ export interface ExamsQueryParams {
   limit?: number;
   search?: string;
   examType?: "practicum" | "proctored" | "practice_assignment";
-  examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment" | string;
   status?: "draft" | "published" | "scheduled" | "archived";
   courseId?: string;
   instructorId?: string;
@@ -51,7 +51,7 @@ export interface ExamsQueryParams {
 export class ExamsApiService {
   static async getExams(params: ExamsQueryParams = {}): Promise<ApiResponse<ExamsListResponse>> {
     const queryParams = new URLSearchParams();
-    
+
     // Add query parameters
     if (params.page) queryParams.append('page', params.page.toString());
     if (params.limit) queryParams.append('limit', params.limit.toString());
@@ -64,7 +64,7 @@ export class ExamsApiService {
     if (params.hasValidTimeslots !== undefined) queryParams.append('hasValidTimeslots', params.hasValidTimeslots.toString());
 
     const url = `/exams${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    
+
     const response = await httpClient.get(url);
     return response.data;
   }

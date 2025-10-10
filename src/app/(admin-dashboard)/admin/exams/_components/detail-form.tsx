@@ -37,6 +37,8 @@ const examDetailSchema = z.object({
     "practical",
     "project",
     "homework",
+    "pre_assessment",
+    "post_assessment",
   ]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
   course: z.string().min(1, "Course is required"),
@@ -73,6 +75,7 @@ interface DetailFormProps {
     courseId?: string;
     duration?: number;
     examScore?: string | number;
+    totalMarks?: number; // API uses totalMarks instead of examScore
     passingScore?: string | number;
     examDate?: string;
     maxAttempts?: number;
@@ -80,6 +83,8 @@ interface DetailFormProps {
     examCategory?: string;
     examType?: string;
   };
+  assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only
+  disableCourseChange?: boolean; // Disable course dropdown when editing assessments
 }
 
 export function DetailForm({
@@ -89,6 +94,8 @@ export function DetailForm({
   examType = "practicum", // Default to practicum for backward compatibility
   clearFormData = false, // Default to false for backward compatibility
   savedExamData,
+  assessmentType, // For assessments
+  disableCourseChange = false, // Disable course change when editing assessments
 }: DetailFormProps) {
   // Fetch courses data
   const {
@@ -106,7 +113,7 @@ export function DetailForm({
     length: coursesData?.length,
     type: typeof coursesData,
     keys: coursesData ? Object.keys(coursesData) : null,
-    fullData: JSON.stringify(coursesData, null, 2)
+    fullData: JSON.stringify(coursesData, null, 2),
   });
 
   // Check for localStorage data to restore form state
@@ -115,34 +122,49 @@ export function DetailForm({
       // Try to get data from localStorage for the specific exam type
       const localStorageKey = `${examType}-exam-form-data`;
       const storedData = localStorage.getItem(localStorageKey);
-      
+
       if (storedData) {
         const parsed = JSON.parse(storedData);
-        
+
         return {
           examTitle: parsed.examTitle || savedExamData?.title || "",
-          examType: (parsed.examType || savedExamData?.examCategory || "final") as
+          examType: (parsed.examType ||
+            savedExamData?.examCategory ||
+            "final") as
             | "final"
             | "midterm"
             | "quiz"
             | "assignment"
             | "practical"
             | "project"
-            | "homework",
-          noOfAttempt: parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
+            | "homework"
+            | "pre_assessment"
+            | "post_assessment",
+          noOfAttempt:
+            parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
           course: parsed.course || savedExamData?.courseId || "",
-          passingScore: parsed.passingScore || savedExamData?.passingScore?.toString() || "",
-          examScore: parsed.examScore || savedExamData?.examScore?.toString() || "",
-          examInstructions: parsed.examInstructions || savedExamData?.instructions || "",
-          duration: parsed.duration || savedExamData?.duration?.toString() || "",
-          date: parsed.date ? new Date(parsed.date) : (savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date()),
+          passingScore:
+            parsed.passingScore ||
+            savedExamData?.passingScore?.toString() ||
+            "",
+          examScore:
+            parsed.examScore || savedExamData?.examScore?.toString() || "",
+          examInstructions:
+            parsed.examInstructions || savedExamData?.instructions || "",
+          duration:
+            parsed.duration || savedExamData?.duration?.toString() || "",
+          date: parsed.date
+            ? new Date(parsed.date)
+            : savedExamData?.examDate
+            ? new Date(savedExamData.examDate)
+            : new Date(),
           description: parsed.description || savedExamData?.description || "",
         };
       }
     } catch (error) {
       console.error("Error parsing localStorage data:", error);
     }
-    
+
     // Fallback to saved exam data
     return {
       examTitle: savedExamData?.title || "",
@@ -153,7 +175,9 @@ export function DetailForm({
         | "assignment"
         | "practical"
         | "project"
-        | "homework",
+        | "homework"
+        | "pre_assessment"
+        | "post_assessment",
       noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
       course: savedExamData?.courseId || "",
       passingScore: savedExamData?.passingScore?.toString() || "",
@@ -180,21 +204,60 @@ export function DetailForm({
       localStorage.removeItem(localStorageKey);
       console.log(`Cleared localStorage data for ${examType}`);
     }
-    
+
     // Also clear other exam types' data to prevent cross-contamination
-    const examTypes = ['practicum', 'proctored', 'practice_assignment'];
-    examTypes.forEach(type => {
+    const examTypes = ["practicum", "proctored", "practice_assignment"];
+    examTypes.forEach((type) => {
       if (type !== examType) {
         localStorage.removeItem(`${type}-exam-form-data`);
       }
     });
   }, [examType, clearFormData]);
 
-  // Update form values when localStorage data changes
+  // Update form values when savedExamData changes (for edit mode)
   React.useEffect(() => {
-    const storedData = getStoredFormData();
-    form.reset(storedData);
-  }, [savedExamData, examType]);
+    console.log("DetailForm - useEffect triggered", {
+      savedExamData,
+      hasData: savedExamData && Object.keys(savedExamData).length > 0,
+    });
+
+    // If we have savedExamData, prioritize it over localStorage
+    if (savedExamData && Object.keys(savedExamData).length > 0) {
+      console.log(
+        "DetailForm - Resetting form with savedExamData:",
+        savedExamData
+      );
+
+      const formData = {
+        examTitle: savedExamData.title || "",
+        examType: (savedExamData.examCategory || "final") as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework"
+          | "pre_assessment"
+          | "post_assessment",
+        noOfAttempt: savedExamData.maxAttempts?.toString() || "",
+        course: savedExamData.courseId || "",
+        passingScore: savedExamData.passingScore?.toString() || "",
+        examScore:
+          (savedExamData.examScore || savedExamData.totalMarks)?.toString() ||
+          "",
+        examInstructions: savedExamData.instructions || "",
+        duration: savedExamData.duration?.toString() || "",
+        date: savedExamData.examDate
+          ? new Date(savedExamData.examDate)
+          : new Date(),
+        description: savedExamData.description || "",
+      };
+
+      console.log("DetailForm - Form data to reset:", formData);
+      form.reset(formData);
+    }
+  }, [savedExamData, form]);
 
   // Save form data to localStorage whenever form values change
   React.useEffect(() => {
@@ -212,12 +275,12 @@ export function DetailForm({
   // Transform courses data for dropdown
   const courses = React.useMemo(() => {
     console.log("Transforming courses data:", coursesData);
-    
+
     if (!coursesData) {
       console.log("No courses data available");
       return [];
     }
-    
+
     if (Array.isArray(coursesData)) {
       console.log("coursesData is an array, length:", coursesData.length);
       return coursesData.map((course: { courseId: string; title: string }) => ({
@@ -225,22 +288,30 @@ export function DetailForm({
         label: course.title,
       }));
     }
-    
+
     // If it's an object, check if it has a data property
-    if (typeof coursesData === 'object' && coursesData !== null) {
+    if (typeof coursesData === "object" && coursesData !== null) {
       console.log("coursesData is an object, keys:", Object.keys(coursesData));
-      
+
       // Check if it has a data property that might contain the array
-      if ('data' in coursesData && Array.isArray((coursesData as any).data)) {
-        console.log("Found data property with array, length:", (coursesData as any).data.length);
-        return (coursesData as any).data.map((course: { courseId: string; title: string }) => ({
-          value: course.courseId,
-          label: course.title,
-        }));
+      if ("data" in coursesData && Array.isArray((coursesData as any).data)) {
+        console.log(
+          "Found data property with array, length:",
+          (coursesData as any).data.length
+        );
+        return (coursesData as any).data.map(
+          (course: { courseId: string; title: string }) => ({
+            value: course.courseId,
+            label: course.title,
+          })
+        );
       }
-      
+
       // If it's directly an array-like object, try to convert it
-      if ('length' in coursesData && typeof (coursesData as any).length === 'number') {
+      if (
+        "length" in coursesData &&
+        typeof (coursesData as any).length === "number"
+      ) {
         console.log("Object has length property, trying to convert to array");
         const arrayData = Array.from(coursesData as any);
         return arrayData.map((course: any) => ({
@@ -249,7 +320,7 @@ export function DetailForm({
         }));
       }
     }
-    
+
     console.log("Could not transform courses data, returning empty array");
     return [];
   }, [coursesData]);
@@ -316,6 +387,7 @@ export function DetailForm({
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
+                        disabled={disableCourseChange}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -328,14 +400,16 @@ export function DetailForm({
                               No courses available
                             </SelectItem>
                           ) : (
-                            courses.map((course: { value: string; label: string }) => (
-                              <SelectItem
-                                key={course.value}
-                                value={course.value}
-                              >
-                                {course.label}
-                              </SelectItem>
-                            ))
+                            courses.map(
+                              (course: { value: string; label: string }) => (
+                                <SelectItem
+                                  key={course.value}
+                                  value={course.value}
+                                >
+                                  {course.label}
+                                </SelectItem>
+                              )
+                            )
                           )}
                         </SelectContent>
                       </Select>
@@ -373,24 +447,40 @@ export function DetailForm({
                 name="examType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Exam Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                    <FormLabel className="text-xs">
+                      {assessmentType ? "Assessment Type" : "Exam Type"}
+                    </FormLabel>
+                    {assessmentType ? (
                       <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Exam Type" />
-                        </SelectTrigger>
+                        <Input
+                          value={
+                            assessmentType === "pre_assessment"
+                              ? "Pre-Assessment"
+                              : "Post-Assessment"
+                          }
+                          disabled
+                          className="bg-gray-700 text-gray-300 cursor-not-allowed"
+                        />
                       </FormControl>
-                      <SelectContent>
-                        {examTypes.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    ) : (
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Exam Type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {examTypes.map((type) => (
+                            <SelectItem key={type.value} value={type.value}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
