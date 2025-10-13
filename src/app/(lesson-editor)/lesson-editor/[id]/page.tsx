@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -24,10 +24,10 @@ import { AITextChatInterface } from "@/components/ai-text-chat-interface";
 import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
 import {
-  deleteFile as deleteFileFromDO,
-  getFile,
-  renameFile,
-  uploadFile,
+    deleteFile as deleteFileFromDO,
+    getFile,
+    renameFile,
+    uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -925,7 +925,34 @@ export default function CourseContentPage() {
         if (isVideoFile) {
           // For video files, parse the JSON content to get video metadata
           try {
-            const videoData = JSON.parse(fileResponse.data.content);
+            // Check if content exists and is a string
+            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
+              console.error("Invalid video file content:", fileResponse.data.content);
+              setSelectedFileContent(null);
+              return;
+            }
+
+            // Additional safety checks for content
+            const content = fileResponse.data.content.trim();
+            if (!content || content.length === 0) {
+              console.error("Empty video file content");
+              setSelectedFileContent(null);
+              return;
+            }
+
+            let videoData;
+            try {
+              videoData = JSON.parse(content);
+            } catch (parseError) {
+              console.error("Error parsing video JSON:", parseError.message);
+              // Log only first 200 characters to avoid issues
+              const preview = content.substring(0, 200);
+              console.error("Content preview (first 200 chars):", preview);
+              console.error("Content length:", content.length);
+              setSelectedFileContent(null);
+              return;
+            }
+
             setSelectedFileContent(videoData);
           } catch (parseError) {
             console.error("Error parsing video data:", parseError);
@@ -934,7 +961,34 @@ export default function CourseContentPage() {
         } else if (isQuizFile) {
           // For quiz files, parse the JSON content to get quiz data
           try {
-            const quizData = JSON.parse(fileResponse.data.content);
+            // Check if content exists and is a string
+            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
+              console.error("Invalid quiz file content:", fileResponse.data.content);
+              setSelectedFileContent(null);
+              return;
+            }
+
+            // Additional safety checks for content
+            const content = fileResponse.data.content.trim();
+            if (!content || content.length === 0) {
+              console.error("Empty quiz file content");
+              setSelectedFileContent(null);
+              return;
+            }
+
+            let quizData;
+            try {
+              quizData = JSON.parse(content);
+            } catch (parseError) {
+              console.error("Error parsing quiz JSON:", parseError.message);
+              // Log only first 200 characters to avoid issues
+              const preview = content.substring(0, 200);
+              console.error("Content preview (first 200 chars):", preview);
+              console.error("Content length:", content.length);
+              setSelectedFileContent(null);
+              return;
+            }
+
             console.log("Raw quiz data loaded:", quizData);
 
             // Extract quiz questions from the nested structure
