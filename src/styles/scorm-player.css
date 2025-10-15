@@ -1,0 +1,284 @@
+/* SCORM Player Styles */
+.scorm-player-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f5f5f5;
+  overflow: hidden;
+  position: relative;
+}
+
+.scorm-header {
+  background: #2c3e50;
+  color: white;
+  padding: 12px 20px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 50px;
+}
+
+.scorm-header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scorm-version {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+/* Responsive styles for tablets */
+@media (max-width: 1024px) {
+  .scorm-header {
+    padding: 10px 16px;
+  }
+
+  .scorm-header h1 {
+    font-size: 16px;
+  }
+
+  .scorm-version {
+    font-size: 11px;
+  }
+}
+
+/* Responsive styles for mobile devices */
+@media (max-width: 768px) {
+  .scorm-header {
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+
+  .scorm-header h1 {
+    font-size: 14px;
+    max-width: 200px;
+  }
+
+  .scorm-version {
+    font-size: 10px;
+  }
+}
+
+/* Responsive styles for small mobile devices */
+@media (max-width: 480px) {
+  .scorm-header {
+    padding: 6px 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: auto;
+  }
+
+  .scorm-header h1 {
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  .scorm-version {
+    font-size: 9px;
+  }
+}
+
+.scorm-iframe {
+  flex: 1;
+  border: none;
+  width: 100%;
+  min-height: 400px;
+  background: white;
+}
+
+/* Responsive iframe for mobile */
+@media (max-width: 768px) {
+  .scorm-iframe {
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 480px) {
+  .scorm-iframe {
+    min-height: 250px;
+  }
+}
+
+.scorm-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  transition: opacity 0.3s ease;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+/* Responsive spinner for mobile */
+@media (max-width: 768px) {
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border-width: 3px;
+  }
+}
+
+@media (max-width: 480px) {
+  .spinner {
+    width: 35px;
+    height: 35px;
+    border-width: 3px;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  margin-top: 20px;
+  font-size: 16px;
+  color: #555;
+  text-align: center;
+  padding: 0 20px;
+}
+
+/* Responsive loading text */
+@media (max-width: 768px) {
+  .loading-text {
+    font-size: 14px;
+    margin-top: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .loading-text {
+    font-size: 12px;
+    margin-top: 12px;
+  }
+}
+
+#scorm-debug-panel {
+  position: fixed;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.9);
+  color: #0f0;
+  padding: 10px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11px;
+  max-width: 400px;
+  max-height: 200px;
+  overflow: auto;
+  z-index: 10000;
+}
+
+/* Responsive debug panel */
+@media (max-width: 768px) {
+  #scorm-debug-panel {
+    max-width: 300px;
+    max-height: 150px;
+    font-size: 10px;
+    padding: 8px;
+    bottom: 8px;
+    right: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  #scorm-debug-panel {
+    max-width: calc(100vw - 40px);
+    max-height: 120px;
+    font-size: 9px;
+    padding: 6px;
+    bottom: 5px;
+    right: 5px;
+    left: 5px;
+  }
+}
+
+/* Mobile touch optimization */
+@media (max-width: 768px) {
+  .scorm-player-container {
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .scorm-iframe {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Landscape orientation for mobile */
+@media (max-width: 768px) and (orientation: landscape) {
+  .scorm-header {
+    padding: 6px 12px;
+    min-height: 40px;
+  }
+
+  .scorm-header h1 {
+    font-size: 13px;
+  }
+
+  .scorm-version {
+    font-size: 10px;
+  }
+
+  .scorm-iframe {
+    min-height: 200px;
+  }
+}
+
+/* Extra small screens */
+@media (max-width: 360px) {
+  .scorm-header {
+    padding: 5px 8px;
+  }
+
+  .scorm-header h1 {
+    font-size: 12px;
+  }
+
+  .scorm-version {
+    font-size: 8px;
+  }
+}
+
+/* Ensure SCORM content is visible on all screen sizes */
+.scorm-player-container * {
+  box-sizing: border-box;
+}
+
+/* Prevent double-tap zoom on mobile */
+@media (max-width: 768px) {
+  .scorm-player-container,
+  .scorm-header,
+  .scorm-iframe {
+    touch-action: manipulation;
+  }
+}

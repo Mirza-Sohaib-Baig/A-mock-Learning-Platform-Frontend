@@ -416,9 +416,13 @@ export default function CourseContentPage() {
       const isVideoFile = currentFile?.type === "video";
       const isQuizFile = currentFile?.type === "quiz";
       const isAssignmentFile = currentFile?.type === "assignment";
+      const isScormFile = currentFile?.type === "scorm" ||         // Primary: Backend sets this correctly now
+                         currentFile?.scorm?.sco_id;               // Has SCORM metadata
 
       // Determine file type for path generation
-      const fileType = isVideoFile
+      const fileType = isScormFile
+        ? "scorm"
+        : isVideoFile
         ? "video"
         : isQuizFile
         ? "quiz"
@@ -921,6 +925,22 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
+        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
+                           file.scorm?.sco_id;                  // Has SCORM metadata
+
+        // Handle SCORM files first (before quiz/video/etc)
+        if (isScormFile) {
+          console.log('SCORM file detected in lesson editor:', file.path);
+          // For SCORM files, don't try to load or parse content
+          // Just show a message that SCORM content should be viewed in the learner view
+          setSelectedFileContent({
+            isScorm: true,
+            message: 'SCORM content can only be viewed in the learner view. Use the preview button to test the course.',
+            scoId: file.scorm?.sco_id,
+            launchFile: file.path
+          });
+          return;
+        }
 
         if (isVideoFile) {
           // For video files, parse the JSON content to get video metadata
@@ -1066,8 +1086,18 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
+        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
+                           file.scorm?.sco_id;                  // Has SCORM metadata
 
-        if (isVideoFile) {
+        if (isScormFile) {
+          console.log('SCORM file detected (error handling):', file.path);
+          setSelectedFileContent({
+            isScorm: true,
+            message: 'SCORM content can only be viewed in the learner view.',
+            scoId: file.scorm?.sco_id,
+            launchFile: file.path
+          });
+        } else if (isVideoFile) {
           setSelectedFileContent(null);
         } else if (isQuizFile) {
           // For quiz files, try to load from manifest if available

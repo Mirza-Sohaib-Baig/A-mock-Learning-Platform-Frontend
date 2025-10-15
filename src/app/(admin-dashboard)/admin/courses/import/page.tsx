@@ -1,20 +1,20 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { ScormImportPreviewDialog } from "@/components/scorm/ScormImportPreviewDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { httpClient } from "@/config/http-client";
 import { useCompleteSCORMImport, useSCORMImportStatus, useSCORMRecentImports, useUploadSCORM } from "@/hooks/use-scorm-import";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { scormImportService } from "@/services/scorm-import-api";
-import { AlertCircle, CheckCircle, ChevronDown, Clock, FileText, Share2, Upload, XCircle } from "lucide-react";
+import { SCORMValidationResult, scormImportService } from "@/services/scorm-import-api";
+import { AlertCircle, CheckCircle, ChevronDown, Clock, FileText, Folder, Share2, Upload, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -29,7 +29,9 @@ export default function ImportCoursePage() {
   const [currentImportId, setCurrentImportId] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<any>(null);
-  const [importOption, setImportOption] = useState("draft");
+  const [importOption, setImportOption] = useState<"draft" | "publish">("draft");
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [validationResult, setValidationResult] = useState<SCORMValidationResult | null>(null);
 
   // Hooks
   const uploadSCORMMutation = useUploadSCORM();
@@ -117,8 +119,9 @@ export default function ImportCoursePage() {
       // Check if validation result exists and is valid
       if (result.validationResult && result.validationResult.isValid) {
         toast.success("SCORM package validated successfully");
-        // Start polling for status updates
-        await pollImportStatus(result.importId);
+        // Store validation result and show preview dialog
+        setValidationResult(result.validationResult);
+        setShowPreviewDialog(true);
       } else if (result.validationResult && !result.validationResult.isValid) {
         toast.error("SCORM package validation failed");
         if (result.validationResult.errors && result.validationResult.errors.length > 0) {
@@ -260,6 +263,26 @@ export default function ImportCoursePage() {
     poll();
   };
 
+  // Handle complete import from preview dialog
+  const handleCompleteImportFromDialog = async () => {
+    if (!currentImportId) return;
+
+    try {
+      // Wait for the API call to complete first
+      const result = await completeImportMutation.mutateAsync(currentImportId);
+      
+      // Close the preview dialog after successful API response
+      setShowPreviewDialog(false);
+      
+      // Start polling for completion progress
+      await pollCompletionProgress(currentImportId);
+    } catch (error) {
+      console.error("Complete import failed:", error);
+      toast.error("Failed to complete import. Please try again.");
+      // Don't close dialog on error so user can retry
+    }
+  };
+
   // Handle complete import
   const handleCompleteImport = async (importId?: string) => {
     const targetImportId = importId || currentImportId;
@@ -354,24 +377,23 @@ export default function ImportCoursePage() {
           </div>
 
           {/* Upload File Section */}
-          <Card className="mb-8">
-            <CardContent className="p-8">
-              <h2 className="text-xl font-semibold mb-6">Upload SCORM Package</h2>
+          <CardContent className="p-0 mb-8">
+              <h2 className="text-xl font-semibold mb-6">Upload File</h2>
               
               {/* File Upload Area */}
               <div 
-                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer ${
+                className={`border-2 border-dashed rounded-xl py-20 px-12 text-center transition-colors cursor-pointer bg-[#f3f7fe] ${
                   dragActive 
-                    ? "border-blue-400 bg-blue-50" 
+                    ? "border-blue-400" 
                     : selectedFile 
-                      ? "border-green-400 bg-green-50" 
-                      : "border-gray-300 hover:border-gray-400"
+                      ? "border-green-400" 
+                      : "border-[#E2E8F0]"
                 }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !selectedFile && fileInputRef.current?.click()}
               >
                 <input
                   ref={fileInputRef}
@@ -383,49 +405,49 @@ export default function ImportCoursePage() {
                 
                 {selectedFile ? (
                   <div>
-                    <FileText className="h-16 w-16 text-green-500 mx-auto mb-4" />
+                    <FileText className="h-12 w-12 text-green-500 mx-auto mb-4" />
                     <p className="text-green-600 font-medium mb-2">{selectedFile.name}</p>
-                    <p className="text-gray-600 text-sm mb-4">
+                    <p className="text-gray-400 text-sm mb-6">
                       {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
+                    <div className="flex gap-3 justify-center">
+                      <Button 
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleUpload();
+                        }}
+                        disabled={uploadSCORMMutation.isPending}
+                      >
+                        {uploadSCORMMutation.isPending ? "Uploading..." : "Upload Package"}
+                      </Button>
+                      <Button 
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleClearFile();
+                        }}
+                        className="text-gray-600 border-gray-300 hover:bg-gray-50"
+                      >
+                        Remove
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <div>
-                    <Upload className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600 mb-4">Max 120 MB, ZIP files only</p>
-                    <p className="text-gray-500 text-sm mb-4">Drag and drop your SCORM package here or click to browse</p>
-                  </div>
-                )}
-                
-                <div className="flex gap-2 justify-center">
-                  <Button 
-                    className="bg-blue-600 hover:bg-blue-700 text-white disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (selectedFile) {
-                        handleUpload();
-                      } else {
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    disabled={uploadSCORMMutation.isPending}
-                  >
-                    {uploadSCORMMutation.isPending ? "Uploading..." : selectedFile ? "Upload Package" : "Browse files"}
-                  </Button>
-                  
-                  {selectedFile && (
+                    <Upload className="h-10 w-10 text-gray-500 mx-auto mb-4" />
+                    <p className="text-gray-500 text-sm mb-6">Max 120 MB, PNG, PDF, JPEG</p>
                     <Button 
-                      variant="outline"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 rounded-md"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleClearFile();
+                        fileInputRef.current?.click();
                       }}
-                      className="text-gray-600 border-gray-300 hover:bg-gray-50"
                     >
-                      Remove
+                      Browse files
                     </Button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Import Progress */}
@@ -456,47 +478,6 @@ export default function ImportCoursePage() {
                       />
                     </div>
                   </div>
-
-                  {/* Import Options */}
-                  {currentStatus.status === "validating" && (
-                    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-                      <h4 className="text-sm font-medium text-gray-700 mb-3">Import Options</h4>
-                      <RadioGroup value={importOption} onValueChange={setImportOption}>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="draft" id="draft" />
-                          <label htmlFor="draft" className="text-sm text-gray-600">
-                            Save as draft
-                          </label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="publish" id="publish" />
-                          <label htmlFor="publish" className="text-sm text-gray-600">
-                            Publish immediately
-                          </label>
-                        </div>
-                      </RadioGroup>
-                    </div>
-                  )}
-
-                  {/* Complete Button */}
-                  {currentStatus.status === "validating" && (
-                    <div className="flex justify-center">
-                      <Button 
-                        onClick={() => handleCompleteImport()}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-medium"
-                        disabled={completeImportMutation.isPending}
-                      >
-                        {completeImportMutation.isPending ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                            Processing...
-                          </div>
-                        ) : (
-                          "Complete Import"
-                        )}
-                      </Button>
-                    </div>
-                  )}
                   
                   {/* Error Message */}
                   {currentStatus.errorMessage && (
@@ -510,69 +491,100 @@ export default function ImportCoursePage() {
                 </div>
               )}
             </CardContent>
-          </Card>
 
           {/* Recent Course Section */}
           <div>
-            <h2 className="text-xl font-semibold mb-6">Recent Imports</h2>
+            <h2 className="text-xl font-semibold mb-6">Recent Course</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {recentImports && recentImports.length > 0 ? (
-                recentImports.map((importItem, index) => (
-                  <Card key={importItem.importId} className="hover:shadow-lg transition-shadow cursor-pointer">
-                    <CardContent className="p-6">
-                      <div className="flex items-start justify-between mb-2">
-                        <h3 className="font-semibold text-lg">{importItem.courseTitle}</h3>
-                        {getStatusIcon(importItem.status)}
-                      </div>
-                      <p className="text-gray-600 mb-4">
-                        Imported {new Date(importItem.importedAt).toLocaleDateString()}
-                      </p>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          importItem.status === "completed" 
-                            ? "bg-green-100 text-green-800"
-                            : importItem.status === "failed"
-                            ? "bg-red-100 text-red-800"
-                            : "bg-blue-100 text-blue-800"
-                        }`}>
-                          {importItem.status}
-                        </span>
-                      </div>
-                      {importItem.courseId && (
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="mt-4 w-full"
-                          onClick={async () => {
-                            try {
-                              // Follow the existing manual flow by fetching course data
-                              const courseResponse = await httpClient.get(`/courses/${importItem.courseId}`);
-                              console.log("Course data:", courseResponse.data);
-                              
-                              // Navigate to lesson editor (following existing manual flow)
-                              router.push(`/lesson-editor/${importItem.courseId}`);
-                            } catch (error) {
-                              console.error("Failed to fetch course data:", error);
-                              // Still navigate even if course fetch fails
-                              router.push(`/lesson-editor/${importItem.courseId}`);
-                            }
-                          }}
-                        >
-                          View Course
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))
+                recentImports.map((importItem, index) => {
+                  // Cycle through flat pastel colors matching the design
+                  const bgColors = [
+                    "bg-[#edecfd]", 
+                  ];
+                  const bgColor = bgColors[index % bgColors.length];
+                  
+                  return (
+                    <Card 
+                      key={importItem.importId} 
+                      className={`${bgColor} border-none shadow-none rounded-2xl`}
+                    >
+                      <CardContent className="p-6">
+                        {/* Course Title */}
+                        <h3 className="font-semibold text-base text-gray-900 mb-2">
+                          {importItem.courseTitle}
+                        </h3>
+                        
+                        {/* Description - only show if exists */}
+                        {importItem.description && (
+                          <p className="text-sm text-gray-500 mb-4">
+                            {importItem.description}
+                          </p>
+                        )}
+                        
+                        {/* Module Highlights */}
+                        {importItem.moduleHighlights && importItem.moduleHighlights.length > 0 && (
+                          <ul className="space-y-2 mb-4">
+                            {importItem.moduleHighlights.slice(0, 3).map((highlight, idx) => (
+                              <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
+                                <span className="text-gray-700">•</span>
+                                <span>{highlight}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        
+                        {/* Course Metadata */}
+                        <div className="flex items-center gap-3 mb-3 text-xs text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <Folder className="h-3 w-3" />
+                            {importItem.totalModules} {importItem.totalModules === 1 ? 'Module' : 'Modules'}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <FileText className="h-3 w-3" />
+                            SCORM {importItem.scormVersion}
+                          </span>
+                        </div>
+                        
+                        {/* Status and Date */}
+                        <div className="flex items-center justify-between">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            importItem.status === "completed" 
+                              ? "bg-green-100 text-green-800"
+                              : importItem.status === "failed"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-blue-100 text-blue-800"
+                          }`}>
+                            {importItem.status}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {new Date(importItem.importedAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
               ) : (
                 <div className="col-span-full text-center py-8 text-gray-500">
-                  No recent imports found
+                  No recent courses found
                 </div>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* SCORM Import Preview Dialog */}
+      <ScormImportPreviewDialog
+        open={showPreviewDialog}
+        onOpenChange={setShowPreviewDialog}
+        validationResult={validationResult}
+        importOption={importOption}
+        onImportOptionChange={setImportOption}
+        onCompleteImport={handleCompleteImportFromDialog}
+        isCompleting={completeImportMutation.isPending}
+      />
     </>
   );
 }

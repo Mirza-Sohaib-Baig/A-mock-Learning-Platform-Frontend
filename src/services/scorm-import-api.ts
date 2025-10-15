@@ -92,10 +92,15 @@ export interface SCORMImportDetails {
 export interface SCORMRecentImport {
   importId: string;
   courseTitle: string;
+  description: string;
   importedAt: string;
   importedBy: string;
   status: string;
   courseId: string | null;
+  totalModules: number;
+  totalLessons: number;
+  scormVersion: string;
+  moduleHighlights: string[];
 }
 
 class SCORMImportService {

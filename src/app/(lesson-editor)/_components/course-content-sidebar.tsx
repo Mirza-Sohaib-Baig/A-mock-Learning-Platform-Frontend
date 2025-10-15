@@ -1,47 +1,47 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useManifest } from "@/hooks/use-manifest";
 import { cn } from "@/lib/utils";
 import {
-  closestCenter,
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
+    DndContext,
+    DragEndEvent,
+    KeyboardSensor,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
+    SortableContext,
+    arrayMove,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, ExternalLink, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Play, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,6 +59,8 @@ function getContentIcon(type: string) {
       return <FilePen className="size-4" />;
     case 'assignment':
       return <NotebookPen className="size-4" />;
+    case 'scorm':
+      return <Play className="size-4 text-green-600" />;
     case 'project':
       return <FolderOpen className="size-4" />;
     default:
@@ -189,12 +191,27 @@ const useModuleDragHandle = (moduleIndex: number) => {
 };
 
 // FileItem component
-const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, selectedFile, onSelectFile, handleDeleteFile }: any) => {
+const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, selectedFile, onSelectFile, handleDeleteFile, courseId }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useFileDragHandle(moduleIndex, lessonIndex, fileIndex);
   
   const handleClick = (e: React.MouseEvent) => {
     onSelectFile?.(moduleIndex, lessonIndex, fileIndex, file);
   };
+
+  const handleLaunchScorm = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (file.scorm?.sco_id && courseId) {
+      // Open SCORM player in new window
+      const playerUrl = `/course/${courseId}/scorm/${file.scorm.sco_id}?debug=true`;
+      window.open(
+        playerUrl,
+        'scormPlayer',
+        'width=1200,height=800,toolbar=no,menubar=no,location=no'
+      );
+    }
+  };
+  
+  const isScormFile = file.type === 'scorm' && file.scorm?.sco_id;
   
   return (
     <div
@@ -221,6 +238,17 @@ const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, select
         </div>
       </div>
       
+      {/* SCORM Launch Button */}
+      {isScormFile && (
+        <div 
+          className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-green-100 rounded flex items-center justify-center"
+          onClick={handleLaunchScorm}
+          title="Launch SCORM Content"
+        >
+          <ExternalLink className="size-3 text-green-600" />
+        </div>
+      )}
+      
       <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
            onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
            title="Delete file">
@@ -234,7 +262,7 @@ FileItem.displayName = 'FileItem';
 
 
 // LessonItem component
-const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile }: any) => {
+const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile, courseId }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useLessonDragHandle(moduleIndex, lessonIndex);
 
   return (
@@ -304,9 +332,9 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
         </AccordionTrigger>
         <AccordionContent className="pb-3">
           <SortableContext items={lesson.files?.map((_: any, index: number) => `file-${moduleIndex}-${lessonIndex}-${index}`) || []} strategy={verticalListSortingStrategy}>
-            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2">
                               {lesson.files && lesson.files.map((file: any, fileIndex: number) => (
-                  <FileItem key={`${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} />
+                  <FileItem key={`file-${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} courseId={courseId} />
                 ))}
             </div>
           </SortableContext>
@@ -318,7 +346,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
 LessonItem.displayName = 'LessonItem';
 
 // ModuleAccordion component
-const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile }: any) => {
+const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile, courseId }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useModuleDragHandle(moduleIndex);
 
   return (
@@ -388,7 +416,7 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
             <Accordion type="multiple" value={openLessons.filter((lesson: string) => module.lessons?.some((l: any) => l.slug || l.title === lesson))} onValueChange={(value) => { setOpenLessons(value); }}>
               <div className="flex flex-col gap-2">
                 {module.lessons && module.lessons.map((lesson: any, lessonIndex: number) => (
-                  <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} />
+                  <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} courseId={courseId} />
                 ))}
               </div>
             </Accordion>
@@ -632,7 +660,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
               <SortableContext items={manifest.modules.map((_: any, index: number) => `module-${index}`)} strategy={verticalListSortingStrategy}>
                 <Accordion type="multiple" value={openModules} onValueChange={handleModuleValueChange}>
                   {manifest.modules.map((module: any, moduleIndex: number) => (
-                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} />
+                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} courseId={courseId} />
                   ))}
                 </Accordion>
               </SortableContext>

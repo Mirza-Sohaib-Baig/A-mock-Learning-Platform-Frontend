@@ -1,1 +1,1 @@
-export type CourseFileType = "video" | "reading" | "assignment" | "exam";
+export type CourseFileType = "video" | "reading" | "assignment" | "exam" | "scorm" | "quiz";

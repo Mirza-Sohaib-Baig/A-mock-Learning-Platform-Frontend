@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
-import { getAllContentItems } from "@/lib/course-content-utils";
 import { BookOpen, Clock, Eye } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -42,7 +41,11 @@ export function ReadingContent({
 
   // Unified progress tracking
   const { setCurrentLesson, refreshCourseProgress, refreshDetailedProgress, detailedProgress, courseProgress } = useUnifiedProgress();
-  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
+  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(
+    courseId, 
+    lessonSlug || '', 
+    moduleSlug || 'default-module' // Fallback to default-module if not provided
+  );
 
   // Simple progress tracking state
   const contentRef = useRef<HTMLDivElement>(null);
@@ -104,99 +107,28 @@ export function ReadingContent({
     }
   }, [courseId, lessonSlug, setCurrentLesson, markAsStarted, courseProgress, detailedProgress]);
 
-  // Handle Next button click to mark as completed
-  const handleNext = async () => {
+  // Handle Next button click - simply delegate to parent's onNext handler
+  // The parent (main page) will handle progress updates and navigation
+  const handleNext = () => {
+    console.log('📤 Reading content - Next button clicked, delegating to parent handler');
+    
+    // Calculate time spent for logging
     if (progressTrackingRef.current.sessionStarted) {
       const timeSpent = Math.floor((Date.now() - progressTrackingRef.current.startTime) / 1000);
-      
-      try {
-        // Check if lesson is already completed from summary API
-        const completionStatus = courseProgress?.lessonProgress?.[lessonSlug || '']?.completionStatus;
-        const isAlreadyCompleted = completionStatus === 'completed';
-        
-        console.log('📊 Next button clicked - Lesson status check:', {
-          lessonSlug,
-          completionStatus,
-          isAlreadyCompleted,
-          willCallUpdateAPI: !isAlreadyCompleted
-        });
-        
-        // Only call update API if lesson is not already completed
-        if (!isAlreadyCompleted) {
-          // Mark lesson as completed when Next is clicked
-          // Pass timeSpent to markAsCompleted which updates progress to 100% and refreshes
-          console.log('📤 Sending completion request for:', lessonSlug, 'with timeSpent:', timeSpent);
-          await markAsCompleted(undefined, undefined, timeSpent);
-          
-          // Explicitly refresh detailed progress to ensure sidebar updates
-          console.log('🔄 Explicitly refreshing detailed progress after completion');
-          await refreshDetailedProgress();
-        } else {
-          console.log('⏭️  Lesson already completed, skipping update API call');
-        }
-        
-        console.log('✅ Reading lesson handling via Next button:', {
-          contentId: effectiveContentId,
-          moduleSlug,
-          lessonSlug,
-          lessonTitle: title,
-          timeSpent,
-          wasAlreadyCompleted: isAlreadyCompleted
-        });
-        
-        // Small delay to ensure backend has processed the update (if called) and refresh has completed
-        if (!isAlreadyCompleted) {
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
-        
-        console.log('🔄 Progress refresh completed, proceeding to navigation');
-        
-        // Force navigation to next lesson by updating the state
-        // This bypasses the canGoNext logic
-        const allContentItems = getAllContentItems(courseContent);
-        const nextIndex = activeFileIndex + 1;
-        
-        if (nextIndex < allContentItems.length) {
-          const nextItem = allContentItems[nextIndex];
-          
-          console.log('Force navigating to next lesson:', {
-            currentIndex: activeFileIndex,
-            nextIndex,
-            nextItem: nextItem.title,
-            courseId
-          });
-          
-          // Set the next active file
-          setActiveFile({
-            id: nextItem.id,
-            title: nextItem.title,
-            type: nextItem.type as "reading" | "video" | "assignment" | "exam",
-            duration: nextItem.duration,
-            completed: false,
-            locked: false,
-            active: true,
-            file: nextItem.file,
-            lesson: nextItem.lesson,
-          });
-          
-          // Update the active file index
-          setActiveFileIndex(nextIndex);
-        } else {
-          console.log('No more lessons available, staying on current lesson');
-        }
-        
-      } catch (error) {
-        console.error('Error updating progress:', error);
-        // Fallback to original onNext
-        if (onNext) {
-          onNext();
-        }
-      }
+      console.log('⏱️ Reading session info:', {
+        lessonSlug,
+        timeSpent,
+        contentId: effectiveContentId
+      });
+    }
+    
+    // Delegate to the parent's onNext handler which has the full navigation logic
+    // The parent will handle: marking as completed, refreshing progress, finding next lesson, and navigating
+    if (onNext) {
+      console.log('✅ Calling parent onNext handler for navigation');
+      onNext();
     } else {
-      // If no session started, just call onNext
-      if (onNext) {
-        onNext();
-      }
+      console.warn('⚠️ No onNext handler available');
     }
   };
 
@@ -298,8 +230,9 @@ export function ReadingContent({
               Back
             </Button>
             <Button
-              className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white"
+              className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50 disabled:bg-gray-400"
               onClick={handleNext}
+              disabled={!canGoNext}
             >
               Next
             </Button>

@@ -60,10 +60,10 @@ interface UnifiedProgressContextType {
   clearError: () => void;
 
   // Lesson management functions
-  isLessonUnlocked: (lessonSlug: string) => boolean;
+  isLessonUnlocked: (lessonSlug: string, manifest?: any) => boolean;
   getNextLessonToUnlock: () => string | null;
   getLastAccessedLesson: () => string | null;
-  handleNextLesson: (currentLessonSlug: string, moduleSlug?: string) => Promise<string | null>;
+  handleNextLesson: (currentLessonSlug: string, moduleSlug: string) => Promise<string | null>;
   updateCourseProgress: (request: ProgressUpdateRequest) => Promise<void>;
 
   // Video tracking
@@ -94,6 +94,10 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
   const [detailedProgress, setDetailedProgress] = useState<CourseProgressDetail | null>(null);
   const [isDetailedProgressLoading, setIsDetailedProgressLoading] = useState(false);
   const detailedProgressRef = React.useRef<CourseProgressDetail | null>(null);
+
+  // Add hierarchical progress state
+  const [hierarchicalProgress, setHierarchicalProgress] = useState<any | null>(null);
+  const [isHierarchicalProgressLoading, setIsHierarchicalProgressLoading] = useState(false);
 
   // Initialize hooks
   const {
@@ -147,32 +151,10 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         FULL_LESSONS_DATA: progress.unifiedLessons
       });
       
-      // If unifiedLessons is empty or missing, try to populate from courseProgress
+      // If unifiedLessons is empty or missing, log warning
+      // DO NOT use summary API as fallback - it returns incorrect data
       if (!progress.unifiedLessons || progress.unifiedLessons.length === 0) {
-        console.warn('⚠️ No unifiedLessons in detailed progress, attempting to use summary API data');
-        if (courseProgress?.lessonProgress) {
-          progress.unifiedLessons = Object.entries(courseProgress.lessonProgress).map(([lessonSlug, lessonData]: [string, any]) => ({
-            lessonSlug,
-            timeSpent: lessonData.timeSpent || 0,
-            lastAccessed: lessonData.lastAccessed || '',
-            completionStatus: lessonData.completionStatus || 'not_started',
-            progressPercentage: lessonData.progressPercentage || 0
-          }));
-          
-          // Sort lessons by slug to ensure proper order
-          progress.unifiedLessons.sort((a: any, b: any) => {
-            const extractNumbers = (slug: string) => {
-              const match = slug.match(/lesson-(\d+)-(\d+)/);
-              return match ? [parseInt(match[1]), parseInt(match[2])] : [0, 0];
-            };
-            const [moduleA, lessonA] = extractNumbers(a.lessonSlug);
-            const [moduleB, lessonB] = extractNumbers(b.lessonSlug);
-            if (moduleA !== moduleB) return moduleA - moduleB;
-            return lessonA - lessonB;
-          });
-          
-          console.log('✅ Populated unifiedLessons from summary API:', progress.unifiedLessons.length, 'lessons (sorted)');
-        }
+        console.warn('⚠️ No unifiedLessons in detailed progress - backend issue (summary API disabled)');
       }
       
       // Always update to ensure latest data is reflected
@@ -184,58 +166,12 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     } catch (err: any) {
       console.error('❌ Error fetching detailed progress:', err);
       setError(err.message || 'Failed to fetch detailed progress');
-      
-      // Fallback: Try to create detailed progress from summary API data
-      console.log('🔄 Attempting fallback: creating detailed progress from summary API');
-      if (courseProgress?.lessonProgress) {
-        const unifiedLessons = Object.entries(courseProgress.lessonProgress).map(([lessonSlug, lessonData]: [string, any]) => ({
-          lessonSlug,
-          timeSpent: lessonData.timeSpent || 0,
-          lastAccessed: lessonData.lastAccessed || '',
-          completionStatus: lessonData.completionStatus || 'not_started',
-          progressPercentage: lessonData.progressPercentage || 0
-        }));
-        
-        // Sort lessons by slug to ensure proper order
-        unifiedLessons.sort((a, b) => {
-          const extractNumbers = (slug: string) => {
-            const match = slug.match(/lesson-(\d+)-(\d+)/);
-            return match ? [parseInt(match[1]), parseInt(match[2])] : [0, 0];
-          };
-          const [moduleA, lessonA] = extractNumbers(a.lessonSlug);
-          const [moduleB, lessonB] = extractNumbers(b.lessonSlug);
-          if (moduleA !== moduleB) return moduleA - moduleB;
-          return lessonA - lessonB;
-        });
-        
-        const fallbackProgress: CourseProgressDetail = {
-          courseId: courseId,
-          userId: '',
-          courseTitle: '',
-          overallCompletionStatus: courseProgress.overallCompletionStatus,
-          overallProgressPercentage: courseProgress.overallProgressPercentage,
-          totalModules: 0,
-          totalLessons: courseProgress.totalLessons,
-          completedModules: 0,
-          completedLessons: courseProgress.completedLessons,
-          inProgressLessons: courseProgress.inProgressLessons,
-          notStartedLessons: courseProgress.notStartedLessons,
-          totalTimeSpent: courseProgress.totalTimeSpent,
-          firstAccessed: courseProgress.firstAccessed || '',
-          lastAccessed: courseProgress.lastAccessed || '',
-          modules: [],
-          unifiedLessons
-        };
-        console.log('✅ Created fallback detailed progress:', fallbackProgress.unifiedLessons?.length, 'lessons (sorted)');
-        const timestampedFallback = { ...fallbackProgress, _timestamp: Date.now() };
-        detailedProgressRef.current = timestampedFallback;
-        setDetailedProgress(timestampedFallback);
-        setError(null); // Clear error since we have fallback data
-      }
+      // DO NOT use summary API as fallback - it returns incorrect data
+      console.warn('🚫 Summary API fallback disabled - fix backend API instead');
     } finally {
       setIsDetailedProgressLoading(false);
     }
-  }, [courseId, courseProgress]);
+  }, [courseId]);
 
   const refreshDetailedProgress = useCallback(async () => {
     await fetchDetailedProgress();
@@ -253,6 +189,7 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     console.log('🔍 Fetching hierarchical progress for course:', courseId);
     console.log('📡 About to call API: /courses/' + courseId + '/progress');
     
+    setIsHierarchicalProgressLoading(true);
     try {
       const progress = await courseProgressAPI.getHierarchicalProgress(courseId);
       console.log('✅ UnifiedProgressProvider - Hierarchical progress fetched:', {
@@ -265,8 +202,9 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         overallStatus: progress.overallCompletionStatus
       });
       
-      // For now, we'll log but not set state since the API might not be ready yet
-      console.log('📊 Hierarchical progress data available (not setting state yet)');
+      // Set the hierarchical progress state
+      setHierarchicalProgress(progress);
+      console.log('✅ Hierarchical progress state updated successfully');
     } catch (err: any) {
       console.error('❌ Error fetching hierarchical progress:', err);
       console.error('❌ Error details:', {
@@ -276,6 +214,8 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         data: err.response?.data
       });
       // Don't set error - this is optional for now
+    } finally {
+      setIsHierarchicalProgressLoading(false);
     }
   }, [courseId]);
 
@@ -288,9 +228,16 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
   }, [fetchCourseProgress, fetchDetailedProgress, fetchHierarchicalProgress]);
 
   // Lesson management functions
-  const isLessonUnlocked = useCallback((lessonSlug: string): boolean => {
-    if (!detailedProgress) return true; // Default to unlocked if no progress data
-    return courseProgressAPI.isLessonUnlocked(detailedProgress, lessonSlug);
+  const isLessonUnlocked = useCallback((lessonSlug: string, manifest?: any): boolean => {
+    if (!detailedProgress) {
+      // When no progress data, check manifest if provided to determine if it's the first lesson
+      if (manifest) {
+        // Use courseProgressAPI with null progress (it handles this case)
+        return courseProgressAPI.isLessonUnlocked(null as any, lessonSlug, manifest);
+      }
+      return false; // Default to locked if no progress data and no manifest
+    }
+    return courseProgressAPI.isLessonUnlocked(detailedProgress, lessonSlug, manifest);
   }, [detailedProgress]);
 
   const getNextLessonToUnlock = useCallback((): string | null => {
@@ -299,27 +246,32 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
   }, [detailedProgress]);
 
   const getLastAccessedLesson = useCallback((): string | null => {
-    if (!courseProgress?.lessonProgress) return null;
-    // Adapt summary (UnifiedCourseProgress) to CourseProgressSummary shape for helper
-    const summaryLike: any = {
-      lessonProgress: courseProgress.lessonProgress,
-      overallProgress: String(courseProgress.overallProgressPercentage ?? 0),
-      overallCompletionStatus: courseProgress.overallCompletionStatus,
-      overallSuccessStatus: courseProgress.overallSuccessStatus,
-      totalLessons: courseProgress.totalLessons,
-      completedLessons: courseProgress.completedLessons,
-      inProgressLessons: courseProgress.inProgressLessons,
-      notStartedLessons: courseProgress.notStartedLessons,
-      totalTimeSpent: courseProgress.totalTimeSpent,
-      currentLesson: courseProgress.currentLessonSlug,
-      currentModule: courseProgress.currentModuleSlug,
-      contentProgress: courseProgress.contentProgress,
-      activeSessions: 0,
-      firstAccessed: courseProgress.firstAccessed,
-      lastAccessed: courseProgress.lastAccessed,
-    };
-    return courseProgressAPI.getLastAccessedLesson(summaryLike);
-  }, [courseProgress]);
+    // Use hierarchical progress to find last accessed lesson
+    if (hierarchicalProgress && hierarchicalProgress.modules) {
+      let lastAccessedLesson: string | null = null;
+      let lastAccessedTime: Date | null = null;
+      
+      // Find the most recently accessed lesson
+      for (const module of hierarchicalProgress.modules) {
+        if (module.lessons) {
+          for (const lesson of module.lessons) {
+            if (lesson.lastAccessed) {
+              const accessedTime = new Date(lesson.lastAccessed);
+              if (!lastAccessedTime || accessedTime > lastAccessedTime) {
+                lastAccessedTime = accessedTime;
+                lastAccessedLesson = lesson.lessonSlug;
+              }
+            }
+          }
+        }
+      }
+      
+      return lastAccessedLesson;
+    }
+    
+    // Fallback: return null if no hierarchical progress
+    return null;
+  }, [hierarchicalProgress]);
 
   const updateCourseProgress = useCallback(async (request: ProgressUpdateRequest) => {
     try {
@@ -333,29 +285,38 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     }
   }, [refreshAllProgress]);
 
-  const handleNextLesson = useCallback(async (currentLessonSlug: string, moduleSlug?: string): Promise<string | null> => {
+  const handleNextLesson = useCallback(async (currentLessonSlug: string, moduleSlug: string): Promise<string | null> => {
     try {
-      // Mark current lesson as completed
+      // Mark current lesson as completed with timestamp
       await updateCourseProgress({
         courseId,
         lessonSlug: currentLessonSlug,
         moduleSlug,
         completionStatus: 'completed',
-        progressPercentage: 100
+        progressPercentage: 100,
+        completedAt: new Date().toISOString()
       });
 
-      // Get the next lesson to unlock
-      const nextLesson = getNextLessonToUnlock();
-      console.log('UnifiedProgressProvider - Next lesson to unlock:', nextLesson);
-      return nextLesson;
+      // IMPORTANT: getNextLessonToUnlock() relies on progress API which doesn't include lessons that haven't been started
+      // This causes issues when trying to navigate from Module 1 to Module 2
+      // Instead, return the currentLessonSlug and let the main page component handle finding the next lesson
+      // using the manifest, which has all lessons
+      console.log('UnifiedProgressProvider - Lesson marked as completed:', {
+        lessonSlug: currentLessonSlug,
+        moduleSlug,
+        completedAt: new Date().toISOString()
+      });
+      
+      // Return current lesson slug - the page component will use the manifest to find the next lesson
+      return currentLessonSlug;
     } catch (error) {
       console.error('Error handling next lesson:', error);
       throw error;
     }
-  }, [courseId, updateCourseProgress, getNextLessonToUnlock]);
+  }, [courseId, updateCourseProgress]);
 
   // Aggregate loading state
-  const isLoading = courseLoading || lessonLoading || isDetailedProgressLoading;
+  const isLoading = courseLoading || lessonLoading || isDetailedProgressLoading || isHierarchicalProgressLoading;
 
   // Fetch detailed progress and hierarchical progress on mount and when courseId changes
   useEffect(() => {
@@ -379,8 +340,22 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     }
   }, [courseError, lessonError, videoError, analyticsError]);
 
-  // Calculate course progress stats
+  // Calculate course progress stats (using hierarchical progress as it's more reliable)
   const courseProgressStats = React.useMemo(() => {
+    // Use hierarchical progress if available (more reliable than summary API)
+    if (hierarchicalProgress) {
+      return {
+        total: hierarchicalProgress.totalLessons || 0,
+        completed: hierarchicalProgress.completedLessons || 0,
+        inProgress: hierarchicalProgress.inProgressLessons || 0,
+        notStarted: hierarchicalProgress.notStartedLessons || 0,
+        completionRate: hierarchicalProgress.overallProgressPercentage || 0,
+        totalTimeSpent: hierarchicalProgress.totalTimeSpent || 0,
+        averageScore: 0 // Calculate from lesson scores if needed
+      };
+    }
+
+    // Fallback to summary API if hierarchical not available (though summary is disabled now)
     if (!courseProgress) {
       return {
         total: 0,
@@ -402,7 +377,7 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
       totalTimeSpent: courseProgress.totalTimeSpent,
       averageScore: 0 // Calculate from lesson scores if needed
     };
-  }, [courseProgress]);
+  }, [hierarchicalProgress, courseProgress]);
 
   // Update lesson progress wrapper
   const updateLessonProgress = useCallback(async (updates: Partial<LessonProgressUpdateRequest>) => {
@@ -419,11 +394,18 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         return;
       }
 
+      // Ensure moduleSlug is provided (required by backend)
+      if (!updates.moduleSlug) {
+        console.error('❌ moduleSlug is required but not provided in updates');
+        throw new Error('moduleSlug is required for progress update');
+      }
+
       // Determine existing status/progress from available sources
-      const summaryProgress = courseProgress?.lessonProgress?.[targetLesson];
+      // Priority: hierarchical > detailed progress (do NOT use summary API)
+      const hierarchical = hierarchicalProgress?.modules?.flatMap((m: any) => m.lessons || []).find((l: any) => l.lessonSlug === targetLesson);
       const detailed = (detailedProgress || detailedProgressRef.current)?.unifiedLessons?.find((l: any) => l.lessonSlug === targetLesson);
-      const existingStatus: any = summaryProgress?.completionStatus || detailed?.completionStatus;
-      const existingPct: number = summaryProgress?.progressPercentage ?? detailed?.progressPercentage ?? 0;
+      const existingStatus: any = hierarchical?.completionStatus || detailed?.completionStatus;
+      const existingPct: number = hierarchical?.progressPercentage ?? detailed?.progressPercentage ?? 0;
 
       // Prevent downgrades: do not change completed -> in_progress/not_started
       const requestedStatus = updates.completionStatus;
@@ -446,7 +428,25 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
         }
       }
 
-      const payload = { lessonSlug: targetLesson, ...updates } as LessonProgressUpdateRequest;
+      // Build the payload with all required fields
+      const payload: LessonProgressUpdateRequest = {
+        courseId,
+        lessonSlug: targetLesson,
+        moduleSlug: updates.moduleSlug,
+        completionStatus: updates.completionStatus,
+        progressPercentage: updates.progressPercentage,
+        timeSpent: updates.timeSpent,
+        score: updates.score,
+        passed: updates.passed
+      };
+
+      // Add completedAt timestamp if marking as completed
+      if (updates.completionStatus === 'completed') {
+        payload.completedAt = new Date().toISOString();
+        console.log('📅 Adding completedAt timestamp:', payload.completedAt);
+      }
+
+      console.log('📤 Sending payload to API:', payload);
 
       await updateProgress(payload);
 
@@ -480,7 +480,7 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
       toast.error('Failed to update progress');
       throw err; // Re-throw to let the calling component handle it
     }
-  }, [currentLessonSlug, updateProgress, courseId, refreshDetailedProgress, fetchCourseProgress]);
+  }, [currentLessonSlug, updateProgress, courseId, refreshDetailedProgress, fetchCourseProgress, hierarchicalProgress]);
 
   // Track video progress wrapper
   const trackVideoProgress = useCallback(async (request: VideoProgressRequest) => {
@@ -520,9 +520,9 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
 
     // Detailed progress (from course-progress API) - use ref as fallback to prevent undefined
     detailedProgress: detailedProgress || detailedProgressRef.current,
-    hierarchicalProgress: null, // Currently not implemented, added for sidebar compatibility
+    hierarchicalProgress, // Hierarchical progress from course-progress API
     isDetailedProgressLoading,
-    isHierarchicalProgressLoading: false,
+    isHierarchicalProgressLoading,
 
     // Current lesson progress
     currentLessonProgress,
@@ -562,7 +562,9 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     courseProgress,
     courseProgressStats,
     detailedProgress,
+    hierarchicalProgress,
     isDetailedProgressLoading,
+    isHierarchicalProgressLoading,
     currentLessonProgress,
     currentLessonSlug,
     isLoading,
@@ -572,6 +574,7 @@ export function UnifiedProgressProvider({ children, courseId }: UnifiedProgressP
     setCurrentLesson,
     refreshCourseProgress,
     refreshDetailedProgress,
+    refreshHierarchicalProgress,
     refreshAllProgress,
     clearError,
     isLessonUnlocked,
@@ -643,34 +646,43 @@ export function useVideoProgressTracking(courseId: string, lessonSlug: string, m
 }
 
 // Helper hook for lesson progress tracking
-export function useLessonProgressTracking(courseId: string, lessonSlug: string, moduleSlug?: string) {
+export function useLessonProgressTracking(courseId: string, lessonSlug: string, moduleSlug: string) {
   const { updateLessonProgress } = useUnifiedProgress();
 
   const markAsStarted = useCallback(async () => {
     await updateLessonProgress({
+      courseId,
+      lessonSlug,
+      moduleSlug,
       completionStatus: 'in_progress',
       progressPercentage: 1,
       timeSpent: 1
     });
-  }, [updateLessonProgress]);
+  }, [updateLessonProgress, courseId, lessonSlug, moduleSlug]);
 
   const updateProgress = useCallback(async (progressPercentage: number, timeSpent: number) => {
     await updateLessonProgress({
+      courseId,
+      lessonSlug,
+      moduleSlug,
       progressPercentage,
       timeSpent,
       completionStatus: progressPercentage >= 100 ? 'completed' : 'in_progress'
     });
-  }, [updateLessonProgress]);
+  }, [updateLessonProgress, courseId, lessonSlug, moduleSlug]);
 
   const markAsCompleted = useCallback(async (score?: number, passed?: boolean, timeSpent?: number) => {
     await updateLessonProgress({
+      courseId,
+      lessonSlug,
+      moduleSlug,
       completionStatus: 'completed',
       progressPercentage: 100,
       timeSpent: timeSpent || 1,
       score,
       passed
     });
-  }, [updateLessonProgress]);
+  }, [updateLessonProgress, courseId, lessonSlug, moduleSlug]);
 
   return {
     markAsStarted,

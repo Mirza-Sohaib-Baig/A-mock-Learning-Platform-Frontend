@@ -4,6 +4,7 @@ import { Header, HeaderTitle } from "@/components/header";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { getAllContentItems } from "@/lib/course-content-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
+import { courseProgressAPI } from "@/services/course-progress-api";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -28,7 +29,8 @@ function CourseContentPageContentInner({
   const unifiedProgressData = useUnifiedProgress();
   const { 
     courseProgress: summary, 
-    detailedProgress: progress, 
+    detailedProgress: progress,
+    hierarchicalProgress,
     isLoading: progressLoading, 
     getLastAccessedLesson,
     isLessonUnlocked
@@ -164,7 +166,101 @@ function CourseContentPageContentInner({
 
   useEffect(() => {
     if (isSuccess && courseData?.data) {
-      setCourseContent(courseData.data.manifest);
+      console.log('========================================');
+      console.log('📦 RAW COURSE MANIFEST:', JSON.stringify(courseData.data.manifest, null, 2));
+      console.log('========================================');
+      
+      const manifestStructure = {
+        modulesCount: courseData.data.manifest?.modules?.length,
+        modules: courseData.data.manifest?.modules?.map((mod: any) => ({
+          slug: mod.slug,
+          title: mod.title,
+          lessonsCount: mod.lessons?.length,
+          lessons: mod.lessons?.map((lesson: any) => ({
+            slug: lesson.slug,
+            title: lesson.title,
+            filesCount: lesson.files?.length,
+            files: lesson.files?.map((file: any) => ({
+              id: file.id,
+              path: file.path,
+              title: file.title,
+              type: file.type,
+              hasScoId: !!file.scorm?.sco_id,
+              scoId: file.scorm?.sco_id
+            }))
+          }))
+        }))
+      };
+      
+      console.log('📦 MANIFEST STRUCTURE:', manifestStructure);
+      
+      // Check for duplicate file IDs within each lesson
+      courseData.data.manifest?.modules?.forEach((mod: any) => {
+        mod.lessons?.forEach((lesson: any) => {
+          const fileIds = lesson.files?.map((f: any) => f.id) || [];
+          const fileTitles = lesson.files?.map((f: any) => f.title) || [];
+          const duplicateIds = fileIds.filter((id: string, index: number) => fileIds.indexOf(id) !== index);
+          
+          if (duplicateIds.length > 0) {
+            console.warn('⚠️ DUPLICATE FILE IDS DETECTED IN LESSON:', {
+              lessonSlug: lesson.slug,
+              lessonTitle: lesson.title,
+              totalFiles: fileIds.length,
+              fileIds,
+              fileTitles,
+              duplicateIds: [...new Set(duplicateIds)],
+              allFiles: lesson.files
+            });
+          }
+        });
+      });
+      
+      // WORKAROUND: Filter out duplicate SCORM asset entries that the backend incorrectly creates
+      // The backend creates two entries for the same file: one as "sco" and one as "asset"
+      // We only want the "sco" entry (the actual playable content)
+      const cleanedManifest = {
+        ...courseData.data.manifest,
+        modules: courseData.data.manifest?.modules?.map((mod: any) => ({
+          ...mod,
+          lessons: mod.lessons?.map((lesson: any) => {
+            const originalFileCount = lesson.files?.length || 0;
+            
+            // Filter out files that are marked as dependencies (scorm_type: "asset" and scorm.dependency: true)
+            const cleanedFiles = lesson.files?.filter((file: any) => {
+              const isScormAsset = file.meta?.scorm_type === 'asset' && file.scorm?.dependency === true;
+              
+              if (isScormAsset) {
+                console.warn('🧹 Filtering out SCORM asset dependency:', {
+                  lessonSlug: lesson.slug,
+                  fileName: file.title,
+                  path: file.path,
+                  reason: 'Backend incorrectly created separate entry for SCO dependency'
+                });
+                return false; // Remove this file
+              }
+              
+              return true; // Keep this file
+            }) || [];
+            
+            if (cleanedFiles.length !== originalFileCount) {
+              console.log('✅ Cleaned lesson files:', {
+                lessonSlug: lesson.slug,
+                originalCount: originalFileCount,
+                cleanedCount: cleanedFiles.length,
+                removed: originalFileCount - cleanedFiles.length
+              });
+            }
+            
+            return {
+              ...lesson,
+              files: cleanedFiles,
+              total_files: cleanedFiles.length
+            };
+          })
+        }))
+      };
+      
+      setCourseContent(cleanedManifest);
       setCourseId(courseData.data.courseId);
     }
   }, [isSuccess, courseData, setCourseContent, setCourseId, courseId]);
@@ -175,11 +271,13 @@ function CourseContentPageContentInner({
       hasCourseData: !!courseData,
       hasManifest: !!courseData?.data?.manifest,
       hasSummary: !!summary,
+      hasProgress: !!progress,
       hasInitialized: hasInitialized,
       timestamp: new Date().toISOString()
     });
     
-    if (courseData && courseData.data.manifest && summary && !hasInitialized) {
+    // Don't require summary since it's disabled - we use hierarchical progress now
+    if (courseData && courseData.data.manifest && !hasInitialized) {
       
       const allItems = getAllContentItems(courseData.data.manifest);
       if (allItems.length === 0) {
@@ -209,12 +307,16 @@ function CourseContentPageContentInner({
           // Priority: last completed file > last accessed file > first file
           let targetLessonItem = lessonItems[0]; // Default to first file
           
-          // Check if any files in this lesson are completed
+          // Check if any files in this lesson are completed (use hierarchical progress)
           const completedFiles = lessonItems.filter(item => {
-            // Check completion status from progress data
-            if (summary?.lessonProgress && initialLessonSlug) {
-              const lessonProgress = summary.lessonProgress[initialLessonSlug];
-              return lessonProgress?.completionStatus === 'completed';
+            // Check completion status from hierarchical progress data
+            if (hierarchicalProgress?.modules && initialLessonSlug) {
+              for (const module of hierarchicalProgress.modules) {
+                const lessonProgress = module.lessons?.find((l: any) => l.lessonSlug === initialLessonSlug);
+                if (lessonProgress) {
+                  return lessonProgress.completionStatus === 'completed';
+                }
+              }
             }
             return false;
           });
@@ -272,7 +374,7 @@ function CourseContentPageContentInner({
       // Mark sidebar as ready after initialization
       setIsSidebarReady(true);
     }
-  }, [courseData, summary, progress, hasInitialized, progressLoading, getInitialLesson, setActiveFileIndex, setActiveFile]);
+  }, [courseData, summary, progress, hierarchicalProgress, hasInitialized, progressLoading, getInitialLesson, setActiveFileIndex, setActiveFile]);
 
   const courseContent = useMemo(() => {
     if (!courseData || !courseData.data || !courseData.data.manifest) return [];
@@ -325,18 +427,22 @@ function CourseContentPageContentInner({
           
           const isActive = globalIndex === activeFileIndex;
           
-          // Check completion status from progress data
+          // Check completion status from hierarchical progress data
           let isCompleted = false;
-          console.log('Wrapper - Checking completion for lesson:', lesson.slug, 'Summary:', !!summary);
-          if (summary?.lessonProgress && lesson.slug) {
-            const lessonProgress = summary.lessonProgress[lesson.slug];
-            if (lessonProgress) {
-              isCompleted = lessonProgress.completionStatus === 'completed';
+          console.log('Wrapper - Checking completion for lesson:', lesson.slug, 'HierarchicalProgress:', !!hierarchicalProgress);
+          if (hierarchicalProgress?.modules && lesson.slug) {
+            for (const progressModule of hierarchicalProgress.modules) {
+              const lessonProgress = progressModule.lessons?.find((l: any) => l.lessonSlug === lesson.slug);
+              if (lessonProgress) {
+                isCompleted = lessonProgress.completionStatus === 'completed';
+                break;
+              }
             }
           }
           
-          // Check if lesson is locked based on progress
-          const isLocked = progress ? !isLessonUnlocked(lesson.slug) : false;
+          // Check if lesson is locked based on progress and manifest
+          // Pass the manifest to isLessonUnlocked so it can determine lesson order when no progress exists
+          const isLocked = progress ? !courseProgressAPI.isLessonUnlocked(progress, lesson.slug, courseData.data.manifest) : false;
           
           console.log(`File ${file.title} (${file.path}) - Global index: ${globalIndex}, activeFileIndex: ${activeFileIndex}, isActive: ${isActive}, completed: ${isCompleted}, locked: ${isLocked}`);
           
@@ -356,7 +462,7 @@ function CourseContentPageContentInner({
       })),
       expanded: module.slug === activeModuleId || moduleIndex === 0, // Expand active module or first module
     }));
-  }, [courseData, activeFileIndex, summary, progress, isLessonUnlocked]);
+  }, [courseData, activeFileIndex, summary, progress, hierarchicalProgress]);
 
   const onContentSelect = (content: ContentItem, index: number) => {
     console.log("onContentSelect called with:", { content, index });
@@ -387,7 +493,7 @@ function CourseContentPageContentInner({
           onContentSelect={onContentSelect}
           activeFileIndex={activeFileIndex !== undefined ? activeFileIndex : -1}
           detailedProgress={progress}
-          isLessonUnlocked={isLessonUnlocked}
+          isLessonUnlocked={(lessonSlug: string) => isLessonUnlocked(lessonSlug, courseData?.data?.manifest)}
         />
           )}
         </>

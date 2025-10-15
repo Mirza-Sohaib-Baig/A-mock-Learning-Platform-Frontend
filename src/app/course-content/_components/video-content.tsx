@@ -68,7 +68,11 @@ export function VideoContent({
   // Unified progress tracking
   const { setCurrentLesson, refreshDetailedProgress, courseProgress, detailedProgress } = useUnifiedProgress();
   const { trackProgress, getBookmark, setBookmark } = useVideoProgressTracking(courseId, lessonSlug || '', moduleSlug);
-  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(courseId, lessonSlug || '', moduleSlug);
+  const { markAsStarted, updateProgress, markAsCompleted } = useLessonProgressTracking(
+    courseId, 
+    lessonSlug || '', 
+    moduleSlug || 'default-module' // Fallback to default-module if not provided
+  );
 
   // Video element refs for progress tracking
   const videoRef = useRef<HTMLVideoElement>(null);

@@ -36,6 +36,7 @@ function CourseContentPageInner({
   const { 
     courseProgress: summary, 
     detailedProgress: progress, 
+    hierarchicalProgress,
     isLoading: progressLoading, 
     getLastAccessedLesson, 
     handleNextLesson, 
@@ -85,7 +86,7 @@ function CourseContentPageInner({
   useEffect(() => {
     const isEverythingReady = 
       !progressLoading && // Progress data is loaded
-      courseProgress && // Course progress is available
+      (hierarchicalProgress || progress) && // Progress is available (hierarchical or detailed)
       allContentItems.length > 0 && // Content items are available
       activeFile && // Active file is set
       isInitialized; // Initialization is complete
@@ -93,6 +94,8 @@ function CourseContentPageInner({
     console.log('🔍 Loading state check:', {
       progressLoading,
       hasCourseProgress: !!courseProgress,
+      hasHierarchicalProgress: !!hierarchicalProgress,
+      hasProgress: !!progress,
       allContentItemsLength: allContentItems.length,
       hasActiveFile: !!activeFile,
       isInitialized,
@@ -106,7 +109,7 @@ function CourseContentPageInner({
       console.log('⏳ Not everything ready, keeping loading on');
       setLoading(true);
     }
-  }, [progressLoading, courseProgress, allContentItems.length, activeFile, isInitialized, loading]);
+  }, [progressLoading, courseProgress, hierarchicalProgress, progress, allContentItems.length, activeFile, isInitialized, loading]);
 
   // Note: Initial lesson navigation is now handled by the CourseContentPageWrapper component
 
@@ -144,77 +147,66 @@ function CourseContentPageInner({
       isSameLesson: currentLessonSlug === nextLessonSlug
     });
     
-    // If moving to a different lesson, check if current lesson is completed
+    // If moving to a different lesson, check if next lesson should be accessible
     if (currentLessonSlug !== nextLessonSlug) {
-      // First check if current lesson is completed
-      const currentSummaryProgress = summary?.lessonProgress?.[currentLessonSlug];
-      const currentDetailedProgress = progress?.unifiedLessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
-      const currentHierarchicalProgress = unifiedProgress?.hierarchicalProgress?.modules?.find((m: any) => 
-        m.lessons?.some((l: any) => l.lessonSlug === currentLessonSlug)
-      )?.lessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
+      console.log('🔍 Moving to different lesson, checking if accessible');
       
-      const isCurrentLessonCompleted = 
-        currentSummaryProgress?.completionStatus === 'completed' ||
-        currentDetailedProgress?.completionStatus === 'completed' ||
-        currentHierarchicalProgress?.completionStatus === 'completed' ||
-        (currentSummaryProgress?.progressPercentage ?? currentDetailedProgress?.progressPercentage ?? 0) >= 100;
+      // Get all lesson slugs in order from the manifest
+      const allLessonSlugs: string[] = [];
+      if (courseContent && courseContent.modules) {
+        courseContent.modules.forEach((module: any) => {
+          if (module.lessons) {
+            module.lessons.forEach((lesson: any) => {
+              allLessonSlugs.push(lesson.slug);
+            });
+          }
+        });
+      }
+      
+      console.log('📚 All lessons from manifest:', allLessonSlugs);
+      
+      if (allLessonSlugs.length === 0) {
+        console.warn('⚠️ No lessons found in manifest, defaulting canGoNext = true');
+        return true; // If no manifest data, allow navigation
+      }
+      
+      const currentLessonIndex = allLessonSlugs.indexOf(currentLessonSlug);
+      const nextLessonIndex = allLessonSlugs.indexOf(nextLessonSlug);
+      
+      // If the next lesson is the immediate sequential next lesson, allow navigation
+      // This is because the content component will mark the current lesson as completed when "Next" is clicked
+      const isSequentialNextLesson = nextLessonIndex === currentLessonIndex + 1;
+      
+      // Also check if the next lesson is already unlocked (for cases where lessons have been completed before)
+      const isNextLessonUnlocked = isLessonUnlocked(nextLessonSlug, courseContent);
+      
+      const finalDecision = isSequentialNextLesson || isNextLessonUnlocked;
       
       console.log('🔍 Navigation - Cross-lesson navigation check:', {
         currentLessonSlug,
         nextLessonSlug,
-        isCurrentLessonCompleted,
-        currentSummaryStatus: currentSummaryProgress?.completionStatus,
-        currentDetailedStatus: currentDetailedProgress?.completionStatus,
-        currentHierarchicalStatus: currentHierarchicalProgress?.completionStatus,
-        canGoNext: isCurrentLessonCompleted
+        currentLessonIndex,
+        nextLessonIndex,
+        isSequentialNextLesson,
+        isNextLessonUnlocked,
+        hasCourseContent: !!courseContent,
+        canGoNext: finalDecision
       });
       
-      // Allow navigation to next lesson if current lesson is completed
-      return isCurrentLessonCompleted;
+      // Allow navigation if:
+      // 1. Next lesson is the immediate sequential next lesson (will be unlocked when current is completed)
+      // 2. OR next lesson is already unlocked (lesson has been accessed before)
+      return finalDecision;
     }
     
-    // If staying in the same lesson, check if current lesson is completed
-    if (currentLessonSlug) {
-      // Check both summary and detailed progress for completion status
-      const summaryProgress = summary?.lessonProgress?.[currentLessonSlug];
-      const detailedProgressForLesson = progress?.unifiedLessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
-      
-      // Also check hierarchical progress (same as sidebar)
-      const hierarchicalProgressForLesson = unifiedProgress?.hierarchicalProgress?.modules?.find((m: any) => 
-        m.lessons?.some((l: any) => l.lessonSlug === currentLessonSlug)
-      )?.lessons?.find((l: any) => l.lessonSlug === currentLessonSlug);
-      
-      const isCompletedFromSummary = summaryProgress?.completionStatus === 'completed';
-      const isCompletedFromDetailed = detailedProgressForLesson?.completionStatus === 'completed';
-      const isCompletedFromHierarchical = hierarchicalProgressForLesson?.completionStatus === 'completed';
-      const isCompletedFromProgressPercentage = (summaryProgress?.progressPercentage ?? detailedProgressForLesson?.progressPercentage ?? 0) >= 100;
-      
-      const isCurrentLessonCompleted = isCompletedFromSummary || isCompletedFromDetailed || isCompletedFromHierarchical || isCompletedFromProgressPercentage;
-      
-      console.log('🔍 Navigation - Current lesson completion check:', {
+    // If staying in the same lesson, allow navigation to next content within that lesson
+    // The lesson will be marked as completed when the user clicks "Next", not before
+    console.log('🔍 Navigation - Staying in same lesson:', {
         currentLessonSlug,
-        summaryProgress: summaryProgress?.completionStatus,
-        detailedProgress: detailedProgressForLesson?.completionStatus,
-        hierarchicalProgress: hierarchicalProgressForLesson?.completionStatus,
-        summaryPercentage: summaryProgress?.progressPercentage,
-        detailedPercentage: detailedProgressForLesson?.progressPercentage,
-        hierarchicalPercentage: hierarchicalProgressForLesson?.progressPercentage,
-        isCompletedFromSummary,
-        isCompletedFromDetailed,
-        isCompletedFromHierarchical,
-        isCompletedFromProgressPercentage,
-        isCurrentLessonCompleted,
-        canGoNext: isCurrentLessonCompleted,
-        allLessonProgress: summary?.lessonProgress,
-        allDetailedLessons: progress?.unifiedLessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus })),
-        allHierarchicalLessons: unifiedProgress?.hierarchicalProgress?.modules?.flatMap((m: any) => 
-          m.lessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus })) || []
-        )
-      });
-      return isCurrentLessonCompleted;
-    }
-    
-    console.log('🔍 Fallback case, canGoNext = true');
+      nextLessonSlug,
+      message: 'Allowing navigation within the same lesson',
+      canGoNext: true
+    });
     return true;
   }, [activeFileIndex, allContentItems, activeFile?.lesson?.slug, summary, progress, unifiedProgress?.hierarchicalProgress, isLessonUnlocked]);
   
@@ -222,12 +214,23 @@ function CourseContentPageInner({
 
   // Fetch content when activeFile changes
   useEffect(() => {
+    console.log('🔄 Content loading useEffect triggered');
+    console.log('📍 activeFile:', activeFile?.title);
+    console.log('📍 hasFile:', !!activeFile?.file);
+    console.log('📍 urlCourseId:', urlCourseId);
+    
     const fetchContent = async () => {
       if (!activeFile || !urlCourseId) {
         console.log('Missing activeFile or urlCourseId:', { activeFile, urlCourseId });
         return;
       }
 
+      console.log('📥 Fetching content for activeFile:', {
+        title: activeFile.title,
+        type: activeFile.type,
+        filePath: activeFile.file?.path,
+        lessonSlug: activeFile.lesson?.slug
+      });
       setLoading(true);
       try {
         // Check if activeFile has a specific file reference
@@ -240,6 +243,26 @@ function CourseContentPageInner({
           
           // Use the specific file reference
           const file = activeFile.file;
+          
+          // ⚠️ CRITICAL: Check for SCORM content FIRST before any other processing
+          if (
+            file.type === 'scorm' || 
+            file.scorm?.sco_id
+          ) {
+            // For SCORM content, don't fetch the HTML file
+            // The ScormPlayer component will handle the launch via SCORM API
+            console.log('✅ SCORM content detected EARLY - skipping file fetch, will use ScormPlayer');
+            console.log('SCORM details:', {
+              type: file.type,
+              scoId: file.scorm?.sco_id,
+              path: file.path,
+              hasScormInPath: file.path?.includes('scorm')
+            });
+            // Set null content data - ScormPlayer will handle everything
+            setContentData(null);
+            setLoading(false);
+            return; // EXIT EARLY - don't process any further
+          }
           
           if (file.type === 'video') {
             // Handle video content
@@ -308,6 +331,9 @@ function CourseContentPageInner({
               }
             }
           } else {
+            // NOTE: SCORM detection has been moved to the top of this function
+            // All SCORM files should be caught by the early check above
+            
             // Load content from API for other file types
             try {
               const response = await getFile(urlCourseId, file.path);
@@ -417,15 +443,19 @@ function CourseContentPageInner({
 
     // Simple logic: if no active file and we have data, select the resume point
     // BUT: Don't reset if we're already initialized (prevents quiz state reset)
-    if (!activeFile && allContentItems.length > 0 && courseProgress && !isInitialized) {
+    // Use hierarchicalProgress or progress instead of courseProgress (summary API is disabled)
+    const hasProgressData = hierarchicalProgress || progress || courseProgress;
+    if (!activeFile && allContentItems.length > 0 && hasProgressData && !isInitialized) {
       console.log('🎯 MAIN PAGE - Selecting resume point (initial load)');
       
-      // Check if there's any progress at all
-      const hasAnyProgress = courseProgress.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0;
+      // Check if there's any progress at all (safely check courseProgress)
+      const hasAnyProgress = courseProgress?.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0;
       console.log('🔍 MAIN PAGE - Progress check:', {
         hasAnyProgress,
-        lessonProgressKeys: courseProgress.lessonProgress ? Object.keys(courseProgress.lessonProgress) : [],
-        overallCompletionStatus: courseProgress.overallCompletionStatus
+        lessonProgressKeys: courseProgress?.lessonProgress ? Object.keys(courseProgress.lessonProgress) : [],
+        overallCompletionStatus: courseProgress?.overallCompletionStatus,
+        hasHierarchicalProgress: !!hierarchicalProgress,
+        hasProgress: !!progress
       });
       
       const resume = findCourseResumePoint(courseProgress, allContentItems, progress);
@@ -472,17 +502,20 @@ function CourseContentPageInner({
         setActiveFileIndex(0);
         setIsInitialized(true);
       }
-    } else if (!activeFile && allContentItems.length > 0 && courseProgress && isInitialized) {
+    } else if (!activeFile && allContentItems.length > 0 && hasProgressData && isInitialized) {
       console.log('⚠️ MAIN PAGE - Active file lost but already initialized, skipping reset to prevent quiz disruption');
     } else {
       console.log('⏳ MAIN PAGE - Waiting for data:', {
         hasActiveFile: !!activeFile,
         allContentItemsLength: allContentItems.length,
         hasCourseProgress: !!courseProgress,
+        hasHierarchicalProgress: !!hierarchicalProgress,
+        hasProgress: !!progress,
+        hasProgressData: !!hasProgressData,
         isInitialized
       });
     }
-  }, [activeFile, allContentItems, courseProgress, courseContent, progressLoading, setActiveFile, setActiveFileIndex]);
+  }, [activeFile, allContentItems, courseProgress, hierarchicalProgress, progress, courseContent, progressLoading, setActiveFile, setActiveFileIndex, isInitialized]);
 
   // Update current lesson in progress context when active file changes
   useEffect(() => {
@@ -503,29 +536,103 @@ function CourseContentPageInner({
   }, [activeFile?.lesson?.slug, setCurrentLesson, courseProgress]);
 
   const handleNext = async () => {
+    console.log('🔵 MAIN PAGE handleNext called');
+    console.log('📍 Current state:', {
+      activeFile: activeFile?.title,
+      activeFileIndex,
+      lessonSlug: activeFile?.lesson?.slug,
+      moduleSlug: activeFile?.lesson?.moduleSlug
+    });
+    
     if (!activeFile?.lesson?.slug) {
       console.warn('No active lesson to mark as completed');
       return;
     }
 
+    if (!activeFile?.lesson?.moduleSlug) {
+      console.error('❌ No moduleSlug available for lesson');
+      toast.error('Unable to update progress: Missing module information');
+      return;
+    }
+
     try {
-      // Use the new progress update logic
-      const nextLessonSlug = await handleNextLesson(
+      // Mark the current lesson as completed
+      console.log('🔄 Marking lesson as completed:', {
+        lessonSlug: activeFile.lesson.slug,
+        moduleSlug: activeFile.lesson.moduleSlug
+      });
+      const completedLessonSlug = await handleNextLesson(
         activeFile.lesson.slug, 
         activeFile.lesson.moduleSlug
       );
 
+      console.log('✅ Lesson marked as completed:', completedLessonSlug);
+
       // Refresh all progress data to ensure everything is in sync
+      console.log('🔄 Refreshing all progress data...');
       await refreshAllProgress();
 
-      if (nextLessonSlug) {
-        // Find the content item for the next lesson
+      // Small delay to ensure progress has been updated
+      await new Promise(resolve => setTimeout(resolve, 500));
+      console.log('✅ Progress refreshed');
+
+      // Find the next lesson using the manifest (which has ALL lessons)
+      // Get all lessons in order from the manifest
+      const allLessonSlugs: string[] = [];
+      const lessonToFirstContent: Record<string, number> = {};
+      
+      if (courseContent && courseContent.modules) {
+        let contentIndex = 0;
+        courseContent.modules.forEach((module: any) => {
+          if (module.lessons) {
+            module.lessons.forEach((lesson: any) => {
+              allLessonSlugs.push(lesson.slug);
+              // Store the index of the first content item for this lesson
+              lessonToFirstContent[lesson.slug] = contentIndex;
+              // Count how many content items this lesson has
+              contentIndex += (lesson.files?.length || 0);
+            });
+          }
+        });
+      }
+      
+      console.log('📚 All lessons in manifest:', allLessonSlugs);
+      console.log('📍 Current lesson:', activeFile.lesson.slug);
+      
+      // Find the current lesson index
+      const currentLessonIndex = allLessonSlugs.indexOf(activeFile.lesson.slug);
+      
+      if (currentLessonIndex === -1) {
+        console.error('Current lesson not found in manifest');
+        toast.error('Navigation error: Current lesson not found');
+        return;
+      }
+      
+      // Check if there's a next lesson
+      if (currentLessonIndex < allLessonSlugs.length - 1) {
+        const nextLessonSlug = allLessonSlugs[currentLessonIndex + 1];
+        console.log('🎯 Next lesson in sequence:', nextLessonSlug);
+        
+        // Check if the next lesson is unlocked using the most recent progress data
+        const isNextLessonUnlocked = isLessonUnlocked(nextLessonSlug, courseContent);
+        console.log('🔓 Is next lesson unlocked?', isNextLessonUnlocked);
+        
+        if (isNextLessonUnlocked) {
+          // Find the first content item for the next lesson
         const nextItemIndex = allContentItems.findIndex(item => 
           item.lesson?.slug === nextLessonSlug
         );
 
         if (nextItemIndex !== -1) {
           const nextItem = allContentItems[nextItemIndex];
+            
+            console.log('🎯 Found next content item:', {
+              index: nextItemIndex,
+              title: nextItem.title,
+              lessonSlug: nextItem.lesson?.slug,
+              hasFile: !!nextItem.file,
+              filePath: nextItem.file?.path
+            });
           
           // Check if the next item has a valid file path
           if (!nextItem.file || !nextItem.file.path || nextItem.file.path.trim() === '') {
@@ -536,6 +643,7 @@ function CourseContentPageInner({
               const item = allContentItems[nextValidIndex];
               if (item.lesson?.slug === nextLessonSlug && item.file && item.file.path && item.file.path.trim() !== '') {
                 console.log('Found next valid item at index:', nextValidIndex, item);
+                  console.log('🔄 Setting activeFile to:', item.title);
                 setActiveFile({
                   id: item.id,
                   title: item.title,
@@ -548,6 +656,7 @@ function CourseContentPageInner({
                   lesson: item.lesson,
                 });
                 setActiveFileIndex(nextValidIndex);
+                  console.log('✅ Navigation complete - activeFile and index updated');
                 toast.success('Lesson completed! Moving to next lesson.');
                 return;
               }
@@ -557,6 +666,7 @@ function CourseContentPageInner({
             console.log('Using first item of next lesson despite invalid file path');
           }
           
+            console.log('🔄 Setting activeFile to:', nextItem.title);
           setActiveFile({
             id: nextItem.id,
             title: nextItem.title,
@@ -569,14 +679,22 @@ function CourseContentPageInner({
             lesson: nextItem.lesson,
           });
           setActiveFileIndex(nextItemIndex);
+            console.log('✅ Navigation complete - activeFile and index updated');
+            console.log('✅ useEffect should now trigger to load content for:', nextItem.title);
           toast.success('Lesson completed! Moving to next lesson.');
-          console.log('Navigating to next lesson:', nextLessonSlug, 'item:', nextItem);
+            console.log('✅ Navigating to next lesson:', nextLessonSlug, 'item:', nextItem);
         } else {
           console.warn('Could not find content item for next lesson:', nextLessonSlug);
           toast.error('Could not navigate to next lesson');
         }
       } else {
-        // No more lessons to unlock - course completed
+          // Next lesson is locked
+          console.log('🔒 Next lesson is locked:', nextLessonSlug);
+          toast.info('Complete all lessons in the current module to unlock the next module');
+        }
+      } else {
+        // We're at the last lesson in the course
+        console.log('🎉 Course completed!');
         toast.success('Congratulations! You have completed the course.');
         router.push(`/courses/`);
       }
