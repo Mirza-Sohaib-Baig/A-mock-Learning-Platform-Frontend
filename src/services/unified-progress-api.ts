@@ -99,6 +99,7 @@ export interface LessonProgressUpdateRequest {
   score?: number;
   passed?: boolean;
   completedAt?: string; // ISO 8601 timestamp when lesson is completed
+  contentProgress?: Record<string, ContentProgressData>; // Individual file progress tracking
 }
 
 export interface VideoAnalytics {

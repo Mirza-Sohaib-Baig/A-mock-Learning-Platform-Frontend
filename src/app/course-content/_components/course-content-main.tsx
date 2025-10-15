@@ -15,7 +15,14 @@ import { VideoContent } from "./video-content";
 interface ContentItem {
   id: string;
   title: string;
-  type: "reading" | "video" | "assignment" | "quiz" | "exam" | "scorm" | "content";
+  type:
+    | "reading"
+    | "video"
+    | "assignment"
+    | "quiz"
+    | "exam"
+    | "scorm"
+    | "content";
   duration?: string;
   completed: boolean;
   path?: string;
@@ -50,6 +57,7 @@ interface CourseContentMainProps {
   canGoPrevious?: boolean;
   onQuizTakingChange?: (isTaking: boolean) => void;
   courseContent?: any; // Add course manifest data
+  isLastItem?: boolean; // Add prop to indicate if this is the last item
 }
 
 export function CourseContentMain({
@@ -63,11 +71,12 @@ export function CourseContentMain({
   canGoPrevious = false,
   onQuizTakingChange,
   courseContent,
+  isLastItem = false,
 }: CourseContentMainProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   // Always call hooks at the top level, regardless of content type
   const [isQuizTaking, setIsQuizTaking] = useState(false);
-  const [authToken, setAuthToken] = useState<string>('');
+  const [authToken, setAuthToken] = useState<string>("");
 
   // Handle quiz taking state changes
   const handleQuizTakingChange = (taking: boolean) => {
@@ -77,20 +86,26 @@ export function CourseContentMain({
 
   // Get auth token from localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('access_token') || '';
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("access_token") || "";
       setAuthToken(token);
     }
   }, []);
 
   // Initialize SCORM session - always call the hook but only use it for SCORM content
   // This ensures hooks are called in the same order every render (React rules of hooks)
-  const scoId = activeFile?.file?.scorm?.sco_id || '';
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:4000';
-  
+  const scoId = activeFile?.file?.scorm?.sco_id || "";
+  const backendUrl =
+    process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") ||
+    "http://localhost:4000";
+
   // Always call the hook at the top level, but it will skip if no scoId (handled in useScormSession)
-  const { sessionData, loading: scormLoading, error: scormError } = useScormSession({
-    courseId: courseId || '',
+  const {
+    sessionData,
+    loading: scormLoading,
+    error: scormError,
+  } = useScormSession({
+    courseId: courseId || "",
     scoId: scoId,
     backendUrl: backendUrl,
     authToken: authToken,
@@ -157,13 +172,13 @@ Python interpreters are available for many operating systems. A global community
   // Check if this is SCORM content FIRST (before content validation)
   // Only check explicit SCORM indicators, not file extensions
   const content = activeFile;
-  const isScormContent = 
-    content?.type === "scorm" || 
+  const isScormContent =
+    content?.type === "scorm" ||
     content?.file?.type === "scorm" ||
     (content?.file?.scorm && content?.file?.scorm?.sco_id);
 
   // Debug: Log detection results
-  console.log('🔍 SCORM Detection Check:', {
+  console.log("🔍 SCORM Detection Check:", {
     isScormContent,
     contentType: content?.type,
     fileType: content?.file?.type,
@@ -173,7 +188,7 @@ Python interpreters are available for many operating systems. A global community
     contentId: content?.id,
     contentPath: content?.path,
     fullContent: content,
-    contentData: contentData
+    contentData: contentData,
   });
 
   // Show error state if contentData is null/undefined/empty and we're not in Why Python content
@@ -243,43 +258,48 @@ Python interpreters are available for many operating systems. A global community
     path: content?.path,
     file: content?.file,
     fullContent: content,
-    isScormContent: isScormContent
+    isScormContent: isScormContent,
   });
 
   // Render SCORM player if this is SCORM content
   if (isScormContent) {
     // Show error if no sco_id
     if (!scoId) {
-      console.error('❌ SCORM content detected but missing sco_id:', {
+      console.error("❌ SCORM content detected but missing sco_id:", {
         activeFile,
-        expectedPath: 'activeFile.file.scorm.sco_id',
+        expectedPath: "activeFile.file.scorm.sco_id",
         actualType: content?.file?.type,
-        expectedType: 'scorm',
-        filePath: content?.file?.path
+        expectedType: "scorm",
+        filePath: content?.file?.path,
       });
-      
+
       return (
         <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
           <div className="text-center max-w-lg p-6">
             <AlertCircle className="h-8 w-8 mx-auto mb-4 text-red-500" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">SCORM Content Error</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              SCORM Content Error
+            </h3>
             <p className="text-sm text-gray-600 mb-4">
-              Cannot load SCORM content: Missing SCO ID. This indicates the SCORM package was not imported correctly.
+              Cannot load SCORM content: Missing SCO ID. This indicates the
+              SCORM package was not imported correctly.
             </p>
             <div className="bg-gray-100 p-4 rounded-md text-left mb-4">
               <p className="text-xs font-mono text-gray-700 mb-2">
                 <strong>Expected:</strong> file.scorm.sco_id
               </p>
               <p className="text-xs font-mono text-gray-700 mb-2">
-                <strong>File Path:</strong> {content?.file?.path || 'unknown'}
+                <strong>File Path:</strong> {content?.file?.path || "unknown"}
               </p>
               <p className="text-xs font-mono text-gray-700">
-                <strong>File Type:</strong> {content?.file?.type || 'unknown'} (should be 'scorm')
+                <strong>File Type:</strong> {content?.file?.type || "unknown"}{" "}
+                (should be 'scorm')
               </p>
             </div>
             <p className="text-xs text-gray-500">
-              Please contact your administrator. The backend needs to populate the sco_id field during SCORM import.
-              See SCORM_IMPORT_BACKEND_REQUIREMENTS.md for details.
+              Please contact your administrator. The backend needs to populate
+              the sco_id field during SCORM import. See
+              SCORM_IMPORT_BACKEND_REQUIREMENTS.md for details.
             </p>
           </div>
         </div>
@@ -294,7 +314,9 @@ Python interpreters are available for many operating systems. A global community
             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Loading SCORM Content</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Loading SCORM Content
+            </h3>
             <p className="text-sm text-gray-600">
               Initializing SCORM session...
             </p>
@@ -309,7 +331,9 @@ Python interpreters are available for many operating systems. A global community
         <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
           <div className="text-center max-w-md p-6">
             <AlertCircle className="h-8 w-8 mx-auto mb-2 text-red-500" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">SCORM Content Error</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              SCORM Content Error
+            </h3>
             <p className="text-sm text-gray-600 mb-4">
               Failed to initialize SCORM session:
             </p>
@@ -324,8 +348,8 @@ Python interpreters are available for many operating systems. A global community
       <div className="flex-1 bg-white flex flex-col h-full">
         {/* SCORM Player */}
         <div className="flex-1 min-h-0">
-          <ScormPlayer 
-            sessionData={sessionData} 
+          <ScormPlayer
+            sessionData={sessionData}
             authToken={authToken}
             debugMode={true}
           />
@@ -360,10 +384,14 @@ Python interpreters are available for many operating systems. A global community
   // Show VideoContent for video type
   if (content?.type === "video") {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some((lesson: any) => lesson.slug === content.lesson?.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -406,20 +434,24 @@ Python interpreters are available for many operating systems. A global community
     const rawPath = activeFile?.file?.path || activeFile?.path || "";
     // Remove .json extension if present (backend expects path without extension)
     const assignmentPath = rawPath.replace(/\.json$/, "");
-    
+
     console.log("AssignmentDisplay - Constructing assignment path:", {
       activeFile,
       filePath: activeFile?.file?.path,
       path: activeFile?.path,
       rawPath,
-      finalPath: assignmentPath
+      finalPath: assignmentPath,
     });
 
     // Find moduleSlug from courseContent (same logic as VideoContent)
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some((lesson: any) => lesson.slug === content.lesson?.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -449,10 +481,14 @@ Python interpreters are available for many operating systems. A global community
     contentData?.content?.type === "quiz"
   ) {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some((lesson: any) => lesson.slug === content.lesson?.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -491,23 +527,31 @@ Python interpreters are available for many operating systems. A global community
   if (
     !isScormContent && // Additional safeguard
     (content?.type === "reading" ||
-    contentData?.type === "reading" ||
-    contentData?.content?.type === "reading" ||
-    (!content?.type && !contentData?.type && !contentData?.content?.type)) // Default to reading for unspecified content
+      contentData?.type === "reading" ||
+      contentData?.content?.type === "reading" ||
+      (!content?.type && !contentData?.type && !contentData?.content?.type)) // Default to reading for unspecified content
   ) {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some((lesson: any) => lesson.slug === content.lesson?.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
       }
     }
 
-    const displayContent = contentData?.content || contentData?.html || contentData || defaultContent.sections[0].content;
-    
+    const displayContent =
+      contentData?.content ||
+      contentData?.html ||
+      contentData ||
+      defaultContent.sections[0].content;
+
     return (
       <ReadingContent
         title={content?.lesson?.title || content?.title || displayTitle}
@@ -533,19 +577,39 @@ Python interpreters are available for many operating systems. A global community
 
   // FINAL SAFEGUARD: If this is SCORM content, show the message instead of rendering HTML
   if (isScormContent) {
-    console.warn("⚠️ SCORM content reached default renderer! Showing SCORM message instead.");
+    console.warn(
+      "⚠️ SCORM content reached default renderer! Showing SCORM message instead."
+    );
     return (
       <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
         <div className="text-center max-w-md p-6">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="w-8 h-8 text-green-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">SCORM Content</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            SCORM Content
+          </h3>
           <p className="text-sm text-gray-600 mb-4">
-            This is SCORM content that opens in a separate window for the best learning experience.
+            This is SCORM content that opens in a separate window for the best
+            learning experience.
           </p>
           <p className="text-xs text-gray-500">
             Click on the content in the sidebar to launch it in a new window.
@@ -572,24 +636,28 @@ Python interpreters are available for many operating systems. A global community
 
   // SAFETY CHECK: Prevent SCORM HTML from being rendered with dangerouslySetInnerHTML
   // This is a last-resort protection in case SCORM content gets through other checks
-  const looksLikeScormHtml = 
-    typeof htmlContent === 'string' && (
-      htmlContent.includes('scormcontent/') ||
-      htmlContent.includes('js/bundle.css') ||
-      htmlContent.includes('LMSInitialize') ||
-      htmlContent.includes('API_1484_11') ||
-      htmlContent.includes('SCORM')
-    );
+  const looksLikeScormHtml =
+    typeof htmlContent === "string" &&
+    (htmlContent.includes("scormcontent/") ||
+      htmlContent.includes("js/bundle.css") ||
+      htmlContent.includes("LMSInitialize") ||
+      htmlContent.includes("API_1484_11") ||
+      htmlContent.includes("SCORM"));
 
   if (looksLikeScormHtml) {
-    console.error('🚨 SCORM HTML detected in regular content path - preventing render');
+    console.error(
+      "🚨 SCORM HTML detected in regular content path - preventing render"
+    );
     return (
       <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
         <div className="text-center max-w-md p-6">
           <AlertCircle className="h-8 w-8 mx-auto mb-2 text-red-500" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Content Error</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Content Error
+          </h3>
           <p className="text-sm text-gray-600">
-            SCORM content detected in wrong rendering path. Please refresh the page.
+            SCORM content detected in wrong rendering path. Please refresh the
+            page.
           </p>
         </div>
       </div>
@@ -725,7 +793,7 @@ Python interpreters are available for many operating systems. A global community
             disabled={!canGoNext}
             className="flex items-center gap-2"
           >
-            {canGoNext ? "Next" : "Finish"}
+            {isLastItem ? "Finish" : "Next"}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
