@@ -1,5 +1,13 @@
 import { Menu } from "@/types/menues";
-import { Book, Bookmark, Building2, FileText, Home, Users } from "lucide-react";
+import {
+  Book,
+  Bookmark,
+  Building2,
+  FileText,
+  Home,
+  Shield,
+  Users,
+} from "lucide-react";
 
 export const adminMenues: Menu[] = [
   {
@@ -36,6 +44,11 @@ export const adminMenues: Menu[] = [
     name: "Resources",
     icon: <Bookmark className="size-4" />,
     path: "/admin/resources",
+  },
+  {
+    name: "RQ Resilience",
+    icon: <Shield className="size-4" />,
+    path: "/admin/rq-resilience",
   },
 
   // Report & Analytics removed - hidden for now
@@ -81,6 +94,11 @@ export const superadminMenues: Menu[] = [
     name: "Resources",
     icon: <Bookmark className="size-4" />,
     path: "/admin/resources",
+  },
+  {
+    name: "RQ Resilience",
+    icon: <Shield className="size-4" />,
+    path: "/admin/rq-resilience",
   },
 ];
 
