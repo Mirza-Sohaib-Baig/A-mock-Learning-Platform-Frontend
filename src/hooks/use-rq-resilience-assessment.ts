@@ -28,11 +28,12 @@ export function useAssessments(params?: AssessmentsQueryParams) {
 }
 
 // Hook to fetch single assessment
-export function useAssessment(assessmentId: string) {
+export function useAssessment(assessmentId: string | undefined) {
   return useQuery({
-    queryKey: RQ_RESILIENCE_KEYS.assessment(assessmentId),
-    queryFn: () => rqResilienceApi.assessments.getById(assessmentId),
-    enabled: !!assessmentId,
+    queryKey: RQ_RESILIENCE_KEYS.assessment(assessmentId || ""),
+    queryFn: () => rqResilienceApi.assessments.getById(assessmentId!),
+    enabled:
+      !!assessmentId && assessmentId !== "undefined" && assessmentId !== "",
   });
 }
 

@@ -30,7 +30,7 @@ export const rqResilienceApi = {
       data: CreateAssessmentDto
     ): Promise<RQResilienceAssessment> => {
       const response = await httpClient.post(`${BASE_URL}/assessments`, data);
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -42,7 +42,7 @@ export const rqResilienceApi = {
       const response = await httpClient.get(`${BASE_URL}/assessments`, {
         params,
       });
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -52,7 +52,7 @@ export const rqResilienceApi = {
       const response = await httpClient.get(
         `${BASE_URL}/assessments/${assessmentId}`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -66,7 +66,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/assessments/${assessmentId}`,
         data
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -83,7 +83,7 @@ export const rqResilienceApi = {
       const response = await httpClient.post(
         `${BASE_URL}/assessments/${assessmentId}/publish`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -93,7 +93,7 @@ export const rqResilienceApi = {
       const response = await httpClient.get(
         `${BASE_URL}/assessments/${assessmentId}/preview`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
   },
 
@@ -110,7 +110,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/assessments/${assessmentId}/sections`,
         data
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -124,7 +124,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/sections/${sectionId}`,
         data
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -148,7 +148,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/sections/${sectionId}/questions`,
         data
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -162,7 +162,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/questions/${questionId}`,
         data
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -195,7 +195,7 @@ export const rqResilienceApi = {
       const response = await httpClient.post(
         `${BASE_URL}/assessments/${assessmentId}/start`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -209,7 +209,7 @@ export const rqResilienceApi = {
         `${BASE_URL}/responses/${responseId}/answers`,
         answers
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -219,7 +219,7 @@ export const rqResilienceApi = {
       const response = await httpClient.post(
         `${BASE_URL}/responses/${responseId}/submit`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
 
     /**
@@ -229,7 +229,7 @@ export const rqResilienceApi = {
       const response = await httpClient.get(
         `${BASE_URL}/responses/${responseId}`
       );
-      return response.data;
+      return response.data.data || response.data;
     },
   },
 };
