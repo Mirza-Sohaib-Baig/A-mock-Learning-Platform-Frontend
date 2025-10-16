@@ -1,28 +1,28 @@
 "use client";
 
 import {
-  useUnifiedCourseAnalytics,
-  useUnifiedCourseProgress,
-  useUnifiedLessonProgress,
-  useUnifiedVideoProgress,
+    useUnifiedCourseAnalytics,
+    useUnifiedCourseProgress,
+    useUnifiedLessonProgress,
+    useUnifiedVideoProgress,
 } from "@/hooks/use-unified-progress";
 import {
-  CourseProgressDetail,
-  ProgressUpdateRequest,
-  courseProgressAPI,
+    CourseProgressDetail,
+    ProgressUpdateRequest,
+    courseProgressAPI,
 } from "@/services/course-progress-api";
 import {
-  LessonProgressData,
-  LessonProgressUpdateRequest,
-  UnifiedCourseProgress,
-  VideoProgressRequest,
+    LessonProgressData,
+    LessonProgressUpdateRequest,
+    UnifiedCourseProgress,
+    VideoProgressRequest,
 } from "@/services/unified-progress-api";
 import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useState,
 } from "react";
 import { toast } from "sonner";
 
@@ -299,10 +299,6 @@ export function UnifiedProgressProvider({
                 hierarchicalProgress.modules[0]?.moduleSlug &&
               module.lessons[0]?.lessonSlug === lessonSlug
             ) {
-              console.log(
-                "✅ Hierarchical: First lesson of first module, unlocked:",
-                lessonSlug
-              );
               return true;
             }
 
@@ -329,17 +325,6 @@ export function UnifiedProgressProvider({
                 }
               }
 
-              console.log("✅ Hierarchical: Lesson unlock check:", {
-                lessonSlug,
-                previousLessonSlug: previousLesson.lessonSlug,
-                previousLessonStatus: previousLesson.completionStatus,
-                previousLessonProgress: previousLesson.progressPercentage,
-                previousLessonFilesCompleted:
-                  previousLesson.files?.every((f: any) => f.completed) ||
-                  "no files",
-                isPreviousLessonCompleted,
-                isUnlocked: isPreviousLessonCompleted,
-              });
               return isPreviousLessonCompleted;
             }
 
@@ -361,28 +346,11 @@ export function UnifiedProgressProvider({
                 const isPreviousModuleCompleted =
                   previousModule.completedLessons ===
                   previousModule.totalLessons;
-                console.log(
-                  "✅ Hierarchical: First lesson of module, checking previous module:",
-                  {
-                    lessonSlug,
-                    moduleSlug: module.moduleSlug,
-                    previousModuleSlug: previousModule.moduleSlug,
-                    previousModuleCompleted: isPreviousModuleCompleted,
-                    isUnlocked: isPreviousModuleCompleted,
-                  }
-                );
                 return isPreviousModuleCompleted;
               }
             }
 
             // If we found the lesson but it's not the first lesson and previous is not completed
-            console.log("❌ Hierarchical: Lesson locked:", {
-              lessonSlug,
-              moduleSlug: module.moduleSlug,
-              lessonIndex,
-              reason:
-                "Previous lesson not completed or previous module not completed",
-            });
             return false;
           }
         }

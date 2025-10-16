@@ -3,11 +3,12 @@ import { UnifiedCourseProgress } from '@/services/unified-progress-api';
 export interface ResumePoint {
   lessonSlug: string;
   contentIndex: number;
-  reason: 'most_recently_completed' | 'current_lesson' | 'last_incomplete' | 'first_lesson';
+  reason: 'most_recently_completed' | 'current_lesson' | 'last_incomplete' | 'first_lesson' | 'next_incomplete_lesson' | 'current_lesson_all_completed' | 'all_completed_start_over';
 }
 
 /**
  * Find the best resume point for a course based on user progress
+ * This is the legacy function - use findNextLessonToComplete for smart resume
  */
 export function findCourseResumePoint(
   courseProgress: UnifiedCourseProgress | null,
@@ -185,6 +186,194 @@ export function findCourseResumePoint(
 }
 
 /**
+ * Find the next lesson the user should complete based on their progress
+ * This is the smart resume function that ensures users continue from where they left off
+ */
+export function findNextLessonToComplete(
+  courseProgress: UnifiedCourseProgress | null,
+  allContentItems: any[],
+  detailedProgress?: any,
+  callId?: string,
+  hierarchicalProgress?: any
+): ResumePoint | null {
+  const internalCallId = callId || Math.random().toString(36).substr(2, 9);
+  console.log(`🎯 [${internalCallId}] findNextLessonToComplete called with:`, {
+    courseProgress,
+    allContentItemsLength: allContentItems.length,
+    lessonProgress: courseProgress?.lessonProgress,
+    hasDetailedProgress: !!detailedProgress,
+    detailedProgressKeys: detailedProgress ? Object.keys(detailedProgress) : [],
+    unifiedLessons: detailedProgress?.unifiedLessons?.length || 0,
+    hasHierarchicalProgress: !!hierarchicalProgress,
+    hierarchicalModules: hierarchicalProgress?.modules?.length || 0
+  });
+
+  if (!allContentItems.length) {
+    console.log(`[${internalCallId}] No content items available, returning null`);
+    return null;
+  }
+
+  // Debug: Log all content items to understand the structure
+  console.log(`🎯 [${internalCallId}] SMART RESUME - All content items:`, allContentItems.map((item, index) => ({
+    index,
+    id: item.id,
+    title: item.title,
+    lessonSlug: item.lesson?.slug,
+    type: item.type
+  })));
+
+  // Get completed lessons from progress data
+  let completedLessons: string[] = [];
+  
+  // Priority 1: Use hierarchical progress data (most reliable)
+  if (hierarchicalProgress?.modules) {
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Using hierarchical progress data`);
+    hierarchicalProgress.modules.forEach((module: any) => {
+      if (module.lessons) {
+        module.lessons.forEach((lesson: any) => {
+          if (lesson.completionStatus === 'completed') {
+            completedLessons.push(lesson.lessonSlug);
+          }
+        });
+      }
+    });
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Hierarchical progress completed lessons:`, completedLessons);
+  }
+  // Priority 2: Use detailed progress data
+  else if (detailedProgress?.unifiedLessons) {
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Detailed progress unifiedLessons:`, detailedProgress.unifiedLessons);
+    completedLessons = detailedProgress.unifiedLessons
+      .filter((lesson: any) => lesson.completionStatus === 'completed')
+      .map((lesson: any) => lesson.lessonSlug);
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Using detailed progress, completed lessons:`, completedLessons);
+  } 
+  // Priority 3: Use course progress summary data
+  else if (courseProgress?.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0) {
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Course progress lessonProgress:`, courseProgress.lessonProgress);
+    completedLessons = Object.entries(courseProgress.lessonProgress)
+      .filter(([_, progress]) => progress.completionStatus === 'completed')
+      .map(([slug, _]) => slug);
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Using summary progress, completed lessons:`, completedLessons);
+  }
+
+  // Create a map of lesson completion status for quick lookup
+  const lessonCompletionMap = new Map<string, boolean>();
+  
+  // First, initialize all lessons from content items as not completed
+  allContentItems.forEach((item) => {
+    if (item.lesson?.slug) {
+      lessonCompletionMap.set(item.lesson.slug, false);
+    }
+  });
+  
+  // Priority 1: Use hierarchical progress data
+  if (hierarchicalProgress?.modules) {
+    console.log(`🎯 [${internalCallId}] SMART RESUME - Populating lessonCompletionMap from hierarchical progress:`, hierarchicalProgress.modules.map((module: any) => ({
+      moduleSlug: module.moduleSlug,
+      lessons: module.lessons?.map((lesson: any) => ({
+        lessonSlug: lesson.lessonSlug,
+        completionStatus: lesson.completionStatus,
+        isCompleted: lesson.completionStatus === 'completed'
+      }))
+    })));
+    
+    hierarchicalProgress.modules.forEach((module: any) => {
+      if (module.lessons) {
+        module.lessons.forEach((lesson: any) => {
+          const isCompleted = lesson.completionStatus === 'completed';
+          console.log(`🎯 [${internalCallId}] SMART RESUME - Setting lesson completion:`, {
+            lessonSlug: lesson.lessonSlug,
+            completionStatus: lesson.completionStatus,
+            isCompleted
+          });
+          lessonCompletionMap.set(lesson.lessonSlug, isCompleted);
+        });
+      }
+    });
+  }
+  // Priority 2: Use detailed progress data
+  else if (detailedProgress?.unifiedLessons) {
+    detailedProgress.unifiedLessons.forEach((lesson: any) => {
+      lessonCompletionMap.set(lesson.lessonSlug, lesson.completionStatus === 'completed');
+    });
+  } 
+  // Priority 3: Use course progress summary data
+  else if (courseProgress?.lessonProgress) {
+    Object.entries(courseProgress.lessonProgress).forEach(([slug, progress]) => {
+      lessonCompletionMap.set(slug, progress.completionStatus === 'completed');
+    });
+  }
+
+  console.log(`🎯 [${internalCallId}] SMART RESUME - Lesson completion map:`, Object.fromEntries(lessonCompletionMap));
+
+  // Strategy 1: Find the first incomplete lesson in course order
+  for (let i = 0; i < allContentItems.length; i++) {
+    const item = allContentItems[i];
+    const lessonSlug = item.lesson?.slug;
+    
+    if (lessonSlug) {
+      const isCompleted = lessonCompletionMap.get(lessonSlug) ?? false;
+      
+      console.log(`🎯 [${internalCallId}] SMART RESUME - Checking lesson:`, {
+        index: i,
+        lessonSlug,
+        title: item.title,
+        isCompleted,
+        mapValue: lessonCompletionMap.get(lessonSlug),
+        completionStatus: detailedProgress?.unifiedLessons?.find((l: any) => l.lessonSlug === lessonSlug)?.completionStatus
+      });
+      
+      if (!isCompleted) {
+        console.log(`🎯 [${internalCallId}] SMART RESUME - Found first incomplete lesson:`, {
+          lessonSlug,
+          index: i,
+          title: item.title,
+          reason: 'next_incomplete_lesson'
+        });
+        
+        return {
+          lessonSlug,
+          contentIndex: i,
+          reason: 'next_incomplete_lesson'
+        };
+      }
+    }
+  }
+
+  // Strategy 2: If all lessons are completed, check if user is in the middle of a lesson
+  if (courseProgress?.currentLessonSlug) {
+    const currentLessonIndex = allContentItems.findIndex(
+      item => item.lesson?.slug === courseProgress.currentLessonSlug
+    );
+    
+    if (currentLessonIndex !== -1) {
+      console.log(`🎯 [${internalCallId}] SMART RESUME - All lessons completed, resuming from current lesson:`, {
+        lessonSlug: courseProgress.currentLessonSlug,
+        index: currentLessonIndex,
+        reason: 'current_lesson_all_completed'
+      });
+      
+      return {
+        lessonSlug: courseProgress.currentLessonSlug,
+        contentIndex: currentLessonIndex,
+        reason: 'current_lesson_all_completed'
+      };
+    }
+  }
+
+  // Strategy 3: If all lessons are completed and no current lesson, start from first lesson
+  console.log(`🎯 [${internalCallId}] SMART RESUME - All lessons completed, starting from first lesson:`, {
+    reason: 'all_completed_start_over'
+  });
+  
+  return {
+    lessonSlug: allContentItems[0]?.lesson?.slug || '',
+    contentIndex: 0,
+    reason: 'all_completed_start_over'
+  };
+}
+
+/**
  * Get resume message for user
  */
 export function getResumeMessage(resumePoint: ResumePoint | null): string {
@@ -200,6 +389,12 @@ export function getResumeMessage(resumePoint: ResumePoint | null): string {
     case 'last_incomplete':
       return `Continuing from your last incomplete lesson`;
     case 'first_lesson':
+      return `Starting course from the beginning`;
+    case 'next_incomplete_lesson':
+      return `Continuing with your next lesson to complete`;
+    case 'current_lesson_all_completed':
+      return `All lessons completed! Resuming from current position`;
+    case 'all_completed_start_over':
       return `All lessons completed! Starting from the beginning`;
     default:
       return 'Starting course';
@@ -217,6 +412,9 @@ export function shouldShowResumeNotification(
     return false;
   }
 
-  // Show notification if resuming from current lesson or last incomplete
-  return resumePoint.reason === 'current_lesson' || resumePoint.reason === 'last_incomplete';
+  // Show notification for smart resume reasons
+  return resumePoint.reason === 'next_incomplete_lesson' || 
+         resumePoint.reason === 'current_lesson' || 
+         resumePoint.reason === 'last_incomplete' ||
+         resumePoint.reason === 'current_lesson_all_completed';
 }

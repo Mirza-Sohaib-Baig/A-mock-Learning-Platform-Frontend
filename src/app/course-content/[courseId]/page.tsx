@@ -2,11 +2,11 @@
 
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import {
-  getAllContentItems,
-  getNextContentItem,
-  loadLessonContent,
+    getAllContentItems,
+    getNextContentItem,
+    loadLessonContent,
 } from "@/lib/course-content-utils";
-import { findCourseResumePoint } from "@/lib/course-resume-utils";
+import { findNextLessonToComplete } from "@/lib/course-resume-utils";
 import { getFile } from "@/services/digital-ocean-api";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -574,22 +574,80 @@ function CourseContentPageInner({
         hasProgress: !!progress,
       });
 
-      const resume = findCourseResumePoint(
+      // Debug: Log the data being passed to the resume function
+      console.log("🎯 MAIN PAGE - Data being passed to resume function:", {
+        courseProgress: courseProgress ? {
+          id: courseProgress.id,
+          courseId: courseProgress.courseId,
+          overallCompletionStatus: courseProgress.overallCompletionStatus,
+          completedLessons: courseProgress.completedLessons,
+          totalLessons: courseProgress.totalLessons,
+          lessonProgressKeys: Object.keys(courseProgress.lessonProgress || {}),
+          currentLessonSlug: courseProgress.currentLessonSlug,
+          lessonProgress: courseProgress.lessonProgress
+        } : null,
+        progress: progress ? {
+          courseId: progress.courseId,
+          totalLessons: progress.totalLessons,
+          completedLessons: progress.completedLessons,
+          unifiedLessonsCount: progress.unifiedLessons?.length || 0,
+          unifiedLessons: progress.unifiedLessons?.map((l: any) => ({
+            lessonSlug: l.lessonSlug,
+            completionStatus: l.completionStatus
+          })) || []
+        } : null,
+        hierarchicalProgress: hierarchicalProgress ? {
+          courseId: hierarchicalProgress.courseId,
+          overallCompletionStatus: hierarchicalProgress.overallCompletionStatus,
+          overallProgressPercentage: hierarchicalProgress.overallProgressPercentage,
+          modulesCount: hierarchicalProgress.modules?.length || 0,
+          modules: hierarchicalProgress.modules?.map((m: any) => ({
+            moduleSlug: m.moduleSlug,
+            completionStatus: m.completionStatus,
+            lessonsCount: m.lessons?.length || 0,
+            lessons: m.lessons?.map((l: any) => ({
+              lessonSlug: l.lessonSlug,
+              completionStatus: l.completionStatus
+            })) || []
+          })) || []
+        } : null,
+        allContentItemsCount: allContentItems.length,
+        allContentItems: allContentItems.map((item, index) => ({
+          index,
+          id: item.id,
+          title: item.title,
+          lessonSlug: item.lesson?.slug,
+          type: item.type
+        }))
+      });
+
+      // Use the new smart resume function that finds the next lesson to complete
+      const callId = Math.random().toString(36).substr(2, 9);
+      console.log(`🎯 MAIN PAGE [${callId}] - Calling findNextLessonToComplete`);
+      
+      const resume = findNextLessonToComplete(
         courseProgress,
         allContentItems,
-        progress
+        progress,
+        callId,
+        hierarchicalProgress
       );
 
-      console.log("Found resume point:", resume);
+      console.log(`🎯 MAIN PAGE [${callId}] - Found resume point:`, resume);
 
       if (resume) {
         const resumeItem = allContentItems[resume.contentIndex];
-        console.log("Resuming course from:", {
+        console.log("🎯 SMART RESUME - Resuming course from:", {
           lessonSlug: resume.lessonSlug,
           contentIndex: resume.contentIndex,
           reason: resume.reason,
           itemTitle: resumeItem?.title,
         });
+
+        // Show resume notification for smart resume reasons
+        if (resume.reason === 'next_incomplete_lesson' || resume.reason === 'current_lesson') {
+          toast.success(`Resuming from: ${resumeItem?.title}`);
+        }
 
         // Ensure moduleSlug is preserved in the lesson object
         const resumeLessonWithModuleSlug = {
@@ -612,7 +670,7 @@ function CourseContentPageInner({
         setIsInitialized(true);
       } else {
         // Fallback to first item
-        console.log("No resume point found, using first item");
+        console.log("🎯 SMART RESUME - No resume point found, using first item");
         const firstItem = allContentItems[0];
         // Ensure moduleSlug is preserved in the lesson object
         const firstLessonWithModuleSlug = {

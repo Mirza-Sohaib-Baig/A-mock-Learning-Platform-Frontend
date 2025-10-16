@@ -6,15 +6,15 @@ import { getAllContentItems } from "@/lib/course-content-utils";
 import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
 import {
-  BookOpen,
-  CheckCircle,
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  LogOut,
-  PenTool,
-  Play,
-  PlayCircle,
+    BookOpen,
+    CheckCircle,
+    ChevronLeft,
+    ChevronRight,
+    Lock,
+    LogOut,
+    PenTool,
+    Play,
+    PlayCircle,
 } from "lucide-react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
@@ -83,19 +83,6 @@ export function CourseContentSidebar({
   console.log("🔍 Sidebar - Progress Data Check (hierarchical API only):", {
     hasHierarchicalProgress: !!hierarchicalProgress,
     hierarchicalModulesCount: hierarchicalProgress?.modules?.length,
-    hierarchicalProgress: hierarchicalProgress
-      ? {
-          totalModules: hierarchicalProgress.totalModules,
-          totalLessons: hierarchicalProgress.totalLessons,
-          completedModules: hierarchicalProgress.completedModules,
-          completedLessons: hierarchicalProgress.completedLessons,
-          modules: hierarchicalProgress.modules?.map((m: any) => ({
-            slug: m.moduleSlug,
-            status: m.completionStatus,
-            lessonsCount: m.lessons?.length,
-          })),
-        }
-      : null,
     hasIsLessonUnlocked: typeof isLessonUnlocked === "function",
     timestamp: new Date().toISOString(),
   });
@@ -117,19 +104,12 @@ export function CourseContentSidebar({
     const allItems = getAllContentItems(courseContent);
     const activeItem = allItems[activeFileIndex];
 
-    console.log(
-      "🔄 Sidebar - Re-computing processedModules (hierarchical API only)"
-    );
-    console.log(
-      "Sidebar - Processing modules with activeFileIndex:",
-      activeFileIndex
-    );
-    console.log("Sidebar - Active item:", activeItem);
-    console.log("Sidebar - hierarchicalProgress:", hierarchicalProgress);
-    console.log(
-      "Sidebar - hierarchicalProgress.modules:",
-      hierarchicalProgress?.modules
-    );
+    // Only log when there are significant changes to avoid spam
+    if (activeFileIndex !== -1) {
+      console.log(
+        "🔄 Sidebar - Re-computing processedModules (hierarchical API only)"
+      );
+    }
 
     return courseContent.modules.map((module: any, moduleIndex: number) => {
       // Check if this module contains the active lesson
@@ -186,21 +166,17 @@ export function CourseContentSidebar({
             allLessonsCompleted &&
             allPreviousModulesCompleted;
 
-          console.log("✅ Sidebar - Module completion from hierarchical API:", {
-            moduleSlug: module.slug,
-            moduleIndex,
-            backendStatus: moduleProgress.completionStatus,
-            totalLessons: moduleProgress.totalLessons,
-            completedLessons: moduleProgress.completedLessons,
-            allLessonsCompleted,
-            allPreviousModulesCompleted,
-            finalModuleCompleted: moduleCompleted,
-            note: !allPreviousModulesCompleted
-              ? "Previous module not complete"
-              : allLessonsCompleted
-              ? "All lessons completed"
-              : `Only ${moduleProgress.completedLessons}/${moduleProgress.totalLessons} completed`,
-          });
+          // Only log module completion for debugging when needed
+          if (moduleIndex === 0 || moduleCompleted) {
+            console.log("✅ Sidebar - Module completion from hierarchical API:", {
+              moduleSlug: module.slug,
+              moduleIndex,
+              backendStatus: moduleProgress.completionStatus,
+              totalLessons: moduleProgress.totalLessons,
+              completedLessons: moduleProgress.completedLessons,
+              finalModuleCompleted: moduleCompleted,
+            });
+          }
         }
       }
       // DO NOT USE detailedProgress or summary API - they return incorrect data
@@ -235,31 +211,32 @@ export function CourseContentSidebar({
           previousModuleAllLessonsCompleted = false;
         }
 
-        console.log(
-          "🔒 Sidebar - STRICT Module locking check (hierarchical API only):",
-          {
-            moduleSlug: module.slug,
-            moduleIndex,
-            previousModuleSlug: previousModule.slug,
-            previousModuleTotalLessons: totalLessonsInPreviousModule,
-            previousModuleCompletedLessons: completedCount,
-            allCompleted: previousModuleAllLessonsCompleted,
-            moduleLocked: !previousModuleAllLessonsCompleted,
-            note:
-              totalLessonsInPreviousModule > 0
-                ? `Need ${totalLessonsInPreviousModule} completed, found ${completedCount}`
-                : "Module not in progress API",
-          }
-        );
+        // Only log module locking for debugging when needed
+        if (moduleLocked) {
+          console.log(
+            "🔒 Sidebar - STRICT Module locking check (hierarchical API only):",
+            {
+              moduleSlug: module.slug,
+              moduleIndex,
+              previousModuleSlug: previousModule.slug,
+              previousModuleTotalLessons: totalLessonsInPreviousModule,
+              previousModuleCompletedLessons: completedCount,
+              moduleLocked: !previousModuleAllLessonsCompleted,
+            }
+          );
+        }
 
         moduleLocked = !previousModuleAllLessonsCompleted;
       }
 
-      console.log(`🔍 Module ${module.slug} final status:`, {
-        locked: moduleLocked,
-        completed: moduleCompleted,
-        moduleIndex,
-      });
+      // Only log module status for debugging when needed
+      if (moduleLocked || moduleCompleted) {
+        console.log(`🔍 Module ${module.slug} final status:`, {
+          locked: moduleLocked,
+          completed: moduleCompleted,
+          moduleIndex,
+        });
+      }
 
       return {
         id: module.slug,
@@ -277,28 +254,12 @@ export function CourseContentSidebar({
           // First check if the module itself is locked
           if (moduleLocked) {
             isLocked = true;
-            console.log(
-              "Sidebar - STRICT: Lesson locked because module is locked:",
-              {
-                lessonSlug: lesson.slug,
-                moduleSlug: module.slug,
-                moduleLocked,
-              }
-            );
           } else if (lessonIndex === 0 && moduleIndex === 0) {
             // First lesson of first module is always unlocked
             isLocked = false;
-            console.log(
-              "Sidebar - STRICT: First lesson of first module is unlocked:",
-              lesson.slug
-            );
           } else if (lessonIndex === 0) {
             // First lesson of any other module (module is not locked, so it's unlocked)
             isLocked = false;
-            console.log(
-              "Sidebar - STRICT: First lesson of unlocked module is accessible:",
-              lesson.slug
-            );
           } else {
             // For other lessons: check if previous lesson in THIS module is completed
             // Only use hierarchical progress API
@@ -317,34 +278,24 @@ export function CourseContentSidebar({
                 previousLessonCompleted =
                   previousLessonProgress?.completionStatus === "completed";
 
-                console.log(
-                  "Sidebar - STRICT: Checking previous lesson in hierarchical API:",
-                  {
-                    previousLessonSlug: previousLesson.slug,
-                    foundInProgress: !!previousLessonProgress,
-                    status:
-                      previousLessonProgress?.completionStatus || "not found",
-                    isCompleted: previousLessonCompleted,
-                  }
-                );
+                // Only log lesson checks when debugging is needed
+                if (isLocked) {
+                  console.log(
+                    "Sidebar - STRICT: Checking previous lesson in hierarchical API:",
+                    {
+                      previousLessonSlug: previousLesson.slug,
+                      foundInProgress: !!previousLessonProgress,
+                      status:
+                        previousLessonProgress?.completionStatus || "not found",
+                      isCompleted: previousLessonCompleted,
+                    }
+                  );
+                }
               }
             }
 
             // If previous lesson is not completed in hierarchical API, lock this lesson
             isLocked = !previousLessonCompleted;
-            console.log(
-              "Sidebar - STRICT: Sequential lesson check (hierarchical API only):",
-              {
-                lessonSlug: lesson.slug,
-                lessonIndex,
-                previousLessonSlug: previousLesson.slug,
-                previousLessonCompleted,
-                isLocked,
-                note: previousLessonCompleted
-                  ? "Previous completed, unlocking"
-                  : "Previous not completed, locking",
-              }
-            );
           }
 
           return {
@@ -387,54 +338,13 @@ export function CourseContentSidebar({
                       if (fileProgress) {
                         isCompleted =
                           fileProgress.completed === true && !moduleLocked;
-
-                        console.log(
-                          "✅ Sidebar - Individual file completion from files array:",
-                          {
-                            filePath: file.path,
-                            fileTitle: file.title,
-                            lessonSlug: lesson.slug,
-                            moduleSlug: module.slug,
-                            fileProgress,
-                            moduleLocked,
-                            finalCompleted: isCompleted,
-                          }
-                        );
                       } else {
                         // File not found in progress data, not completed
                         isCompleted = false;
-
-                        console.log(
-                          "⚠️ Sidebar - File not found in progress data:",
-                          {
-                            filePath: file.path,
-                            fileTitle: file.title,
-                            lessonSlug: lesson.slug,
-                            availableFiles: lessonProgress.files.map(
-                              (f: any) => ({
-                                filePath: f.filePath,
-                                fileTitle: f.fileTitle,
-                                completed: f.completed,
-                              })
-                            ),
-                            note: "File not found in backend progress data",
-                          }
-                        );
                       }
                     } else {
                       // Fallback: No files array data available
                       isCompleted = false;
-
-                      console.log(
-                        "⚠️ Sidebar - No files array data available:",
-                        {
-                          lessonSlug: lesson.slug,
-                          moduleSlug: module.slug,
-                          backendStatus: lessonProgress.completionStatus,
-                          hasFilesArray: !!lessonProgress.files,
-                          note: "Lesson completed but no individual file progress data available",
-                        }
-                      );
                     }
                   }
                 }
@@ -465,18 +375,13 @@ export function CourseContentSidebar({
     activeFileIndex,
     // DO NOT include unifiedProgress?.courseProgress (summary API) - it returns incorrect data
     hierarchicalProgress,
-    // Force re-render when lesson statuses change from hierarchical progress only
-    JSON.stringify(
-      hierarchicalProgress?.modules?.map((m: any) => ({
-        moduleSlug: m.moduleSlug,
-        moduleStatus: m.completionStatus,
-        lessons: m.lessons?.map((l: any) => ({
-          slug: l.lessonSlug,
-          status: l.completionStatus,
-        })),
-      }))
-    ),
-    isLessonUnlocked,
+    // Use a more stable dependency for hierarchical progress changes
+    // Only re-compute when the actual progress data changes, not on every render
+    hierarchicalProgress?.modules?.length,
+    hierarchicalProgress?.overallCompletionStatus,
+    hierarchicalProgress?.completedLessons,
+    // Remove isLessonUnlocked dependency as it's causing unnecessary re-renders
+    // The function itself doesn't change, but its dependencies do
   ]);
 
   // Use processedModules directly instead of separate state
@@ -677,23 +582,6 @@ export function CourseContentSidebar({
                           const hasItems = lesson.items.length > 0;
                           const showCheckmark = allItemsCompleted && hasItems;
 
-                          console.log(
-                            `✓ Lesson ${lesson.id} checkmark check:`,
-                            {
-                              allItemsCompleted,
-                              hasItems,
-                              showCheckmark,
-                              itemsCount: lesson.items.length,
-                              completedItemsCount: lesson.items.filter(
-                                (i: any) => i.completed
-                              ).length,
-                              items: lesson.items.map((i: any) => ({
-                                id: i.id,
-                                completed: i.completed,
-                              })),
-                            }
-                          );
-
                           return showCheckmark ? (
                             <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0 drop-shadow-sm" />
                           ) : null;
@@ -721,18 +609,6 @@ export function CourseContentSidebar({
                               ?.replace(/\s+/g, "-")
                               .replace(/[^a-zA-Z0-9-_]/g, "") || "untitled";
                           const uniqueKey = `item-m${moduleIndex}-l${lessonIndex}-i${itemIndex}-${sanitizedTitle}`;
-
-                          console.log("🔑 Sidebar item - key generation:", {
-                            itemId: item.id,
-                            itemTitle: item.title,
-                            moduleIndex,
-                            lessonIndex,
-                            itemIndex,
-                            lessonId: lesson.id,
-                            globalIndex,
-                            generatedKey: uniqueKey,
-                            fullItem: item,
-                          });
 
                           const handleItemClick = () => {
                             if (item.locked && !item.completed) return;
