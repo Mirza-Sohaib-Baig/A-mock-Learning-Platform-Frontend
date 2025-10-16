@@ -8,14 +8,14 @@ import { scormQuizAttemptsService } from "@/services/scorm-quiz-attempts-api";
 import { QuizData } from "@/types/quiz";
 import { format } from "date-fns";
 import {
-  AlertCircle,
-  Brain,
-  CheckCircle,
-  CheckCircle2,
-  Circle,
-  Clock,
-  FileText,
-  Target,
+    AlertCircle,
+    Brain,
+    CheckCircle,
+    CheckCircle2,
+    Circle,
+    Clock,
+    FileText,
+    Target,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -705,7 +705,7 @@ export function QuizDisplay({
       </div>
 
       {/* Navigation Buttons */}
-      {(onNext || onPrevious) && (
+      {(onNext || onPrevious) && !showQuiz && (
         <div className="flex justify-between items-center p-6 pt-0 flex-shrink-0">
           <Button
             variant="outline"
@@ -729,27 +729,7 @@ export function QuizDisplay({
             </svg>
             Previous
           </Button>
-          <Button
-            onClick={onNext}
-            disabled={!canGoNext}
-            className="flex items-center gap-2"
-          >
-            Next
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="lucide lucide-chevron-right h-4 w-4"
-            >
-              <path d="m9 18 6-6-6-6"></path>
-            </svg>
-          </Button>
+          {/* Hide Next button completely for quiz content to prevent skipping */}
         </div>
       )}
     </div>

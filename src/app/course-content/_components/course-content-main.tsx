@@ -788,27 +788,30 @@ Python interpreters are available for many operating systems. A global community
             </svg>
             Previous
           </Button>
-          <Button
-            onClick={onNext}
-            disabled={!canGoNext}
-            className="flex items-center gap-2"
-          >
-            {isLastItem ? "Finish" : "Next"}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="lucide lucide-chevron-right h-4 w-4"
+          {/* Hide Next button for quiz content to prevent skipping */}
+          {!(content?.type === "quiz" || contentData?.type === "quiz" || contentData?.content?.type === "quiz") && (
+            <Button
+              onClick={onNext}
+              disabled={!canGoNext}
+              className="flex items-center gap-2"
             >
-              <path d="m9 18 6-6-6-6"></path>
-            </svg>
-          </Button>
+              {isLastItem ? "Finish" : "Next"}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="lucide lucide-chevron-right h-4 w-4"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </Button>
+          )}
         </div>
       )}
     </div>
