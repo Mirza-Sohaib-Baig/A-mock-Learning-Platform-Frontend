@@ -20,9 +20,13 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { useCreateAssessment } from "@/hooks/use-rq-resilience-assessment";
+import { getCoursesList } from "@/services/courses-api";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
+  Loader2,
   Plus,
   Shield,
   ToggleLeft,
@@ -31,6 +35,7 @@ import {
 } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 // Define the tabs for RQ Resilience
 const resilienceTabs = [
@@ -74,7 +79,14 @@ interface FormData {
   assessmentTitle: string;
   description: string;
   instructions: string;
+  courseId: string;
   sections: Section[];
+}
+
+interface CreatedAssessment {
+  assessmentId: string;
+  title: string;
+  courseId: string;
 }
 
 export default function RQResilience() {
@@ -86,8 +98,22 @@ export default function RQResilience() {
     assessmentTitle: "",
     description: "",
     instructions: "",
+    courseId: "",
     sections: [],
   });
+
+  // Store the created assessment ID
+  const [createdAssessment, setCreatedAssessment] =
+    useState<CreatedAssessment | null>(null);
+
+  // Fetch courses for the dropdown
+  const { data: courses, isLoading: isLoadingCourses } = useQuery({
+    queryKey: ["courses-list"],
+    queryFn: getCoursesList,
+  });
+
+  // Create assessment mutation
+  const createAssessmentMutation = useCreateAssessment();
 
   // Dialog states
   const [isCreateSectionOpen, setIsCreateSectionOpen] = useState(false);
@@ -144,9 +170,44 @@ export default function RQResilience() {
     }
   };
 
-  const handleFormSubmit = () => {
-    console.log("Form submitted with data:", formData);
-    handleNext();
+  const handleFormSubmit = async () => {
+    // If we're on the first tab (resilience-details), create the assessment
+    if (activeTab === "resilience-details") {
+      if (!formData.assessmentTitle.trim()) {
+        toast.error("Assessment title is required");
+        return;
+      }
+
+      if (!formData.courseId) {
+        toast.error("Please select a course");
+        return;
+      }
+
+      try {
+        const result = await createAssessmentMutation.mutateAsync({
+          title: formData.assessmentTitle,
+          description: formData.description || undefined,
+          instructions: formData.instructions || undefined,
+          courseId: formData.courseId,
+        });
+
+        // Store the created assessment info
+        setCreatedAssessment({
+          assessmentId: result.assessmentId,
+          title: result.title,
+          courseId: result.courseId,
+        });
+
+        // Move to next tab
+        handleNext();
+      } catch (error) {
+        // Error is handled in the mutation hook
+        console.error("Failed to create assessment:", error);
+      }
+    } else {
+      // For other tabs, just move to next
+      handleNext();
+    }
   };
 
   // Section management functions
@@ -381,7 +442,9 @@ export default function RQResilience() {
               <div className="pt-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <Label htmlFor="assessmentTitle">Assessment Title</Label>
+                    <Label htmlFor="assessmentTitle">
+                      Assessment Title <span className="text-red-500">*</span>
+                    </Label>
                     <Input
                       id="assessmentTitle"
                       value={formData.assessmentTitle}
@@ -392,7 +455,43 @@ export default function RQResilience() {
                         }))
                       }
                       placeholder="Enter assessment title"
+                      disabled={!!createdAssessment}
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="courseId">
+                      Course <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.courseId}
+                      onValueChange={(value) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          courseId: value,
+                        }))
+                      }
+                      disabled={isLoadingCourses || !!createdAssessment}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a course" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {courses?.map((course) => (
+                          <SelectItem
+                            key={course.courseId}
+                            value={course.courseId}
+                          >
+                            {course.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {isLoadingCourses && (
+                      <p className="text-xs text-gray-500">
+                        Loading courses...
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -408,6 +507,7 @@ export default function RQResilience() {
                       }
                       placeholder="Enter assessment description"
                       rows={3}
+                      disabled={!!createdAssessment}
                     />
                   </div>
 
@@ -424,8 +524,18 @@ export default function RQResilience() {
                       }
                       placeholder="Enter assessment instructions"
                       rows={3}
+                      disabled={!!createdAssessment}
                     />
                   </div>
+
+                  {createdAssessment && (
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <p className="text-sm text-green-800">
+                        ✓ Assessment created successfully! You can now add
+                        sections and questions.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -443,8 +553,15 @@ export default function RQResilience() {
                   onClick={
                     isLastTab ? () => console.log("Publish") : handleFormSubmit
                   }
-                  disabled={!formData.assessmentTitle.trim()}
+                  disabled={
+                    !formData.assessmentTitle.trim() ||
+                    !formData.courseId ||
+                    createAssessmentMutation.isPending
+                  }
                 >
+                  {createAssessmentMutation.isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   {isLastTab ? "Publish" : "Next"}
                 </Button>
               </div>

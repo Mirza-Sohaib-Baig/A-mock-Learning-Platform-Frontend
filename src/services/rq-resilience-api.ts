@@ -1,0 +1,235 @@
+import { httpClient } from "@/config/http-client";
+import {
+  AssessmentsListResponse,
+  AssessmentsQueryParams,
+  CreateAssessmentDto,
+  CreateQuestionDto,
+  CreateSectionDto,
+  ReorderQuestionsDto,
+  RQAssessmentAnswer,
+  RQAssessmentQuestion,
+  RQAssessmentResponse,
+  RQAssessmentSection,
+  RQResilienceAssessment,
+  SaveAnswersDto,
+  UpdateAssessmentDto,
+  UpdateQuestionDto,
+  UpdateSectionDto,
+} from "@/types/rq-resilience";
+
+const BASE_URL = "/rq-resilience";
+
+// Assessment Management APIs (Admin Only)
+export const rqResilienceApi = {
+  // Assessment CRUD
+  assessments: {
+    /**
+     * Create a new assessment
+     */
+    create: async (
+      data: CreateAssessmentDto
+    ): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.post(`${BASE_URL}/assessments`, data);
+      return response.data;
+    },
+
+    /**
+     * Get all assessments with optional filters
+     */
+    getAll: async (
+      params?: AssessmentsQueryParams
+    ): Promise<AssessmentsListResponse> => {
+      const response = await httpClient.get(`${BASE_URL}/assessments`, {
+        params,
+      });
+      return response.data;
+    },
+
+    /**
+     * Get assessment by ID
+     */
+    getById: async (assessmentId: string): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/assessments/${assessmentId}`
+      );
+      return response.data;
+    },
+
+    /**
+     * Update assessment
+     */
+    update: async (
+      assessmentId: string,
+      data: UpdateAssessmentDto
+    ): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.patch(
+        `${BASE_URL}/assessments/${assessmentId}`,
+        data
+      );
+      return response.data;
+    },
+
+    /**
+     * Delete assessment
+     */
+    delete: async (assessmentId: string): Promise<void> => {
+      await httpClient.delete(`${BASE_URL}/assessments/${assessmentId}`);
+    },
+
+    /**
+     * Publish assessment
+     */
+    publish: async (assessmentId: string): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/assessments/${assessmentId}/publish`
+      );
+      return response.data;
+    },
+
+    /**
+     * Preview assessment
+     */
+    preview: async (assessmentId: string): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/assessments/${assessmentId}/preview`
+      );
+      return response.data;
+    },
+  },
+
+  // Section Management APIs (Admin Only)
+  sections: {
+    /**
+     * Create a new section
+     */
+    create: async (
+      assessmentId: string,
+      data: CreateSectionDto
+    ): Promise<RQAssessmentSection> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/assessments/${assessmentId}/sections`,
+        data
+      );
+      return response.data;
+    },
+
+    /**
+     * Update section
+     */
+    update: async (
+      sectionId: string,
+      data: UpdateSectionDto
+    ): Promise<RQAssessmentSection> => {
+      const response = await httpClient.patch(
+        `${BASE_URL}/sections/${sectionId}`,
+        data
+      );
+      return response.data;
+    },
+
+    /**
+     * Delete section
+     */
+    delete: async (sectionId: string): Promise<void> => {
+      await httpClient.delete(`${BASE_URL}/sections/${sectionId}`);
+    },
+  },
+
+  // Question Management APIs (Admin Only)
+  questions: {
+    /**
+     * Create a new question
+     */
+    create: async (
+      sectionId: string,
+      data: CreateQuestionDto
+    ): Promise<RQAssessmentQuestion> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/sections/${sectionId}/questions`,
+        data
+      );
+      return response.data;
+    },
+
+    /**
+     * Update question
+     */
+    update: async (
+      questionId: string,
+      data: UpdateQuestionDto
+    ): Promise<RQAssessmentQuestion> => {
+      const response = await httpClient.patch(
+        `${BASE_URL}/questions/${questionId}`,
+        data
+      );
+      return response.data;
+    },
+
+    /**
+     * Delete question
+     */
+    delete: async (questionId: string): Promise<void> => {
+      await httpClient.delete(`${BASE_URL}/questions/${questionId}`);
+    },
+
+    /**
+     * Reorder questions in a section
+     */
+    reorder: async (
+      sectionId: string,
+      data: ReorderQuestionsDto
+    ): Promise<void> => {
+      await httpClient.patch(
+        `${BASE_URL}/sections/${sectionId}/questions/reorder`,
+        data
+      );
+    },
+  },
+
+  // Learner Response APIs
+  responses: {
+    /**
+     * Start an assessment
+     */
+    start: async (assessmentId: string): Promise<RQAssessmentResponse> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/assessments/${assessmentId}/start`
+      );
+      return response.data;
+    },
+
+    /**
+     * Save answers
+     */
+    saveAnswers: async (
+      responseId: string,
+      answers: SaveAnswersDto[]
+    ): Promise<RQAssessmentAnswer[]> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/responses/${responseId}/answers`,
+        answers
+      );
+      return response.data;
+    },
+
+    /**
+     * Submit assessment
+     */
+    submit: async (responseId: string): Promise<RQAssessmentResponse> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/responses/${responseId}/submit`
+      );
+      return response.data;
+    },
+
+    /**
+     * Get response by ID
+     */
+    getById: async (responseId: string): Promise<RQAssessmentResponse> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/responses/${responseId}`
+      );
+      return response.data;
+    },
+  },
+};
