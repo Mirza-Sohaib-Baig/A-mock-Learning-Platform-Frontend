@@ -91,6 +91,17 @@ export interface CourseProgressDetail {
 
 // NEW: Comprehensive Hierarchical Progress API Types
 // GET /courses/{courseId}/progress
+export interface HierarchicalFileProgress {
+  filePath: string;
+  fileTitle: string;
+  fileType: 'lecture' | 'video' | 'quiz' | 'assignment' | 'reading';
+  completionStatus: 'not_started' | 'in_progress' | 'completed' | 'failed';
+  progressPercentage: number;
+  timeSpent: number;
+  lastAccessed?: string;
+  completed?: boolean;
+}
+
 export interface HierarchicalLessonProgress {
   lessonSlug: string;
   lessonTitle: string;
@@ -103,6 +114,7 @@ export interface HierarchicalLessonProgress {
   completedAt?: string;
   score?: number;
   passed?: boolean;
+  files?: HierarchicalFileProgress[];
 }
 
 export interface HierarchicalModuleProgress {

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from "next/server";
 
 // Mock admin dashboard data
 const mockDashboardData = {
@@ -8,7 +8,7 @@ const mockDashboardData = {
     totalSales: 2020,
     averageRevenuePerUser: 42.75,
     revenueByMembership: 12400,
-    churnRate: 7.2
+    churnRate: 7.2,
   },
   coursePopularity: [
     {
@@ -16,36 +16,36 @@ const mockDashboardData = {
       courseName: "Advanced JavaScript",
       enrollmentCount: 450,
       revenue: 13500,
-      rating: 4.8
+      rating: 4.8,
     },
     {
-      courseId: "2", 
+      courseId: "2",
       courseName: "React Fundamentals",
       enrollmentCount: 380,
       revenue: 11400,
-      rating: 4.7
+      rating: 4.7,
     },
     {
       courseId: "3",
       courseName: "Node.js Backend Development",
       enrollmentCount: 320,
       revenue: 9600,
-      rating: 4.6
+      rating: 4.6,
     },
     {
       courseId: "4",
       courseName: "Python for Data Science",
       enrollmentCount: 280,
       revenue: 8400,
-      rating: 4.9
+      rating: 4.9,
     },
     {
       courseId: "5",
       courseName: "Machine Learning Basics",
       enrollmentCount: 250,
       revenue: 7500,
-      rating: 4.5
-    }
+      rating: 4.5,
+    },
   ],
   recentCourses: [
     {
@@ -54,15 +54,15 @@ const mockDashboardData = {
       instructor: "John Doe",
       createdAt: "2024-01-15T00:00:00Z",
       enrollmentCount: 450,
-      status: "active" as const
+      status: "active" as const,
     },
     {
       id: "2",
-      title: "React Fundamentals", 
+      title: "React Fundamentals",
       instructor: "Jane Smith",
       createdAt: "2024-01-14T00:00:00Z",
       enrollmentCount: 380,
-      status: "active" as const
+      status: "active" as const,
     },
     {
       id: "3",
@@ -70,7 +70,7 @@ const mockDashboardData = {
       instructor: "Mike Johnson",
       createdAt: "2024-01-13T00:00:00Z",
       enrollmentCount: 320,
-      status: "active" as const
+      status: "active" as const,
     },
     {
       id: "4",
@@ -78,7 +78,7 @@ const mockDashboardData = {
       instructor: "Sarah Wilson",
       createdAt: "2024-01-12T00:00:00Z",
       enrollmentCount: 280,
-      status: "active" as const
+      status: "active" as const,
     },
     {
       id: "5",
@@ -86,12 +86,12 @@ const mockDashboardData = {
       instructor: "David Brown",
       createdAt: "2024-01-11T00:00:00Z",
       enrollmentCount: 250,
-      status: "active" as const
-    }
+      status: "active" as const,
+    },
   ],
   totalCourses: 25,
   activeUsers: 2150,
-  monthlyRevenue: 18500
+  monthlyRevenue: 18500,
 };
 
 // GET /api/admin/dashboard - Get admin dashboard data
@@ -102,29 +102,28 @@ export async function GET(request: NextRequest) {
     // const authHeader = request.headers.get('authorization');
     // if (!authHeader || !authHeader.startsWith('Bearer ')) {
     //   return NextResponse.json(
-    //     { 
-    //       success: false, 
-    //       message: 'Authentication required' 
+    //     {
+    //       success: false,
+    //       message: 'Authentication required'
     //     },
     //     { status: 401 }
     //   );
     // }
 
     // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     return NextResponse.json({
       success: true,
       data: mockDashboardData,
-      message: 'Dashboard data retrieved successfully'
+      message: "Dashboard data retrieved successfully",
     });
-
   } catch (error) {
-    console.error('Error in admin dashboard API:', error);
+    console.error("Error in admin dashboard API:", error);
     return NextResponse.json(
-      { 
-        success: false, 
-        message: 'Internal server error' 
+      {
+        success: false,
+        message: "Internal server error",
       },
       { status: 500 }
     );

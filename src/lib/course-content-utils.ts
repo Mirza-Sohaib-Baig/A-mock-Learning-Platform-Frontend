@@ -185,16 +185,56 @@ export function isDraftPlaceholder(file: any): boolean {
  * @returns Array of content items with all files from each lesson
  */
 export function getAllContentItems(courseContent: any): any[] {
-  if (!courseContent || !courseContent.modules) return [];
+  console.log("🔍 getAllContentItems - Input:", {
+    hasCourseContent: !!courseContent,
+    courseContentType: typeof courseContent,
+    courseContentKeys: courseContent ? Object.keys(courseContent) : [],
+    hasModules: !!courseContent?.modules,
+    modulesCount: courseContent?.modules?.length || 0,
+  });
+
+  if (!courseContent || !courseContent.modules) {
+    console.log("❌ getAllContentItems - No courseContent or modules, returning empty array");
+    return [];
+  }
 
   const items: any[] = [];
 
-  courseContent.modules.forEach((module: any) => {
-    module.lessons?.forEach((lesson: any) => {
+  courseContent.modules.forEach((module: any, moduleIndex: number) => {
+    console.log(`🔍 Processing module ${moduleIndex}:`, {
+      slug: module.slug,
+      title: module.title,
+      lessonsCount: module.lessons?.length || 0,
+    });
+
+    module.lessons?.forEach((lesson: any, lessonIndex: number) => {
+      console.log(`🔍 Processing lesson ${lessonIndex}:`, {
+        slug: lesson.slug,
+        title: lesson.title,
+        filesCount: lesson.files?.length || 0,
+        files: lesson.files?.map((f: any) => ({
+          path: f.path,
+          title: f.title,
+          type: f.type,
+          hasTitle: !!f.title,
+          titleLength: f.title?.length || 0,
+        })) || []
+      });
+
       // Include ALL files from each lesson, not just the best one
-      lesson.files?.forEach((file: any) => {
+      lesson.files?.forEach((file: any, fileIndex: number) => {
+        console.log(`🔍 Processing file ${fileIndex}:`, {
+          path: file.path,
+          title: file.title,
+          type: file.type,
+          hasTitle: !!file.title,
+          titleLength: file.title?.length || 0,
+          isEmpty: !file || !file.title || file.title === "",
+        });
+
         // Skip empty or invalid files
         if (!file || !file.title || file.title === "") {
+          console.log(`⚠️ Skipping invalid file:`, file);
           return;
         }
 
@@ -204,7 +244,7 @@ export function getAllContentItems(courseContent: any): any[] {
           moduleSlug: module.slug,
         };
 
-        items.push({
+        const item = {
           id: file.path || `lesson-${lesson.slug}-${file.type}`,
           title: file.title,
           type: file.type,
@@ -214,9 +254,31 @@ export function getAllContentItems(courseContent: any): any[] {
           active: false,
           lesson: lessonWithModule, // Keep reference to lesson with moduleSlug for content loading
           file: file, // Keep reference to the specific file
+        };
+
+        console.log(`✅ Adding item:`, {
+          id: item.id,
+          title: item.title,
+          type: item.type,
+          lessonSlug: item.lesson.slug,
+          moduleSlug: item.lesson.moduleSlug,
         });
+
+        items.push(item);
       });
     });
+  });
+
+  console.log(`🎯 getAllContentItems - Final result:`, {
+    totalItems: items.length,
+    items: items.map((item, index) => ({
+      index,
+      id: item.id,
+      title: item.title,
+      type: item.type,
+      lessonSlug: item.lesson?.slug,
+      moduleSlug: item.lesson?.moduleSlug,
+    }))
   });
 
   return items;

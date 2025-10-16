@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -26,13 +25,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
-import { toast } from "sonner";
-import { createUserSchema, CreateUserFormData } from "./schemas/create-user";
-import { useUsers } from "@/hooks/use-users";
 import { useRoles } from "@/hooks/use-roles";
+import { useUser } from "@/hooks/use-user";
+import { useUsers } from "@/hooks/use-users";
+import { isSuperadminRole } from "@/lib/role-utils";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { CreateUserFormData, createUserSchema } from "./schemas/create-user";
 
 interface CreateNewUserProps {
   children: React.ReactNode;
@@ -42,6 +43,16 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   const [open, setOpen] = useState(false);
   const { createUser, isCreating } = useUsers();
   const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+  const currentUser = useUser((state) => state.user);
+
+  // Check if current user is admin (not superadmin)
+  const isCurrentUserAdmin =
+    currentUser && !isSuperadminRole(currentUser.roles);
+
+  // Filter out superadmin roles if current user is admin
+  const availableRoles = isCurrentUserAdmin
+    ? roles?.filter((role) => !isSuperadminRole([role.name]))
+    : roles;
 
   const form = useForm<CreateUserFormData>({
     resolver: zodResolver(createUserSchema),
@@ -83,7 +94,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
     // Convert date to ISO string format
     const payload = {
       ...data,
-      joinDate: data.joinDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+      joinDate: data.joinDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
     };
 
     try {
@@ -231,12 +242,16 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                     >
                       <FormControl>
                         <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
-                          <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select role"} />
+                          <SelectValue
+                            placeholder={
+                              rolesLoading ? "Loading roles..." : "Select role"
+                            }
+                          />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {roles && roles.length > 0 ? (
-                          roles.map((role) => (
+                        {availableRoles && availableRoles.length > 0 ? (
+                          availableRoles.map((role) => (
                             <SelectItem key={role.id} value={role.id}>
                               {role.name || "Unnamed Role"}
                             </SelectItem>

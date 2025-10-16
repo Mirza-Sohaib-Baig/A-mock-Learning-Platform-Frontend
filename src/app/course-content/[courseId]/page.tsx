@@ -32,6 +32,30 @@ function CourseContentPageInner({
     setActiveFile,
     setActiveFileIndex,
   } = useCourseContentState();
+  
+  // Debug: Log what we're getting from the Zustand store
+  console.log("🔍 MAIN PAGE - Course content from Zustand store:", {
+    hasCourseContent: !!courseContent,
+    courseContentType: typeof courseContent,
+    courseContentKeys: courseContent ? Object.keys(courseContent) : [],
+    hasModules: !!courseContent?.modules,
+    modulesCount: courseContent?.modules?.length || 0,
+    modules: courseContent?.modules?.map((m: any) => ({
+      slug: m.slug,
+      title: m.title,
+      lessonsCount: m.lessons?.length || 0,
+      lessons: m.lessons?.map((l: any) => ({
+        slug: l.slug,
+        title: l.title,
+        filesCount: l.files?.length || 0,
+        files: l.files?.map((f: any) => ({
+          path: f.path,
+          title: f.title,
+          type: f.type
+        })) || []
+      })) || []
+    })) || []
+  });
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const { setCurrentLesson, courseProgress, refreshCourseProgress } =
     useUnifiedProgress();
@@ -84,6 +108,29 @@ function CourseContentPageInner({
 
   // Create a flat list of all content items for navigation using utility function
   const allContentItems = useMemo(() => {
+    console.log("🔍 getAllContentItems called with courseContent:", {
+      hasCourseContent: !!courseContent,
+      courseContentType: typeof courseContent,
+      courseContentKeys: courseContent ? Object.keys(courseContent) : [],
+      hasModules: !!courseContent?.modules,
+      modulesCount: courseContent?.modules?.length || 0,
+      modules: courseContent?.modules?.map((m: any) => ({
+        slug: m.slug,
+        title: m.title,
+        lessonsCount: m.lessons?.length || 0,
+        lessons: m.lessons?.map((l: any) => ({
+          slug: l.slug,
+          title: l.title,
+          filesCount: l.files?.length || 0,
+          files: l.files?.map((f: any) => ({
+            path: f.path,
+            title: f.title,
+            type: f.type
+          })) || []
+        })) || []
+      })) || []
+    });
+    
     const items = getAllContentItems(courseContent);
     console.log(
       "All content items:",
@@ -92,6 +139,8 @@ function CourseContentPageInner({
         title: item.title,
         type: item.type,
         hasFile: !!item.file,
+        lessonSlug: item.lesson?.slug,
+        moduleSlug: item.lesson?.moduleSlug,
       }))
     );
     return items;
@@ -636,10 +685,10 @@ function CourseContentPageInner({
       console.log(`🎯 MAIN PAGE [${callId}] - Found resume point:`, resume);
 
       if (resume) {
-        const resumeItem = allContentItems[resume.contentIndex];
+        const resumeItem = allContentItems[resume.fileIndex];
         console.log("🎯 SMART RESUME - Resuming course from:", {
           lessonSlug: resume.lessonSlug,
-          contentIndex: resume.contentIndex,
+          fileIndex: resume.fileIndex,
           reason: resume.reason,
           itemTitle: resumeItem?.title,
         });
@@ -647,6 +696,17 @@ function CourseContentPageInner({
         // Show resume notification for smart resume reasons
         if (resume.reason === 'next_incomplete_lesson' || resume.reason === 'current_lesson') {
           toast.success(`Resuming from: ${resumeItem?.title}`);
+        }
+
+        // Ensure resumeItem exists and has required properties
+        if (!resumeItem) {
+          console.error("❌ Resume item not found at index:", resume.fileIndex);
+          return;
+        }
+
+        if (!resumeItem.lesson) {
+          console.error("❌ Resume item missing lesson property:", resumeItem);
+          return;
         }
 
         // Ensure moduleSlug is preserved in the lesson object
@@ -666,7 +726,7 @@ function CourseContentPageInner({
           file: resumeItem.file,
           lesson: resumeLessonWithModuleSlug,
         });
-        setActiveFileIndex(resume.contentIndex);
+        setActiveFileIndex(resume.fileIndex);
         setIsInitialized(true);
       } else {
         // Fallback to first item

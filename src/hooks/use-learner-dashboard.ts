@@ -1,4 +1,4 @@
-import { learnerDashboardApi, type ActivityHoursFilter, type AssignmentFilter, type WebinarFilter } from "@/services/learner-dashboard-api";
+import { learnerDashboardApi, type ActivityHoursFilter, type ActivityHoursResponse, type AssignmentFilter, type WebinarFilter } from "@/services/learner-dashboard-api";
 import { useQuery } from "@tanstack/react-query";
 
 // Query keys for React Query
@@ -28,7 +28,10 @@ export function useLearnerDashboard(enabled = true) {
 export function useResumeCourse(enabled = true) {
   return useQuery({
     queryKey: learnerDashboardQueryKeys.resumeCourse(),
-    queryFn: learnerDashboardApi.getResumeCourse,
+    queryFn: async () => {
+      const result = await learnerDashboardApi.getResumeCourse();
+      return result || null; // Ensure we never return undefined
+    },
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
   });
@@ -47,7 +50,7 @@ export function useDashboardOverview(enabled = true) {
 
 // Activity Hours Hook
 export function useActivityHours(params: ActivityHoursFilter = {}, enabled = true) {
-  return useQuery({
+  return useQuery<ActivityHoursResponse>({
     queryKey: learnerDashboardQueryKeys.activityHours(params),
     queryFn: () => learnerDashboardApi.getActivityHours(params),
     enabled,
