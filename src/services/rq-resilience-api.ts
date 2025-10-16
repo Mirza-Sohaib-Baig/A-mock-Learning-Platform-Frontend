@@ -128,10 +128,39 @@ export const rqResilienceApi = {
     },
 
     /**
+     * Update section
+     */
+    update: async (
+      sectionId: string,
+      data: UpdateSectionDto
+    ): Promise<RQAssessmentSection> => {
+      const response = await httpClient.patch(
+        `${BASE_URL}/sections/${sectionId}`,
+        data
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
      * Delete section
      */
     delete: async (sectionId: string): Promise<void> => {
       await httpClient.delete(`${BASE_URL}/sections/${sectionId}`);
+    },
+
+    /**
+     * Reorder sections in an assessment
+     */
+    reorder: async (
+      assessmentId: string,
+      sectionOrders: { sectionId: string; order: number }[]
+    ): Promise<void> => {
+      // Update each section's order
+      await Promise.all(
+        sectionOrders.map(({ sectionId, order }) =>
+          httpClient.patch(`${BASE_URL}/sections/${sectionId}`, { order })
+        )
+      );
     },
   },
 

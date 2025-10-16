@@ -5,1535 +5,245 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  useAssessment,
-  useCreateAssessment,
-  useCreateQuestion,
-  useCreateSection,
-  useDeleteQuestion,
-  useDeleteSection,
-  usePublishAssessment,
+  useAssessments,
+  useDeleteAssessment,
 } from "@/hooks/use-rq-resilience-assessment";
-import { getCoursesList } from "@/services/courses-api";
-import { RQQuestionType } from "@/types/rq-resilience";
-import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowDown,
-  ArrowUp,
-  Loader2,
-  Plus,
-  Shield,
-  ToggleLeft,
-  Trash2,
-} from "lucide-react";
-import { useQueryState } from "nuqs";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+  AssessmentsQueryParams,
+  RQResilienceAssessment,
+} from "@/types/rq-resilience";
+import { Loader2, Shield } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { RQAssessmentCard } from "./_components/rq-assessment-card";
+import { RQHeader } from "./_components/rq-header";
 
-// Define the tabs for RQ Resilience
-const resilienceTabs = [
-  {
-    label: "Resilience Details",
-    value: "resilience-details",
-  },
-  {
-    label: "Questions",
-    value: "questions",
-  },
-  {
-    label: "Preview & Publish",
-    value: "preview-publish",
-  },
-];
-
-// Question types
-const questionTypes = [
-  { value: "likert-scale", label: "Likert Scale" },
-  { value: "ranking", label: "Ranking" },
-];
-
-// Data structures
-interface Question {
-  id: string;
-  type: string;
-  text: string;
-  options?: string[];
-  required: boolean;
-}
-
-interface Section {
-  id: string;
-  title: string;
-  questions: Question[];
-  required: boolean;
-}
-
-interface FormData {
-  assessmentTitle: string;
-  description: string;
-  instructions: string;
-  courseId: string;
-  sections: Section[];
-}
-
-interface CreatedAssessment {
-  assessmentId: string;
-  title: string;
-  courseId: string;
-}
-
-export default function RQResilience() {
-  const [activeTab, setActiveTab] = useQueryState("tab", {
-    defaultValue: "resilience-details",
+export default function RQResiliencePage() {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState<AssessmentsQueryParams>({
+    page: 1,
+    limit: 10,
   });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [assessmentToDelete, setAssessmentToDelete] =
+    useState<RQResilienceAssessment | null>(null);
+  const router = useRouter();
 
-  const [formData, setFormData] = useState<FormData>({
-    assessmentTitle: "",
-    description: "",
-    instructions: "",
-    courseId: "",
-    sections: [],
-  });
-
-  // Store the created assessment ID
-  const [createdAssessment, setCreatedAssessment] =
-    useState<CreatedAssessment | null>(null);
-
-  // On mount, check if there's a stored assessment ID
-  useEffect(() => {
-    const storedAssessmentId = localStorage.getItem("rq_current_assessment_id");
-    const storedTitle = localStorage.getItem("rq_current_assessment_title");
-    const storedCourseId = localStorage.getItem("rq_current_assessment_course");
-
-    // Only restore if all values exist and are not "undefined" string
-    if (
-      storedAssessmentId &&
-      storedAssessmentId !== "undefined" &&
-      storedTitle &&
-      storedTitle !== "undefined" &&
-      storedCourseId &&
-      storedCourseId !== "undefined"
-    ) {
-      setCreatedAssessment({
-        assessmentId: storedAssessmentId,
-        title: storedTitle,
-        courseId: storedCourseId,
-      });
-      setFormData((prev) => ({
-        ...prev,
-        assessmentTitle: storedTitle,
-        courseId: storedCourseId,
-      }));
-    } else {
-      // Clean up any invalid data
-      localStorage.removeItem("rq_current_assessment_id");
-      localStorage.removeItem("rq_current_assessment_title");
-      localStorage.removeItem("rq_current_assessment_course");
-    }
-  }, []);
-
-  // Fetch courses for the dropdown
-  const { data: courses, isLoading: isLoadingCourses } = useQuery({
-    queryKey: ["courses-list"],
-    queryFn: getCoursesList,
-  });
-
-  // Create assessment mutation
-  const createAssessmentMutation = useCreateAssessment();
-
-  // Fetch full assessment data (with sections and questions) when assessmentId is available
-  const { data: assessmentData, isLoading: isLoadingAssessment } =
-    useAssessment(createdAssessment?.assessmentId);
-
-  // When assessment data is loaded, update form data with description and instructions
-  useEffect(() => {
-    if (assessmentData) {
-      setFormData((prev) => {
-        // Only update if we don't have values yet or if they're empty
-        const needsUpdate = !prev.description || !prev.instructions;
-        if (needsUpdate) {
-          return {
-            ...prev,
-            assessmentTitle: prev.assessmentTitle || assessmentData.title || "",
-            description: prev.description || assessmentData.description || "",
-            instructions:
-              prev.instructions || assessmentData.instructions || "",
-            courseId: prev.courseId || assessmentData.courseId || "",
-          };
-        }
-        return prev;
-      });
-    }
-  }, [assessmentData]);
-
-  // Section and Question mutations
-  const createSectionMutation = useCreateSection();
-  const deleteSectionMutation = useDeleteSection();
-  const createQuestionMutation = useCreateQuestion();
-  const deleteQuestionMutation = useDeleteQuestion();
-  const publishAssessmentMutation = usePublishAssessment();
-
-  // Dialog states
-  const [isCreateSectionOpen, setIsCreateSectionOpen] = useState(false);
-  const [isCreateQuestionOpen, setIsCreateQuestionOpen] = useState(false);
-  const [newSectionTitle, setNewSectionTitle] = useState("");
-  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
-    null
+  // Debounced search with 3-second delay
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch(
+    "",
+    3000
   );
 
-  // New question form state
-  const [newQuestion, setNewQuestion] = useState({
-    type: "likert-scale",
-    text: "",
-    options: [
-      "Strongly Disagree",
-      "Disagree",
-      "Neutral",
-      "Agree",
-      "Strongly Agree",
-    ],
-    required: true,
-  });
+  // API hooks
+  const {
+    data: assessmentsResponse,
+    isLoading,
+    refetch,
+  } = useAssessments(filters);
+  const deleteAssessmentMutation = useDeleteAssessment();
 
-  // Ranking question options state
-  const [rankingOptions, setRankingOptions] = useState(["", "", "", ""]);
+  // Update filters when debounced search or page changes
+  useEffect(() => {
+    const newFilters: AssessmentsQueryParams = {
+      page: currentPage,
+      limit: 10,
+    };
 
-  const formRef = useRef<{ submit: () => void } | null>(null);
-
-  // Tab navigation logic
-  const currentTabIndex = resilienceTabs.findIndex(
-    (tab) => tab.value === activeTab
-  );
-  const isLastTab = currentTabIndex === resilienceTabs.length - 1;
-
-  const handleTabChange = (value: string) => {
-    setActiveTab(value);
-  };
-
-  const handleNext = () => {
-    const currentIndex = resilienceTabs.findIndex(
-      (tab) => tab.value === activeTab
-    );
-    if (currentIndex < resilienceTabs.length - 1) {
-      setActiveTab(resilienceTabs[currentIndex + 1].value);
-    }
-  };
-
-  const handleBack = () => {
-    const currentIndex = resilienceTabs.findIndex(
-      (tab) => tab.value === activeTab
-    );
-    if (currentIndex > 0) {
-      setActiveTab(resilienceTabs[currentIndex - 1].value);
-    }
-  };
-
-  const handleFormSubmit = async () => {
-    // If we're on the first tab (resilience-details), create the assessment
-    if (activeTab === "resilience-details") {
-      if (!formData.assessmentTitle.trim()) {
-        toast.error("Assessment title is required");
-        return;
-      }
-
-      if (!formData.courseId) {
-        toast.error("Please select a course");
-        return;
-      }
-
-      try {
-        const result = await createAssessmentMutation.mutateAsync({
-          title: formData.assessmentTitle,
-          description: formData.description || undefined,
-          instructions: formData.instructions || undefined,
-          courseId: formData.courseId,
-        });
-
-        // Store the created assessment info in state
-        const assessmentInfo = {
-          assessmentId: result.assessmentId,
-          title: result.title,
-          courseId: result.courseId,
-        };
-        setCreatedAssessment(assessmentInfo);
-
-        // Persist to localStorage
-        localStorage.setItem("rq_current_assessment_id", result.assessmentId);
-        localStorage.setItem("rq_current_assessment_title", result.title);
-        localStorage.setItem("rq_current_assessment_course", result.courseId);
-
-        // Move to next tab
-        handleNext();
-      } catch (error) {
-        // Error is handled in the mutation hook
-        console.error("Failed to create assessment:", error);
-      }
-    } else {
-      // For other tabs, just move to next
-      handleNext();
-    }
-  };
-
-  // Section management functions
-  const createSection = async () => {
-    if (!newSectionTitle.trim()) {
-      toast.error("Section title is required");
-      return;
+    if (debouncedValue.trim()) {
+      newFilters.search = debouncedValue.trim();
     }
 
-    if (!createdAssessment?.assessmentId) {
-      toast.error("Please create an assessment first");
-      return;
-    }
+    setFilters(newFilters);
+  }, [debouncedValue, currentPage]);
 
-    try {
-      // Calculate the order based on existing sections
-      const order = (assessmentData?.sections?.length || 0) + 1;
+  // Reset to first page when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedValue]);
 
-      await createSectionMutation.mutateAsync({
-        assessmentId: createdAssessment.assessmentId,
-        data: {
-          title: newSectionTitle,
-          order,
-        },
-      });
-
-      setNewSectionTitle("");
-      setIsCreateSectionOpen(false);
-    } catch (error) {
-      console.error("Failed to create section:", error);
-    }
-  };
-
-  const deleteSection = async (sectionId: string) => {
-    if (!createdAssessment?.assessmentId) {
-      toast.error("No assessment found");
-      return;
-    }
-
-    try {
-      await deleteSectionMutation.mutateAsync({
-        sectionId,
-        assessmentId: createdAssessment.assessmentId,
-      });
-    } catch (error) {
-      console.error("Failed to delete section:", error);
-    }
-  };
-
-  // Note: Move section up/down and toggle required are not supported by the API yet
-  // We'll keep these functions for future implementation
-  const moveSectionUp = (sectionId: string) => {
-    // TODO: Implement API call for reordering sections
-    toast.info("Section reordering will be implemented soon");
-  };
-
-  const moveSectionDown = (sectionId: string) => {
-    // TODO: Implement API call for reordering sections
-    toast.info("Section reordering will be implemented soon");
-  };
-
-  const toggleSectionRequired = (sectionId: string) => {
-    // TODO: Implement API call for toggling section required status
-    toast.info("Section required toggle will be implemented soon");
-  };
-
-  // Question management functions
-  const createQuestion = async () => {
-    if (!selectedSectionId) {
-      toast.error("No section selected");
-      return;
-    }
-
-    if (!createdAssessment?.assessmentId) {
-      toast.error("No assessment found");
-      return;
-    }
-
-    // Validate based on question type
-    if (newQuestion.type === "ranking") {
-      const filledOptions = rankingOptions.filter((opt) => opt.trim() !== "");
-      if (filledOptions.length < 2) {
-        toast.error("Please add at least 2 options for ranking question");
-        return;
-      }
-    } else if (
-      newQuestion.type === "likert-scale" ||
-      newQuestion.type === "likert_scale"
-    ) {
-      if (!newQuestion.text.trim()) {
-        toast.error("Question text is required");
-        return;
-      }
-    }
-
-    try {
-      // Find the section to get the question count for ordering
-      const section = assessmentData?.sections?.find(
-        (s) => s.sectionId === selectedSectionId
-      );
-      const order = (section?.questions?.length || 0) + 1;
-
-      // Map the question type to API format
-      let questionType: RQQuestionType;
-      if (newQuestion.type === "likert-scale") {
-        questionType = "likert_scale";
-      } else if (newQuestion.type === "ranking") {
-        questionType = "ranking";
-      } else {
-        questionType = newQuestion.type as RQQuestionType;
-      }
-
-      // Prepare question data based on type
-      let questionText = newQuestion.text;
-      let options: any = undefined;
-
-      if (questionType === "ranking") {
-        questionText = "Rank these items by importance:";
-        const filledOptions = rankingOptions.filter((opt) => opt.trim() !== "");
-        options = {
-          items: filledOptions.map((text, index) => ({
-            id: `item${index + 1}`,
-            text,
-          })),
-        };
-      } else if (questionType === "likert_scale") {
-        options = {
-          scale: {
-            min: 1,
-            max: 5,
-            labels: {
-              "1": "Strongly Disagree",
-              "2": "Disagree",
-              "3": "Neutral",
-              "4": "Agree",
-              "5": "Strongly Agree",
-            },
-          },
-        };
-      }
-
-      await createQuestionMutation.mutateAsync({
-        sectionId: selectedSectionId,
-        assessmentId: createdAssessment.assessmentId,
-        data: {
-          questionText,
-          questionType,
-          order,
-          isRequired: newQuestion.required,
-          options,
-        },
-      });
-
-      // Reset form
-      setNewQuestion({
-        type: "likert-scale",
-        text: "",
-        options: [
-          "Strongly Disagree",
-          "Disagree",
-          "Neutral",
-          "Agree",
-          "Strongly Agree",
-        ],
-        required: true,
-      });
-      setRankingOptions(["", "", "", ""]);
-      setIsCreateQuestionOpen(false);
-    } catch (error) {
-      console.error("Failed to create question:", error);
-    }
-  };
-
-  const deleteQuestion = async (questionId: string) => {
-    if (!createdAssessment?.assessmentId) {
-      toast.error("No assessment found");
-      return;
-    }
-
-    try {
-      await deleteQuestionMutation.mutateAsync({
-        questionId,
-        assessmentId: createdAssessment.assessmentId,
-      });
-    } catch (error) {
-      console.error("Failed to delete question:", error);
-    }
-  };
-
-  const handlePublish = async () => {
-    if (!createdAssessment?.assessmentId) {
-      toast.error("No assessment found to publish");
-      return;
-    }
-
-    // Validate that there are sections and questions
-    if (!assessmentData?.sections || assessmentData.sections.length === 0) {
-      toast.error("Please add at least one section before publishing");
-      return;
-    }
-
-    const hasQuestions = assessmentData.sections.some(
-      (section) => section.questions && section.questions.length > 0
-    );
-
-    if (!hasQuestions) {
-      toast.error("Please add at least one question before publishing");
-      return;
-    }
-
-    try {
-      await publishAssessmentMutation.mutateAsync(
-        createdAssessment.assessmentId
-      );
-
-      // Clear localStorage after successful publish
-      localStorage.removeItem("rq_current_assessment_id");
-      localStorage.removeItem("rq_current_assessment_title");
-      localStorage.removeItem("rq_current_assessment_course");
-
-      // Optionally redirect to assessment list or show success message
-      toast.success("Assessment published successfully!");
-    } catch (error) {
-      console.error("Failed to publish assessment:", error);
-    }
-  };
-
-  const handleStartNewAssessment = () => {
-    // Clear localStorage
+  const handleCreate = () => {
+    // Clear any existing assessment from localStorage
     localStorage.removeItem("rq_current_assessment_id");
     localStorage.removeItem("rq_current_assessment_title");
     localStorage.removeItem("rq_current_assessment_course");
 
-    // Reset state
-    setCreatedAssessment(null);
-    setFormData({
-      assessmentTitle: "",
-      description: "",
-      instructions: "",
-      courseId: "",
-      sections: [],
-    });
-
-    // Go back to first tab
-    setActiveTab("resilience-details");
-
-    toast.success("Ready to create a new assessment");
+    router.push("/admin/rq-resilience/create");
   };
+
+  const handleEdit = (assessment: RQResilienceAssessment) => {
+    // Navigate to edit route with assessment ID
+    router.push(`/admin/rq-resilience/${assessment.assessmentId}`);
+  };
+
+  const handleAssign = (assessment: RQResilienceAssessment) => {
+    // TODO: Implement assign functionality
+    console.log("Assign assessment:", assessment);
+  };
+
+  const handleDelete = (assessment: RQResilienceAssessment) => {
+    setAssessmentToDelete(assessment);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!assessmentToDelete) return;
+
+    try {
+      await deleteAssessmentMutation.mutateAsync(
+        assessmentToDelete.assessmentId
+      );
+      setDeleteDialogOpen(false);
+      setAssessmentToDelete(null);
+      refetch();
+    } catch (error) {
+      console.error("Failed to delete assessment:", error);
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const assessments = assessmentsResponse?.items || [];
+  const totalPages =
+    assessmentsResponse?.totalPages ||
+    (assessmentsResponse?.total
+      ? Math.ceil(assessmentsResponse.total / 10)
+      : 1);
 
   return (
     <div className="relative h-screen">
       <Header>
-        <div className="flex items-center justify-between w-full">
-          <div className="flex items-center gap-2">
-            <Shield className="h-6 w-6 text-blue-600" />
-            <h1 className="font-semibold text-lg">RQ Resilience</h1>
-          </div>
-          {createdAssessment && activeTab === "resilience-details" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleStartNewAssessment}
-            >
-              Start New Assessment
-            </Button>
-          )}
+        <div className="flex items-center gap-2">
+          <Shield className="h-6 w-6 text-blue-600" />
+          <h1 className="font-semibold text-lg">RQ Resilience</h1>
         </div>
       </Header>
 
       <div className="px-6 py-4">
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <div className="flex items-center justify-between mb-4">
-            <TabsList className="h-10 rounded">
-              {resilienceTabs.map((tab, index) => {
-                // Determine if tab should be disabled based on validation
-                let isDisabled = false;
+        {/* Header with Search and Create */}
+        <RQHeader
+          searchQuery={searchValue}
+          onSearchChange={setSearchValue}
+          onCreate={handleCreate}
+        />
 
-                if (index > currentTabIndex + 1) {
-                  // Can't skip more than one step ahead
-                  isDisabled = true;
-                }
+        {/* Loading State */}
+        {isLoading && (
+          <div className="flex flex-col items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
+            <p className="text-sm text-gray-500">Loading assessments...</p>
+          </div>
+        )}
 
-                return (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    className={`text-xs rounded h-8 min-w-30 px-6 ${
-                      index <= currentTabIndex ? "text-blue-600" : ""
-                    }`}
-                    disabled={isDisabled}
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+        {/* Assessments List */}
+        {!isLoading && (
+          <div className="space-y-4">
+            {assessments.length > 0 ? (
+              <>
+                {/* Results count */}
+                <div className="text-sm text-gray-500">
+                  Showing {assessments.length} of{" "}
+                  {assessmentsResponse?.total || 0} assessments
+                </div>
 
-            {/* Add Section Button - only show on Questions tab */}
-            {activeTab === "questions" && (
-              <Dialog
-                open={isCreateSectionOpen}
-                onOpenChange={setIsCreateSectionOpen}
-              >
-                <DialogTrigger asChild>
-                  <Button disabled={!createdAssessment}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Section
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Create Section</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="sectionTitle">Section Title</Label>
-                      <Input
-                        id="sectionTitle"
-                        value={newSectionTitle}
-                        onChange={(e) => setNewSectionTitle(e.target.value)}
-                        placeholder="Enter section name"
-                      />
-                    </div>
-                    <div className="flex justify-end space-x-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => setIsCreateSectionOpen(false)}
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={createSection}
-                        disabled={
-                          !newSectionTitle.trim() ||
-                          createSectionMutation.isPending
-                        }
-                      >
-                        {createSectionMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Proceed
-                      </Button>
-                    </div>
+                {assessments.map((assessment) => (
+                  <RQAssessmentCard
+                    key={assessment.assessmentId}
+                    assessment={assessment}
+                    onEdit={handleEdit}
+                    onAssign={handleAssign}
+                    onDelete={handleDelete}
+                    isDeleting={deleteAssessmentMutation.isPending}
+                  />
+                ))}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex justify-center items-center gap-2 mt-6">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </Button>
+
+                    <span className="text-sm text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </span>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                    </Button>
                   </div>
-                </DialogContent>
-              </Dialog>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
+                <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  No assessments found
+                </h3>
+                <p className="text-gray-500 mb-6">
+                  {searchValue
+                    ? "Try adjusting your search criteria"
+                    : "Get started by creating your first RQ Resilience assessment"}
+                </p>
+                {!searchValue && (
+                  <Button onClick={handleCreate}>Create Assessment</Button>
+                )}
+              </div>
             )}
           </div>
-
-          <TabsContent value="resilience-details" className="h-full max-w-5xl">
-            <div className="space-y-12">
-              {/* Large spacing between tabs and form fields */}
-              <div className="pt-8">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="assessmentTitle">
-                      Assessment Title <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="assessmentTitle"
-                      value={formData.assessmentTitle}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          assessmentTitle: e.target.value,
-                        }))
-                      }
-                      placeholder="Enter assessment title"
-                      disabled={!!createdAssessment}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="courseId">
-                      Course <span className="text-red-500">*</span>
-                    </Label>
-                    <Select
-                      value={formData.courseId}
-                      onValueChange={(value) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          courseId: value,
-                        }))
-                      }
-                      disabled={isLoadingCourses || !!createdAssessment}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a course" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {courses?.map((course) => (
-                          <SelectItem
-                            key={course.courseId}
-                            value={course.courseId}
-                          >
-                            {course.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {isLoadingCourses && (
-                      <p className="text-xs text-gray-500">
-                        Loading courses...
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          description: e.target.value,
-                        }))
-                      }
-                      placeholder="Enter assessment description"
-                      rows={3}
-                      disabled={!!createdAssessment}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="instructions">Instructions</Label>
-                    <Textarea
-                      id="instructions"
-                      value={formData.instructions}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          instructions: e.target.value,
-                        }))
-                      }
-                      placeholder="Enter assessment instructions"
-                      rows={3}
-                      disabled={!!createdAssessment}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons - positioned much lower with large spacing */}
-              <div className="flex justify-between items-center pt-16">
-                <Button
-                  variant="outline"
-                  onClick={handleBack}
-                  disabled={currentTabIndex === 0}
-                >
-                  Back
-                </Button>
-
-                <Button
-                  onClick={
-                    isLastTab ? () => console.log("Publish") : handleFormSubmit
-                  }
-                  disabled={
-                    !formData.assessmentTitle.trim() ||
-                    !formData.courseId ||
-                    createAssessmentMutation.isPending
-                  }
-                >
-                  {createAssessmentMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {isLastTab ? "Publish" : "Next"}
-                </Button>
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="questions" className="h-full w-full">
-            <div className="space-y-12">
-              <div className="pt-8">
-                {/* Warning if no assessment */}
-                {!createdAssessment && !isLoadingAssessment && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                    <p className="text-sm text-yellow-800">
-                      ⚠️ Please go back to <strong>Resilience Details</strong>{" "}
-                      tab and create an assessment first.
-                    </p>
-                  </div>
-                )}
-
-                {/* Loading state */}
-                {isLoadingAssessment && (
-                  <div className="text-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-600" />
-                    <p className="text-gray-500 mt-4">Loading sections...</p>
-                  </div>
-                )}
-
-                {/* Sections and Questions */}
-                {!isLoadingAssessment &&
-                  (!assessmentData?.sections ||
-                    assessmentData.sections.length === 0) && (
-                    <div className="text-center py-12">
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">
-                        No sections created yet
-                      </h3>
-                      <p className="text-gray-500">
-                        Create your first section to start adding questions.
-                      </p>
-                    </div>
-                  )}
-
-                {!isLoadingAssessment &&
-                  assessmentData?.sections &&
-                  assessmentData.sections.length > 0 && (
-                    <div className="space-y-8">
-                      {assessmentData.sections.map((section, sectionIndex) => (
-                        <div key={section.sectionId} className="bg-white">
-                          {/* Section Header */}
-                          <div className="px-6 py-4 flex items-center justify-between border-b">
-                            <h3 className="text-base font-semibold text-gray-900">
-                              {section.title}
-                            </h3>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedSectionId(section.sectionId);
-                                  setIsCreateQuestionOpen(true);
-                                }}
-                                disabled={
-                                  createQuestionMutation.isPending ||
-                                  createSectionMutation.isPending
-                                }
-                              >
-                                <Plus className="mr-2 h-4 w-4" />
-                                Add Question
-                              </Button>
-
-                              {/* Section Controls */}
-                              <div className="flex items-center gap-1 pl-2 border-l border-gray-300">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() =>
-                                    deleteSection(section.sectionId)
-                                  }
-                                  className="h-8 w-8"
-                                  disabled={deleteSectionMutation.isPending}
-                                >
-                                  <Trash2 className="h-4 w-4 text-gray-600" />
-                                </Button>
-                                <Button
-                                  variant="default"
-                                  size="icon"
-                                  onClick={() =>
-                                    moveSectionUp(section.sectionId)
-                                  }
-                                  disabled={sectionIndex === 0}
-                                  className="h-8 w-8 bg-blue-600 hover:bg-blue-700"
-                                >
-                                  <ArrowUp className="h-4 w-4 text-white" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() =>
-                                    moveSectionDown(section.sectionId)
-                                  }
-                                  disabled={
-                                    sectionIndex ===
-                                    assessmentData.sections!.length - 1
-                                  }
-                                  className="h-8 w-8 bg-gray-100 hover:bg-gray-200"
-                                >
-                                  <ArrowDown className="h-4 w-4 text-gray-600" />
-                                </Button>
-                                <div className="border-l border-gray-300 h-6 mx-1"></div>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() =>
-                                    toggleSectionRequired(section.sectionId)
-                                  }
-                                  className="h-8 px-3"
-                                >
-                                  <span className="text-xs text-gray-600 mr-1">
-                                    Required
-                                  </span>
-                                  <ToggleLeft className="h-5 w-5 text-gray-400" />
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Questions */}
-                          <div className="px-6 py-6">
-                            {!section.questions ||
-                            section.questions.length === 0 ? (
-                              <div className="text-center py-8 text-gray-500">
-                                No questions in this section yet.
-                              </div>
-                            ) : (
-                              <div className="space-y-4">
-                                {section.questions.map((question, index) => (
-                                  <div key={question.questionId}>
-                                    {/* Question Content - Likert Scale */}
-                                    {question.questionType ===
-                                      "likert_scale" && (
-                                      <div className="space-y-2 min-w-[1100px]">
-                                        {/* Row 1: Question number/badge aligned with Likert labels, plus delete button */}
-                                        <div className="flex items-center gap-6">
-                                          <div className="flex items-center gap-2 w-[180px] flex-shrink-0">
-                                            <span className="text-sm font-medium text-gray-700">
-                                              Question{" "}
-                                              {index + 1 < 10
-                                                ? `0${index + 1}`
-                                                : index + 1}
-                                            </span>
-                                            <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
-                                              Likert Scale
-                                            </span>
-                                          </div>
-                                          <div className="flex items-center justify-around flex-1">
-                                            {[
-                                              "Strongly Disagree",
-                                              "Disagree",
-                                              "Neutral",
-                                              "Agree",
-                                              "Strongly Agree",
-                                            ].map((label, optIndex) => (
-                                              <span
-                                                key={optIndex}
-                                                className="text-xs font-medium text-gray-600 text-center w-[140px]"
-                                              >
-                                                {label}
-                                              </span>
-                                            ))}
-                                          </div>
-                                          <div className="flex items-center gap-1 w-[180px] justify-end flex-shrink-0">
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              onClick={() =>
-                                                deleteQuestion(
-                                                  question.questionId
-                                                )
-                                              }
-                                              className="h-8 w-8"
-                                              disabled={
-                                                deleteQuestionMutation.isPending
-                                              }
-                                            >
-                                              <Trash2 className="h-4 w-4 text-gray-600" />
-                                            </Button>
-                                          </div>
-                                        </div>
-
-                                        {/* Row 2: Question text aligned with radio buttons */}
-                                        <div className="flex items-center gap-6 bg-gray-50 py-3 px-4 rounded-lg">
-                                          <div className="w-[180px] flex-shrink-0">
-                                            <p className="text-sm text-gray-900">
-                                              {question.questionText}
-                                            </p>
-                                          </div>
-                                          <div className="flex items-center justify-around flex-1">
-                                            {[1, 2, 3, 4, 5].map(
-                                              (_, optIndex) => (
-                                                <div
-                                                  key={optIndex}
-                                                  className="flex justify-center w-[140px]"
-                                                >
-                                                  <input
-                                                    type="radio"
-                                                    name={`question-${question.questionId}`}
-                                                    disabled
-                                                    className="w-5 h-5"
-                                                  />
-                                                </div>
-                                              )
-                                            )}
-                                          </div>
-                                          <div className="w-[180px] flex-shrink-0"></div>
-                                        </div>
-                                      </div>
-                                    )}
-
-                                    {/* Question Content - Ranking */}
-                                    {question.questionType === "ranking" && (
-                                      <div className="space-y-3">
-                                        {/* Question Header */}
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-sm font-medium text-gray-700">
-                                              Question{" "}
-                                              {index + 1 < 10
-                                                ? `0${index + 1}`
-                                                : index + 1}
-                                            </span>
-                                            <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
-                                              Ranking
-                                            </span>
-                                          </div>
-                                          <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() =>
-                                              deleteQuestion(
-                                                question.questionId
-                                              )
-                                            }
-                                            className="h-8 w-8"
-                                            disabled={
-                                              deleteQuestionMutation.isPending
-                                            }
-                                          >
-                                            <Trash2 className="h-4 w-4 text-gray-600" />
-                                          </Button>
-                                        </div>
-
-                                        {/* Ranking Options */}
-                                        <div className="space-y-2">
-                                          {question.options?.items?.map(
-                                            (item: any, optIndex: number) => (
-                                              <div
-                                                key={item.id}
-                                                className="flex items-center gap-3 bg-gray-50 py-2 px-4 rounded"
-                                              >
-                                                <span className="text-sm font-medium text-gray-700">
-                                                  {optIndex + 1}.
-                                                </span>
-                                                <span className="text-sm text-gray-900 flex-1">
-                                                  {item.text}
-                                                </span>
-                                                <div className="flex gap-1">
-                                                  <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-6 w-6"
-                                                    disabled
-                                                  >
-                                                    <ArrowUp className="h-3 w-3 text-gray-400" />
-                                                  </Button>
-                                                  <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-6 w-6"
-                                                    disabled
-                                                  >
-                                                    <ArrowDown className="h-3 w-3 text-gray-400" />
-                                                  </Button>
-                                                </div>
-                                              </div>
-                                            )
-                                          )}
-                                        </div>
-                                      </div>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                {/* Create Question Dialog */}
-                <Dialog
-                  open={isCreateQuestionOpen}
-                  onOpenChange={setIsCreateQuestionOpen}
-                >
-                  <DialogContent
-                    className="!max-w-none w-[1200px]"
-                    style={{ maxWidth: "1200px" }}
-                  >
-                    <DialogHeader>
-                      <DialogTitle>Create New RQ Resilience</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-6 p-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="questionType">Question Type</Label>
-                        <Select
-                          value={newQuestion.type}
-                          onValueChange={(value) =>
-                            setNewQuestion((prev) => ({ ...prev, type: value }))
-                          }
-                        >
-                          <SelectTrigger className="max-w-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {questionTypes.map((type) => (
-                              <SelectItem key={type.value} value={type.value}>
-                                {type.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {newQuestion.type === "likert-scale" ? (
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-[300px_1fr] gap-8 items-center">
-                            <Label htmlFor="questionText">Question</Label>
-                            <div className="flex justify-around items-center">
-                              <span className="text-sm font-medium">
-                                Strongly Disagree
-                              </span>
-                              <span className="text-sm font-medium">
-                                Disagree
-                              </span>
-                              <span className="text-sm font-medium">
-                                Neutral
-                              </span>
-                              <span className="text-sm font-medium">Agree</span>
-                              <span className="text-sm font-medium">
-                                Strongly Agree
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-[300px_1fr] gap-8 items-center bg-gray-50 p-4 rounded-lg">
-                            <Input
-                              id="questionText"
-                              value={newQuestion.text}
-                              onChange={(e) =>
-                                setNewQuestion((prev) => ({
-                                  ...prev,
-                                  text: e.target.value,
-                                }))
-                              }
-                              placeholder="Enter Question"
-                              className="bg-white"
-                            />
-                            <div className="flex justify-around items-center">
-                              <input
-                                type="radio"
-                                name="likert-preview"
-                                disabled
-                                className="w-5 h-5"
-                              />
-                              <input
-                                type="radio"
-                                name="likert-preview"
-                                disabled
-                                className="w-5 h-5"
-                              />
-                              <input
-                                type="radio"
-                                name="likert-preview"
-                                disabled
-                                className="w-5 h-5"
-                              />
-                              <input
-                                type="radio"
-                                name="likert-preview"
-                                disabled
-                                className="w-5 h-5"
-                              />
-                              <input
-                                type="radio"
-                                name="likert-preview"
-                                disabled
-                                className="w-5 h-5"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ) : newQuestion.type === "ranking" ? (
-                        <div className="space-y-4">
-                          <Label>Question</Label>
-
-                          <div className="space-y-3">
-                            {rankingOptions.map((option, index) => (
-                              <div
-                                key={index}
-                                className="flex items-center gap-3"
-                              >
-                                <div className="relative flex-1">
-                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700">
-                                    {index + 1}.
-                                  </span>
-                                  <Input
-                                    value={option}
-                                    onChange={(e) => {
-                                      const newOptions = [...rankingOptions];
-                                      newOptions[index] = e.target.value;
-                                      setRankingOptions(newOptions);
-                                    }}
-                                    placeholder={`Option ${index + 1}`}
-                                    className="pl-8"
-                                  />
-                                </div>
-                                <div className="flex gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    disabled={index === 0}
-                                    onClick={() => {
-                                      if (index > 0) {
-                                        const newOptions = [...rankingOptions];
-                                        [
-                                          newOptions[index - 1],
-                                          newOptions[index],
-                                        ] = [
-                                          newOptions[index],
-                                          newOptions[index - 1],
-                                        ];
-                                        setRankingOptions(newOptions);
-                                      }
-                                    }}
-                                  >
-                                    <ArrowUp className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    disabled={
-                                      index === rankingOptions.length - 1
-                                    }
-                                    onClick={() => {
-                                      if (index < rankingOptions.length - 1) {
-                                        const newOptions = [...rankingOptions];
-                                        [
-                                          newOptions[index],
-                                          newOptions[index + 1],
-                                        ] = [
-                                          newOptions[index + 1],
-                                          newOptions[index],
-                                        ];
-                                        setRankingOptions(newOptions);
-                                      }
-                                    }}
-                                  >
-                                    <ArrowDown className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <Label htmlFor="questionText">Question</Label>
-                          <Input
-                            id="questionText"
-                            value={newQuestion.text}
-                            onChange={(e) =>
-                              setNewQuestion((prev) => ({
-                                ...prev,
-                                text: e.target.value,
-                              }))
-                            }
-                            placeholder="Enter Question"
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex justify-end space-x-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => setIsCreateQuestionOpen(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          onClick={createQuestion}
-                          disabled={
-                            createQuestionMutation.isPending ||
-                            (newQuestion.type === "ranking"
-                              ? rankingOptions.filter(
-                                  (opt) => opt.trim() !== ""
-                                ).length < 2
-                              : !newQuestion.text.trim())
-                          }
-                        >
-                          {createQuestionMutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
-                          Submit
-                        </Button>
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex justify-between items-center pt-16">
-                <Button
-                  variant="outline"
-                  onClick={handleBack}
-                  disabled={currentTabIndex === 0}
-                >
-                  Back
-                </Button>
-
-                <Button
-                  onClick={
-                    isLastTab ? () => console.log("Publish") : handleFormSubmit
-                  }
-                  disabled={!formData.assessmentTitle.trim()}
-                >
-                  {isLastTab ? "Publish" : "Next"}
-                </Button>
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="preview-publish" className="h-full w-full">
-            <div className="space-y-12">
-              <div className="pt-8">
-                {/* Warning if no assessment */}
-                {!createdAssessment && !isLoadingAssessment && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                    <p className="text-sm text-yellow-800">
-                      ⚠️ Please go back to <strong>Resilience Details</strong>{" "}
-                      tab and create an assessment first.
-                    </p>
-                  </div>
-                )}
-
-                {/* Loading state */}
-                {isLoadingAssessment && (
-                  <div className="text-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-600" />
-                    <p className="text-gray-500 mt-4">
-                      Loading assessment preview...
-                    </p>
-                  </div>
-                )}
-
-                {!isLoadingAssessment && (
-                  <>
-                    {/* Assessment Info */}
-                    <div className="mb-8">
-                      <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                        {assessmentData?.title || "Untitled Assessment"}
-                      </h2>
-                      {assessmentData?.description && (
-                        <p className="text-gray-600 mb-2">
-                          {assessmentData.description}
-                        </p>
-                      )}
-                      {assessmentData?.instructions && (
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-                          <h3 className="text-sm font-semibold text-blue-900 mb-1">
-                            Instructions
-                          </h3>
-                          <p className="text-sm text-blue-800">
-                            {assessmentData.instructions}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Sections Preview */}
-                    {!assessmentData?.sections ||
-                    assessmentData.sections.length === 0 ? (
-                      <div className="text-center py-12">
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">
-                          No sections created yet
-                        </h3>
-                        <p className="text-gray-500">
-                          Go back to the Questions tab to create sections and
-                          questions.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-8">
-                        {assessmentData.sections.map(
-                          (section, sectionIndex) => (
-                            <div key={section.sectionId} className="bg-white">
-                              {/* Section Header */}
-                              <div className="px-6 py-4 flex items-center justify-between border-b">
-                                <div className="flex items-center gap-2">
-                                  <h3 className="text-base font-semibold text-gray-900">
-                                    {section.title}
-                                  </h3>
-                                </div>
-                                <span className="text-sm text-gray-500">
-                                  {section.questions?.length || 0}{" "}
-                                  {(section.questions?.length || 0) === 1
-                                    ? "question"
-                                    : "questions"}
-                                </span>
-                              </div>
-
-                              {/* Questions */}
-                              <div className="px-6 py-6">
-                                {!section.questions ||
-                                section.questions.length === 0 ? (
-                                  <div className="text-center py-8 text-gray-500">
-                                    No questions in this section yet.
-                                  </div>
-                                ) : (
-                                  <div className="space-y-6">
-                                    {section.questions.map(
-                                      (question, qIndex) => (
-                                        <div key={question.questionId}>
-                                          {/* Likert Scale Question */}
-                                          {question.questionType ===
-                                            "likert_scale" && (
-                                            <div className="space-y-2">
-                                              {/* Question Header */}
-                                              <div className="flex items-center gap-6">
-                                                <div className="flex items-center gap-2 w-[180px] flex-shrink-0">
-                                                  <span className="text-sm font-medium text-gray-700">
-                                                    Question{" "}
-                                                    {qIndex + 1 < 10
-                                                      ? `0${qIndex + 1}`
-                                                      : qIndex + 1}
-                                                  </span>
-                                                  <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
-                                                    Likert Scale
-                                                  </span>
-                                                </div>
-                                                <div className="flex items-center justify-around flex-1">
-                                                  {[
-                                                    "Strongly Disagree",
-                                                    "Disagree",
-                                                    "Neutral",
-                                                    "Agree",
-                                                    "Strongly Agree",
-                                                  ].map((label, optIndex) => (
-                                                    <span
-                                                      key={optIndex}
-                                                      className="text-xs font-medium text-gray-600 text-center w-[140px]"
-                                                    >
-                                                      {label}
-                                                    </span>
-                                                  ))}
-                                                </div>
-                                                <div className="w-[180px] flex-shrink-0"></div>
-                                              </div>
-
-                                              {/* Question Text and Radio Buttons */}
-                                              <div className="flex items-center gap-6 bg-gray-50 py-3 px-4 rounded-lg">
-                                                <div className="w-[180px] flex-shrink-0">
-                                                  <p className="text-sm text-gray-900">
-                                                    {question.questionText}
-                                                  </p>
-                                                </div>
-                                                <div className="flex items-center justify-around flex-1">
-                                                  {[1, 2, 3, 4, 5].map(
-                                                    (_, optIndex) => (
-                                                      <div
-                                                        key={optIndex}
-                                                        className="flex justify-center w-[140px]"
-                                                      >
-                                                        <input
-                                                          type="radio"
-                                                          name={`preview-question-${question.questionId}`}
-                                                          disabled
-                                                          className="w-5 h-5"
-                                                        />
-                                                      </div>
-                                                    )
-                                                  )}
-                                                </div>
-                                                <div className="w-[180px] flex-shrink-0"></div>
-                                              </div>
-                                            </div>
-                                          )}
-
-                                          {/* Ranking Question */}
-                                          {question.questionType ===
-                                            "ranking" && (
-                                            <div className="space-y-3">
-                                              <div className="flex items-center gap-2 mb-2">
-                                                <span className="text-sm font-medium text-gray-700">
-                                                  Question{" "}
-                                                  {qIndex + 1 < 10
-                                                    ? `0${qIndex + 1}`
-                                                    : qIndex + 1}
-                                                </span>
-                                                <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
-                                                  Ranking
-                                                </span>
-                                              </div>
-
-                                              <div className="space-y-2">
-                                                {question.options?.items?.map(
-                                                  (
-                                                    item: any,
-                                                    optIndex: number
-                                                  ) => (
-                                                    <div
-                                                      key={item.id}
-                                                      className="flex items-center gap-3 bg-gray-50 py-2 px-4 rounded"
-                                                    >
-                                                      <span className="text-sm font-medium text-gray-700">
-                                                        {optIndex + 1}.
-                                                      </span>
-                                                      <span className="text-sm text-gray-900 flex-1">
-                                                        {item.text}
-                                                      </span>
-                                                    </div>
-                                                  )
-                                                )}
-                                              </div>
-                                            </div>
-                                          )}
-                                        </div>
-                                      )
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex justify-between items-center pt-16">
-                <Button
-                  variant="outline"
-                  onClick={handleBack}
-                  disabled={currentTabIndex === 0}
-                >
-                  Back
-                </Button>
-
-                <Button
-                  onClick={isLastTab ? handlePublish : handleFormSubmit}
-                  disabled={
-                    isLastTab
-                      ? publishAssessmentMutation.isPending ||
-                        !createdAssessment
-                      : !formData.assessmentTitle.trim()
-                  }
-                >
-                  {isLastTab && publishAssessmentMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {isLastTab ? "Publish" : "Next"}
-                </Button>
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
+        )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Assessment</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete &quot;{assessmentToDelete?.title}
+              &quot;? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleteAssessmentMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              disabled={deleteAssessmentMutation.isPending}
+            >
+              {deleteAssessmentMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

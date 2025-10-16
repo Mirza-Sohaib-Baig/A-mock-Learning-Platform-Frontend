@@ -132,10 +132,11 @@ export interface ReorderQuestionsDto {
 
 // API Response interfaces
 export interface AssessmentsListResponse {
-  assessments: RQResilienceAssessment[];
+  items: RQResilienceAssessment[];
   total: number;
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 }
 
 export interface AssessmentsQueryParams {

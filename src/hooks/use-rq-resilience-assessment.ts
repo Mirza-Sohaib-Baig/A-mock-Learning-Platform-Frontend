@@ -5,6 +5,7 @@ import {
   CreateQuestionDto,
   CreateSectionDto,
   UpdateAssessmentDto,
+  UpdateSectionDto,
 } from "@/types/rq-resilience";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -176,6 +177,58 @@ export function useDeleteSection() {
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to delete section");
+    },
+  });
+}
+
+// Hook to reorder sections
+export function useReorderSections() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      assessmentId,
+      sectionOrders,
+    }: {
+      assessmentId: string;
+      sectionOrders: { sectionId: string; order: number }[];
+    }) => rqResilienceApi.sections.reorder(assessmentId, sectionOrders),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_KEYS.assessment(variables.assessmentId),
+      });
+      toast.success("Sections reordered successfully");
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to reorder sections"
+      );
+    },
+  });
+}
+
+// Hook to update section
+export function useUpdateSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      sectionId,
+      assessmentId,
+      data,
+    }: {
+      sectionId: string;
+      assessmentId: string;
+      data: UpdateSectionDto;
+    }) => rqResilienceApi.sections.update(sectionId, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_KEYS.assessment(variables.assessmentId),
+      });
+      toast.success("Section updated successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to update section");
     },
   });
 }
