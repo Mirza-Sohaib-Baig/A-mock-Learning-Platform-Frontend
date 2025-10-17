@@ -6,15 +6,14 @@ import { getAllContentItems } from "@/lib/course-content-utils";
 import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
 import {
-    BookOpen,
-    CheckCircle,
-    ChevronLeft,
-    ChevronRight,
-    Lock,
-    LogOut,
-    PenTool,
-    Play,
-    PlayCircle,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  LogOut,
+  PenTool,
+  Play,
+  PlayCircle
 } from "lucide-react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
@@ -388,18 +387,65 @@ export function CourseContentSidebar({
   const [expandedState, setExpandedState] = useState<{
     [key: string]: boolean;
   }>({});
+  const [hasInitialized, setHasInitialized] = useState(false);
 
-  // Initialize expanded state based on processedModules
+  // Initialize expanded state based on processedModules (only once on first load)
   useEffect(() => {
-    const newExpandedState: { [key: string]: boolean } = {};
-    processedModules.forEach((module: any) => {
-      newExpandedState[`module-${module.id}`] = module.expanded;
-      module.lessons.forEach((lesson: any) => {
-        newExpandedState[`lesson-${module.id}-${lesson.id}`] = lesson.expanded;
+    if (!hasInitialized && processedModules.length > 0) {
+      const newExpandedState: { [key: string]: boolean } = {};
+      processedModules.forEach((module: any) => {
+        newExpandedState[`module-${module.id}`] = module.expanded;
+        module.lessons.forEach((lesson: any) => {
+          newExpandedState[`lesson-${module.id}-${lesson.id}`] = lesson.expanded;
+        });
       });
+      setExpandedState(newExpandedState);
+      setHasInitialized(true);
+    }
+  }, [processedModules, hasInitialized]);
+
+  // Update expanded state when active file changes to auto-expand the containing lesson/module
+  useEffect(() => {
+    if (!hasInitialized || activeFileIndex === -1) return;
+
+    console.log("📂 Auto-expanding for activeFileIndex:", activeFileIndex);
+
+    // Find which module and lesson contain the active file
+    processedModules.forEach((module: any) => {
+      const hasActiveLesson = module.lessons.some((lesson: any) =>
+        lesson.items.some((item: any) => item.active)
+      );
+
+      if (hasActiveLesson) {
+        console.log("✅ Expanding module:", module.id, module.title);
+        
+        // Expand this module
+        setExpandedState((prev) => ({
+          ...prev,
+          [`module-${module.id}`]: true,
+        }));
+
+        // Find and expand the specific lesson with the active item
+        module.lessons.forEach((lesson: any) => {
+          const hasActiveItem = lesson.items.some((item: any) => item.active);
+          if (hasActiveItem) {
+            const lessonKey = `lesson-${module.id}-${lesson.id}`;
+            console.log("✅ Expanding lesson:", {
+              moduleId: module.id,
+              lessonId: lesson.id,
+              lessonTitle: lesson.title,
+              key: lessonKey,
+            });
+            
+            setExpandedState((prev) => ({
+              ...prev,
+              [lessonKey]: true,
+            }));
+          }
+        });
+      }
     });
-    setExpandedState(newExpandedState);
-  }, [processedModules]);
+  }, [activeFileIndex, processedModules, hasInitialized]);
 
   // Apply expanded state to modules
   const modules = processedModules.map((module: any) => ({
@@ -433,10 +479,17 @@ export function CourseContentSidebar({
   };
 
   const toggleLesson = (moduleId: string, lessonId: string) => {
+    const key = `lesson-${moduleId}-${lessonId}`;
+    console.log("🔄 Toggling lesson:", {
+      moduleId,
+      lessonId,
+      key,
+      currentState: expandedState[key],
+      newState: !expandedState[key],
+    });
     setExpandedState((prev) => ({
       ...prev,
-      [`lesson-${moduleId}-${lessonId}`]:
-        !prev[`lesson-${moduleId}-${lessonId}`],
+      [key]: !prev[key],
     }));
   };
 
@@ -510,12 +563,17 @@ export function CourseContentSidebar({
                   : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
               )}
             >
-              <span className="truncate flex-1 text-left">{module.title}</span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-1 truncate">
                 {/* Module completion checkmark */}
                 {module.completed && (
-                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0 drop-shadow-sm" />
+                  <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                    <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 )}
+                <span className="truncate text-left">{module.title}</span>
+              </div>
+              <div className="flex items-center gap-2">
                 {module.locked ? (
                   <Lock className="h-4 w-4 flex-shrink-0" />
                 ) : (
@@ -554,27 +612,13 @@ export function CourseContentSidebar({
                         lesson.locked &&
                           !lesson.items.some((item: any) => item.completed)
                           ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
-                          : lesson.id === "lesson-intro"
+                          : lesson.expanded
                           ? "bg-[#232731] text-white"
                           : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
                       )}
                     >
-                      <div className="flex items-center gap-2">
-                        {lesson.locked &&
-                        !lesson.items.some((item: any) => item.completed) ? (
-                          <Lock className="h-4 w-4 flex-shrink-0" />
-                        ) : (
-                          <ChevronRight
-                            className={cn(
-                              "h-5 w-5 transition-transform flex-shrink-0",
-                              lesson.expanded ? "-rotate-90" : ""
-                            )}
-                          />
-                        )}
-                        <span className="truncate flex-1 text-left">
-                          {lesson.title}
-                        </span>
-                        {/* Lesson completion checkmark */}
+                      <div className="flex items-center gap-2 flex-1 truncate">
+                        {/* Lesson completion checkmark - on the left */}
                         {(() => {
                           const allItemsCompleted = lesson.items.every(
                             (item: any) => item.completed
@@ -583,9 +627,26 @@ export function CourseContentSidebar({
                           const showCheckmark = allItemsCompleted && hasItems;
 
                           return showCheckmark ? (
-                            <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0 drop-shadow-sm" />
+                            <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                              <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                              <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
                           ) : null;
                         })()}
+                        {lesson.locked &&
+                        !lesson.items.some((item: any) => item.completed) ? (
+                          <Lock className="h-4 w-4 flex-shrink-0" />
+                        ) : (
+                          <ChevronRight
+                            className={cn(
+                              "h-5 w-5 transition-transform flex-shrink-0",
+                              lesson.expanded ? "-rotate-90 text-white" : ""
+                            )}
+                          />
+                        )}
+                        <span className="truncate text-left">
+                          {lesson.title}
+                        </span>
                       </div>
                     </button>
 
@@ -671,7 +732,14 @@ export function CourseContentSidebar({
                               )}
 
                               <div className="flex items-start gap-3">
-                                <div className="mt-0.5 flex-shrink-0">
+                                <div className="mt-0.5 flex-shrink-0 flex items-center gap-1.5">
+                                  {/* Completion checkmark on the left side */}
+                                  {item.completed && (
+                                    <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                                      <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                                      <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                  )}
                                   {getContentIcon(item.type, item.completed)}
                                 </div>
 
@@ -709,13 +777,6 @@ export function CourseContentSidebar({
                                   </div>
                                 </div>
                               </div>
-
-                              {/* Completion checkmark in bottom right corner */}
-                              {item.completed && (
-                                <div className="absolute bottom-2 right-2">
-                                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full drop-shadow-sm" />
-                                </div>
-                              )}
                             </button>
                           );
                         })}
