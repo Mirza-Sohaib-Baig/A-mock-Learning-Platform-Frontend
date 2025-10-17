@@ -33,9 +33,7 @@ import {
   useUpdateAssessment,
   useUpdateSection,
 } from "@/hooks/use-rq-resilience-assessment";
-import { getCoursesList } from "@/services/courses-api";
 import { RQQuestionType } from "@/types/rq-resilience";
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
@@ -69,6 +67,7 @@ const resilienceTabs = [
 const questionTypes = [
   { value: "likert-scale", label: "Likert Scale" },
   { value: "ranking", label: "Ranking" },
+  { value: "rating", label: "Rating" },
 ];
 
 // Data structures
@@ -91,14 +90,12 @@ interface FormData {
   assessmentTitle: string;
   description: string;
   instructions: string;
-  courseId: string;
   sections: Section[];
 }
 
 interface CreatedAssessment {
   assessmentId: string;
   title: string;
-  courseId: string;
 }
 
 export default function RQResilience() {
@@ -121,7 +118,6 @@ export default function RQResilience() {
     assessmentTitle: "",
     description: "",
     instructions: "",
-    courseId: "",
     sections: [],
   });
 
@@ -136,7 +132,6 @@ export default function RQResilience() {
       setCreatedAssessment({
         assessmentId,
         title: "", // Will be populated from API
-        courseId: "", // Will be populated from API
       });
     } else {
       // Create mode: check localStorage for existing assessment
@@ -144,43 +139,28 @@ export default function RQResilience() {
         "rq_current_assessment_id"
       );
       const storedTitle = localStorage.getItem("rq_current_assessment_title");
-      const storedCourseId = localStorage.getItem(
-        "rq_current_assessment_course"
-      );
-
       // Only restore if all values exist and are not "undefined" string
       if (
         storedAssessmentId &&
         storedAssessmentId !== "undefined" &&
         storedTitle &&
-        storedTitle !== "undefined" &&
-        storedCourseId &&
-        storedCourseId !== "undefined"
+        storedTitle !== "undefined"
       ) {
         setCreatedAssessment({
           assessmentId: storedAssessmentId,
           title: storedTitle,
-          courseId: storedCourseId,
         });
         setFormData((prev) => ({
           ...prev,
           assessmentTitle: storedTitle,
-          courseId: storedCourseId,
         }));
       } else {
         // Clean up any invalid data
         localStorage.removeItem("rq_current_assessment_id");
         localStorage.removeItem("rq_current_assessment_title");
-        localStorage.removeItem("rq_current_assessment_course");
       }
     }
   }, [isEditMode, assessmentId]);
-
-  // Fetch courses for the dropdown
-  const { data: courses, isLoading: isLoadingCourses } = useQuery({
-    queryKey: ["courses-list"],
-    queryFn: getCoursesList,
-  });
 
   // Create/Update assessment mutations
   const createAssessmentMutation = useCreateAssessment();
@@ -203,7 +183,6 @@ export default function RQResilience() {
             description: prev.description || assessmentData.description || "",
             instructions:
               prev.instructions || assessmentData.instructions || "",
-            courseId: prev.courseId || assessmentData.courseId || "",
           };
         }
         return prev;
@@ -245,6 +224,13 @@ export default function RQResilience() {
   // Ranking question options state
   const [rankingOptions, setRankingOptions] = useState(["", "", "", ""]);
 
+  // Rating question labels state
+  const [ratingLabels, setRatingLabels] = useState({
+    min: "",
+    mid: "",
+    max: "",
+  });
+
   const formRef = useRef<{ submit: () => void } | null>(null);
 
   // Tab navigation logic
@@ -283,11 +269,6 @@ export default function RQResilience() {
         return;
       }
 
-      if (!formData.courseId) {
-        toast.error("Please select a course");
-        return;
-      }
-
       try {
         if (isEditMode) {
           // Update existing assessment
@@ -297,7 +278,6 @@ export default function RQResilience() {
               title: formData.assessmentTitle,
               description: formData.description || undefined,
               instructions: formData.instructions || undefined,
-              courseId: formData.courseId,
             },
           });
         } else {
@@ -306,21 +286,18 @@ export default function RQResilience() {
             title: formData.assessmentTitle,
             description: formData.description || undefined,
             instructions: formData.instructions || undefined,
-            courseId: formData.courseId,
           });
 
           // Store the created assessment info in state
           const assessmentInfo = {
             assessmentId: result.assessmentId,
             title: result.title,
-            courseId: result.courseId,
           };
           setCreatedAssessment(assessmentInfo);
 
           // Persist to localStorage
           localStorage.setItem("rq_current_assessment_id", result.assessmentId);
           localStorage.setItem("rq_current_assessment_title", result.title);
-          localStorage.setItem("rq_current_assessment_course", result.courseId);
         }
 
         // Move to next tab
@@ -538,6 +515,8 @@ export default function RQResilience() {
         questionType = "likert_scale";
       } else if (newQuestion.type === "ranking") {
         questionType = "ranking";
+      } else if (newQuestion.type === "rating") {
+        questionType = "rating";
       } else {
         questionType = newQuestion.type as RQQuestionType;
       }
@@ -569,18 +548,44 @@ export default function RQResilience() {
             },
           },
         };
+      } else if (questionType === "rating") {
+        // For rating questions, settings go at the top level, not in options
+        options = undefined;
+      }
+
+      // Prepare the data object
+      const questionData: any = {
+        questionText,
+        questionType,
+        order,
+        isRequired: newQuestion.required,
+      };
+
+      // Add options for non-rating questions
+      if (questionType !== "rating" && options) {
+        questionData.options = options;
+      }
+
+      // Add settings for rating questions
+      if (questionType === "rating") {
+        questionData.settings = {
+          min: 1,
+          max: 10,
+          step: 1,
+          labels: {
+            min: ratingLabels.min || "Strongly Disagree",
+            middle: ratingLabels.mid || "Neither Agree or Disagree",
+            max: ratingLabels.max || "Strongly Agree",
+          },
+          showNumbers: true,
+          allowDecimals: false,
+        };
       }
 
       await createQuestionMutation.mutateAsync({
         sectionId: selectedSectionId,
         assessmentId: createdAssessment.assessmentId,
-        data: {
-          questionText,
-          questionType,
-          order,
-          isRequired: newQuestion.required,
-          options,
-        },
+        data: questionData,
       });
 
       // Reset form
@@ -597,6 +602,7 @@ export default function RQResilience() {
         required: true,
       });
       setRankingOptions(["", "", "", ""]);
+      setRatingLabels({ min: "", mid: "", max: "" });
       setIsCreateQuestionOpen(false);
     } catch (error) {
       console.error("Failed to create question:", error);
@@ -649,7 +655,6 @@ export default function RQResilience() {
       if (!isEditMode) {
         localStorage.removeItem("rq_current_assessment_id");
         localStorage.removeItem("rq_current_assessment_title");
-        localStorage.removeItem("rq_current_assessment_course");
       }
 
       // Redirect to assessment list
@@ -672,7 +677,6 @@ export default function RQResilience() {
       assessmentTitle: "",
       description: "",
       instructions: "",
-      courseId: "",
       sections: [],
     });
 
@@ -823,43 +827,6 @@ export default function RQResilience() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="courseId">
-                      Course <span className="text-red-500">*</span>
-                    </Label>
-                    <Select
-                      value={formData.courseId}
-                      onValueChange={(value) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          courseId: value,
-                        }))
-                      }
-                      disabled={
-                        isLoadingCourses || (!isEditMode && !!createdAssessment)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a course" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {courses?.map((course) => (
-                          <SelectItem
-                            key={course.courseId}
-                            value={course.courseId}
-                          >
-                            {course.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {isLoadingCourses && (
-                      <p className="text-xs text-gray-500">
-                        Loading courses...
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
                     <Label htmlFor="description">Description</Label>
                     <Textarea
                       id="description"
@@ -911,7 +878,6 @@ export default function RQResilience() {
                   }
                   disabled={
                     !formData.assessmentTitle.trim() ||
-                    !formData.courseId ||
                     (isEditMode
                       ? updateAssessmentMutation.isPending
                       : createAssessmentMutation.isPending)
@@ -1217,6 +1183,93 @@ export default function RQResilience() {
                                           </div>
                                         </div>
                                       )}
+
+                                      {/* Question Content - Rating */}
+                                      {question.questionType === "rating" && (
+                                        <div className="space-y-3">
+                                          {/* Question Header */}
+                                          <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-sm font-medium text-gray-700">
+                                                Question{" "}
+                                                {index + 1 < 10
+                                                  ? `0${index + 1}`
+                                                  : index + 1}
+                                              </span>
+                                              <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
+                                                Rating
+                                              </span>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="icon"
+                                              onClick={() =>
+                                                deleteQuestion(
+                                                  question.questionId
+                                                )
+                                              }
+                                              className="h-8 w-8"
+                                              disabled={
+                                                deleteQuestionMutation.isPending
+                                              }
+                                            >
+                                              <Trash2 className="h-4 w-4 text-gray-600" />
+                                            </Button>
+                                          </div>
+
+                                          {/* Rating Question Display */}
+                                          <div className="space-y-3">
+                                            <div className="bg-gray-50 py-3 px-4 rounded-lg">
+                                              <p className="text-sm text-gray-900 mb-3">
+                                                {question.questionText}
+                                              </p>
+
+                                              {/* Rating Scale */}
+                                              <div className="space-y-4">
+                                                {/* Numbers Row - Segmented Control */}
+                                                <div className="flex border border-gray-300 rounded-lg overflow-hidden">
+                                                  {Array.from(
+                                                    { length: 10 },
+                                                    (_, i) => (
+                                                      <div
+                                                        key={i + 1}
+                                                        className="flex-1 h-10 border-r border-gray-300 last:border-r-0 bg-white flex items-center justify-center text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                                      >
+                                                        {i + 1}
+                                                      </div>
+                                                    )
+                                                  )}
+                                                </div>
+
+                                                {/* Labels Row - Aligned with 1, 5, 10 */}
+                                                <div className="flex justify-between">
+                                                  <span className="text-xs text-gray-600 w-8 text-center">
+                                                    {question.settings?.labels
+                                                      ?.min ||
+                                                      "Strongly Disagree"}
+                                                  </span>
+                                                  <div className="w-8"></div>
+                                                  <div className="w-8"></div>
+                                                  <div className="w-8"></div>
+                                                  <span className="text-xs text-gray-600 w-8 text-center">
+                                                    {question.settings?.labels
+                                                      ?.middle ||
+                                                      "Neither Agree or Disagree"}
+                                                  </span>
+                                                  <div className="w-8"></div>
+                                                  <div className="w-8"></div>
+                                                  <div className="w-8"></div>
+                                                  <div className="w-8"></div>
+                                                  <span className="text-xs text-gray-600 w-8 text-center">
+                                                    {question.settings?.labels
+                                                      ?.max || "Strongly Agree"}
+                                                  </span>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   ))}
                                 </div>
@@ -1402,6 +1455,88 @@ export default function RQResilience() {
                                 </div>
                               </div>
                             ))}
+                          </div>
+                        </div>
+                      ) : newQuestion.type === "rating" ? (
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="ratingQuestionText">Question</Label>
+                            <Input
+                              id="ratingQuestionText"
+                              value={newQuestion.text}
+                              onChange={(e) =>
+                                setNewQuestion((prev) => ({
+                                  ...prev,
+                                  text: e.target.value,
+                                }))
+                              }
+                              placeholder="Enter your rating question"
+                            />
+                          </div>
+
+                          {/* Rating Scale with Perfect Alignment */}
+                          <div className="space-y-4">
+                            {/* Numbers Row - All 11 numbers evenly spaced */}
+                            <div className="flex justify-between">
+                              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+                                (value) => (
+                                  <div
+                                    key={value}
+                                    className="w-10 h-10 border border-gray-300 bg-white rounded flex items-center justify-center text-sm font-medium text-gray-700"
+                                  >
+                                    {value}
+                                  </div>
+                                )
+                              )}
+                            </div>
+
+                            {/* Input Fields Row - Aligned with number groups */}
+                            <div className="flex justify-between">
+                              {/* First input field - aligned with numbers 0-4 */}
+                              <div className="w-40">
+                                <Input
+                                  placeholder="Enter here"
+                                  value={ratingLabels.min}
+                                  onChange={(e) =>
+                                    setRatingLabels((prev) => ({
+                                      ...prev,
+                                      min: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full h-12 text-center text-base"
+                                />
+                              </div>
+
+                              {/* Second input field - aligned with number 5 */}
+                              <div className="w-40">
+                                <Input
+                                  placeholder="Enter here"
+                                  value={ratingLabels.mid}
+                                  onChange={(e) =>
+                                    setRatingLabels((prev) => ({
+                                      ...prev,
+                                      mid: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full h-12 text-center text-base"
+                                />
+                              </div>
+
+                              {/* Third input field - aligned with numbers 6-10 */}
+                              <div className="w-40">
+                                <Input
+                                  placeholder="Enter here"
+                                  value={ratingLabels.max}
+                                  onChange={(e) =>
+                                    setRatingLabels((prev) => ({
+                                      ...prev,
+                                      max: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full h-12 text-center text-base"
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
                       ) : (
@@ -1663,6 +1798,74 @@ export default function RQResilience() {
                                                     </div>
                                                   )
                                                 )}
+                                              </div>
+                                            </div>
+                                          )}
+
+                                          {/* Rating Question */}
+                                          {question.questionType ===
+                                            "rating" && (
+                                            <div className="space-y-3">
+                                              <div className="flex items-center gap-2 mb-2">
+                                                <span className="text-sm font-medium text-gray-700">
+                                                  Question{" "}
+                                                  {qIndex + 1 < 10
+                                                    ? `0${qIndex + 1}`
+                                                    : qIndex + 1}
+                                                </span>
+                                                <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
+                                                  Rating
+                                                </span>
+                                              </div>
+
+                                              <div className="bg-gray-50 py-3 px-4 rounded-lg">
+                                                <p className="text-sm text-gray-900 mb-3">
+                                                  {question.questionText}
+                                                </p>
+
+                                                {/* Rating Scale */}
+                                                <div className="space-y-4">
+                                                  {/* Numbers Row - Segmented Control */}
+                                                  <div className="flex border border-gray-300 rounded-lg overflow-hidden">
+                                                    {Array.from(
+                                                      { length: 10 },
+                                                      (_, i) => (
+                                                        <div
+                                                          key={i + 1}
+                                                          className="flex-1 h-10 border-r border-gray-300 last:border-r-0 bg-white flex items-center justify-center text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                                        >
+                                                          {i + 1}
+                                                        </div>
+                                                      )
+                                                    )}
+                                                  </div>
+
+                                                  {/* Labels Row - Aligned with 1, 5, 10 */}
+                                                  <div className="flex justify-between">
+                                                    <span className="text-xs text-gray-600 w-8 text-center">
+                                                      {question.settings?.labels
+                                                        ?.min ||
+                                                        "Strongly Disagree"}
+                                                    </span>
+                                                    <div className="w-8"></div>
+                                                    <div className="w-8"></div>
+                                                    <div className="w-8"></div>
+                                                    <span className="text-xs text-gray-600 w-8 text-center">
+                                                      {question.settings?.labels
+                                                        ?.middle ||
+                                                        "Neither Agree or Disagree"}
+                                                    </span>
+                                                    <div className="w-8"></div>
+                                                    <div className="w-8"></div>
+                                                    <div className="w-8"></div>
+                                                    <div className="w-8"></div>
+                                                    <span className="text-xs text-gray-600 w-8 text-center">
+                                                      {question.settings?.labels
+                                                        ?.max ||
+                                                        "Strongly Agree"}
+                                                    </span>
+                                                  </div>
+                                                </div>
                                               </div>
                                             </div>
                                           )}
