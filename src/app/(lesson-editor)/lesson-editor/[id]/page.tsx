@@ -44,6 +44,28 @@ export default function CourseContentPage() {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [courseUrl, setCourseUrl] = useState("");
+  
+  // Add state for save operation
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Function to handle save operation
+  const handleSaveCourse = async () => {
+    if (!course) {
+      toast.error("No course data available to save");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      // Call the updateCourse function which handles the API call and shows success/error messages
+      await updateCourse({ manifest: course.manifest });
+    } catch (error) {
+      console.error("Error saving course:", error);
+      // Error handling is already done in the updateCourse mutation
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // State for placeholder files and selected file
   const [placeholderFiles, setPlaceholderFiles] = useState<any[]>([]);
@@ -1807,9 +1829,10 @@ export default function CourseContentPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShareModalOpen(true)}
+                onClick={handleSaveCourse}
+                disabled={isSaving}
               >
-                Save
+                {isSaving ? "Saving..." : "Save"}
               </Button>
               <Button size="sm" onClick={() => setShareModalOpen(true)}>
                 <Share2 className="w-4 h-4 mr-2" />
