@@ -43,7 +43,13 @@ const examDetailSchema = z.object({
   passingScore: z.string().min(1, "Passing score is required"),
   examScore: z.string().min(1, "Exam score is required"),
   examInstructions: z.string().min(1, "Exam instructions are required"),
-  duration: z.string().min(1, "Duration is required"),
+  duration: z
+    .string()
+    .min(1, "Duration is required")
+    .refine((val) => {
+      const num = parseInt(val);
+      return !isNaN(num) && num >= 30;
+    }, "Duration must be at least 30 minutes"),
   date: z.date().min(1, "Date is required"),
   description: z.string().min(1, "Description is required"),
 });
@@ -106,7 +112,7 @@ export function DetailForm({
     length: coursesData?.length,
     type: typeof coursesData,
     keys: coursesData ? Object.keys(coursesData) : null,
-    fullData: JSON.stringify(coursesData, null, 2)
+    fullData: JSON.stringify(coursesData, null, 2),
   });
 
   // Check for localStorage data to restore form state
@@ -115,13 +121,15 @@ export function DetailForm({
       // Try to get data from localStorage for the specific exam type
       const localStorageKey = `${examType}-exam-form-data`;
       const storedData = localStorage.getItem(localStorageKey);
-      
+
       if (storedData) {
         const parsed = JSON.parse(storedData);
-        
+
         return {
           examTitle: parsed.examTitle || savedExamData?.title || "",
-          examType: (parsed.examType || savedExamData?.examCategory || "final") as
+          examType: (parsed.examType ||
+            savedExamData?.examCategory ||
+            "final") as
             | "final"
             | "midterm"
             | "quiz"
@@ -129,20 +137,31 @@ export function DetailForm({
             | "practical"
             | "project"
             | "homework",
-          noOfAttempt: parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
+          noOfAttempt:
+            parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
           course: parsed.course || savedExamData?.courseId || "",
-          passingScore: parsed.passingScore || savedExamData?.passingScore?.toString() || "",
-          examScore: parsed.examScore || savedExamData?.examScore?.toString() || "",
-          examInstructions: parsed.examInstructions || savedExamData?.instructions || "",
-          duration: parsed.duration || savedExamData?.duration?.toString() || "",
-          date: parsed.date ? new Date(parsed.date) : (savedExamData?.examDate ? new Date(savedExamData.examDate) : new Date()),
+          passingScore:
+            parsed.passingScore ||
+            savedExamData?.passingScore?.toString() ||
+            "",
+          examScore:
+            parsed.examScore || savedExamData?.examScore?.toString() || "",
+          examInstructions:
+            parsed.examInstructions || savedExamData?.instructions || "",
+          duration:
+            parsed.duration || savedExamData?.duration?.toString() || "",
+          date: parsed.date
+            ? new Date(parsed.date)
+            : savedExamData?.examDate
+            ? new Date(savedExamData.examDate)
+            : new Date(),
           description: parsed.description || savedExamData?.description || "",
         };
       }
     } catch (error) {
       console.error("Error parsing localStorage data:", error);
     }
-    
+
     // Fallback to saved exam data
     return {
       examTitle: savedExamData?.title || "",
@@ -180,10 +199,10 @@ export function DetailForm({
       localStorage.removeItem(localStorageKey);
       console.log(`Cleared localStorage data for ${examType}`);
     }
-    
+
     // Also clear other exam types' data to prevent cross-contamination
-    const examTypes = ['practicum', 'proctored', 'practice_assignment'];
-    examTypes.forEach(type => {
+    const examTypes = ["practicum", "proctored", "practice_assignment"];
+    examTypes.forEach((type) => {
       if (type !== examType) {
         localStorage.removeItem(`${type}-exam-form-data`);
       }
@@ -212,12 +231,12 @@ export function DetailForm({
   // Transform courses data for dropdown
   const courses = React.useMemo(() => {
     console.log("Transforming courses data:", coursesData);
-    
+
     if (!coursesData) {
       console.log("No courses data available");
       return [];
     }
-    
+
     if (Array.isArray(coursesData)) {
       console.log("coursesData is an array, length:", coursesData.length);
       return coursesData.map((course: { courseId: string; title: string }) => ({
@@ -225,22 +244,30 @@ export function DetailForm({
         label: course.title,
       }));
     }
-    
+
     // If it's an object, check if it has a data property
-    if (typeof coursesData === 'object' && coursesData !== null) {
+    if (typeof coursesData === "object" && coursesData !== null) {
       console.log("coursesData is an object, keys:", Object.keys(coursesData));
-      
+
       // Check if it has a data property that might contain the array
-      if ('data' in coursesData && Array.isArray((coursesData as any).data)) {
-        console.log("Found data property with array, length:", (coursesData as any).data.length);
-        return (coursesData as any).data.map((course: { courseId: string; title: string }) => ({
-          value: course.courseId,
-          label: course.title,
-        }));
+      if ("data" in coursesData && Array.isArray((coursesData as any).data)) {
+        console.log(
+          "Found data property with array, length:",
+          (coursesData as any).data.length
+        );
+        return (coursesData as any).data.map(
+          (course: { courseId: string; title: string }) => ({
+            value: course.courseId,
+            label: course.title,
+          })
+        );
       }
-      
+
       // If it's directly an array-like object, try to convert it
-      if ('length' in coursesData && typeof (coursesData as any).length === 'number') {
+      if (
+        "length" in coursesData &&
+        typeof (coursesData as any).length === "number"
+      ) {
         console.log("Object has length property, trying to convert to array");
         const arrayData = Array.from(coursesData as any);
         return arrayData.map((course: any) => ({
@@ -249,7 +276,7 @@ export function DetailForm({
         }));
       }
     }
-    
+
     console.log("Could not transform courses data, returning empty array");
     return [];
   }, [coursesData]);
@@ -328,14 +355,16 @@ export function DetailForm({
                               No courses available
                             </SelectItem>
                           ) : (
-                            courses.map((course: { value: string; label: string }) => (
-                              <SelectItem
-                                key={course.value}
-                                value={course.value}
-                              >
-                                {course.label}
-                              </SelectItem>
-                            ))
+                            courses.map(
+                              (course: { value: string; label: string }) => (
+                                <SelectItem
+                                  key={course.value}
+                                  value={course.value}
+                                >
+                                  {course.label}
+                                </SelectItem>
+                              )
+                            )
                           )}
                         </SelectContent>
                       </Select>
@@ -352,12 +381,14 @@ export function DetailForm({
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Duration</FormLabel>
+                    <FormLabel className="text-xs">
+                      Duration (minimum 30 minutes)
+                    </FormLabel>
                     <FormControl>
                       <Input
                         type="number"
-                        min="1"
-                        placeholder="Enter Duration in minutes"
+                        min="30"
+                        placeholder="Enter Duration in minutes (minimum 30)"
                         {...field}
                       />
                     </FormControl>
