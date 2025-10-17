@@ -1,13 +1,5 @@
 import { Menu } from "@/types/menues";
-import {
-  Book,
-  Bookmark,
-  Building2,
-  FileText,
-  Home,
-  Shield,
-  Users,
-} from "lucide-react";
+import { Book, Bookmark, FileText, Home, Shield, Users } from "lucide-react";
 
 export const adminMenues: Menu[] = [
   {
@@ -61,11 +53,6 @@ export const superadminMenues: Menu[] = [
     path: "/admin",
   },
   {
-    name: "B2B Control",
-    icon: <Building2 className="size-4" />,
-    path: "/admin/b2b-control",
-  },
-  {
     name: "Users",
     icon: <Users className="size-4" />,
     path: "",
@@ -77,6 +64,10 @@ export const superadminMenues: Menu[] = [
       {
         name: "Roles & Permissions",
         path: "/admin/users/roles-permissions",
+      },
+      {
+        name: "Organizations",
+        path: "/admin/organizations",
       },
     ],
   },
