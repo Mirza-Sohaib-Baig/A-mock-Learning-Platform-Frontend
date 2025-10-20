@@ -1,5 +1,6 @@
 import { Menu } from "@/types/menues";
 import {
+  BarChart3,
   Book,
   Bookmark,
   Building2,
@@ -50,8 +51,11 @@ export const adminMenues: Menu[] = [
     icon: <Shield className="size-4" />,
     path: "/admin/rq-resilience",
   },
-
-  // Report & Analytics removed - hidden for now
+  {
+    name: "Reports & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/admin/reports",
+  },
 ];
 
 export const superadminMenues: Menu[] = [
@@ -99,6 +103,11 @@ export const superadminMenues: Menu[] = [
     name: "RQ Resilience",
     icon: <Shield className="size-4" />,
     path: "/admin/rq-resilience",
+  },
+  {
+    name: "Reports & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/admin/reports",
   },
 ];
 
