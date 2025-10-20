@@ -68,6 +68,7 @@ const questionTypes = [
   { value: "likert-scale", label: "Likert Scale" },
   { value: "ranking", label: "Ranking" },
   { value: "rating", label: "Rating" },
+  { value: "text", label: "Text" },
 ];
 
 // Data structures
@@ -500,6 +501,11 @@ export default function RQResilience() {
         toast.error("Question text is required");
         return;
       }
+    } else if (newQuestion.type === "text") {
+      if (!newQuestion.text.trim()) {
+        toast.error("Question text is required");
+        return;
+      }
     }
 
     try {
@@ -517,6 +523,8 @@ export default function RQResilience() {
         questionType = "ranking";
       } else if (newQuestion.type === "rating") {
         questionType = "rating";
+      } else if (newQuestion.type === "text") {
+        questionType = "short_text";
       } else {
         questionType = newQuestion.type as RQQuestionType;
       }
@@ -1270,6 +1278,46 @@ export default function RQResilience() {
                                           </div>
                                         </div>
                                       )}
+
+                                      {/* Question Content - Text */}
+                                      {question.questionType ===
+                                        "short_text" && (
+                                        <div className="space-y-3">
+                                          <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-sm font-medium text-gray-700">
+                                                Question{" "}
+                                                {index + 1 < 10
+                                                  ? `0${index + 1}`
+                                                  : index + 1}
+                                              </span>
+                                              <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
+                                                Text
+                                              </span>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="icon"
+                                              onClick={() =>
+                                                deleteQuestion(
+                                                  question.questionId
+                                                )
+                                              }
+                                              className="h-8 w-8"
+                                              disabled={
+                                                deleteQuestionMutation.isPending
+                                              }
+                                            >
+                                              <Trash2 className="h-4 w-4 text-gray-600" />
+                                            </Button>
+                                          </div>
+                                          <div className="bg-gray-50 py-3 px-4 rounded-lg">
+                                            <p className="text-sm text-gray-900">
+                                              {question.questionText}
+                                            </p>
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   ))}
                                 </div>
@@ -1538,6 +1586,21 @@ export default function RQResilience() {
                               </div>
                             </div>
                           </div>
+                        </div>
+                      ) : newQuestion.type === "text" ? (
+                        <div className="space-y-2">
+                          <Label htmlFor="textQuestionText">Question</Label>
+                          <Input
+                            id="textQuestionText"
+                            value={newQuestion.text}
+                            onChange={(e) =>
+                              setNewQuestion((prev) => ({
+                                ...prev,
+                                text: e.target.value,
+                              }))
+                            }
+                            placeholder="Enter your question"
+                          />
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -1866,6 +1929,34 @@ export default function RQResilience() {
                                                     </span>
                                                   </div>
                                                 </div>
+                                              </div>
+                                            </div>
+                                          )}
+
+                                          {/* Text Question */}
+                                          {question.questionType ===
+                                            "short_text" && (
+                                            <div className="space-y-2">
+                                              <div className="flex items-center gap-6">
+                                                <div className="flex items-center gap-2 w-[180px] flex-shrink-0">
+                                                  <span className="text-sm font-medium text-gray-700">
+                                                    Question{" "}
+                                                    {qIndex + 1 < 10
+                                                      ? `0${qIndex + 1}`
+                                                      : qIndex + 1}
+                                                  </span>
+                                                  <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
+                                                    Text
+                                                  </span>
+                                                </div>
+                                                <div className="flex-1" />
+                                                <div className="w-[180px] flex-shrink-0"></div>
+                                              </div>
+
+                                              <div className="bg-gray-50 py-3 px-4 rounded-lg">
+                                                <p className="text-sm text-gray-900 mb-2">
+                                                  {question.questionText}
+                                                </p>
                                               </div>
                                             </div>
                                           )}
