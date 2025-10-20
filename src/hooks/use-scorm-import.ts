@@ -31,7 +31,8 @@ export function useCompleteSCORMImport() {
     mutationFn: (importId: string) => 
       scormImportService.completeImport(importId),
     onSuccess: (data) => {
-      toast.success("Course import completed successfully");
+      // Async import started successfully; UI should poll status endpoint
+      toast.success("SCORM import started. Tracking progress...");
       queryClient.invalidateQueries({ queryKey: ["scorm-recent-imports"] });
     },
     onError: (error: any) => {
@@ -52,8 +53,8 @@ export function useSCORMImportStatus(importId: string | null, enabled: boolean =
       if (data?.status === "completed" || data?.status === "failed" || data?.status === "cancelled") {
         return false;
       }
-      // Poll every 2 seconds for active imports
-      return 2000;
+      // Poll every 5 seconds for active imports
+      return 5000;
     },
   });
 }

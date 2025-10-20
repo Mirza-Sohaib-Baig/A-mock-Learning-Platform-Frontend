@@ -46,8 +46,12 @@ export interface SCORMImportStatus {
   importId: string;
   status: "pending" | "validating" | "extracting" | "processing" | "completed" | "failed" | "cancelled";
   progress: number;
+  totalFiles?: number;
+  currentFileNumber?: number;
+  currentFileName?: string | null;
   errorMessage: string | null;
   courseId: string | null;
+  bucketUrl?: string | null;
   logs: Array<{
     level: string;
     message: string;
@@ -55,9 +59,10 @@ export interface SCORMImportStatus {
   }>;
 }
 
-export interface SCORMCompleteResponse {
-  courseId: string;
-  bucketUrl: string;
+export interface SCORMCompleteAcceptedResponse {
+  importId: string;
+  status: "processing" | "pending" | "validating" | "extracting" | "completed" | "failed" | "cancelled";
+  message: string;
 }
 
 export interface SCORMImportDetails {
@@ -132,13 +137,16 @@ class SCORMImportService {
   }
 
   async completeImport(importId: string): Promise<SCORMCompleteResponse> {
-    const response = await httpClient.post<SCORMApiResponse<SCORMCompleteResponse>>(`${this.baseUrl}/${importId}/complete`);
-    return response.data.data;
+    const response = await httpClient.post<SCORMApiResponse<SCORMCompleteAcceptedResponse> | SCORMCompleteAcceptedResponse>(`${this.baseUrl}/${importId}/complete`);
+    // Support both wrapped and direct responses
+    const data = (response as any).data?.data ?? (response as any).data;
+    return data as SCORMCompleteAcceptedResponse;
   }
 
   async getImportStatus(importId: string): Promise<SCORMImportStatus> {
-    const response = await httpClient.get<SCORMApiResponse<SCORMImportStatus>>(`${this.baseUrl}/${importId}/status`);
-    return response.data.data;
+    const response = await httpClient.get<SCORMApiResponse<SCORMImportStatus> | SCORMImportStatus>(`${this.baseUrl}/${importId}/status`);
+    const data = (response as any).data?.data ?? (response as any).data;
+    return data as SCORMImportStatus;
   }
 
   async getRecentImports(limit: number = 10): Promise<SCORMRecentImport[]> {
