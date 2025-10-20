@@ -5,8 +5,9 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, LogOut } from "lucide-react";
+import { ChevronLeft, LogOut, Settings } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { MenueItem } from "./menue-item";
@@ -41,7 +42,7 @@ export function Sidebar() {
         "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 flex-shrink-0",
         {
           "w-15": isCollapsed,
-        },
+        }
       )}
     >
       <div className="flex justify-center items-center">
@@ -64,7 +65,7 @@ export function Sidebar() {
         <button
           className={cn(
             "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
-            { "rotate-180": isCollapsed },
+            { "rotate-180": isCollapsed }
           )}
           onClick={toggleSidebar}
         >
@@ -78,12 +79,28 @@ export function Sidebar() {
           ))}
         </ul>
         <Separator />
+        <Link
+          className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
+            "bg-[#232731] text-white": pathname === "/account-settings",
+            "justify-center": isCollapsed,
+          })}
+          href="/account-settings"
+        >
+          <div
+            className={cn("flex items-center justify-center", {
+              "size-4": isCollapsed,
+            })}
+          >
+            <Settings className="size-4" />
+          </div>
+          <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
+        </Link>
 
         <Button
           variant="ghost"
           className="w-full justify-start mt-auto"
           onClick={() => {
-            console.log('Logout button clicked in sidebar');
+            console.log("Logout button clicked in sidebar");
             logout();
           }}
         >
