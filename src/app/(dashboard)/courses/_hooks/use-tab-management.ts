@@ -1,5 +1,5 @@
-import { useDebouncedSearch } from '@/hooks/use-debounced-search';
-import { useCallback, useState } from 'react';
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useCallback, useState } from "react";
 
 export interface TabConfig {
   key: string;
@@ -8,9 +8,14 @@ export interface TabConfig {
 }
 
 const filterTabs: TabConfig[] = [
-  { key: "all-available", label: "All Available Courses", apiValue: "all-available" },
+  {
+    key: "all-available",
+    label: "All Available Courses",
+    apiValue: "all-available",
+  },
   { key: "popular", label: "Popular Courses", apiValue: "popular" },
   { key: "favorites", label: "Favorites", apiValue: "favorites" },
+  { key: "enrolled", label: "Enrolled courses", apiValue: "enrolled" },
 ];
 
 interface UseTabManagementReturn {
@@ -27,9 +32,13 @@ interface UseTabManagementReturn {
 
 export function useTabManagement(): UseTabManagementReturn {
   const [activeTab, setActiveTab] = useState("all-available");
-  
+
   // Use debounced search hook
-  const { searchValue: search, debouncedValue: debouncedSearch, setSearchValue: setSearch } = useDebouncedSearch("", 3000);
+  const {
+    searchValue: search,
+    debouncedValue: debouncedSearch,
+    setSearchValue: setSearch,
+  } = useDebouncedSearch("", 3000);
 
   const clearSearch = useCallback(() => {
     setSearch("");
@@ -42,11 +51,14 @@ export function useTabManagement(): UseTabManagementReturn {
     if (activeTab === "popular") {
       return "Search popular courses...";
     }
+    if (activeTab === "enrolled") {
+      return "Search enrolled courses...";
+    }
     return "Search courses...";
   }, [activeTab]);
 
   const getActiveTabApiValue = useCallback(() => {
-    const tab = filterTabs.find(t => t.key === activeTab);
+    const tab = filterTabs.find((t) => t.key === activeTab);
     return tab?.apiValue || "all-available";
   }, [activeTab]);
 
@@ -61,4 +73,4 @@ export function useTabManagement(): UseTabManagementReturn {
     getSearchPlaceholder,
     getActiveTabApiValue,
   };
-} 
+}

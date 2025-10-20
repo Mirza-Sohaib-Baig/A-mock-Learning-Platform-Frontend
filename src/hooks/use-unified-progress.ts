@@ -22,9 +22,12 @@ export function useUnifiedCourseProgress(courseId: string) {
     setError(null);
     
     try {
-      const progress = await unifiedProgressAPI.getCourseProgressSummary(courseId);
-      console.log('useUnifiedCourseProgress - Fetched progress data:', progress);
-      setCourseProgress(progress);
+      // DISABLED: Summary API returns incorrect data, using hierarchical API only
+      // const progress = await unifiedProgressAPI.getCourseProgressSummary(courseId);
+      // console.log('useUnifiedCourseProgress - Fetched progress data:', progress);
+      // setCourseProgress(progress);
+      console.warn('🚫 Summary API disabled - using hierarchical progress API only');
+      setCourseProgress(null);
     } catch (err: any) {
       setError(err.message || 'Failed to fetch course progress');
       console.error('Error fetching course progress:', err);

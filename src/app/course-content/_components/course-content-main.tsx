@@ -1,9 +1,11 @@
 "use client";
 
+import ScormPlayer from "@/components/scorm/ScormPlayer";
 import { Button } from "@/components/ui/button";
 import { FocusModeButton } from "@/components/ui/focus-mode-button";
+import { useScormSession } from "@/hooks/scorm/useScormSession";
 import { AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFocusMode } from "../_contexts/focus-mode-context";
 import { AssignmentDisplay } from "./assignment-display";
 import { QuizDisplay } from "./quiz-display";
@@ -13,10 +15,35 @@ import { VideoContent } from "./video-content";
 interface ContentItem {
   id: string;
   title: string;
-  type: "reading" | "video" | "assignment" | "quiz" | "exam";
+  type:
+    | "reading"
+    | "video"
+    | "assignment"
+    | "quiz"
+    | "exam"
+    | "scorm"
+    | "content";
   duration?: string;
   completed: boolean;
   path?: string;
+  file?: {
+    id?: string;
+    path?: string;
+    type?: string;
+    scorm?: {
+      sco_id?: string;
+      version?: string;
+      launch_data?: string;
+    };
+  };
+  lesson?: {
+    slug?: string;
+    title?: string;
+  };
+  module?: {
+    slug?: string;
+    title?: string;
+  };
 }
 
 interface CourseContentMainProps {
@@ -30,6 +57,7 @@ interface CourseContentMainProps {
   canGoPrevious?: boolean;
   onQuizTakingChange?: (isTaking: boolean) => void;
   courseContent?: any; // Add course manifest data
+  isLastItem?: boolean; // Add prop to indicate if this is the last item
 }
 
 export function CourseContentMain({
@@ -43,16 +71,47 @@ export function CourseContentMain({
   canGoPrevious = false,
   onQuizTakingChange,
   courseContent,
+  isLastItem = false,
 }: CourseContentMainProps) {
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   // Always call hooks at the top level, regardless of content type
   const [isQuizTaking, setIsQuizTaking] = useState(false);
+  const [authToken, setAuthToken] = useState<string>("");
 
   // Handle quiz taking state changes
   const handleQuizTakingChange = (taking: boolean) => {
     setIsQuizTaking(taking);
     onQuizTakingChange?.(taking);
   };
+
+  // Get auth token from localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("access_token") || "";
+      setAuthToken(token);
+    }
+  }, []);
+
+  // Initialize SCORM session - always call the hook but only use it for SCORM content
+  // This ensures hooks are called in the same order every render (React rules of hooks)
+  const scoId = activeFile?.file?.scorm?.sco_id || "";
+  const backendUrl =
+    process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") ||
+    "http://localhost:4000";
+
+  // Always call the hook at the top level, but it will skip if no scoId (handled in useScormSession)
+  const {
+    sessionData,
+    loading: scormLoading,
+    error: scormError,
+  } = useScormSession({
+    courseId: courseId || "",
+    scoId: scoId,
+    backendUrl: backendUrl,
+    authToken: authToken,
+    lessonSlug: activeFile?.lesson?.slug,
+    moduleSlug: activeFile?.module?.slug,
+  });
 
   // Default content for Why Python section
   const defaultContent = {
@@ -110,8 +169,30 @@ Python interpreters are available for many operating systems. A global community
   // Check if this is the Why Python content
   const isWhyPythonContent = activeFile?.title === "Why Python?";
 
+  // Check if this is SCORM content FIRST (before content validation)
+  // Only check explicit SCORM indicators, not file extensions
+  const content = activeFile;
+  const isScormContent =
+    content?.type === "scorm" ||
+    content?.file?.type === "scorm" ||
+    (content?.file?.scorm && content?.file?.scorm?.sco_id);
+
+  // Debug: Log detection results
+  console.log("🔍 SCORM Detection Check:", {
+    isScormContent,
+    contentType: content?.type,
+    fileType: content?.file?.type,
+    filePath: content?.file?.path,
+    hasScoId: !!content?.file?.scorm?.sco_id,
+    scoId: content?.file?.scorm?.sco_id,
+    contentId: content?.id,
+    contentPath: content?.path,
+    fullContent: content,
+    contentData: contentData,
+  });
 
   // Show error state if contentData is null/undefined/empty and we're not in Why Python content
+  // BUT: Allow null contentData for SCORM (it will be handled by ScormPlayer)
   const hasContent =
     contentData &&
     (typeof contentData === "string"
@@ -120,7 +201,7 @@ Python interpreters are available for many operating systems. A global community
       ? Object.keys(contentData).length > 0
       : contentData !== null && contentData !== undefined);
 
-  if (!hasContent && !isWhyPythonContent) {
+  if (!hasContent && !isWhyPythonContent && !isScormContent) {
     return (
       <div className="flex-1 bg-white flex flex-col h-full">
         <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
@@ -168,17 +249,149 @@ Python interpreters are available for many operating systems. A global community
     );
   }
 
-  // Get the content to display
-  const content = activeFile;
+  // Get the display title
   const displayTitle = content?.title || "Content";
+
+  // Debug: Log content to check type
+  console.log("🔍 CourseContentMain - Content type check:", {
+    type: content?.type,
+    path: content?.path,
+    file: content?.file,
+    fullContent: content,
+    isScormContent: isScormContent,
+  });
+
+  // Render SCORM player if this is SCORM content
+  if (isScormContent) {
+    // Show error if no sco_id
+    if (!scoId) {
+      console.error("❌ SCORM content detected but missing sco_id:", {
+        activeFile,
+        expectedPath: "activeFile.file.scorm.sco_id",
+        actualType: content?.file?.type,
+        expectedType: "scorm",
+        filePath: content?.file?.path,
+      });
+
+      return (
+        <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
+          <div className="text-center max-w-lg p-6">
+            <AlertCircle className="h-8 w-8 mx-auto mb-4 text-red-500" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              SCORM Content Error
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Cannot load SCORM content: Missing SCO ID. This indicates the
+              SCORM package was not imported correctly.
+            </p>
+            <div className="bg-gray-100 p-4 rounded-md text-left mb-4">
+              <p className="text-xs font-mono text-gray-700 mb-2">
+                <strong>Expected:</strong> file.scorm.sco_id
+              </p>
+              <p className="text-xs font-mono text-gray-700 mb-2">
+                <strong>File Path:</strong> {content?.file?.path || "unknown"}
+              </p>
+              <p className="text-xs font-mono text-gray-700">
+                <strong>File Type:</strong> {content?.file?.type || "unknown"}{" "}
+                (should be 'scorm')
+              </p>
+            </div>
+            <p className="text-xs text-gray-500">
+              Please contact your administrator. The backend needs to populate
+              the sco_id field during SCORM import. See
+              SCORM_IMPORT_BACKEND_REQUIREMENTS.md for details.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // Show loading state while session is initializing
+    if (scormLoading || !sessionData) {
+      return (
+        <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
+          <div className="text-center max-w-md p-6">
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Loading SCORM Content
+            </h3>
+            <p className="text-sm text-gray-600">
+              Initializing SCORM session...
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // Show error if session failed
+    if (scormError) {
+      return (
+        <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
+          <div className="text-center max-w-md p-6">
+            <AlertCircle className="h-8 w-8 mx-auto mb-2 text-red-500" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              SCORM Content Error
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Failed to initialize SCORM session:
+            </p>
+            <p className="text-xs text-red-600">{scormError}</p>
+          </div>
+        </div>
+      );
+    }
+
+    // Render the SCORM player with navigation
+    return (
+      <div className="flex-1 bg-white flex flex-col h-full">
+        {/* SCORM Player */}
+        <div className="flex-1 min-h-0">
+          <ScormPlayer
+            sessionData={sessionData}
+            authToken={authToken}
+            debugMode={true}
+          />
+        </div>
+
+        {/* Navigation Buttons */}
+        {(onNext || onPrevious) && (
+          <div className="bg-white border-t border-gray-100 px-6 py-6 flex-shrink-0">
+            <div className="flex justify-between">
+              <Button
+                variant="outline"
+                className="w-[100px] h-[30px] bg-white border border-[#EAECEF] rounded-[5px] text-xs font-medium text-[#6B7987] disabled:opacity-50"
+                onClick={onPrevious}
+                disabled={!canGoPrevious}
+              >
+                Back
+              </Button>
+              <Button
+                className="w-[100px] h-[30px] bg-[#0C5FED] rounded-[5px] text-xs font-medium text-white disabled:opacity-50"
+                onClick={onNext}
+                disabled={!canGoNext}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // Show VideoContent for video type
   if (content?.type === "video") {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -221,20 +434,24 @@ Python interpreters are available for many operating systems. A global community
     const rawPath = activeFile?.file?.path || activeFile?.path || "";
     // Remove .json extension if present (backend expects path without extension)
     const assignmentPath = rawPath.replace(/\.json$/, "");
-    
+
     console.log("AssignmentDisplay - Constructing assignment path:", {
       activeFile,
       filePath: activeFile?.file?.path,
       path: activeFile?.path,
       rawPath,
-      finalPath: assignmentPath
+      finalPath: assignmentPath,
     });
 
     // Find moduleSlug from courseContent (same logic as VideoContent)
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -264,10 +481,14 @@ Python interpreters are available for many operating systems. A global community
     contentData?.content?.type === "quiz"
   ) {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
@@ -302,25 +523,35 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Show ReadingContent for reading type or default content
+  // BUT NEVER for SCORM content (additional safeguard)
   if (
-    content?.type === "reading" ||
-    contentData?.type === "reading" ||
-    contentData?.content?.type === "reading" ||
-    (!content?.type && !contentData?.type && !contentData?.content?.type) // Default to reading for unspecified content
+    !isScormContent && // Additional safeguard
+    (content?.type === "reading" ||
+      contentData?.type === "reading" ||
+      contentData?.content?.type === "reading" ||
+      (!content?.type && !contentData?.type && !contentData?.content?.type)) // Default to reading for unspecified content
   ) {
     // Find moduleSlug from courseContent
-    let moduleSlug = 'default-module';
+    let moduleSlug = "default-module";
     if (courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
-        if (module.lessons?.some(lesson => lesson.slug === content.lesson.slug)) {
+        if (
+          module.lessons?.some(
+            (lesson: any) => lesson.slug === content.lesson?.slug
+          )
+        ) {
           moduleSlug = module.slug;
           break;
         }
       }
     }
 
-    const displayContent = contentData?.content || contentData?.html || contentData || defaultContent.sections[0].content;
-    
+    const displayContent =
+      contentData?.content ||
+      contentData?.html ||
+      contentData ||
+      defaultContent.sections[0].content;
+
     return (
       <ReadingContent
         title={content?.lesson?.title || content?.title || displayTitle}
@@ -344,6 +575,50 @@ Python interpreters are available for many operating systems. A global community
   console.log("CourseContentMain - contentData type:", contentData?.type);
   console.log("CourseContentMain - contentData:", contentData);
 
+  // FINAL SAFEGUARD: If this is SCORM content, show the message instead of rendering HTML
+  if (isScormContent) {
+    console.warn(
+      "⚠️ SCORM content reached default renderer! Showing SCORM message instead."
+    );
+    return (
+      <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
+        <div className="text-center max-w-md p-6">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg
+              className="w-8 h-8 text-green-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            SCORM Content
+          </h3>
+          <p className="text-sm text-gray-600 mb-4">
+            This is SCORM content that opens in a separate window for the best
+            learning experience.
+          </p>
+          <p className="text-xs text-gray-500">
+            Click on the content in the sidebar to launch it in a new window.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // Display fetched content or default content
   const displayContent =
     contentData?.content ||
@@ -358,6 +633,36 @@ Python interpreters are available for many operating systems. A global community
       : typeof displayContent === "string"
       ? displayContent
       : JSON.stringify(displayContent, null, 2)) || "";
+
+  // SAFETY CHECK: Prevent SCORM HTML from being rendered with dangerouslySetInnerHTML
+  // This is a last-resort protection in case SCORM content gets through other checks
+  const looksLikeScormHtml =
+    typeof htmlContent === "string" &&
+    (htmlContent.includes("scormcontent/") ||
+      htmlContent.includes("js/bundle.css") ||
+      htmlContent.includes("LMSInitialize") ||
+      htmlContent.includes("API_1484_11") ||
+      htmlContent.includes("SCORM"));
+
+  if (looksLikeScormHtml) {
+    console.error(
+      "🚨 SCORM HTML detected in regular content path - preventing render"
+    );
+    return (
+      <div className="flex-1 bg-white flex flex-col h-full items-center justify-center">
+        <div className="text-center max-w-md p-6">
+          <AlertCircle className="h-8 w-8 mx-auto mb-2 text-red-500" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Content Error
+          </h3>
+          <p className="text-sm text-gray-600">
+            SCORM content detected in wrong rendering path. Please refresh the
+            page.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 bg-white flex flex-col h-full">
@@ -483,27 +788,30 @@ Python interpreters are available for many operating systems. A global community
             </svg>
             Previous
           </Button>
-          <Button
-            onClick={onNext}
-            disabled={!canGoNext}
-            className="flex items-center gap-2"
-          >
-            {canGoNext ? "Next" : "Finish"}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="lucide lucide-chevron-right h-4 w-4"
+          {/* Hide Next button for quiz content to prevent skipping */}
+          {!(content?.type === "quiz" || contentData?.type === "quiz" || contentData?.content?.type === "quiz") && (
+            <Button
+              onClick={onNext}
+              disabled={!canGoNext}
+              className="flex items-center gap-2"
             >
-              <path d="m9 18 6-6-6-6"></path>
-            </svg>
-          </Button>
+              {isLastItem ? "Finish" : "Next"}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="lucide lucide-chevron-right h-4 w-4"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </Button>
+          )}
         </div>
       )}
     </div>

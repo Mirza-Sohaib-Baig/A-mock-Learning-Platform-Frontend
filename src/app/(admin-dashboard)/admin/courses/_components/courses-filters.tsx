@@ -8,8 +8,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { CourseFilters } from "@/types/course";
 import { ChevronDown, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AddCourseModal } from "./add-course-modal";
 import { AdvanceFilter } from "./advance-filter";
 import { CreateCourseDialog } from "./create-course-dialog";
 import { DownloadCoursesButton } from "./download-courses-button";
@@ -30,7 +30,11 @@ export function CoursesFilters({
   selectedCourses,
 }: CoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [addCourseModalOpen, setAddCourseModalOpen] = useState(false);
+  const router = useRouter();
+
+  const handleImportCourse = () => {
+    router.push('/admin/courses/import');
+  };
 
   return (
     <div className="flex items-center gap-4 mb-6">
@@ -65,7 +69,7 @@ export function CoursesFilters({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setAddCourseModalOpen(true)}>Add course</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleImportCourse}>Import course</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
               Create course
             </DropdownMenuItem>
@@ -76,11 +80,6 @@ export function CoursesFilters({
       <CreateCourseDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
-        onCreated={onCreated}
-      />
-      <AddCourseModal
-        open={addCourseModalOpen}
-        onOpenChange={setAddCourseModalOpen}
         onCreated={onCreated}
       />
     </div>

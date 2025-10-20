@@ -12,7 +12,7 @@ import { OrganizationsFilters } from "./_components/organizations-filters";
 import { OrganizationsPagination } from "./_components/organizations-pagination";
 import { OrganizationsTable } from "./_components/organizations-table";
 
-export default function B2BControlPage() {
+export default function OrganizationsPage() {
   const queryClient = useQueryClient();
 
   // Use debounced search hook
@@ -136,7 +136,7 @@ export default function B2BControlPage() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">B2B Control</h5>
+          <h5 className="font-semibold text-base text-black">Organizations</h5>
         </div>
       </Header>
       <div className="p-6 bg-gray-50">

@@ -1,12 +1,12 @@
 import {
-    transformLearnerCourse,
-    useFavoriteCourses,
-    useLearnerCourses,
-    useToggleFavorite,
-} from '@/hooks/use-learner-courses';
-import { Course } from '@/types/course';
-import { PaginationInfo } from '@/types/user';
-import { useMemo } from 'react';
+  transformLearnerCourse,
+  useFavoriteCourses,
+  useLearnerCourses,
+  useToggleFavorite,
+} from "@/hooks/use-learner-courses";
+import { Course } from "@/types/course";
+import { PaginationInfo } from "@/types/user";
+import { useMemo } from "react";
 
 interface UseCourseManagementProps {
   activeTab: string;
@@ -41,7 +41,7 @@ export function useCourseManagement({
 }: UseCourseManagementProps): CourseManagementState {
   // Get the API tab value for the current active tab
   const apiTabValue = getActiveTabApiValue();
-  
+
   // Fetch courses from API based on active tab
   const {
     data: coursesResponse,
@@ -70,13 +70,16 @@ export function useCourseManagement({
   } = useFavoriteCourses(
     activeTab === "favorites"
       ? {
-        tab: "favorites",
-        page: pagination.currentPage,
-        limit: pagination.entriesPerPage,
-        search: search || undefined,
-      }
+          tab: "favorites",
+          page: pagination.currentPage,
+          limit: pagination.entriesPerPage,
+          search: search || undefined,
+        }
       : undefined
   );
+
+  // Note: Enrolled courses are now handled by the main useLearnerCourses hook
+  // with tab="enrolled" parameter, so no separate hook is needed
 
   // Toggle favorite mutation
   const toggleFavoriteMutation = useToggleFavorite();
@@ -115,6 +118,8 @@ export function useCourseManagement({
     return apiFavoriteCourses.map(transformLearnerCourse);
   }, [favoriteCoursesResponse]);
 
+  // Note: Enrolled courses are now handled by the main API with tab="enrolled"
+
   // Handle favorite toggle
   const handleFavoriteToggle = async (courseId: string) => {
     try {
@@ -132,7 +137,8 @@ export function useCourseManagement({
 
   // Extract pagination information from API response
   const paginationData = useMemo(() => {
-    const responseData = activeTab === "favorites" ? favoriteCoursesResponse : coursesResponse;
+    const responseData =
+      activeTab === "favorites" ? favoriteCoursesResponse : coursesResponse;
     return {
       currentPage: responseData?.page || pagination.currentPage,
       totalPages: responseData?.totalPages || 1,
@@ -143,8 +149,17 @@ export function useCourseManagement({
     };
   }, [coursesResponse, favoriteCoursesResponse, activeTab, pagination]);
 
+  // Get the appropriate courses based on active tab
+  const getDisplayCourses = () => {
+    if (activeTab === "favorites") {
+      return favoriteCourses;
+    }
+    // For enrolled tab, use the main courses API response
+    return courses;
+  };
+
   return {
-    courses,
+    courses: getDisplayCourses(),
     favoriteCourses,
     isLoading,
     error: error || favoritesError,
@@ -153,4 +168,4 @@ export function useCourseManagement({
     refetchCourses,
     pagination: paginationData,
   };
-} 
+}

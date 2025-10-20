@@ -1,9 +1,9 @@
-import { Menu } from "@/types/menues";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Menu } from "@/types/menues";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
@@ -22,6 +22,17 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   // For parent menus, only consider active if they have an active child
   // For child menus, consider active if they match the current path exactly
   const isParentActive = hasChildren ? hasActiveChild : isActive;
+
+  // Get the appropriate icon for special menu items
+  const getMenuIcon = () => {
+    if (menu.name === "Back to Courses") {
+      return <ArrowLeft className="h-4 w-4 text-blue-600" />;
+    }
+    if (menu.name === "Log Out") {
+      return <ArrowRight className="h-4 w-4 text-gray-500" />;
+    }
+    return menu.icon;
+  };
 
 
 
@@ -50,13 +61,13 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           key={menu.name}
           onClick={handleToggle}
         >
-          {menu.icon && (
+          {(menu.icon || getMenuIcon()) && (
             <div
               className={cn("flex items-center justify-center", {
                 "size-4": isCollapsed,
               })}
             >
-              {menu.icon}
+              {getMenuIcon() || menu.icon}
             </div>
           )}
           <span className={cn("flex-1", { hidden: isCollapsed })}>

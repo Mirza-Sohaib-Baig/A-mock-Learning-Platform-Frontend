@@ -92,12 +92,14 @@ export interface VideoProgressRequest {
 export interface LessonProgressUpdateRequest {
   courseId: string;
   lessonSlug: string;
-  moduleSlug?: string;
+  moduleSlug: string;
   completionStatus?: 'not_started' | 'in_progress' | 'completed';
   progressPercentage?: number;
   timeSpent?: number;
   score?: number;
   passed?: boolean;
+  completedAt?: string; // ISO 8601 timestamp when lesson is completed
+  contentProgress?: Record<string, ContentProgressData>; // Individual file progress tracking
 }
 
 export interface VideoAnalytics {

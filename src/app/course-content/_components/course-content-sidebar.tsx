@@ -5,7 +5,16 @@ import { useAuth } from "@/hooks/use-auth";
 import { getAllContentItems } from "@/lib/course-content-utils";
 import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
-import { BookOpen, CheckCircle, ChevronLeft, ChevronRight, Lock, LogOut, PenTool, PlayCircle } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  LogOut,
+  PenTool,
+  Play,
+  PlayCircle
+} from "lucide-react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -61,160 +70,173 @@ export function CourseContentSidebar({
   const unifiedProgress = useUnifiedProgress();
   const params = useParams();
   const courseId = params.courseId as string;
-  
-  // Use progress data from props if available, otherwise use unified context
-  const detailedProgress = propDetailedProgress || unifiedProgress?.detailedProgress;
-  const hierarchicalProgress = unifiedProgress?.hierarchicalProgress;
-  const isLessonUnlocked = propIsLessonUnlocked || unifiedProgress?.isLessonUnlocked || (() => true);
 
-  // Debug: Log progress data
-  console.log('🔍 Sidebar - Progress Data Check:', {
-    hasDetailedProgress: !!detailedProgress,
-    hasUnifiedLessons: !!detailedProgress?.unifiedLessons,
-    unifiedLessonsCount: detailedProgress?.unifiedLessons?.length,
-    unifiedLessons: detailedProgress?.unifiedLessons?.map((l: any) => ({
-      slug: l.lessonSlug,
-      status: l.completionStatus,
-      progress: l.progressPercentage
-    })),
+  // Use progress data from props if available, otherwise use unified context
+  const detailedProgress =
+    propDetailedProgress || unifiedProgress?.detailedProgress;
+  const hierarchicalProgress = unifiedProgress?.hierarchicalProgress;
+  const isLessonUnlocked =
+    propIsLessonUnlocked || unifiedProgress?.isLessonUnlocked || (() => true);
+
+  // Debug: Log progress data (hierarchical API only)
+  console.log("🔍 Sidebar - Progress Data Check (hierarchical API only):", {
     hasHierarchicalProgress: !!hierarchicalProgress,
     hierarchicalModulesCount: hierarchicalProgress?.modules?.length,
-    hierarchicalProgress: hierarchicalProgress ? {
-      totalModules: hierarchicalProgress.totalModules,
-      totalLessons: hierarchicalProgress.totalLessons,
-      completedModules: hierarchicalProgress.completedModules,
-      completedLessons: hierarchicalProgress.completedLessons,
-      modules: hierarchicalProgress.modules?.map((m: any) => ({
-        slug: m.moduleSlug,
-        status: m.completionStatus,
-        lessonsCount: m.lessons?.length
-      }))
-    } : null,
-    hasIsLessonUnlocked: typeof isLessonUnlocked === 'function',
-    timestamp: new Date().toISOString()
+    hasIsLessonUnlocked: typeof isLessonUnlocked === "function",
+    timestamp: new Date().toISOString(),
   });
 
   // Add debugging for progress changes
   useEffect(() => {
-    console.log('Sidebar - detailedProgress changed:', {
-      hasProgress: !!detailedProgress,
-      unifiedLessons: detailedProgress?.unifiedLessons?.length,
-      modules: detailedProgress?.modules?.length,
-      timestamp: new Date().toISOString()
+    console.log("Sidebar - hierarchicalProgress changed:", {
+      hasProgress: !!hierarchicalProgress,
+      modulesCount: hierarchicalProgress?.modules?.length,
+      timestamp: new Date().toISOString(),
     });
-  }, [detailedProgress]);
-  
+  }, [hierarchicalProgress]);
+
   // Convert raw manifest to processed modules for display
   const processedModules = useMemo(() => {
     if (!courseContent || !courseContent.modules) return [];
-    
+
     // Get all content items to find the active one
     const allItems = getAllContentItems(courseContent);
     const activeItem = allItems[activeFileIndex];
-    
-    console.log('🔄 Sidebar - Re-computing processedModules with timestamp:', detailedProgress?._timestamp);
-    console.log('Sidebar - Processing modules with activeFileIndex:', activeFileIndex);
-    console.log('Sidebar - Active item:', activeItem);
-    console.log('Sidebar - detailedProgress:', detailedProgress);
-    console.log('Sidebar - detailedProgress.modules:', detailedProgress?.modules);
-    
+
+    // Only log when there are significant changes to avoid spam
+    if (activeFileIndex !== -1) {
+      console.log(
+        "🔄 Sidebar - Re-computing processedModules (hierarchical API only)"
+      );
+    }
+
     return courseContent.modules.map((module: any, moduleIndex: number) => {
       // Check if this module contains the active lesson
-      const hasActiveLesson = activeItem && module.lessons.some((lesson: any) => 
-        lesson.slug === activeItem.lesson?.slug
-      );
-      
+      const hasActiveLesson =
+        activeItem &&
+        module.lessons.some(
+          (lesson: any) => lesson.slug === activeItem.lesson?.slug
+        );
+
       // Check if all lessons in this module are completed
       // Priority: hierarchicalProgress > detailedProgress.unifiedLessons > summary API
       let moduleCompleted = false;
-      
+
+      // STRICT: Check if all previous modules are completed first
+      let allPreviousModulesCompleted = true;
+      if (moduleIndex > 0 && hierarchicalProgress?.modules) {
+        // Check all previous modules
+        for (let i = 0; i < moduleIndex; i++) {
+          const prevModuleInManifest = courseContent.modules[i];
+          const prevModuleProgress = hierarchicalProgress.modules.find(
+            (m: any) => m.moduleSlug === prevModuleInManifest.slug
+          );
+
+          if (prevModuleProgress) {
+            const isPrevModuleCompleted =
+              prevModuleProgress.completedLessons ===
+              prevModuleProgress.totalLessons;
+            if (!isPrevModuleCompleted) {
+              allPreviousModulesCompleted = false;
+              console.log("🔒 Sidebar - Previous module not completed:", {
+                previousModuleSlug: prevModuleInManifest.slug,
+                completedLessons: prevModuleProgress.completedLessons,
+                totalLessons: prevModuleProgress.totalLessons,
+              });
+              break;
+            }
+          }
+        }
+      }
+
       if (hierarchicalProgress?.modules) {
         // BEST: Use hierarchical progress API (has explicit module completion status)
-        const moduleProgress = hierarchicalProgress.modules.find((m: any) => m.moduleSlug === module.slug);
+        const moduleProgress = hierarchicalProgress.modules.find(
+          (m: any) => m.moduleSlug === module.slug
+        );
         if (moduleProgress) {
-          moduleCompleted = moduleProgress.completionStatus === 'completed';
-          console.log('✅ Sidebar - Module completion from hierarchical API:', {
-            moduleSlug: module.slug,
-            completionStatus: moduleProgress.completionStatus,
-            moduleCompleted,
-            totalLessons: moduleProgress.totalLessons,
-            completedLessons: moduleProgress.completedLessons
-          });
+          // STRICT: Module is only completed if:
+          // 1. ALL lessons in this module are completed
+          // 2. ALL previous modules are completed (sequential learning)
+          const allLessonsCompleted =
+            moduleProgress.completedLessons === moduleProgress.totalLessons;
+          moduleCompleted =
+            moduleProgress.completionStatus === "completed" &&
+            allLessonsCompleted &&
+            allPreviousModulesCompleted;
+
+          // Only log module completion for debugging when needed
+          if (moduleIndex === 0 || moduleCompleted) {
+            console.log("✅ Sidebar - Module completion from hierarchical API:", {
+              moduleSlug: module.slug,
+              moduleIndex,
+              backendStatus: moduleProgress.completionStatus,
+              totalLessons: moduleProgress.totalLessons,
+              completedLessons: moduleProgress.completedLessons,
+              finalModuleCompleted: moduleCompleted,
+            });
+          }
         }
-      } else if (detailedProgress?.unifiedLessons && Array.isArray(detailedProgress.unifiedLessons) && module.lessons.length > 0) {
-        // FALLBACK 1: Check if all lessons in this module are completed
-        const completedLessonsCount = module.lessons.filter((lesson: any) => {
-          const lessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === lesson.slug);
-          return lessonProgress && lessonProgress.completionStatus === 'completed';
-        }).length;
-        
-        moduleCompleted = completedLessonsCount === module.lessons.length;
-        console.log('✅ Sidebar - Module completion check (detailedProgress):', {
-          moduleSlug: module.slug,
-          totalLessons: module.lessons.length,
-          completedLessons: completedLessonsCount,
-          moduleCompleted
-        });
-      } else if (unifiedProgress?.courseProgress?.lessonProgress && module.lessons.length > 0) {
-        // FALLBACK 2: Use summary API
-        const completedLessons = module.lessons.filter((lesson: any) => {
-          const lessonProgress = unifiedProgress?.courseProgress?.lessonProgress[lesson.slug];
-          return lessonProgress && lessonProgress.completionStatus === 'completed';
-        });
-        moduleCompleted = completedLessons.length === module.lessons.length;
-        console.log('✅ Sidebar - Module completion check (summary):', {
-          moduleSlug: module.slug,
-          totalLessons: module.lessons.length,
-          completedLessons: completedLessons.length,
-          moduleCompleted
-        });
       }
-      
+      // DO NOT USE detailedProgress or summary API - they return incorrect data
+      // Only hierarchical progress API is reliable
+
       // STRICT: Module-level locking for hierarchical learning
       // Enforce sequential learning: must complete ALL lessons in previous module
       let moduleLocked = false;
       if (moduleIndex > 0) {
         const previousModule = courseContent.modules[moduleIndex - 1];
         let previousModuleAllLessonsCompleted = true;
-        
-        // Check if ALL lessons in previous module are completed
-        if (detailedProgress?.unifiedLessons) {
-          // Count how many lessons from previous module are completed
-          const previousModuleLessonSlugs = previousModule.lessons.map((l: any) => l.slug);
-          const completedCount = previousModuleLessonSlugs.filter((slug: string) => {
-            const lessonProgress = detailedProgress.unifiedLessons?.find((l: any) => l.lessonSlug === slug);
-            return lessonProgress?.completionStatus === 'completed';
-          }).length;
-          
-          previousModuleAllLessonsCompleted = completedCount === previousModuleLessonSlugs.length;
-          
-          console.log('🔒 Sidebar - STRICT Module locking check:', {
-            moduleSlug: module.slug,
-            moduleIndex,
-            previousModuleSlug: previousModule.slug,
-            previousModuleTotalLessons: previousModuleLessonSlugs.length,
-            previousModuleCompletedLessons: completedCount,
-            allCompleted: previousModuleAllLessonsCompleted,
-            moduleLocked: !previousModuleAllLessonsCompleted
-          });
-        } else if (unifiedProgress?.courseProgress?.lessonProgress && previousModule.lessons.length > 0) {
-          // Fallback: check using summary API
-          const completedLessons = previousModule.lessons.filter((lesson: any) => {
-            const lessonProgress = unifiedProgress?.courseProgress?.lessonProgress[lesson.slug];
-            return lessonProgress && lessonProgress.completionStatus === 'completed';
-          });
-          previousModuleAllLessonsCompleted = completedLessons.length === previousModule.lessons.length;
+
+        // Check if ALL lessons in previous module are completed using hierarchical progress API only
+        let completedCount = 0;
+        let totalLessonsInPreviousModule = 0;
+
+        if (hierarchicalProgress?.modules) {
+          const previousModuleProgress = hierarchicalProgress.modules.find(
+            (m: any) => m.moduleSlug === previousModule.slug
+          );
+          if (previousModuleProgress) {
+            completedCount = previousModuleProgress.completedLessons;
+            totalLessonsInPreviousModule = previousModuleProgress.totalLessons;
+            previousModuleAllLessonsCompleted =
+              completedCount === totalLessonsInPreviousModule;
+          } else {
+            // Module not found in progress - not completed
+            previousModuleAllLessonsCompleted = false;
+          }
+        } else {
+          // No hierarchical progress - lock by default
+          previousModuleAllLessonsCompleted = false;
         }
-        
+
+        // Only log module locking for debugging when needed
+        if (moduleLocked) {
+          console.log(
+            "🔒 Sidebar - STRICT Module locking check (hierarchical API only):",
+            {
+              moduleSlug: module.slug,
+              moduleIndex,
+              previousModuleSlug: previousModule.slug,
+              previousModuleTotalLessons: totalLessonsInPreviousModule,
+              previousModuleCompletedLessons: completedCount,
+              moduleLocked: !previousModuleAllLessonsCompleted,
+            }
+          );
+        }
+
         moduleLocked = !previousModuleAllLessonsCompleted;
       }
-      
-      console.log(`🔍 Module ${module.slug} final status:`, {
-        locked: moduleLocked,
-        completed: moduleCompleted,
-        moduleIndex
-      });
-      
+
+      // Only log module status for debugging when needed
+      if (moduleLocked || moduleCompleted) {
+        console.log(`🔍 Module ${module.slug} final status:`, {
+          locked: moduleLocked,
+          completed: moduleCompleted,
+          moduleIndex,
+        });
+      }
+
       return {
         id: module.slug,
         title: module.title,
@@ -222,103 +244,112 @@ export function CourseContentSidebar({
         locked: moduleLocked, // Add locking status to module
         lessons: module.lessons.map((lesson: any, lessonIndex: number) => {
           // Check if this lesson contains the active file
-          const hasActiveFile = activeItem && lesson.slug === activeItem.lesson?.slug;
-          
+          const hasActiveFile =
+            activeItem && lesson.slug === activeItem.lesson?.slug;
+
           // STRICT: Check if this lesson is locked for sequential learning
           let isLocked = false;
-          
+
           // First check if the module itself is locked
           if (moduleLocked) {
             isLocked = true;
-            console.log('Sidebar - STRICT: Lesson locked because module is locked:', {
-              lessonSlug: lesson.slug,
-              moduleSlug: module.slug,
-              moduleLocked
-            });
           } else if (lessonIndex === 0 && moduleIndex === 0) {
             // First lesson of first module is always unlocked
             isLocked = false;
-            console.log('Sidebar - STRICT: First lesson of first module is unlocked:', lesson.slug);
           } else if (lessonIndex === 0) {
             // First lesson of any other module (module is not locked, so it's unlocked)
             isLocked = false;
-            console.log('Sidebar - STRICT: First lesson of unlocked module is accessible:', lesson.slug);
           } else {
             // For other lessons: check if previous lesson in THIS module is completed
+            // Only use hierarchical progress API
             const previousLesson = module.lessons[lessonIndex - 1];
             let previousLessonCompleted = false;
-            
-            if (detailedProgress?.unifiedLessons) {
-              const previousLessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === previousLesson.slug);
-              previousLessonCompleted = previousLessonProgress?.completionStatus === 'completed';
-              
-            } else if (unifiedProgress?.courseProgress?.lessonProgress) {
-              const previousLessonProgress = unifiedProgress?.courseProgress?.lessonProgress[previousLesson.slug];
-              previousLessonCompleted = previousLessonProgress?.completionStatus === 'completed';
+
+            // Check hierarchical progress API for previous lesson completion
+            if (hierarchicalProgress?.modules) {
+              const moduleProgress = hierarchicalProgress.modules.find(
+                (m: any) => m.moduleSlug === module.slug
+              );
+              if (moduleProgress && moduleProgress.lessons) {
+                const previousLessonProgress = moduleProgress.lessons.find(
+                  (l: any) => l.lessonSlug === previousLesson.slug
+                );
+                previousLessonCompleted =
+                  previousLessonProgress?.completionStatus === "completed";
+
+                // Only log lesson checks when debugging is needed
+                if (isLocked) {
+                  console.log(
+                    "Sidebar - STRICT: Checking previous lesson in hierarchical API:",
+                    {
+                      previousLessonSlug: previousLesson.slug,
+                      foundInProgress: !!previousLessonProgress,
+                      status:
+                        previousLessonProgress?.completionStatus || "not found",
+                      isCompleted: previousLessonCompleted,
+                    }
+                  );
+                }
+              }
             }
-            
+
+            // If previous lesson is not completed in hierarchical API, lock this lesson
             isLocked = !previousLessonCompleted;
-            console.log('Sidebar - STRICT: Sequential lesson check:', {
-              lessonSlug: lesson.slug,
-              lessonIndex,
-              previousLessonSlug: previousLesson.slug,
-              previousLessonCompleted,
-              isLocked
-            });
           }
-          
+
           return {
             id: lesson.slug,
             title: lesson.title,
             locked: isLocked, // Add locking status to lesson
             items: lesson.files.map((file: any) => {
-              const globalIndex = allItems.findIndex(item => 
-                item.id === (file.path || `lesson-${lesson.slug}-${file.type}`) && 
-                item.lesson?.slug === lesson.slug
+              const globalIndex = allItems.findIndex(
+                (item) =>
+                  item.id ===
+                    (file.path || `lesson-${lesson.slug}-${file.type}`) &&
+                  item.lesson?.slug === lesson.slug
               );
-              
+
               // Check completion status from progress API
               // Priority: hierarchicalProgress > detailedProgress.unifiedLessons > summary API
               let isCompleted = false;
-              
+
               if (hierarchicalProgress?.modules) {
                 // BEST: Use hierarchical progress API
-                const moduleProgress = hierarchicalProgress.modules.find((m: any) => m.moduleSlug === module.slug);
+                const moduleProgress = hierarchicalProgress.modules.find(
+                  (m: any) => m.moduleSlug === module.slug
+                );
                 if (moduleProgress) {
-                  const lessonProgress = moduleProgress.lessons.find((l: any) => l.lessonSlug === lesson.slug);
+                  const lessonProgress = moduleProgress.lessons.find(
+                    (l: any) => l.lessonSlug === lesson.slug
+                  );
                   if (lessonProgress) {
-                    isCompleted = lessonProgress.completionStatus === 'completed';
-                    console.log('✅ Sidebar - Lesson completion from hierarchical API:', {
-                      lessonSlug: lesson.slug,
-                      moduleSlug: module.slug,
-                      completionStatus: lessonProgress.completionStatus,
-                      isCompleted
-                    });
+                    // Check for individual file completion in files array
+                    if (
+                      lessonProgress.files &&
+                      Array.isArray(lessonProgress.files)
+                    ) {
+                      // Find the specific file in the files array
+                      const fileProgress = lessonProgress.files.find(
+                        (f: any) =>
+                          f.filePath === file.path || f.fileTitle === file.title
+                      );
+
+                      if (fileProgress) {
+                        isCompleted =
+                          fileProgress.completed === true && !moduleLocked;
+                      } else {
+                        // File not found in progress data, not completed
+                        isCompleted = false;
+                      }
+                    } else {
+                      // Fallback: No files array data available
+                      isCompleted = false;
+                    }
                   }
                 }
-              } else if (detailedProgress?.unifiedLessons && Array.isArray(detailedProgress.unifiedLessons)) {
-                // FALLBACK 1: Use unifiedLessons array to check completion
-                const lessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === lesson.slug);
-                if (lessonProgress) {
-                  isCompleted = lessonProgress.completionStatus === 'completed';
-                  console.log('✅ Sidebar - Lesson completion from unifiedLessons:', {
-                    lessonSlug: lesson.slug,
-                    completionStatus: lessonProgress.completionStatus,
-                    isCompleted
-                  });
-                }
-              } else if (unifiedProgress?.courseProgress?.lessonProgress && lesson.slug) {
-                // FALLBACK 2: Use summary API
-                const lessonProgress = unifiedProgress?.courseProgress?.lessonProgress[lesson.slug];
-                if (lessonProgress) {
-                  isCompleted = lessonProgress.completionStatus === 'completed';
-                  console.log('✅ Sidebar - Lesson completion from summary:', {
-                    lessonSlug: lesson.slug,
-                    completionStatus: lessonProgress.completionStatus,
-                    isCompleted
-                  });
-                }
               }
+              // DO NOT USE detailedProgress or summary API - they return incorrect data
+              // Only hierarchical progress API is reliable
 
               return {
                 id: file.path || `lesson-${lesson.slug}-${file.type}`,
@@ -329,47 +360,92 @@ export function CourseContentSidebar({
                 locked: isLocked, // Inherit lesson's locked status
                 active: globalIndex === activeFileIndex,
                 file: file,
-                lesson: lesson
+                lesson: lesson,
               };
             }),
-            expanded: hasActiveFile || (!activeItem && lessonIndex === 0) // Expand only active; fall back to first if none active
+            expanded: hasActiveFile || (!activeItem && lessonIndex === 0), // Expand only active; fall back to first if none active
           };
         }),
-        expanded: hasActiveLesson || (!activeItem && moduleIndex === 0) // Expand only active; fall back to first if none active
+        expanded: hasActiveLesson || (!activeItem && moduleIndex === 0), // Expand only active; fall back to first if none active
       };
     });
   }, [
-    courseContent, 
-    activeFileIndex, 
-    unifiedProgress?.courseProgress, 
-    detailedProgress, 
-    detailedProgress?.unifiedLessons,
-    detailedProgress?._timestamp, // Watch for timestamp changes to detect updates
+    courseContent,
+    activeFileIndex,
+    // DO NOT include unifiedProgress?.courseProgress (summary API) - it returns incorrect data
     hierarchicalProgress,
-    // Force re-render when lesson statuses change (from detailedProgress OR hierarchicalProgress)
-    JSON.stringify(detailedProgress?.unifiedLessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus }))),
-    JSON.stringify(hierarchicalProgress?.modules?.map((m: any) => ({ 
-      moduleSlug: m.moduleSlug, 
-      moduleStatus: m.completionStatus,
-      lessons: m.lessons?.map((l: any) => ({ slug: l.lessonSlug, status: l.completionStatus }))
-    }))),
-    isLessonUnlocked
+    // Use a more stable dependency for hierarchical progress changes
+    // Only re-compute when the actual progress data changes, not on every render
+    hierarchicalProgress?.modules?.length,
+    hierarchicalProgress?.overallCompletionStatus,
+    hierarchicalProgress?.completedLessons,
+    // Remove isLessonUnlocked dependency as it's causing unnecessary re-renders
+    // The function itself doesn't change, but its dependencies do
   ]);
-  
+
   // Use processedModules directly instead of separate state
-  const [expandedState, setExpandedState] = useState<{[key: string]: boolean}>({});
-  
-  // Initialize expanded state based on processedModules
+  const [expandedState, setExpandedState] = useState<{
+    [key: string]: boolean;
+  }>({});
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Initialize expanded state based on processedModules (only once on first load)
   useEffect(() => {
-    const newExpandedState: {[key: string]: boolean} = {};
-    processedModules.forEach((module: any) => {
-      newExpandedState[`module-${module.id}`] = module.expanded;
-      module.lessons.forEach((lesson: any) => {
-        newExpandedState[`lesson-${module.id}-${lesson.id}`] = lesson.expanded;
+    if (!hasInitialized && processedModules.length > 0) {
+      const newExpandedState: { [key: string]: boolean } = {};
+      processedModules.forEach((module: any) => {
+        newExpandedState[`module-${module.id}`] = module.expanded;
+        module.lessons.forEach((lesson: any) => {
+          newExpandedState[`lesson-${module.id}-${lesson.id}`] = lesson.expanded;
+        });
       });
+      setExpandedState(newExpandedState);
+      setHasInitialized(true);
+    }
+  }, [processedModules, hasInitialized]);
+
+  // Update expanded state when active file changes to auto-expand the containing lesson/module
+  useEffect(() => {
+    if (!hasInitialized || activeFileIndex === -1) return;
+
+    console.log("📂 Auto-expanding for activeFileIndex:", activeFileIndex);
+
+    // Find which module and lesson contain the active file
+    processedModules.forEach((module: any) => {
+      const hasActiveLesson = module.lessons.some((lesson: any) =>
+        lesson.items.some((item: any) => item.active)
+      );
+
+      if (hasActiveLesson) {
+        console.log("✅ Expanding module:", module.id, module.title);
+        
+        // Expand this module
+        setExpandedState((prev) => ({
+          ...prev,
+          [`module-${module.id}`]: true,
+        }));
+
+        // Find and expand the specific lesson with the active item
+        module.lessons.forEach((lesson: any) => {
+          const hasActiveItem = lesson.items.some((item: any) => item.active);
+          if (hasActiveItem) {
+            const lessonKey = `lesson-${module.id}-${lesson.id}`;
+            console.log("✅ Expanding lesson:", {
+              moduleId: module.id,
+              lessonId: lesson.id,
+              lessonTitle: lesson.title,
+              key: lessonKey,
+            });
+            
+            setExpandedState((prev) => ({
+              ...prev,
+              [lessonKey]: true,
+            }));
+          }
+        });
+      }
     });
-    setExpandedState(newExpandedState);
-  }, [processedModules]);
+  }, [activeFileIndex, processedModules, hasInitialized]);
 
   // Apply expanded state to modules
   const modules = processedModules.map((module: any) => ({
@@ -377,31 +453,43 @@ export function CourseContentSidebar({
     expanded: expandedState[`module-${module.id}`] ?? module.expanded,
     lessons: module.lessons.map((lesson: any) => ({
       ...lesson,
-      expanded: expandedState[`lesson-${module.id}-${lesson.id}`] ?? lesson.expanded
-    }))
+      expanded:
+        expandedState[`lesson-${module.id}-${lesson.id}`] ?? lesson.expanded,
+    })),
   }));
 
   // Debug: Log progress-related changes
   useEffect(() => {
-    console.log('CourseContentSidebar - modules updated:', {
-      moduleCount: modules.length,
-      detailedProgressExists: !!detailedProgress,
-      unifiedLessonsCount: detailedProgress?.unifiedLessons?.length,
-      timestamp: new Date().toISOString()
-    });
-  }, [modules.length, detailedProgress?.unifiedLessons?.length]);
+    console.log(
+      "CourseContentSidebar - modules updated (hierarchical API only):",
+      {
+        moduleCount: modules.length,
+        hierarchicalProgressExists: !!hierarchicalProgress,
+        hierarchicalModulesCount: hierarchicalProgress?.modules?.length,
+        timestamp: new Date().toISOString(),
+      }
+    );
+  }, [modules.length, hierarchicalProgress?.modules?.length]);
 
   const toggleModule = (moduleId: string) => {
-    setExpandedState(prev => ({
+    setExpandedState((prev) => ({
       ...prev,
-      [`module-${moduleId}`]: !prev[`module-${moduleId}`]
+      [`module-${moduleId}`]: !prev[`module-${moduleId}`],
     }));
   };
 
   const toggleLesson = (moduleId: string, lessonId: string) => {
-    setExpandedState(prev => ({
+    const key = `lesson-${moduleId}-${lessonId}`;
+    console.log("🔄 Toggling lesson:", {
+      moduleId,
+      lessonId,
+      key,
+      currentState: expandedState[key],
+      newState: !expandedState[key],
+    });
+    setExpandedState((prev) => ({
       ...prev,
-      [`lesson-${moduleId}-${lessonId}`]: !prev[`lesson-${moduleId}-${lessonId}`]
+      [key]: !prev[key],
     }));
   };
 
@@ -417,6 +505,15 @@ export function CourseContentSidebar({
       case "assignment":
       case "exam":
         return <PenTool className={cn(iconClass, completedClass)} />;
+      case "scorm":
+        return (
+          <Play
+            className={cn(
+              iconClass,
+              completed ? "text-[#1CD00C]" : "text-green-600"
+            )}
+          />
+        );
       default:
         return <BookOpen className={cn(iconClass, completedClass)} />;
     }
@@ -439,7 +536,7 @@ export function CourseContentSidebar({
         <Button
           variant="ghost"
           className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-start gap-2 text-xs font-medium text-[#7D7D7D] p-0 pl-4"
-          onClick={() => router.push('/courses')}
+          onClick={() => router.push("/courses")}
         >
           <ChevronLeft className="h-3 w-4 text-[#7D7D7D]" />
           Back to Courses
@@ -453,7 +550,7 @@ export function CourseContentSidebar({
 
       {/* Content Navigation */}
       <div className="flex-1 px-3 space-y-1 overflow-y-auto min-h-0">
-        {modules.map((module: any) => (
+        {modules.map((module: any, moduleIndex: number) => (
           <div key={module.id}>
             {/* Module Header */}
             <button
@@ -466,12 +563,17 @@ export function CourseContentSidebar({
                   : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
               )}
             >
-              <span className="truncate flex-1 text-left">{module.title}</span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-1 truncate">
                 {/* Module completion checkmark */}
                 {module.completed && (
-                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0 drop-shadow-sm" />
+                  <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                    <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 )}
+                <span className="truncate text-left">{module.title}</span>
+              </div>
+              <div className="flex items-center gap-2">
                 {module.locked ? (
                   <Lock className="h-4 w-4 flex-shrink-0" />
                 ) : (
@@ -488,93 +590,140 @@ export function CourseContentSidebar({
             {/* Module Content */}
             {module.expanded && (
               <div className="ml-3 space-y-1 mt-1">
-                {module.lessons.map((lesson: any) => (
+                {module.lessons.map((lesson: any, lessonIndex: number) => (
                   <div key={lesson.id}>
                     {/* Lesson Header */}
                     <button
                       onClick={() => {
                         // Allow clicking on completed lessons even if locked
-                        const hasCompletedItems = lesson.items.some((item: any) => item.completed);
+                        const hasCompletedItems = lesson.items.some(
+                          (item: any) => item.completed
+                        );
                         if (!lesson.locked || hasCompletedItems) {
                           toggleLesson(module.id, lesson.id);
                         }
                       }}
-                      disabled={lesson.locked && !lesson.items.some((item: any) => item.completed)}
+                      disabled={
+                        lesson.locked &&
+                        !lesson.items.some((item: any) => item.completed)
+                      }
                       className={cn(
                         "w-full h-7 rounded-[5px] flex items-center justify-between px-4 text-xs font-medium",
-                        lesson.locked && !lesson.items.some((item: any) => item.completed)
+                        lesson.locked &&
+                          !lesson.items.some((item: any) => item.completed)
                           ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
-                          : lesson.id === "lesson-intro"
+                          : lesson.expanded
                           ? "bg-[#232731] text-white"
                           : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
                       )}
                     >
-                      <div className="flex items-center gap-2">
-                        {lesson.locked && !lesson.items.some((item: any) => item.completed) ? (
+                      <div className="flex items-center gap-2 flex-1 truncate">
+                        {/* Lesson completion checkmark - on the left */}
+                        {(() => {
+                          const allItemsCompleted = lesson.items.every(
+                            (item: any) => item.completed
+                          );
+                          const hasItems = lesson.items.length > 0;
+                          const showCheckmark = allItemsCompleted && hasItems;
+
+                          return showCheckmark ? (
+                            <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                              <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                              <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          ) : null;
+                        })()}
+                        {lesson.locked &&
+                        !lesson.items.some((item: any) => item.completed) ? (
                           <Lock className="h-4 w-4 flex-shrink-0" />
                         ) : (
                           <ChevronRight
                             className={cn(
                               "h-5 w-5 transition-transform flex-shrink-0",
-                              lesson.expanded ? "-rotate-90" : ""
+                              lesson.expanded ? "-rotate-90 text-white" : ""
                             )}
                           />
                         )}
-                        <span className="truncate flex-1 text-left">
+                        <span className="truncate text-left">
                           {lesson.title}
                         </span>
-                        {/* Lesson completion checkmark */}
-                        {(() => {
-                          const allItemsCompleted = lesson.items.every((item: any) => item.completed);
-                          const hasItems = lesson.items.length > 0;
-                          const showCheckmark = allItemsCompleted && hasItems;
-                          
-                          console.log(`✓ Lesson ${lesson.id} checkmark check:`, {
-                            allItemsCompleted,
-                            hasItems,
-                            showCheckmark,
-                            itemsCount: lesson.items.length,
-                            completedItemsCount: lesson.items.filter((i: any) => i.completed).length,
-                            items: lesson.items.map((i: any) => ({ id: i.id, completed: i.completed }))
-                          });
-                          
-                          return showCheckmark ? (
-                            <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full flex-shrink-0 drop-shadow-sm" />
-                          ) : null;
-                        })()}
                       </div>
                     </button>
 
                     {/* Lesson Items */}
                     {lesson.expanded && (
                       <div className="ml-4 space-y-1 mt-1">
-                        {lesson.items.map((item: any, itemIndex: any) => {
+                        {lesson.items.map((item: any, itemIndex: number) => {
                           // Find the global index for this item using the raw manifest
-                          const globalIndex = getAllContentItems(courseContent).findIndex(contentItem => 
-                            contentItem.id === item.id && contentItem.lesson?.slug === lesson.id
+                          const globalIndex = getAllContentItems(
+                            courseContent
+                          ).findIndex(
+                            (contentItem) =>
+                              contentItem.id === item.id &&
+                              contentItem.lesson?.slug === lesson.id
                           );
-                          
-                          console.log('Sidebar item click - calculating globalIndex:', {
-                            itemId: item.id,
-                            lessonId: lesson.id,
-                            globalIndex,
-                            itemTitle: item.title,
-                            courseContentModules: courseContent?.modules?.length
-                          });
-                          
+
+                          // Generate a truly unique key using itemIndex (guaranteed unique position in array)
+                          // This prevents React key collision even if backend sends duplicate IDs/titles
+                          const sanitizedTitle =
+                            item.title
+                              ?.replace(/\s+/g, "-")
+                              .replace(/[^a-zA-Z0-9-_]/g, "") || "untitled";
+                          const uniqueKey = `item-m${moduleIndex}-l${lessonIndex}-i${itemIndex}-${sanitizedTitle}`;
+
+                          const handleItemClick = () => {
+                            if (item.locked && !item.completed) return;
+
+                            // Debug: Log item data to check SCORM fields
+                            console.log("🖱️ Sidebar item clicked:", {
+                              title: item.title,
+                              type: item.type,
+                              id: item.id,
+                              path: item.path,
+                              file: item.file,
+                              hasScormData: !!item.file?.scorm,
+                              scoId: item.file?.scorm?.sco_id,
+                            });
+
+                            // Handle SCORM content - load inline in main content area
+                            const isScormContent =
+                              item.type === "scorm" ||
+                              item.file?.type === "scorm" ||
+                              (item.file?.scorm && item.file?.scorm?.sco_id);
+
+                            if (isScormContent && !item.file?.scorm?.sco_id) {
+                              console.error(
+                                "❌ SCORM content detected but no sco_id found:",
+                                item
+                              );
+                              alert(
+                                "Cannot open SCORM content: Missing SCO ID. This is a backend data issue."
+                              );
+                              return;
+                            }
+
+                            // Load all content (including SCORM) in the main content area
+                            console.log(
+                              isScormContent
+                                ? "✅ Loading SCORM content inline"
+                                : "📄 Loading regular content"
+                            );
+                            onContentSelect(item, globalIndex);
+                          };
+
                           return (
                             <button
-                              key={item.id}
-                              onClick={() =>
-                                (!item.locked || item.completed) && onContentSelect(item, globalIndex)
-                              }
+                              key={uniqueKey}
+                              onClick={handleItemClick}
                               disabled={item.locked && !item.completed}
                               className={cn(
                                 "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
                                 item.active
                                   ? "bg-white border-b-[3px] border-[#155BE9]"
                                   : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
-                                item.locked && !item.completed && "opacity-60 cursor-not-allowed"
+                                item.locked &&
+                                  !item.completed &&
+                                  "opacity-60 cursor-not-allowed"
                               )}
                             >
                               {/* Lock icon for locked content (only if not completed) */}
@@ -583,7 +732,14 @@ export function CourseContentSidebar({
                               )}
 
                               <div className="flex items-start gap-3">
-                                <div className="mt-0.5 flex-shrink-0">
+                                <div className="mt-0.5 flex-shrink-0 flex items-center gap-1.5">
+                                  {/* Completion checkmark on the left side */}
+                                  {item.completed && (
+                                    <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                                      <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                                      <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                  )}
                                   {getContentIcon(item.type, item.completed)}
                                 </div>
 
@@ -615,17 +771,12 @@ export function CourseContentSidebar({
                                     )}
                                   </div>
                                   <div className="text-[10px] font-medium text-[#666666]">
-                                    {item.duration ? `${item.duration} min` : ""}
+                                    {item.duration
+                                      ? `${item.duration} min`
+                                      : ""}
                                   </div>
                                 </div>
                               </div>
-                              
-                              {/* Completion checkmark in bottom right corner */}
-                              {item.completed && (
-                                <div className="absolute bottom-2 right-2">
-                                  <CheckCircle className="h-4 w-4 text-green-500 bg-white rounded-full drop-shadow-sm" />
-                                </div>
-                              )}
                             </button>
                           );
                         })}
