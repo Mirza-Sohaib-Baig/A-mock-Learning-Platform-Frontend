@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -24,10 +24,10 @@ import { AITextChatInterface } from "@/components/ai-text-chat-interface";
 import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
 import {
-  deleteFile as deleteFileFromDO,
-  getFile,
-  renameFile,
-  uploadFile,
+    deleteFile as deleteFileFromDO,
+    getFile,
+    renameFile,
+    uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -44,6 +44,28 @@ export default function CourseContentPage() {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [courseUrl, setCourseUrl] = useState("");
+  
+  // Add state for save operation
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Function to handle save operation
+  const handleSaveCourse = async () => {
+    if (!course) {
+      toast.error("No course data available to save");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      // Call the updateCourse function which handles the API call and shows success/error messages
+      await updateCourse({ manifest: course.manifest });
+    } catch (error) {
+      console.error("Error saving course:", error);
+      // Error handling is already done in the updateCourse mutation
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // State for placeholder files and selected file
   const [placeholderFiles, setPlaceholderFiles] = useState<any[]>([]);
@@ -416,9 +438,13 @@ export default function CourseContentPage() {
       const isVideoFile = currentFile?.type === "video";
       const isQuizFile = currentFile?.type === "quiz";
       const isAssignmentFile = currentFile?.type === "assignment";
+      const isScormFile = currentFile?.type === "scorm" ||         // Primary: Backend sets this correctly now
+                         currentFile?.scorm?.sco_id;               // Has SCORM metadata
 
       // Determine file type for path generation
-      const fileType = isVideoFile
+      const fileType = isScormFile
+        ? "scorm"
+        : isVideoFile
         ? "video"
         : isQuizFile
         ? "quiz"
@@ -921,11 +947,54 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
+        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
+                           file.scorm?.sco_id;                  // Has SCORM metadata
+
+        // Handle SCORM files first (before quiz/video/etc)
+        if (isScormFile) {
+          console.log('SCORM file detected in lesson editor:', file.path);
+          // For SCORM files, don't try to load or parse content
+          // Just show a message that SCORM content should be viewed in the learner view
+          setSelectedFileContent({
+            isScorm: true,
+            message: 'SCORM content can only be viewed in the learner view. Use the preview button to test the course.',
+            scoId: file.scorm?.sco_id,
+            launchFile: file.path
+          });
+          return;
+        }
 
         if (isVideoFile) {
           // For video files, parse the JSON content to get video metadata
           try {
-            const videoData = JSON.parse(fileResponse.data.content);
+            // Check if content exists and is a string
+            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
+              console.error("Invalid video file content:", fileResponse.data.content);
+              setSelectedFileContent(null);
+              return;
+            }
+
+            // Additional safety checks for content
+            const content = fileResponse.data.content.trim();
+            if (!content || content.length === 0) {
+              console.error("Empty video file content");
+              setSelectedFileContent(null);
+              return;
+            }
+
+            let videoData;
+            try {
+              videoData = JSON.parse(content);
+            } catch (parseError) {
+              console.error("Error parsing video JSON:", parseError.message);
+              // Log only first 200 characters to avoid issues
+              const preview = content.substring(0, 200);
+              console.error("Content preview (first 200 chars):", preview);
+              console.error("Content length:", content.length);
+              setSelectedFileContent(null);
+              return;
+            }
+
             setSelectedFileContent(videoData);
           } catch (parseError) {
             console.error("Error parsing video data:", parseError);
@@ -934,7 +1003,34 @@ export default function CourseContentPage() {
         } else if (isQuizFile) {
           // For quiz files, parse the JSON content to get quiz data
           try {
-            const quizData = JSON.parse(fileResponse.data.content);
+            // Check if content exists and is a string
+            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
+              console.error("Invalid quiz file content:", fileResponse.data.content);
+              setSelectedFileContent(null);
+              return;
+            }
+
+            // Additional safety checks for content
+            const content = fileResponse.data.content.trim();
+            if (!content || content.length === 0) {
+              console.error("Empty quiz file content");
+              setSelectedFileContent(null);
+              return;
+            }
+
+            let quizData;
+            try {
+              quizData = JSON.parse(content);
+            } catch (parseError) {
+              console.error("Error parsing quiz JSON:", parseError.message);
+              // Log only first 200 characters to avoid issues
+              const preview = content.substring(0, 200);
+              console.error("Content preview (first 200 chars):", preview);
+              console.error("Content length:", content.length);
+              setSelectedFileContent(null);
+              return;
+            }
+
             console.log("Raw quiz data loaded:", quizData);
 
             // Extract quiz questions from the nested structure
@@ -1012,8 +1108,18 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
+        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
+                           file.scorm?.sco_id;                  // Has SCORM metadata
 
-        if (isVideoFile) {
+        if (isScormFile) {
+          console.log('SCORM file detected (error handling):', file.path);
+          setSelectedFileContent({
+            isScorm: true,
+            message: 'SCORM content can only be viewed in the learner view.',
+            scoId: file.scorm?.sco_id,
+            launchFile: file.path
+          });
+        } else if (isVideoFile) {
           setSelectedFileContent(null);
         } else if (isQuizFile) {
           // For quiz files, try to load from manifest if available
@@ -1723,9 +1829,10 @@ export default function CourseContentPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShareModalOpen(true)}
+                onClick={handleSaveCourse}
+                disabled={isSaving}
               >
-                Save
+                {isSaving ? "Saving..." : "Save"}
               </Button>
               <Button size="sm" onClick={() => setShareModalOpen(true)}>
                 <Share2 className="w-4 h-4 mr-2" />

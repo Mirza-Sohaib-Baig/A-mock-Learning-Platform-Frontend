@@ -57,7 +57,7 @@ export function OrganizationActions({
   const handleView = () => {
     // Navigate to organization admins page
     router.push(
-      `/admin/b2b-control/organization/${organization.organizationId}/admins`
+      `/admin/organizations/organization/${organization.organizationId}/admins`
     );
   };
 
@@ -94,13 +94,10 @@ export function OrganizationActions({
             <Edit className="mr-2 h-4 w-4" />
             Edit
           </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={handleDelete}
-          className="text-red-600"
-        >
-          <Trash2 className="mr-2 h-4 w-4" />
-          Delete
-        </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleDelete} className="text-red-600">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

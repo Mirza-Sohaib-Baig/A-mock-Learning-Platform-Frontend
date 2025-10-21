@@ -66,9 +66,13 @@ interface AddCourseModalProps {
   onCreated?: () => void;
 }
 
-export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModalProps) {
+export function AddCourseModal({
+  open,
+  onOpenChange,
+  onCreated,
+}: AddCourseModalProps) {
   const router = useRouter();
-  
+
   const {
     control,
     handleSubmit,
@@ -106,19 +110,22 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
 
   // Watch form values to determine if AI Help should be enabled
   const watchedValues = watch();
-  const isAIHelpEnabled = watchedValues.courseTitle?.trim() && watchedValues.courseDescription?.trim() && watchedValues.instructor?.trim();
-  
+  const isAIHelpEnabled =
+    watchedValues.courseTitle?.trim() &&
+    watchedValues.courseDescription?.trim() &&
+    watchedValues.instructor?.trim();
+
   // Create helpful tooltip message
   const getTooltipMessage = () => {
     if (isAIHelpEnabled) {
       return "Create course and get AI help to generate content";
     }
-    
+
     const missing = [];
     if (!watchedValues.courseTitle?.trim()) missing.push("Course Title");
     if (!watchedValues.courseDescription?.trim()) missing.push("Description");
     if (!watchedValues.instructor?.trim()) missing.push("Instructor");
-    
+
     return `Please fill in: ${missing.join(", ")}`;
   };
 
@@ -126,29 +133,31 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
   const handleAIHelp = async () => {
     // Get current form values
     const currentValues = watch();
-    
+
     // Validate required fields
     if (!currentValues.courseTitle?.trim()) {
       toast.error("Please enter a course title before using AI Help");
       return;
     }
-    
+
     if (!currentValues.courseDescription?.trim()) {
       toast.error("Please enter a course description before using AI Help");
       return;
     }
-    
+
     if (!currentValues.instructor?.trim()) {
       toast.error("Please select an instructor before using AI Help");
       return;
     }
-    
+
     try {
       // First create the course to get a real course ID
       const courseData = {
         title: currentValues.courseTitle.trim(),
         description: currentValues.courseDescription,
-        duration: currentValues.duration ? Number(currentValues.duration) : undefined,
+        duration: currentValues.duration
+          ? Number(currentValues.duration)
+          : undefined,
         language: currentValues.language,
         instructorId: currentValues.instructor,
         level: currentValues.level,
@@ -162,7 +171,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
 
       // Create the course first
       const response = await createCourseMutation.mutateAsync(courseData);
-      
+
       if (response?.data?.courseId) {
         // Navigate to AI course generation page with the real course ID
         const params = new URLSearchParams({
@@ -170,10 +179,10 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           title: currentValues.courseTitle,
           description: currentValues.courseDescription,
         });
-        
+
         router.push(`/admin/courses/content-generator?${params.toString()}`);
         onOpenChange(false); // Close the modal
-        
+
         // Call the onCreated callback to refresh the courses list
         if (onCreated) onCreated();
       } else {
@@ -182,14 +191,18 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
     } catch (error: any) {
       console.error("Error creating course for AI Help:", error);
       console.error("Error response:", error.response?.data);
-      toast.error(`Failed to create course: ${error.response?.data?.message || error.message || "Please try again."}`);
+      toast.error(
+        `Failed to create course: ${
+          error.response?.data?.message || error.message || "Please try again."
+        }`
+      );
     }
   };
 
   // Clean up image preview URL on unmount
   useEffect(() => {
     return () => {
-      if (imagePreview && imagePreview.startsWith('blob:')) {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
         URL.revokeObjectURL(imagePreview);
       }
     };
@@ -214,11 +227,15 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
     // Handle image upload if a file is selected
     if (imageFile) {
       if (imageFile.size && imageFile.size > MAX_VERCEL_FILE_SIZE) {
-        setError(`Image is too large. Please upload a file under ${MAX_VERCEL_FILE_SIZE / (1024 * 1024)} MB.`);
+        setError(
+          `Image is too large. Please upload a file under ${
+            MAX_VERCEL_FILE_SIZE / (1024 * 1024)
+          } MB.`
+        );
         return;
       }
       // TODO: Uncomment this when we have the upload image endpoint
-      
+
       // const formData = new FormData();
       // formData.append("file", imageFile);
       // formData.append("bucketType", "course");
@@ -264,10 +281,14 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl border-0">
         <DialogHeader className="pb-6 border-b border-gray-100">
-          <DialogTitle className="text-2xl font-semibold text-gray-900">Add New Course</DialogTitle>
-          <p className="text-sm text-gray-500 mt-1">Create a new course with all necessary information</p>
+          <DialogTitle className="text-2xl font-semibold text-gray-900">
+            Add New Course
+          </DialogTitle>
+          <p className="text-sm text-gray-500 mt-1">
+            Create a new course with all necessary information
+          </p>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit(onSubmit)} className="py-6 space-y-6">
           {/* Course Title & Instructor */}
           <div className="grid grid-cols-2 gap-6">
@@ -282,27 +303,50 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                   <Input
                     placeholder="Enter Course Title"
                     {...field}
-                    className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.courseTitle ? "border-red-500" : ""}`}
+                    className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${
+                      errors.courseTitle ? "border-red-500" : ""
+                    }`}
                   />
                 )}
               />
               {errors.courseTitle && (
-                <span className="text-red-500 text-xs">{errors.courseTitle.message}</span>
+                <span className="text-red-500 text-xs">
+                  {errors.courseTitle.message}
+                </span>
               )}
             </div>
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Instructor</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Instructor
+              </Label>
               <Controller
                 name="instructor"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange} disabled={instructorsLoading}>
-                    <SelectTrigger className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.instructor ? "border-red-500" : ""}`}>
-                      <SelectValue placeholder={instructorsLoading ? "Loading instructors..." : "Select Instructor"} />
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={instructorsLoading}
+                  >
+                    <SelectTrigger
+                      className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${
+                        errors.instructor ? "border-red-500" : ""
+                      }`}
+                    >
+                      <SelectValue
+                        placeholder={
+                          instructorsLoading
+                            ? "Loading instructors..."
+                            : "Select Instructor"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       {instructors?.map((instructor) => (
-                        <SelectItem key={instructor.userId} value={instructor.userId}>
+                        <SelectItem
+                          key={instructor.userId}
+                          value={instructor.userId}
+                        >
                           {instructor.fullName}
                         </SelectItem>
                       ))}
@@ -316,46 +360,57 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                 )}
               />
               {errors.instructor && (
-                <span className="text-red-500 text-xs">{errors.instructor.message}</span>
+                <span className="text-red-500 text-xs">
+                  {errors.instructor.message}
+                </span>
               )}
             </div>
           </div>
 
           {/* Students */}
           <div>
-            <Label className="mb-3 block text-sm font-medium text-gray-700">Students</Label>
+            <Label className="mb-3 block text-sm font-medium text-gray-700">
+              Students
+            </Label>
             <Controller
               name="students"
               control={control}
               render={({ field }) => (
                 <div className="space-y-3">
                   {/* Selected Students Display */}
-                  {field.value && Array.isArray(field.value) && field.value.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {field.value.map((studentId) => {
-                        const student = students.find(s => s.userId === studentId);
-                        return student ? (
-                          <Badge
-                            key={studentId}
-                            variant="secondary"
-                            className="flex items-center gap-1 px-2 py-1"
-                          >
-                            {student.fullName}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newValue = field.value?.filter(id => id !== studentId) || [];
-                                field.onChange(newValue);
-                              }}
-                              className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                  {field.value &&
+                    Array.isArray(field.value) &&
+                    field.value.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {field.value.map((studentId) => {
+                          const student = students.find(
+                            (s) => s.userId === studentId
+                          );
+                          return student ? (
+                            <Badge
+                              key={studentId}
+                              variant="secondary"
+                              className="flex items-center gap-1 px-2 py-1"
                             >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        ) : null;
-                      })}
-                    </div>
-                  )}
+                              {student.fullName}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newValue =
+                                    field.value?.filter(
+                                      (id) => id !== studentId
+                                    ) || [];
+                                  field.onChange(newValue);
+                                }}
+                                className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
 
                   {/* Students Dropdown */}
                   <Popover open={studentsOpen} onOpenChange={setStudentsOpen}>
@@ -366,46 +421,72 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                         aria-expanded={studentsOpen}
                         className="w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                       >
-                        {field.value && Array.isArray(field.value) && field.value.length > 0
-                          ? `${field.value.length} student${field.value.length === 1 ? '' : 's'} selected`
+                        {field.value &&
+                        Array.isArray(field.value) &&
+                        field.value.length > 0
+                          ? `${field.value.length} student${
+                              field.value.length === 1 ? "" : "s"
+                            } selected`
                           : "Select students..."}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-full p-0 shadow-lg border-gray-200" align="start">
+                    <PopoverContent
+                      className="w-full p-0 shadow-lg border-gray-200"
+                      align="start"
+                    >
                       <Command>
                         <CommandInput placeholder="Search students..." />
                         <CommandList>
                           <CommandEmpty>No students found.</CommandEmpty>
                           <CommandGroup>
                             {studentsLoading ? (
-                              <div className="text-center text-gray-500 py-4">Loading students...</div>
+                              <div className="text-center text-gray-500 py-4">
+                                Loading students...
+                              </div>
                             ) : students.length === 0 ? (
-                              <div className="text-center text-gray-500 py-4">No students available</div>
+                              <div className="text-center text-gray-500 py-4">
+                                No students available
+                              </div>
                             ) : (
                               students.map((student) => (
                                 <CommandItem
                                   key={student.userId}
+                                  value={student.userId}
                                   onSelect={() => {
-                                    const currentValue = Array.isArray(field.value) ? field.value : [];
-                                    const isSelected = currentValue.includes(student.userId);
-                                    
+                                    const currentValue = Array.isArray(
+                                      field.value
+                                    )
+                                      ? field.value
+                                      : [];
+                                    const isSelected = currentValue.includes(
+                                      student.userId
+                                    );
+
                                     if (isSelected) {
-                                      field.onChange(currentValue.filter(id => id !== student.userId));
+                                      field.onChange(
+                                        currentValue.filter(
+                                          (id) => id !== student.userId
+                                        )
+                                      );
                                     } else {
-                                      field.onChange([...currentValue, student.userId]);
+                                      field.onChange([
+                                        ...currentValue,
+                                        student.userId,
+                                      ]);
                                     }
                                   }}
                                   className="flex items-center gap-2 cursor-pointer"
                                 >
                                   <div className="flex items-center gap-2 flex-1">
-                                                                          <div className="flex items-center justify-center w-4 h-4">
-                                        {Array.isArray(field.value) && field.value.includes(student.userId) ? (
-                                          <Check className="h-4 w-4 text-blue-600" />
-                                        ) : (
-                                          <div className="w-4 h-4 border-2 border-gray-300 rounded" />
-                                        )}
-                                      </div>
+                                    <div className="flex items-center justify-center w-4 h-4">
+                                      {Array.isArray(field.value) &&
+                                      field.value.includes(student.userId) ? (
+                                        <Check className="h-4 w-4 text-blue-600" />
+                                      ) : (
+                                        <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                      )}
+                                    </div>
                                     <span>{student.fullName}</span>
                                   </div>
                                 </CommandItem>
@@ -420,14 +501,16 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
               )}
             />
             {errors.students && (
-              <span className="text-red-500 text-xs">{errors.students.message}</span>
+              <span className="text-red-500 text-xs">
+                {errors.students.message}
+              </span>
             )}
           </div>
 
           {/* Description */}
           <div>
             <Label className="mb-3 block text-sm font-medium text-gray-700">
-              Description 
+              Description
             </Label>
             <Controller
               name="courseDescription"
@@ -445,7 +528,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           {/* Duration & Language */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Duration (hours)</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Duration (hours)
+              </Label>
               <Controller
                 name="duration"
                 control={control}
@@ -460,7 +545,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
               />
             </div>
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Language</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Language
+              </Label>
               <Controller
                 name="language"
                 control={control}
@@ -478,7 +565,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           {/* Level & Delivery Mode */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Level</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Level
+              </Label>
               <Controller
                 name="level"
                 control={control}
@@ -497,7 +586,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
               />
             </div>
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Delivery Mode</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Delivery Mode
+              </Label>
               <Controller
                 name="deliveryMode"
                 control={control}
@@ -520,7 +611,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
           {/* URLs */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Bucket URL</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Bucket URL
+              </Label>
               <Controller
                 name="bucketUrl"
                 control={control}
@@ -534,7 +627,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
               />
             </div>
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">GitHub URL</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                GitHub URL
+              </Label>
               <Controller
                 name="githubUrl"
                 control={control}
@@ -551,7 +646,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
 
           {/* Course Image */}
           <div>
-            <Label className="mb-3 block text-sm font-medium text-gray-700">Course Image</Label>
+            <Label className="mb-3 block text-sm font-medium text-gray-700">
+              Course Image
+            </Label>
             <div className="flex flex-col items-start gap-4">
               <div className="flex items-center gap-4">
                 <label
@@ -563,7 +660,7 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                     id="course-image-upload-add"
                     type="file"
                     accept="image/*"
-                    onChange={e => {
+                    onChange={(e) => {
                       const file = e.target.files?.[0] || null;
                       setImageFile(file);
                       if (file) {
@@ -622,10 +719,12 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                     type="button"
                     variant="outline"
                     onClick={handleAIHelp}
-                    disabled={createCourseMutation.isPending || !isAIHelpEnabled}
+                    disabled={
+                      createCourseMutation.isPending || !isAIHelpEnabled
+                    }
                     className={`flex items-center gap-2 text-sm px-4 py-2 ${
-                      isAIHelpEnabled 
-                        ? "bg-gradient text-white" 
+                      isAIHelpEnabled
+                        ? "bg-gradient text-white"
                         : "bg-gray-100 text-gray-400 cursor-not-allowed"
                     }`}
                   >
@@ -637,7 +736,9 @@ export function AddCourseModal({ open, onOpenChange, onCreated }: AddCourseModal
                       )}
                     </div>
                     <span>
-                      {createCourseMutation.isPending ? "Creating..." : "AI Help"}
+                      {createCourseMutation.isPending
+                        ? "Creating..."
+                        : "AI Help"}
                     </span>
                   </Button>
                 </div>

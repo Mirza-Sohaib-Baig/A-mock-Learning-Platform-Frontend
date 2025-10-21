@@ -42,7 +42,7 @@ export function Sidebar() {
         "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 flex-shrink-0",
         {
           "w-15": isCollapsed,
-        },
+        }
       )}
     >
       <div className="flex justify-center items-center">
@@ -65,7 +65,7 @@ export function Sidebar() {
         <button
           className={cn(
             "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
-            { "rotate-180": isCollapsed },
+            { "rotate-180": isCollapsed }
           )}
           onClick={toggleSidebar}
         >
@@ -100,7 +100,7 @@ export function Sidebar() {
           variant="ghost"
           className="w-full justify-start mt-auto"
           onClick={() => {
-            console.log('Logout button clicked in sidebar');
+            console.log("Logout button clicked in sidebar");
             logout();
           }}
         >

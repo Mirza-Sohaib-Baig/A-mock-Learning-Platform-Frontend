@@ -91,6 +91,17 @@ export interface CourseProgressDetail {
 
 // NEW: Comprehensive Hierarchical Progress API Types
 // GET /courses/{courseId}/progress
+export interface HierarchicalFileProgress {
+  filePath: string;
+  fileTitle: string;
+  fileType: 'lecture' | 'video' | 'quiz' | 'assignment' | 'reading';
+  completionStatus: 'not_started' | 'in_progress' | 'completed' | 'failed';
+  progressPercentage: number;
+  timeSpent: number;
+  lastAccessed?: string;
+  completed?: boolean;
+}
+
 export interface HierarchicalLessonProgress {
   lessonSlug: string;
   lessonTitle: string;
@@ -103,6 +114,7 @@ export interface HierarchicalLessonProgress {
   completedAt?: string;
   score?: number;
   passed?: boolean;
+  files?: HierarchicalFileProgress[];
 }
 
 export interface HierarchicalModuleProgress {
@@ -141,12 +153,13 @@ export interface HierarchicalCourseProgress {
 export interface ProgressUpdateRequest {
   courseId: string;
   lessonSlug: string;
-  moduleSlug?: string;
+  moduleSlug: string;
   completionStatus?: 'not_started' | 'in_progress' | 'completed';
   progressPercentage?: number;
   timeSpent?: number;
   score?: number;
   passed?: boolean;
+  completedAt?: string; // ISO 8601 timestamp when lesson is completed
 }
 
 export interface ApiResponse<T> {
@@ -401,43 +414,104 @@ export class CourseProgressAPI {
   }
 
   // Helper method to check if a lesson is unlocked
-  isLessonUnlocked(progress: CourseProgressDetail, targetLessonSlug: string): boolean {
+  // Note: This function needs the manifest data to determine lesson order when no progress exists
+  // It should be called from the wrapper component which has access to both progress and manifest
+  isLessonUnlocked(progress: CourseProgressDetail, targetLessonSlug: string, manifest?: any): boolean {
     // Add defensive checks
     if (!progress) {
       console.warn('CourseProgressAPI.isLessonUnlocked: No progress data', progress);
+      // When no progress data, check manifest to see if it's the first lesson
+      if (manifest) {
+        const isFirstLesson = this.isFirstLessonInManifest(targetLessonSlug, manifest);
+        console.log('STRICT: No progress data, checking manifest:', { targetLessonSlug, isFirstLesson });
+        return isFirstLesson;
+      }
       return false;
     }
 
-    // STRICT SEQUENTIAL: Use unified lessons data if available
+    // STRICT SEQUENTIAL: Use manifest to determine lesson order, then check progress
+    // The progress API only returns lessons that have been started, not all lessons
+    // So we need to use the manifest to determine the full lesson order
+    if (manifest) {
+      const { lessonOrder, lessonIndex } = this.getLessonOrderFromManifest(targetLessonSlug, manifest);
+      
+      // First lesson is always unlocked
+      if (lessonIndex === 0) {
+        console.log('STRICT: First lesson from manifest, unlocking:', targetLessonSlug);
+        return true;
+      }
+      
+      // For other lessons: check if previous lesson in the manifest order is completed
+      if (lessonIndex > 0 && lessonOrder.length > lessonIndex) {
+        const previousLessonSlug = lessonOrder[lessonIndex - 1];
+        
+        // Check if previous lesson is completed in the progress data
+        const previousLessonProgress = progress.unifiedLessons?.find(l => l.lessonSlug === previousLessonSlug);
+        
+        if (previousLessonProgress && previousLessonProgress.completionStatus === 'completed') {
+          console.log('STRICT: Previous lesson completed from progress, unlocking:', {
+            targetLessonSlug,
+            lessonIndex,
+            previousLessonSlug,
+            previousLessonStatus: previousLessonProgress.completionStatus
+          });
+          return true;
+        } else {
+          console.log('STRICT: Previous lesson not completed, locking:', {
+            targetLessonSlug,
+            lessonIndex,
+            previousLessonSlug,
+            previousLessonFound: !!previousLessonProgress,
+            previousLessonStatus: previousLessonProgress?.completionStatus || 'not found in progress'
+          });
+          return false;
+        }
+      }
+      
+      // Can't determine lesson order, lock by default
+      console.warn('STRICT: Cannot determine lesson index, locking by default:', targetLessonSlug);
+      return false;
+    }
+    
+    // FALLBACK: If no manifest, use unified lessons data (old logic)
     // Only unlock lessons in strict order - previous lesson MUST be completed
     if (progress.unifiedLessons && Array.isArray(progress.unifiedLessons)) {
-      // Find the index of this lesson in the lessons array
+      // If unifiedLessons is empty (newly imported course with no progress), lock all
+      if (progress.unifiedLessons.length === 0) {
+        console.warn('STRICT: No progress data and no manifest provided, locking all lessons');
+        return false;
+      }
+      
+      // Find the lesson in the progress data
       const lessonIndex = progress.unifiedLessons.findIndex(l => l.lessonSlug === targetLessonSlug);
       
       if (lessonIndex !== -1) {
-        // First lesson is always unlocked
-        if (lessonIndex === 0) {
-          console.log('STRICT: First lesson is always unlocked:', targetLessonSlug);
+        // If lesson is in progress data, check if it's started or completed
+        const lesson = progress.unifiedLessons[lessonIndex];
+        if (lesson.completionStatus === 'in_progress' || lesson.completionStatus === 'completed') {
+          console.log('STRICT: Lesson has progress, unlocking:', targetLessonSlug);
           return true;
         }
         
-        // STRICT RULE: Previous lesson must be COMPLETED (not just started)
-        const previousLesson = progress.unifiedLessons[lessonIndex - 1];
-        const isUnlocked = previousLesson.completionStatus === 'completed';
+        // Check if previous lesson is completed
+        if (lessonIndex > 0) {
+          const previousLesson = progress.unifiedLessons[lessonIndex - 1];
+          const isUnlocked = previousLesson.completionStatus === 'completed';
+          console.log('STRICT: Sequential lesson check:', {
+            targetLessonSlug,
+            previousLessonSlug: previousLesson.lessonSlug,
+            previousLessonStatus: previousLesson.completionStatus,
+            isUnlocked
+          });
+          return isUnlocked;
+        }
         
-        console.log('STRICT: Sequential lesson unlock check:', {
-          targetLessonSlug,
-          lessonIndex,
-          previousLessonSlug: previousLesson.lessonSlug,
-          previousLessonStatus: previousLesson.completionStatus,
-          isUnlocked,
-          rule: 'previous must be COMPLETED'
-        });
-        
-        return isUnlocked;
+        // First lesson in progress data
+        return true;
       } else {
-        console.warn('STRICT: Lesson not found in unified progress data, locking:', targetLessonSlug);
-        // If lesson not found in progress data, lock it for safety
+        // Lesson not in progress data - it hasn't been started
+        // Without manifest, we can't determine if it should be unlocked
+        console.warn('STRICT: Lesson not in progress data and no manifest, locking:', targetLessonSlug);
         return false;
       }
     }
@@ -482,8 +556,56 @@ export class CourseProgressAPI {
       }
     }
     
-    console.warn('Could not determine lesson unlock status, defaulting to unlocked:', targetLessonSlug);
-    return true; // Default to unlocked if we can't determine
+    // Last resort: check manifest if provided
+    if (manifest) {
+      const isFirstLesson = this.isFirstLessonInManifest(targetLessonSlug, manifest);
+      console.log('STRICT: Fallback to manifest check:', { targetLessonSlug, isFirstLesson });
+      return isFirstLesson;
+    }
+    
+    console.warn('Could not determine lesson unlock status, locking by default:', targetLessonSlug);
+    return false; // Default to LOCKED if we can't determine (changed from true)
+  }
+
+  // Helper to check if a lesson is the first lesson in the manifest
+  private isFirstLessonInManifest(targetLessonSlug: string, manifest: any): boolean {
+    if (!manifest || !manifest.modules || !Array.isArray(manifest.modules)) {
+      return false;
+    }
+    
+    const firstModule = manifest.modules[0];
+    if (!firstModule || !firstModule.lessons || !Array.isArray(firstModule.lessons)) {
+      return false;
+    }
+    
+    const firstLesson = firstModule.lessons[0];
+    if (!firstLesson) {
+      return false;
+    }
+    
+    return firstLesson.slug === targetLessonSlug;
+  }
+
+  // Helper to get lesson order from manifest
+  private getLessonOrderFromManifest(targetLessonSlug: string, manifest: any): { lessonOrder: string[], lessonIndex: number } {
+    const lessonOrder: string[] = [];
+    
+    if (!manifest || !manifest.modules || !Array.isArray(manifest.modules)) {
+      return { lessonOrder, lessonIndex: -1 };
+    }
+    
+    // Build ordered list of all lesson slugs
+    manifest.modules.forEach((module: any) => {
+      if (module.lessons && Array.isArray(module.lessons)) {
+        module.lessons.forEach((lesson: any) => {
+          lessonOrder.push(lesson.slug);
+        });
+      }
+    });
+    
+    const lessonIndex = lessonOrder.indexOf(targetLessonSlug);
+    
+    return { lessonOrder, lessonIndex };
   }
 }
 

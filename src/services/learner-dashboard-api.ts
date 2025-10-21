@@ -24,6 +24,12 @@ export interface ActivityHoursData {
   courseName?: string;
 }
 
+export interface ActivityHoursResponse {
+  data: ActivityHoursData[];
+  totalHours: number;
+  averageDailyHours: number;
+}
+
 export interface ActivityHoursFilter {
   filterBy?: 'week' | 'month' | 'year';
   startDate?: string;
@@ -138,9 +144,9 @@ export const learnerDashboardApi = {
   },
 
   // Get activity hours data
-  getActivityHours: async (params: ActivityHoursFilter = {}): Promise<ActivityHoursData[]> => {
+  getActivityHours: async (params: ActivityHoursFilter = {}): Promise<ActivityHoursResponse> => {
     try {
-      const response = await httpClient.get<ApiResponse<ActivityHoursData[]>>('/learner/dashboard/activity-hours', {
+      const response = await httpClient.get<ApiResponse<ActivityHoursResponse>>('/learner/dashboard/activity-hours', {
         params
       });
       return response.data.data;

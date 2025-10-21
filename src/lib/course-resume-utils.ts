@@ -1,222 +1,531 @@
-import { UnifiedCourseProgress } from '@/services/unified-progress-api';
+import { HierarchicalCourseProgress, HierarchicalFileProgress, HierarchicalLessonProgress } from "@/services/course-progress-api";
 
-export interface ResumePoint {
+export interface ResumeTarget {
+  moduleSlug: string;
   lessonSlug: string;
-  contentIndex: number;
-  reason: 'most_recently_completed' | 'current_lesson' | 'last_incomplete' | 'first_lesson';
+  filePath: string;
+  fileIndex: number;
+  reason: 'last_accessed' | 'next_incomplete' | 'first_available';
+}
+
+export interface CourseManifest {
+  modules: Array<{
+    slug: string;
+    title: string;
+    lessons: Array<{
+      slug: string;
+      title: string;
+      files: Array<{
+        path: string;
+        title: string;
+        type: string;
+        id?: string;
+      }>;
+    }>;
+  }>;
 }
 
 /**
- * Find the best resume point for a course based on user progress
+ * Determines the best resume point for a course based on progress data
+ * Priority: Next incomplete file > Last accessed file > First available file
  */
-export function findCourseResumePoint(
-  courseProgress: UnifiedCourseProgress | null,
-  allContentItems: any[],
-  detailedProgress?: any
-): ResumePoint | null {
-  console.log('findCourseResumePoint called with:', {
-    courseProgress,
-    allContentItemsLength: allContentItems.length,
-    lessonProgress: courseProgress?.lessonProgress,
-    hasDetailedProgress: !!detailedProgress
+export function getResumeTarget(
+  progress: HierarchicalCourseProgress | null,
+  manifest: CourseManifest
+): ResumeTarget | null {
+  if (!progress || !manifest) {
+    return getFirstAvailableTarget(manifest);
+  }
+
+  console.log("🎯 Calculating resume target with progress data:", {
+    hasProgress: !!progress,
+    totalModules: progress.modules?.length,
+    totalLessons: progress.totalLessons,
+    completedLessons: progress.completedLessons,
+    lastAccessed: progress.lastAccessed,
   });
 
-  if (!courseProgress || !allContentItems.length) {
-    console.log('No course progress or content items, returning null');
-    return null;
+  // 1. Try to find the next incomplete file (highest priority)
+  const nextIncompleteTarget = getNextIncompleteFileTarget(progress, manifest);
+  if (nextIncompleteTarget) {
+    console.log("✅ Resume target: Next incomplete file", nextIncompleteTarget);
+    return nextIncompleteTarget;
   }
 
-  // Strategy 1: Use detailed progress data (unifiedLessons) instead of summary data
-  // The summary data (lessonProgress) is empty, but detailed progress has the correct data
-  let completedLessons: string[] = [];
-  
-  // Try to get completed lessons from detailed progress first
-  if (detailedProgress?.unifiedLessons) {
-    completedLessons = detailedProgress.unifiedLessons
-      .filter((lesson: any) => lesson.completionStatus === 'completed')
-      .map((lesson: any) => lesson.lessonSlug);
-    console.log('🔍 RESUME FUNCTION - Using detailed progress, completed lessons:', completedLessons);
-  } else if (courseProgress.lessonProgress && Object.keys(courseProgress.lessonProgress).length > 0) {
-    // Fallback to summary data if detailed progress not available
-    completedLessons = Object.entries(courseProgress.lessonProgress)
-      .filter(([_, progress]) => progress.completionStatus === 'completed')
-      .map(([slug, _]) => slug);
-    console.log('🔍 RESUME FUNCTION - Using summary progress, completed lessons:', completedLessons);
+  // 2. Try to find the most recently accessed file (if no incomplete files)
+  const lastAccessedTarget = getLastAccessedFileTarget(progress);
+  if (lastAccessedTarget) {
+    console.log("✅ Resume target: Last accessed file", lastAccessedTarget);
+    return lastAccessedTarget;
   }
 
-  // If no completed lessons found, start from the very first lesson
-  if (completedLessons.length === 0) {
-    console.log('🔍 RESUME FUNCTION - No completed lessons found, starting from first lesson');
-    
-    // Find the first lesson in the first module
-    const firstItem = allContentItems[0];
-    if (firstItem) {
-      console.log('Resume: Starting from first lesson (no progress)', {
-        lessonSlug: firstItem.lesson?.slug,
-        index: 0,
-        reason: 'first_lesson'
-      });
-      
-      return {
-        lessonSlug: firstItem.lesson?.slug || '',
-        contentIndex: 0,
-        reason: 'first_lesson'
-      };
-    }
-  }
+  // 3. Fallback to first available file
+  const firstAvailableTarget = getFirstAvailableTarget(manifest);
+  console.log("✅ Resume target: First available file", firstAvailableTarget);
+  return firstAvailableTarget;
+}
 
-  if (completedLessons.length > 0) {
-    // Sort by module and lesson order
-    const sortedCompletedLessons = completedLessons.sort((slugA, slugB) => {
-      const parseLessonSlug = (slug: string) => {
-        const match = slug.match(/lesson-(\d+)-(\d+)/);
-        if (match) {
-          return { module: parseInt(match[1]), lesson: parseInt(match[2]) };
+/**
+ * Finds the most recently accessed file across all lessons
+ */
+function getLastAccessedFileTarget(progress: HierarchicalCourseProgress): ResumeTarget | null {
+  let latestFile: HierarchicalFileProgress | null = null;
+  let latestLesson: HierarchicalLessonProgress | null = null;
+  let latestModuleSlug = '';
+
+  // Find the most recently accessed file across all modules and lessons
+  for (const module of progress.modules || []) {
+    for (const lesson of module.lessons || []) {
+      if (lesson.files && lesson.files.length > 0) {
+        for (const file of lesson.files) {
+          if (file.lastAccessed) {
+            const fileTime = new Date(file.lastAccessed).getTime();
+            const latestTime = latestFile ? new Date(latestFile.lastAccessed!).getTime() : 0;
+            
+            if (fileTime > latestTime) {
+              latestFile = file;
+              latestLesson = lesson;
+              latestModuleSlug = module.moduleSlug;
+            }
+          }
         }
-        return { module: 0, lesson: 0 };
-      };
-      
-      const lessonA = parseLessonSlug(slugA);
-      const lessonB = parseLessonSlug(slugB);
-      
-      if (lessonA.module !== lessonB.module) {
-        return lessonA.module - lessonB.module;
-      }
-      return lessonA.lesson - lessonB.lesson;
-    });
-
-    console.log('🔍 RESUME FUNCTION - Completed lessons sorted:', sortedCompletedLessons);
-    
-    const lastCompletedSlug = sortedCompletedLessons[sortedCompletedLessons.length - 1];
-    
-    // Find the FIRST file within the last completed lesson
-    const completedLessonIndex = allContentItems.findIndex(
-      item => item.lesson?.slug === lastCompletedSlug
-    );
-    
-    if (completedLessonIndex !== -1) {
-      console.log('Resume: Found last completed lesson', {
-        lessonSlug: lastCompletedSlug,
-        index: completedLessonIndex,
-        reason: 'last_completed_lesson'
-      });
-      
-      return {
-        lessonSlug: lastCompletedSlug,
-        contentIndex: completedLessonIndex,
-        reason: 'most_recently_completed'
-      };
-    }
-  }
-
-  // Strategy 2: Resume from current lesson if available
-  if (courseProgress.currentLessonSlug) {
-    const currentLessonIndex = allContentItems.findIndex(
-      item => item.lesson?.slug === courseProgress.currentLessonSlug
-    );
-    
-    if (currentLessonIndex !== -1) {
-      console.log('Resume: Found current lesson', {
-        lessonSlug: courseProgress.currentLessonSlug,
-        index: currentLessonIndex,
-        reason: 'current_lesson'
-      });
-      
-      return {
-        lessonSlug: courseProgress.currentLessonSlug,
-        contentIndex: currentLessonIndex,
-        reason: 'current_lesson'
-      };
-    }
-  }
-
-  // Strategy 3: Find the last incomplete lesson
-  let lastIncompleteIndex = -1;
-  let lastIncompleteSlug = '';
-
-  // Sort lessons by their order in the course
-  for (let i = 0; i < allContentItems.length; i++) {
-    const item = allContentItems[i];
-    const lessonSlug = item.lesson?.slug;
-    
-    if (lessonSlug) {
-      // Check completion status from detailed progress or summary
-      let isCompleted = false;
-      
-      if (detailedProgress?.unifiedLessons) {
-        const lessonProgress = detailedProgress.unifiedLessons.find((l: any) => l.lessonSlug === lessonSlug);
-        isCompleted = lessonProgress?.completionStatus === 'completed';
-      } else if (courseProgress.lessonProgress?.[lessonSlug]) {
-        isCompleted = courseProgress.lessonProgress[lessonSlug].completionStatus === 'completed';
-      }
-      
-      // If lesson is not completed, this could be our resume point
-      if (!isCompleted) {
-        lastIncompleteIndex = i;
-        lastIncompleteSlug = lessonSlug;
       }
     }
   }
 
-  if (lastIncompleteIndex !== -1) {
-    console.log('Resume: Found last incomplete lesson', {
-      lessonSlug: lastIncompleteSlug,
-      index: lastIncompleteIndex,
-      reason: 'last_incomplete'
-    });
-    
+  if (latestFile && latestLesson) {
     return {
-      lessonSlug: lastIncompleteSlug,
-      contentIndex: lastIncompleteIndex,
-      reason: 'last_incomplete'
+      moduleSlug: latestModuleSlug,
+      lessonSlug: latestLesson.lessonSlug,
+      filePath: latestFile.filePath,
+      fileIndex: 0, // Will be calculated by caller
+      reason: 'last_accessed'
     };
   }
 
-  // Strategy 3: If all lessons are completed, start from first lesson
-  console.log('Resume: All lessons completed, starting from first lesson', {
-    reason: 'first_lesson'
+  return null;
+}
+
+/**
+ * Finds the next incomplete file in the course sequence
+ */
+function getNextIncompleteFileTarget(
+  progress: HierarchicalCourseProgress,
+  manifest: CourseManifest
+): ResumeTarget | null {
+  console.log("🔍 getNextIncompleteFileTarget - Starting search:", {
+    manifestModules: manifest.modules.length,
+    progressModules: progress.modules?.length
   });
-  
-  return {
-    lessonSlug: allContentItems[0]?.lesson?.slug || '',
-    contentIndex: 0,
-    reason: 'first_lesson'
+
+  // Go through modules and lessons in order
+  for (const manifestModule of manifest.modules) {
+    const progressModule = progress.modules?.find(m => m.moduleSlug === manifestModule.slug);
+    
+    console.log(`🔍 Processing module: ${manifestModule.slug}`, {
+      hasProgressModule: !!progressModule,
+      manifestLessons: manifestModule.lessons.length,
+      progressLessons: progressModule?.lessons?.length || 0
+    });
+    
+    for (const manifestLesson of manifestModule.lessons) {
+      const progressLesson = progressModule?.lessons?.find(l => l.lessonSlug === manifestLesson.slug);
+      
+      console.log(`🔍 Processing lesson: ${manifestLesson.slug}`, {
+        hasProgressLesson: !!progressLesson,
+        completionStatus: progressLesson?.completionStatus,
+        filesCount: progressLesson?.files?.length || 0
+      });
+      
+      // Check if lesson is unlocked (previous lesson completed or first lesson)
+      const isUnlocked = isLessonUnlocked(progressLesson, progressModule, progress);
+      console.log(`🔓 Lesson ${manifestLesson.slug} unlocked:`, isUnlocked);
+      
+      if (!isUnlocked) {
+        console.log(`🔒 Skipping locked lesson: ${manifestLesson.slug}`);
+        continue;
+      }
+
+      // Find the first incomplete file in this lesson
+      for (let fileIndex = 0; fileIndex < manifestLesson.files.length; fileIndex++) {
+        const manifestFile = manifestLesson.files[fileIndex];
+        
+        // Check if this file is completed
+        const fileProgress = progressLesson?.files?.find(f => 
+          f.filePath === manifestFile.path || f.fileTitle === manifestFile.title
+        );
+        
+        console.log(`🔍 Checking file: ${manifestFile.path}`, {
+          hasFileProgress: !!fileProgress,
+          isCompleted: fileProgress?.completed,
+          completionStatus: fileProgress?.completionStatus,
+          progressPercentage: fileProgress?.progressPercentage
+        });
+        
+        // A file is incomplete if:
+        // 1. No progress data exists for it, OR
+        // 2. It's not completed (completed: false), OR
+        // 3. It's not started (completionStatus: 'not_started'), OR
+        // 4. It's in progress but not fully completed (completionStatus: 'in_progress' and progressPercentage < 100)
+        const isFileCompleted = fileProgress && 
+          (fileProgress.completed === true || 
+           (fileProgress.completionStatus === 'completed') ||
+           (fileProgress.completionStatus === 'in_progress' && fileProgress.progressPercentage >= 100));
+        
+        if (!isFileCompleted) {
+          console.log(`✅ Found incomplete file: ${manifestFile.path} in lesson ${manifestLesson.slug}`, {
+            reason: !fileProgress ? 'no_progress_data' : 
+                   fileProgress.completionStatus === 'not_started' ? 'not_started' :
+                   fileProgress.completionStatus === 'in_progress' ? 'in_progress' : 'not_completed'
+          });
+      return {
+            moduleSlug: manifestModule.slug,
+            lessonSlug: manifestLesson.slug,
+            filePath: manifestFile.path,
+            fileIndex,
+            reason: 'next_incomplete'
+          };
+        }
+      }
+      
+      console.log(`✅ All files completed in lesson: ${manifestLesson.slug}`);
+    }
+  }
+
+  console.log("❌ No incomplete files found");
+  return null;
+}
+
+/**
+ * Gets the first available file (first file of first lesson)
+ */
+function getFirstAvailableTarget(manifest: CourseManifest): ResumeTarget | null {
+  if (!manifest || !manifest.modules || manifest.modules.length === 0) {
+    return null;
+  }
+
+  const firstModule = manifest.modules[0];
+  if (!firstModule.lessons || firstModule.lessons.length === 0) {
+    return null;
+  }
+
+  const firstLesson = firstModule.lessons[0];
+  if (!firstLesson.files || firstLesson.files.length === 0) {
+    return null;
+  }
+
+  const firstFile = firstLesson.files[0];
+      
+      return {
+    moduleSlug: firstModule.slug,
+    lessonSlug: firstLesson.slug,
+    filePath: firstFile.path,
+    fileIndex: 0,
+    reason: 'first_available'
   };
 }
 
 /**
- * Get resume message for user
+ * Checks if a lesson is unlocked based on progress
  */
-export function getResumeMessage(resumePoint: ResumePoint | null): string {
-  if (!resumePoint) {
-    return 'Starting course from the beginning';
-  }
-
-  switch (resumePoint.reason) {
-    case 'most_recently_completed':
-      return `Resuming from your most recently completed lesson`;
-    case 'current_lesson':
-      return `Resuming from where you left off`;
-    case 'last_incomplete':
-      return `Continuing from your last incomplete lesson`;
-    case 'first_lesson':
-      return `All lessons completed! Starting from the beginning`;
-    default:
-      return 'Starting course';
-  }
-}
-
-/**
- * Check if user should see resume notification
- */
-export function shouldShowResumeNotification(
-  courseProgress: UnifiedCourseProgress | null,
-  resumePoint: ResumePoint | null
+function isLessonUnlocked(
+  progressLesson: HierarchicalLessonProgress | undefined,
+  progressModule: any,
+  progress: HierarchicalCourseProgress | null
 ): boolean {
-  if (!courseProgress || !resumePoint) {
+  console.log(`🔓 isLessonUnlocked called for lesson: ${progressLesson?.lessonSlug}`, {
+    hasProgressLesson: !!progressLesson,
+    hasProgressModule: !!progressModule,
+    hasProgress: !!progress,
+    progressModulesCount: progress?.modules?.length || 0
+  });
+
+  // If no progress data, only unlock if it's the first lesson (fallback)
+  if (!progress || !progress.modules) {
+    console.log("❌ No progress data, returning false");
     return false;
   }
 
-  // Show notification if resuming from current lesson or last incomplete
-  return resumePoint.reason === 'current_lesson' || resumePoint.reason === 'last_incomplete';
+  // First lesson of first module is always unlocked
+  if (progressModule && progress.modules?.[0] && 
+      progressModule.moduleSlug === progress.modules[0].moduleSlug &&
+      progressLesson && progressModule.lessons?.[0] &&
+      progressLesson.lessonSlug === progressModule.lessons[0].lessonSlug) {
+    console.log("✅ First lesson of first module - unlocked");
+    return true;
+  }
+
+  // If lesson has progress (started or completed), it's unlocked
+  // But only if it's not the first lesson (first lesson is handled above)
+  if (progressLesson && progressLesson.completionStatus !== 'not_started') {
+    console.log(`✅ Lesson has progress (${progressLesson.completionStatus}) - unlocked`);
+    return true;
+  }
+
+  // Check if previous lesson is completed
+  if (progressModule?.lessons) {
+    const lessonIndex = progressModule.lessons.findIndex((l: any) => l.lessonSlug === progressLesson?.lessonSlug);
+    console.log(`🔍 Lesson index in module: ${lessonIndex}`);
+    
+    if (lessonIndex > 0) {
+      const previousLesson = progressModule.lessons[lessonIndex - 1];
+      console.log(`🔍 Previous lesson: ${previousLesson.lessonSlug}, status: ${previousLesson.completionStatus}`);
+      
+      const isPreviousCompleted = previousLesson.completionStatus === 'completed';
+      console.log(`🔓 Previous lesson completed: ${isPreviousCompleted}`);
+      return isPreviousCompleted;
+    } else if (lessonIndex === 0) {
+      // This is the first lesson of a module - check if previous module is completed
+      const moduleIndex = progress.modules.findIndex((m: any) => m.moduleSlug === progressModule.moduleSlug);
+      console.log(`🔍 Module index: ${moduleIndex}`);
+      
+      if (moduleIndex > 0) {
+        const previousModule = progress.modules[moduleIndex - 1];
+        console.log(`🔍 Previous module: ${previousModule.moduleSlug}, status: ${previousModule.completionStatus}`);
+        
+        const isPreviousModuleCompleted = previousModule.completionStatus === 'completed';
+        console.log(`🔓 Previous module completed: ${isPreviousModuleCompleted}`);
+        return isPreviousModuleCompleted;
+      }
+    }
+  }
+
+  console.log("❌ Lesson is locked");
+  return false;
+}
+
+/**
+ * Finds the global index of a file within all course content
+ */
+export function findFileGlobalIndex(
+  target: ResumeTarget,
+  manifest: CourseManifest
+): number {
+  let globalIndex = 0;
+
+  for (const module of manifest.modules) {
+    for (const lesson of module.lessons) {
+      for (let fileIndex = 0; fileIndex < lesson.files.length; fileIndex++) {
+        const file = lesson.files[fileIndex];
+        
+        if (module.slug === target.moduleSlug &&
+            lesson.slug === target.lessonSlug &&
+            file.path === target.filePath) {
+          return globalIndex;
+        }
+        
+        globalIndex++;
+      }
+    }
+  }
+
+  return -1; // File not found
+}
+
+/**
+ * Gets detailed information about a resume target
+ */
+export function getResumeTargetInfo(
+  target: ResumeTarget,
+  manifest: CourseManifest,
+  progress: HierarchicalCourseProgress | null
+): {
+  moduleTitle: string;
+  lessonTitle: string;
+  fileTitle: string;
+  fileType: string;
+  isCompleted: boolean;
+  progressPercentage: number;
+  lastAccessed?: string;
+} | null {
+  const module = manifest.modules.find(m => m.slug === target.moduleSlug);
+  if (!module) return null;
+
+  const lesson = module.lessons.find(l => l.slug === target.lessonSlug);
+  if (!lesson) return null;
+
+  const file = lesson.files.find(f => f.path === target.filePath);
+  if (!file) return null;
+
+  // Get progress information
+  const progressModule = progress?.modules?.find(m => m.moduleSlug === target.moduleSlug);
+  const progressLesson = progressModule?.lessons?.find(l => l.lessonSlug === target.lessonSlug);
+  const fileProgress = progressLesson?.files?.find(f => f.filePath === target.filePath);
+  
+  return {
+    moduleTitle: module.title,
+    lessonTitle: lesson.title,
+    fileTitle: file.title,
+    fileType: file.type,
+    isCompleted: fileProgress?.completed || false,
+    progressPercentage: fileProgress?.progressPercentage || 0,
+    lastAccessed: fileProgress?.lastAccessed
+  };
+}
+
+/**
+ * Validates that a resume target is valid and accessible
+ */
+export function validateResumeTarget(
+  target: ResumeTarget,
+  manifest: CourseManifest,
+  progress: HierarchicalCourseProgress | null
+): { isValid: boolean; reason?: string } {
+  // Check if module exists
+  const module = manifest.modules.find(m => m.slug === target.moduleSlug);
+  if (!module) {
+    return { isValid: false, reason: 'Module not found' };
+  }
+
+  // Check if lesson exists
+  const lesson = module.lessons.find(l => l.slug === target.lessonSlug);
+  if (!lesson) {
+    return { isValid: false, reason: 'Lesson not found' };
+  }
+
+  // Check if file exists
+  const file = lesson.files.find(f => f.path === target.filePath);
+  if (!file) {
+    return { isValid: false, reason: 'File not found' };
+  }
+
+  // Check if lesson is unlocked
+  const progressModule = progress?.modules?.find(m => m.moduleSlug === target.moduleSlug);
+  const progressLesson = progressModule?.lessons?.find(l => l.lessonSlug === target.lessonSlug);
+  
+  if (!isLessonUnlocked(progressLesson, progressModule, progress)) {
+    return { isValid: false, reason: 'Lesson is locked' };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Finds the next lesson to complete based on progress data
+ * This is a compatibility function for the existing page component
+ */
+export function findNextLessonToComplete(
+  courseProgress: any,
+  allContentItems: any[],
+  progress: any,
+  callId: string,
+  hierarchicalProgress: HierarchicalCourseProgress | null
+): { lessonSlug: string; fileIndex: number; reason: string } | null {
+  console.log(`🎯 findNextLessonToComplete [${callId}] called with:`, {
+    hasCourseProgress: !!courseProgress,
+    hasAllContentItems: !!allContentItems,
+    allContentItemsCount: allContentItems?.length,
+    hasProgress: !!progress,
+    hasHierarchicalProgress: !!hierarchicalProgress,
+  });
+
+  if (!allContentItems || allContentItems.length === 0) {
+    console.warn(`⚠️ findNextLessonToComplete [${callId}] - No content items available`);
+    return null;
+  }
+
+  // Create a mock manifest from allContentItems for compatibility
+  const mockManifest: CourseManifest = {
+    modules: []
+  };
+
+  // Group content items by module and lesson
+  const moduleMap = new Map<string, any>();
+  
+  allContentItems.forEach((item, index) => {
+    if (item.lesson) {
+      const moduleSlug = item.lesson.moduleSlug || 'default-module';
+      const lessonSlug = item.lesson.slug;
+      
+      if (!moduleMap.has(moduleSlug)) {
+        moduleMap.set(moduleSlug, {
+          slug: moduleSlug,
+          title: `Module ${moduleSlug}`,
+          lessons: new Map()
+        });
+      }
+      
+      const module = moduleMap.get(moduleSlug);
+      if (!module.lessons.has(lessonSlug)) {
+        module.lessons.set(lessonSlug, {
+          slug: lessonSlug,
+          title: item.lesson.title || `Lesson ${lessonSlug}`,
+          files: []
+        });
+      }
+      
+      const lesson = module.lessons.get(lessonSlug);
+      lesson.files.push({
+        path: item.file?.path || item.id,
+        title: item.title,
+        type: item.type,
+        id: item.id
+      });
+    }
+  });
+
+  // Convert maps to arrays
+  mockManifest.modules = Array.from(moduleMap.values()).map(module => ({
+    ...module,
+    lessons: Array.from(module.lessons.values())
+  }));
+
+  console.log(`📋 findNextLessonToComplete [${callId}] - Created mock manifest:`, {
+    modulesCount: mockManifest.modules.length,
+    totalLessons: mockManifest.modules.reduce((sum, m) => sum + m.lessons.length, 0),
+    totalFiles: mockManifest.modules.reduce((sum, m) => 
+      sum + m.lessons.reduce((lessonSum, l) => lessonSum + l.files.length, 0), 0)
+  });
+
+  // Use the main resume target function
+  const resumeTarget = getResumeTarget(hierarchicalProgress, mockManifest);
+  
+  if (resumeTarget) {
+    console.log(`✅ findNextLessonToComplete [${callId}] - Found resume target:`, {
+      moduleSlug: resumeTarget.moduleSlug,
+      lessonSlug: resumeTarget.lessonSlug,
+      filePath: resumeTarget.filePath,
+      reason: resumeTarget.reason
+    });
+
+    // Find the global index of the resume target
+    const globalIndex = findFileGlobalIndex(resumeTarget, mockManifest);
+    
+    if (globalIndex !== -1) {
+      console.log(`🎯 findNextLessonToComplete [${callId}] - Returning result:`, {
+        lessonSlug: resumeTarget.lessonSlug,
+        fileIndex: globalIndex,
+        reason: resumeTarget.reason
+      });
+      
+      return {
+        lessonSlug: resumeTarget.lessonSlug,
+        fileIndex: globalIndex,
+        reason: resumeTarget.reason
+      };
+    } else {
+      console.warn(`⚠️ findNextLessonToComplete [${callId}] - Could not find global index for resume target`);
+    }
+  } else {
+    console.warn(`⚠️ findNextLessonToComplete [${callId}] - No resume target found`);
+  }
+
+  // Fallback: return first available lesson
+  const firstLesson = allContentItems.find(item => item.lesson);
+  if (firstLesson) {
+    console.log(`🔄 findNextLessonToComplete [${callId}] - Using fallback to first lesson:`, {
+      lessonSlug: firstLesson.lesson.slug,
+      fileIndex: 0,
+      reason: 'first_available'
+  });
+  
+  return {
+      lessonSlug: firstLesson.lesson.slug,
+      fileIndex: 0,
+      reason: 'first_available'
+    };
+  }
+
+  console.error(`❌ findNextLessonToComplete [${callId}] - No valid lesson found`);
+  return null;
 }

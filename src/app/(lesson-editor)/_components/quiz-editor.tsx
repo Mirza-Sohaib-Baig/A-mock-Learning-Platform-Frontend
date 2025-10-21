@@ -69,6 +69,11 @@ export function QuizEditor({
 }: QuizEditorProps) {
   console.log('QuizEditor props:', { file, initialContent, isPlaceholder });
   
+  // Check if this is SCORM content
+  const isScormContent = file?.type === "scorm" ||          // Primary: Check type field from backend
+                        initialContent?.isScorm ||           // From page.tsx detection
+                        file?.scorm?.sco_id;                 // Has SCORM metadata
+  
   const [title, setTitle] = useState(file?.title || "");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [quizSettings, setQuizSettings] = useState({
@@ -437,6 +442,59 @@ export function QuizEditor({
         );
     }
   };
+
+  // If this is SCORM content, show a message instead of the editor
+  if (isScormContent) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center p-8">
+        <div className="max-w-2xl w-full bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
+          <div className="mb-4">
+            <FileText className="h-16 w-16 text-blue-600 mx-auto mb-4" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-3">
+            SCORM Content Detected
+          </h3>
+          <p className="text-gray-700 mb-4">
+            This is SCORM (Sharable Content Object Reference Model) content that was created using a third-party authoring tool.
+          </p>
+          <p className="text-gray-600 mb-6">
+            SCORM content cannot be edited within this LMS. To modify this content, you need to:
+          </p>
+          <div className="text-left bg-white rounded-lg p-6 mb-6 space-y-3">
+            <div className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-semibold">1</span>
+              <p className="text-gray-700 pt-0.5">Use a SCORM authoring tool (e.g., Articulate Storyline, Adobe Captivate, iSpring Suite)</p>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-semibold">2</span>
+              <p className="text-gray-700 pt-0.5">Edit and re-export the content as a new SCORM package</p>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-semibold">3</span>
+              <p className="text-gray-700 pt-0.5">Re-import the updated SCORM package to this LMS</p>
+            </div>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-4">
+            <p className="text-sm text-gray-600">
+              <strong>SCO ID:</strong> {initialContent?.scoId || file?.scorm?.sco_id || 'N/A'}
+            </p>
+            <p className="text-sm text-gray-600 mt-1">
+              <strong>Launch File:</strong> {initialContent?.launchFile || file?.path || 'N/A'}
+            </p>
+          </div>
+          {onCancel && (
+            <Button 
+              onClick={onCancel} 
+              variant="outline" 
+              className="mt-6"
+            >
+              Close
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full">

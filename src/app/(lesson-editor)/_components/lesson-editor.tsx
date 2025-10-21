@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, FileText, Loader2, MessageCircle, Play, Upload as UploadIcon } from "lucide-react";
+import { Eye, FileText, Loader2, MessageCircle, Play, Upload as UploadIcon, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AssignmentEditor } from "./assignment-editor";
 import { QuizEditor } from "./quiz-editor";
+import { ScormPreview } from "./scorm-preview";
 import { TextEditor } from "./text-editor";
 import { VideoEditor } from "./video-editor";
 
@@ -41,6 +42,7 @@ export function LessonEditor({
   const [content, setContent] = useState("");
   const [videoData, setVideoData] = useState<any>(null);
   const [attachments, setAttachments] = useState<any[]>([]);
+  const [showScormPreview, setShowScormPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function LessonEditor({
       setTitle(file.title || "");
       setContent("");
       setVideoData(null);
+      setShowScormPreview(false); // Reset preview when file changes
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -104,6 +107,11 @@ export function LessonEditor({
   // Check if this is an assignment file
   const isAssignmentFile = file?.type === 'assignment';
   
+  // Check if this is a SCORM file
+  const isScormFile = file?.type === "scorm" || 
+                     (typeof initialContent === 'object' && initialContent?.isScorm) ||
+                     file?.scorm?.sco_id;
+  
   // Check if this is a structured content file (quiz, assignment, etc.)
   const isStructuredFile = isQuizFile || isAssignmentFile;
 
@@ -150,6 +158,125 @@ export function LessonEditor({
         isUploading={isUploading}
         initialContent={initialContent}
       />
+    );
+  }
+
+  // If it's a SCORM file, show a message that it can't be edited OR show the preview
+  if (isScormFile) {
+    const scoId = file?.scorm?.sco_id || (typeof initialContent === 'object' ? initialContent?.scoId : '');
+    
+    // If preview is active, show the SCORM player
+    if (showScormPreview && scoId) {
+      return (
+        <div className="flex flex-col h-full">
+          {/* Preview Header */}
+          <div className="bg-blue-50 border-b border-blue-200 p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-blue-800">
+              <Play className="h-4 w-4" />
+              <span className="text-sm font-medium">SCORM Content Preview</span>
+            </div>
+            <Button 
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowScormPreview(false)}
+              className="text-blue-800 hover:text-blue-900 hover:bg-blue-100"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Close Preview
+            </Button>
+          </div>
+          
+          {/* SCORM Player */}
+          <div className="flex-1 overflow-hidden">
+            <ScormPreview courseId={courseId} scoId={scoId} />
+          </div>
+        </div>
+      );
+    }
+    
+    // Otherwise show the info screen
+    return (
+      <div className="flex flex-col h-full">
+        {/* Header */}
+        <div className="bg-amber-50 border-b border-amber-200 p-3">
+          <div className="flex items-center gap-2 text-amber-800">
+            <Eye className="h-4 w-4" />
+            <span className="text-sm font-medium">SCORM Content Detected</span>
+          </div>
+          <p className="text-xs text-amber-600 mt-1">
+            This lesson contains SCORM content which cannot be edited in the LMS.
+          </p>
+        </div>
+        
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="max-w-2xl mx-auto">
+            <div className="bg-white border-2 border-amber-200 rounded-lg p-6 space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-amber-600" />
+                </div>
+                <div className="flex-1 space-y-3">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    SCORM Content Cannot Be Edited
+                  </h3>
+                  <p className="text-gray-600">
+                    This lesson contains SCORM (Sharable Content Object Reference Model) content, which is a standardized eLearning format created by external authoring tools.
+                  </p>
+                  <div className="bg-amber-50 border border-amber-200 rounded-md p-4">
+                    <h4 className="font-medium text-amber-900 mb-2">Why can't I edit this content?</h4>
+                    <p className="text-sm text-amber-800">
+                      SCORM content is packaged as a complete, self-contained learning module that includes its own navigation, assessments, and tracking. It must be edited using specialized SCORM authoring tools like:
+                    </p>
+                    <ul className="list-disc list-inside text-sm text-amber-800 mt-2 space-y-1">
+                      <li>Articulate Storyline</li>
+                      <li>Adobe Captivate</li>
+                      <li>iSpring Suite</li>
+                      <li>Lectora</li>
+                      <li>Other SCORM-compliant authoring tools</li>
+                    </ul>
+                  </div>
+                  <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
+                    <h4 className="font-medium text-blue-900 mb-2">To view this content:</h4>
+                    <p className="text-sm text-blue-800">
+                      Click the "Preview SCORM Content" button below to test the SCORM module, or view the course as a learner to see how it appears to students.
+                    </p>
+                  </div>
+                  <div className="bg-gray-50 border border-gray-200 rounded-md p-4">
+                    <h4 className="font-medium text-gray-900 mb-2">File Information:</h4>
+                    <div className="text-sm text-gray-700 space-y-1">
+                      <p><span className="font-medium">Title:</span> {file?.title || 'Untitled'}</p>
+                      <p><span className="font-medium">Launch File:</span> {file?.path || typeof initialContent === 'object' ? initialContent?.launchFile : 'N/A'}</p>
+                      {(file?.scorm?.sco_id || (typeof initialContent === 'object' && initialContent?.scoId)) && (
+                        <p><span className="font-medium">SCO ID:</span> {file?.scorm?.sco_id || (typeof initialContent === 'object' ? initialContent?.scoId : '')}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        {/* Footer with preview and cancel button */}
+        <div className="border-t bg-white p-4 flex gap-3 justify-end">
+          {(file?.scorm?.sco_id || (typeof initialContent === 'object' && initialContent?.scoId)) && (
+            <Button 
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700"
+              onClick={() => setShowScormPreview(true)}
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Preview SCORM Content
+            </Button>
+          )}
+          {onCancel && (
+            <Button variant="outline" onClick={onCancel}>
+              Close
+            </Button>
+          )}
+        </div>
+      </div>
     );
   }
 

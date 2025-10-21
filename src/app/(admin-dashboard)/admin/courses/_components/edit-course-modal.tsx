@@ -3,32 +3,32 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { useCourseById } from "@/hooks/use-courses";
 import { useInstructors, useStudents } from "@/hooks/use-users";
@@ -42,7 +42,8 @@ import { z } from "zod";
 const formSchema = z.object({
   courseTitle: z.string().min(1, "Course title is required"),
   courseDescription: z.string().optional(),
-  duration: z.string()
+  duration: z
+    .string()
     .optional()
     .refine((val) => {
       if (!val || val === "") return true; // Allow empty values
@@ -67,7 +68,12 @@ interface EditCourseModalProps {
   onUpdated?: () => void;
 }
 
-export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditCourseModalProps) {
+export function EditCourseModal({
+  open,
+  onOpenChange,
+  course,
+  onUpdated,
+}: EditCourseModalProps) {
   const {
     control,
     handleSubmit,
@@ -99,16 +105,19 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
   const [studentsOpen, setStudentsOpen] = useState(false);
 
   // Get full course data and update mutation using the course ID
-  const { course: fullCourseData, updateCourse, isUpdating, loading: courseLoading } = useCourseById(course?.courseId || "");
+  const {
+    course: fullCourseData,
+    updateCourse,
+    isUpdating,
+    loading: courseLoading,
+  } = useCourseById(course?.courseId || "");
   const { instructors, loading: instructorsLoading } = useInstructors(open);
   const { students, loading: studentsLoading } = useStudents(open);
-
-
 
   // Clean up image preview URL on unmount
   useEffect(() => {
     return () => {
-      if (imagePreview && imagePreview.startsWith('blob:')) {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
         URL.revokeObjectURL(imagePreview);
       }
     };
@@ -130,11 +139,12 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
   useEffect(() => {
     if (fullCourseData && open) {
       // Extract enrolled student IDs from the full course data
-      const enrolledStudentIds = fullCourseData.enrolledStudents?.map(student => student.userId) || [];
+      const enrolledStudentIds =
+        fullCourseData.enrolledStudents?.map((student) => student.userId) || [];
       console.log("Full course data:", fullCourseData);
       console.log("Enrolled students:", fullCourseData.enrolledStudents);
       console.log("Enrolled student IDs:", enrolledStudentIds);
-      
+
       reset({
         courseTitle: fullCourseData.title || "",
         courseDescription: fullCourseData.description || "",
@@ -147,7 +157,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
         githubUrl: fullCourseData.githubRepoUrl || "",
         deliveryMode: fullCourseData.deliveryMode || "",
       });
-      
+
       if (fullCourseData.imageUrl) {
         setImagePreview(fullCourseData.imageUrl);
       }
@@ -159,7 +169,7 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
       setError("Course ID is missing");
       return;
     }
-    
+
     setError(null);
     const imageUrl: string | undefined = fullCourseData?.imageUrl || undefined;
     const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
@@ -167,7 +177,11 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
     // Handle image upload if a new file is selected
     if (imageFile) {
       if (imageFile.size && imageFile.size > MAX_VERCEL_FILE_SIZE) {
-        setError(`Image is too large. Please upload a file under ${MAX_VERCEL_FILE_SIZE / (1024 * 1024)} MB.`);
+        setError(
+          `Image is too large. Please upload a file under ${
+            MAX_VERCEL_FILE_SIZE / (1024 * 1024)
+          } MB.`
+        );
         return;
       }
       // TODO: Implement image upload
@@ -209,8 +223,12 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl border-0">
         <DialogHeader className="pb-6 border-b border-gray-100">
-          <DialogTitle className="text-2xl font-semibold text-gray-900">Edit Course</DialogTitle>
-          <p className="text-sm text-gray-500 mt-1">Update course information and settings</p>
+          <DialogTitle className="text-2xl font-semibold text-gray-900">
+            Edit Course
+          </DialogTitle>
+          <p className="text-sm text-gray-500 mt-1">
+            Update course information and settings
+          </p>
         </DialogHeader>
         {!fullCourseData && courseLoading ? (
           <div className="flex items-center justify-center py-8">
@@ -225,7 +243,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             {/* Course Title & Instructor */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Course Title</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Course Title
+                </Label>
                 <Controller
                   name="courseTitle"
                   control={control}
@@ -233,27 +253,50 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                     <Input
                       placeholder="Enter Course Title"
                       {...field}
-                      className={`h-10 w-full ${errors.courseTitle ? "border-red-500" : ""}`}
+                      className={`h-10 w-full ${
+                        errors.courseTitle ? "border-red-500" : ""
+                      }`}
                     />
                   )}
                 />
                 {errors.courseTitle && (
-                  <span className="text-red-500 text-xs">{errors.courseTitle.message}</span>
+                  <span className="text-red-500 text-xs">
+                    {errors.courseTitle.message}
+                  </span>
                 )}
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Instructor</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Instructor
+                </Label>
                 <Controller
                   name="instructor"
                   control={control}
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange} disabled={instructorsLoading}>
-                      <SelectTrigger className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.instructor ? "border-red-500" : ""}`}>
-                        <SelectValue placeholder={instructorsLoading ? "Loading instructors..." : "Select Instructor"} />
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={instructorsLoading}
+                    >
+                      <SelectTrigger
+                        className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${
+                          errors.instructor ? "border-red-500" : ""
+                        }`}
+                      >
+                        <SelectValue
+                          placeholder={
+                            instructorsLoading
+                              ? "Loading instructors..."
+                              : "Select Instructor"
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         {instructors?.map((instructor) => (
-                          <SelectItem key={instructor.userId} value={instructor.userId}>
+                          <SelectItem
+                            key={instructor.userId}
+                            value={instructor.userId}
+                          >
                             {instructor.fullName}
                           </SelectItem>
                         ))}
@@ -267,46 +310,57 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                   )}
                 />
                 {errors.instructor && (
-                  <span className="text-red-500 text-xs">{errors.instructor.message}</span>
+                  <span className="text-red-500 text-xs">
+                    {errors.instructor.message}
+                  </span>
                 )}
               </div>
             </div>
 
             {/* Students */}
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Students</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Students
+              </Label>
               <Controller
                 name="students"
                 control={control}
                 render={({ field }) => (
                   <div className="space-y-3">
-                                      {/* Selected Students Display */}
-                  {field.value && Array.isArray(field.value) && field.value.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {field.value.map((studentId) => {
-                        const student = students.find(s => s.userId === studentId);
-                        return student ? (
-                          <Badge
-                            key={studentId}
-                            variant="secondary"
-                            className="flex items-center gap-1 px-2 py-1"
-                          >
-                            {student.fullName}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newValue = field.value?.filter(id => id !== studentId) || [];
-                                field.onChange(newValue);
-                              }}
-                              className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        ) : null;
-                      })}
-                    </div>
-                  )}
+                    {/* Selected Students Display */}
+                    {field.value &&
+                      Array.isArray(field.value) &&
+                      field.value.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {field.value.map((studentId) => {
+                            const student = students.find(
+                              (s) => s.userId === studentId
+                            );
+                            return student ? (
+                              <Badge
+                                key={studentId}
+                                variant="secondary"
+                                className="flex items-center gap-1 px-2 py-1"
+                              >
+                                {student.fullName}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newValue =
+                                      field.value?.filter(
+                                        (id) => id !== studentId
+                                      ) || [];
+                                    field.onChange(newValue);
+                                  }}
+                                  className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </Badge>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
 
                     {/* Students Dropdown */}
                     <Popover open={studentsOpen} onOpenChange={setStudentsOpen}>
@@ -317,41 +371,67 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                           aria-expanded={studentsOpen}
                           className="w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                         >
-                                                  {field.value && Array.isArray(field.value) && field.value.length > 0
-                          ? `${field.value.length} student${field.value.length === 1 ? '' : 's'} selected`
-                          : "Select students..."}
+                          {field.value &&
+                          Array.isArray(field.value) &&
+                          field.value.length > 0
+                            ? `${field.value.length} student${
+                                field.value.length === 1 ? "" : "s"
+                              } selected`
+                            : "Select students..."}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-full p-0 shadow-lg border-gray-200" align="start">
+                      <PopoverContent
+                        className="w-full p-0 shadow-lg border-gray-200"
+                        align="start"
+                      >
                         <Command>
                           <CommandInput placeholder="Search students..." />
                           <CommandList>
                             <CommandEmpty>No students found.</CommandEmpty>
                             <CommandGroup>
                               {studentsLoading ? (
-                                <div className="text-center text-gray-500 py-4">Loading students...</div>
+                                <div className="text-center text-gray-500 py-4">
+                                  Loading students...
+                                </div>
                               ) : students.length === 0 ? (
-                                <div className="text-center text-gray-500 py-4">No students available</div>
+                                <div className="text-center text-gray-500 py-4">
+                                  No students available
+                                </div>
                               ) : (
                                 students.map((student) => (
                                   <CommandItem
                                     key={student.userId}
-                                                                      onSelect={() => {
-                                    const currentValue = Array.isArray(field.value) ? field.value : [];
-                                    const isSelected = currentValue.includes(student.userId);
-                                    
-                                    if (isSelected) {
-                                      field.onChange(currentValue.filter(id => id !== student.userId));
-                                    } else {
-                                      field.onChange([...currentValue, student.userId]);
-                                    }
-                                  }}
+                                    value={student.userId}
+                                    onSelect={() => {
+                                      const currentValue = Array.isArray(
+                                        field.value
+                                      )
+                                        ? field.value
+                                        : [];
+                                      const isSelected = currentValue.includes(
+                                        student.userId
+                                      );
+
+                                      if (isSelected) {
+                                        field.onChange(
+                                          currentValue.filter(
+                                            (id) => id !== student.userId
+                                          )
+                                        );
+                                      } else {
+                                        field.onChange([
+                                          ...currentValue,
+                                          student.userId,
+                                        ]);
+                                      }
+                                    }}
                                     className="flex items-center gap-2 cursor-pointer"
                                   >
                                     <div className="flex items-center gap-2 flex-1">
                                       <div className="flex items-center justify-center w-4 h-4">
-                                        {Array.isArray(field.value) && field.value.includes(student.userId) ? (
+                                        {Array.isArray(field.value) &&
+                                        field.value.includes(student.userId) ? (
                                           <Check className="h-4 w-4 text-blue-600" />
                                         ) : (
                                           <div className="w-4 h-4 border-2 border-gray-300 rounded" />
@@ -371,13 +451,17 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 )}
               />
               {errors.students && (
-                <span className="text-red-500 text-xs">{errors.students.message}</span>
+                <span className="text-red-500 text-xs">
+                  {errors.students.message}
+                </span>
               )}
             </div>
 
             {/* Description */}
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Description</Label>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Description
+              </Label>
               <Controller
                 name="courseDescription"
                 control={control}
@@ -394,7 +478,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             {/* Duration & Language */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Duration (hours)</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Duration (hours)
+                </Label>
                 <Controller
                   name="duration"
                   control={control}
@@ -408,26 +494,38 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                       onChange={(e) => {
                         const value = e.target.value;
                         // Allow empty string or positive whole numbers only (digits only)
-                        if (value === '' || /^[1-9][0-9]*$/.test(value)) {
+                        if (value === "" || /^[1-9][0-9]*$/.test(value)) {
                           field.onChange(value);
                         }
                       }}
                       onKeyDown={(e) => {
                         // Prevent minus key, decimal point, and other invalid characters
-                        if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E' || e.key === '.') {
+                        if (
+                          e.key === "-" ||
+                          e.key === "+" ||
+                          e.key === "e" ||
+                          e.key === "E" ||
+                          e.key === "."
+                        ) {
                           e.preventDefault();
                         }
                       }}
-                      className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${errors.duration ? "border-red-500" : ""}`}
+                      className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${
+                        errors.duration ? "border-red-500" : ""
+                      }`}
                     />
                   )}
                 />
                 {errors.duration && (
-                  <span className="text-red-500 text-xs">{errors.duration.message}</span>
+                  <span className="text-red-500 text-xs">
+                    {errors.duration.message}
+                  </span>
                 )}
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Language</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Language
+                </Label>
                 <Controller
                   name="language"
                   control={control}
@@ -445,7 +543,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             {/* Level & Delivery Mode */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Level</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Level
+                </Label>
                 <Controller
                   name="level"
                   control={control}
@@ -456,7 +556,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Beginner">Beginner</SelectItem>
-                        <SelectItem value="Intermediate">Intermediate</SelectItem>
+                        <SelectItem value="Intermediate">
+                          Intermediate
+                        </SelectItem>
                         <SelectItem value="Advanced">Advanced</SelectItem>
                       </SelectContent>
                     </Select>
@@ -464,7 +566,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 />
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Delivery Mode</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Delivery Mode
+                </Label>
                 <Controller
                   name="deliveryMode"
                   control={control}
@@ -487,7 +591,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
             {/* URLs */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">Bucket URL</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  Bucket URL
+                </Label>
                 <Controller
                   name="bucketUrl"
                   control={control}
@@ -501,7 +607,9 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
                 />
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">GitHub URL</Label>
+                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                  GitHub URL
+                </Label>
                 <Controller
                   name="githubUrl"
                   control={control}
@@ -518,58 +626,60 @@ export function EditCourseModal({ open, onOpenChange, course, onUpdated }: EditC
 
             {/* Course Image */}
             <div>
-              <Label className="mb-3 block text-sm font-medium text-gray-700">Course Image</Label>
-                              <div className="flex flex-col items-start gap-4">
-                  <div className="flex items-center gap-4">
-                    <label
-                      htmlFor="course-image-upload-edit"
-                      className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md"
-                    >
-                      Choose File
-                      <input
-                        id="course-image-upload-edit"
-                        type="file"
-                        accept="image/*"
-                        onChange={e => {
-                          const file = e.target.files?.[0] || null;
-                          setImageFile(file);
-                          if (file) {
-                            setImagePreview(URL.createObjectURL(file));
-                          } else {
-                            setImagePreview(course?.imageUrl || null);
-                          }
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                    <span className="text-sm text-gray-600 font-medium">
-                      {imageFile ? imageFile.name : "No file chosen"}
-                    </span>
-                  </div>
-                  <div className="w-full">
-                    {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt="Course Preview"
-                        className="border-2 border-gray-200 rounded-lg object-cover mx-auto shadow-sm"
-                        style={{ width: 200, height: 112.5 }}
-                      />
-                    ) : (
-                      <div
-                        className="border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 bg-gray-50 mx-auto hover:border-gray-400 transition-colors"
-                        style={{ width: 200, height: 112.5 }}
-                      >
-                        <div className="text-center">
-                          <div className="text-2xl mb-2">📷</div>
-                          <div className="text-sm font-medium">No Image</div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-xs text-gray-500 mt-2">
-                    For best results, use an image with a 16:9 aspect ratio.
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Course Image
+              </Label>
+              <div className="flex flex-col items-start gap-4">
+                <div className="flex items-center gap-4">
+                  <label
+                    htmlFor="course-image-upload-edit"
+                    className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md"
+                  >
+                    Choose File
+                    <input
+                      id="course-image-upload-edit"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setImageFile(file);
+                        if (file) {
+                          setImagePreview(URL.createObjectURL(file));
+                        } else {
+                          setImagePreview(course?.imageUrl || null);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-sm text-gray-600 font-medium">
+                    {imageFile ? imageFile.name : "No file chosen"}
                   </span>
                 </div>
+                <div className="w-full">
+                  {imagePreview ? (
+                    <img
+                      src={imagePreview}
+                      alt="Course Preview"
+                      className="border-2 border-gray-200 rounded-lg object-cover mx-auto shadow-sm"
+                      style={{ width: 200, height: 112.5 }}
+                    />
+                  ) : (
+                    <div
+                      className="border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 bg-gray-50 mx-auto hover:border-gray-400 transition-colors"
+                      style={{ width: 200, height: 112.5 }}
+                    >
+                      <div className="text-center">
+                        <div className="text-2xl mb-2">📷</div>
+                        <div className="text-sm font-medium">No Image</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <span className="text-xs text-gray-500 mt-2">
+                  For best results, use an image with a 16:9 aspect ratio.
+                </span>
+              </div>
             </div>
 
             {/* Error Display */}

@@ -45,7 +45,13 @@ const examDetailSchema = z.object({
   passingScore: z.string().min(1, "Passing score is required"),
   examScore: z.string().min(1, "Exam score is required"),
   examInstructions: z.string().min(1, "Exam instructions are required"),
-  duration: z.string().min(1, "Duration is required"),
+  duration: z
+    .string()
+    .min(1, "Duration is required")
+    .refine((val) => {
+      const num = parseInt(val);
+      return !isNaN(num) && num >= 30;
+    }, "Duration must be at least 30 minutes"),
   date: z.date().min(1, "Date is required"),
   description: z.string().min(1, "Description is required"),
 });
@@ -426,12 +432,14 @@ export function DetailForm({
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Duration</FormLabel>
+                    <FormLabel className="text-xs">
+                      Duration (minimum 30 minutes)
+                    </FormLabel>
                     <FormControl>
                       <Input
                         type="number"
-                        min="1"
-                        placeholder="Enter Duration in minutes"
+                        min="30"
+                        placeholder="Enter Duration in minutes (minimum 30)"
                         {...field}
                       />
                     </FormControl>
