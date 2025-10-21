@@ -30,7 +30,7 @@ export default function ScormPlayerPage() {
   const { sessionData, loading, error } = useScormSession({
     courseId,
     scoId,
-    backendUrl: process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000',
+    backendUrl: process.env.NEXT_PUBLIC_API_URL || "",
     authToken,
     lessonSlug,
     moduleSlug,

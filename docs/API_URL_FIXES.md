@@ -160,22 +160,24 @@ GET /api/unified-progress/video/analytics/{playbackId}?courseId={courseId}&lesso
 
 ## **Testing Instructions:**
 
+**Note:** Replace `${API_URL}` with your `NEXT_PUBLIC_API_URL` environment variable value.
+
 ### **1. Test Course Progress:**
 ```bash
 # Should work without 404 errors
-curl -X GET "http://localhost:4000/api/unified-progress/courses/eff4d998-d38e-4733-858f-f74e0db13f47/summary"
+curl -X GET "${API_URL}/unified-progress/courses/eff4d998-d38e-4733-858f-f74e0db13f47/summary"
 ```
 
 ### **2. Test Lesson Progress:**
 ```bash
 # Should work without 404 errors
-curl -X GET "http://localhost:4000/api/unified-progress/courses/eff4d998-d38e-4733-858f-f74e0db13f47/lessons/lesson-v7aofvlsy"
+curl -X GET "${API_URL}/unified-progress/courses/eff4d998-d38e-4733-858f-f74e0db13f47/lessons/lesson-v7aofvlsy"
 ```
 
 ### **3. Test Video Analytics:**
 ```bash
 # Should work with proper parameters
-curl -X GET "http://localhost:4000/api/unified-progress/video/analytics/vD12345?courseId=eff4d998-d38e-4733-858f-f74e0db13f47&lessonSlug=lesson-v7aofvlsy"
+curl -X GET "${API_URL}/unified-progress/video/analytics/vD12345?courseId=eff4d998-d38e-4733-858f-f74e0db13f47&lessonSlug=lesson-v7aofvlsy"
 ```
 
 ### **4. Test Course Analytics:**

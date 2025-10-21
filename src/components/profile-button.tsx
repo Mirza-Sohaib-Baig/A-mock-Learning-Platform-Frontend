@@ -33,9 +33,7 @@ export function ProfileButton() {
 
   // Get profile image from profile data or fallback to user data
   const profileImage = profile?.user?.imageUrl
-    ? `${
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"
-      }/${profile.user.imageUrl}`
+    ? `${process.env.NEXT_PUBLIC_API_URL || ""}/${profile.user.imageUrl}`
     : user?.image || undefined;
 
   // Get initials from profile name or fallback to email

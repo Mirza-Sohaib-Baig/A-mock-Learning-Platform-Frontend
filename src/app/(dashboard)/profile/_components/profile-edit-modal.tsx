@@ -133,10 +133,7 @@ export function ProfileEditModal({
                 <AvatarImage
                   src={
                     profile?.user?.imageUrl
-                      ? `${
-                          process.env.NEXT_PUBLIC_API_URL ||
-                          "http://localhost:4000/api"
-                        }/${profile.user.imageUrl}`
+                      ? `${process.env.NEXT_PUBLIC_API_URL || ""}/${profile.user.imageUrl}`
                       : undefined
                   }
                   className="bg-gray-300"
