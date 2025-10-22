@@ -166,28 +166,22 @@ export default function AssessmentsPage() {
       <Header>
         <div className="flex items-center justify-between w-full">
           <HeaderTitle>Assessments</HeaderTitle>
-          <Button
-            onClick={() => setShowTypeModal(true)}
-            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Create Assessment
-          </Button>
         </div>
       </Header>
       <div className="p-6">
-        {/* Custom search and pagination for assessments */}
+        {/* Search and Filters Section */}
         <div className="flex items-center justify-between mb-6">
+          {/* Search Bar */}
           <div className="relative flex-1 max-w-md">
             <input
               type="text"
-              placeholder="Search assessments..."
+              placeholder="Search users..."
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              className="w-full px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 pl-14 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <svg
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
+              className="absolute left-2 top-1/2 h-8 w-8 -translate-y-1/2 text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-2"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -200,33 +194,34 @@ export default function AssessmentsPage() {
               />
             </svg>
           </div>
-          <div className="flex items-center gap-2 ml-4">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              {exams.length} total
-            </span>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  Previous
-                </button>
-                <span className="text-sm text-gray-600 dark:text-gray-400">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <button
-                  onClick={() =>
-                    handlePageChange(Math.min(totalPages, currentPage + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  Next
-                </button>
-              </div>
-            )}
+
+          {/* Filter Dropdowns and Create Button - Right Side */}
+          <div className="flex items-center gap-3">
+            <select className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm">
+              <option>Select Category</option>
+              <option>General</option>
+              <option>Technical</option>
+            </select>
+
+            <select className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm">
+              <option>Select Type</option>
+              <option>Pre-Assessment</option>
+              <option>Post-Assessment</option>
+            </select>
+
+            <Button
+              variant="outline"
+              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+            >
+              Quick Schedule
+            </Button>
+
+            <Button
+              onClick={() => setShowTypeModal(true)}
+              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 px-6 py-2"
+            >
+              Create
+            </Button>
           </div>
         </div>
 
@@ -243,61 +238,156 @@ export default function AssessmentsPage() {
                 {exams.map((exam) => (
                   <div
                     key={exam.id}
-                    className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700"
+                    className="relative bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-300 dark:border-gray-600"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <div className="grid grid-cols-3 gap-6">
+                      {/* Left Column - Title and Info */}
+                      <div className="col-span-1 border-r border-gray-200 dark:border-gray-600 pr-6 h-full">
+                        <div className="mb-4">
+                          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
                             {exam.title}
                           </h3>
-                          <span className="px-3 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                            {exam.examCategory === "pre_assessment"
-                              ? "Pre-Assessment"
-                              : "Post-Assessment"}
-                          </span>
-                          <span
-                            className={`px-3 py-1 text-xs font-medium rounded-full ${
-                              exam.status === "Published"
-                                ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                                : "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200"
-                            }`}
-                          >
-                            {exam.status}
-                          </span>
+                          <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">
+                            {exam.course?.name || "N/A"}
+                          </p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            Instructor: N/A
+                          </p>
                         </div>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-                          {exam.course.name}
-                        </p>
+
+                        {/* Info Icons Row */}
                         <div className="flex items-center gap-6 text-sm text-gray-500 dark:text-gray-400">
-                          <span>Duration: {exam.duration} min</span>
-                          <span>Total Marks: {exam.totalMarks}</span>
-                          <span>Passing Marks: {exam.passingMarks}</span>
+                          <div className="flex items-center gap-1">
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            <span>{exam.duration || "N/A"} minutes</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                              />
+                            </svg>
+                            <span>N/A Submitted</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                              />
+                            </svg>
+                            <span>N/A</span>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(exam)}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDuplicate(exam)}
-                        >
-                          Duplicate
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDelete(exam)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          Delete
-                        </Button>
+
+                      {/* Middle Column - Assessment Details */}
+                      <div className="col-span-1 flex flex-col justify-center border-r border-gray-200 dark:border-gray-600 pr-6 h-full">
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div className="text-gray-500 dark:text-gray-400">
+                            <span className="font-medium">Total marks:</span>{" "}
+                            <span className="text-gray-900 dark:text-white font-bold">
+                              {exam.totalMarks || "N/A"}
+                            </span>
+                          </div>
+                          <div className="text-gray-500 dark:text-gray-400">
+                            <span className="font-medium">Passing Marks:</span>{" "}
+                            <span className="text-gray-900 dark:text-white font-bold">
+                              {exam.passingMarks || "N/A"}
+                            </span>
+                          </div>
+                          <div className="text-gray-500 dark:text-gray-400">
+                            <span className="font-medium">Type:</span>{" "}
+                            <span className="text-gray-900 dark:text-white font-bold">
+                              {exam.examCategory === "pre_assessment"
+                                ? "Pre-Assessment"
+                                : exam.examCategory === "post_assessment"
+                                ? "Post-Assessment"
+                                : "N/A"}
+                            </span>
+                          </div>
+                          <div className="text-gray-500 dark:text-gray-400">
+                            <span className="font-medium">Questions:</span>{" "}
+                            <span className="text-gray-900 dark:text-white font-bold">
+                              N/A
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Column - Action Buttons */}
+                      <div className="col-span-1 flex flex-col justify-center items-center pl-6">
+                        {/* Edit Button - Top Right */}
+                        <div className="absolute top-4 right-4">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(exam)}
+                            className="text-gray-600 hover:text-gray-900 p-1 h-auto text-xs"
+                          >
+                            <svg
+                              className="w-3 h-3 mr-1"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                              />
+                            </svg>
+                            Edit
+                          </Button>
+                        </div>
+
+                        {/* Action Buttons - Centered */}
+                        <div className="flex items-center gap-2 w-full max-w-xs">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDuplicate(exam)}
+                            className="flex-1 bg-gray-800 hover:bg-gray-900 text-white border-gray-800 text-sm py-2"
+                          >
+                            Duplicate
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(exam)}
+                            className="flex-1 bg-pink-500 hover:bg-pink-600 text-white border-pink-500 text-sm py-2"
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -337,6 +427,52 @@ export default function AssessmentsPage() {
                 </Button>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {exams.length > 0 && totalPages > 1 && (
+          <div className="flex items-center justify-center mt-8 gap-4">
+            <button
+              onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              className="p-2 border border-gray-300 dark:border-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+            </button>
+            <button
+              onClick={() =>
+                handlePageChange(Math.min(totalPages, currentPage + 1))
+              }
+              disabled={currentPage === totalPages}
+              className="p-2 border border-gray-300 dark:border-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+            </button>
           </div>
         )}
       </div>

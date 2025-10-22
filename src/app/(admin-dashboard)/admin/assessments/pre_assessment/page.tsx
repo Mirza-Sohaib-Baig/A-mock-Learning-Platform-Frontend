@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { DetailForm } from "../../exams/_components/detail-form";
 import { ExamQuestionsSection } from "../../exams/_components/exam-questions-section";
 import Preview from "../../exams/_components/preview";
+import { QuestionLibraryBrowser } from "../../exams/_components/question-library-browser";
+import { QuestionsHeader } from "../../exams/_components/questions-header";
 
 export default function PreAssessmentPage() {
   const router = useRouter();
@@ -125,22 +127,20 @@ export default function PreAssessmentPage() {
 
     // Create new assessment
     try {
-      // Transform form data to match backend API expectations
+      // Transform form data to match backend API expectations - minimal data for assessments
       const assessmentData = {
         title: data.examTitle,
-        description: data.description,
+        description: data.description || "",
         examType: "proctored", // Assessments use proctored type
         examCategory: "pre_assessment", // Force pre-assessment category
         duration: parseInt(data.duration),
-        examScore: parseFloat(data.examScore),
-        passingScore: parseFloat(data.passingScore),
-        examDate:
-          data.date instanceof Date
-            ? data.date.toISOString()
-            : new Date(data.date).toISOString(),
-        maxAttempts: parseInt(data.noOfAttempt),
         courseId: data.course,
-        instructions: data.examInstructions,
+        instructions: data.examInstructions || "",
+        // Backend will automatically set these defaults:
+        // - examDate: 1 year from creation
+        // - maxAttempts: 1
+        // - passingScore: 0
+        // - examScore: 100
       };
 
       const response = await createExam.mutateAsync(assessmentData);
@@ -177,21 +177,19 @@ export default function PreAssessmentPage() {
 
   const handleUpdatePreAssessment = async (data: any) => {
     try {
-      // Transform form data to match backend API expectations
+      // Transform form data to match backend API expectations - minimal data for assessments
       // Don't send examCategory and courseId when updating to avoid duplicate check
       const assessmentData = {
         title: data.examTitle,
-        description: data.description,
+        description: data.description || "",
         examType: "proctored",
         duration: parseInt(data.duration),
-        examScore: parseFloat(data.examScore),
-        passingScore: parseFloat(data.passingScore),
-        examDate:
-          data.date instanceof Date
-            ? data.date.toISOString()
-            : new Date(data.date).toISOString(),
-        maxAttempts: parseInt(data.noOfAttempt),
-        instructions: data.examInstructions,
+        instructions: data.examInstructions || "",
+        // Backend will automatically set these defaults:
+        // - examDate: 1 year from creation
+        // - maxAttempts: 1
+        // - passingScore: 0
+        // - examScore: 100
       };
 
       await updateExamDetails.mutateAsync({
@@ -228,14 +226,14 @@ export default function PreAssessmentPage() {
   };
 
   return (
-    <div className="relative h-screen">
+    <div className="relative h-screen flex flex-col">
       <Header>
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/admin/assessments")}
-            className="text-white hover:text-gray-300"
+            className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Assessments
@@ -243,8 +241,12 @@ export default function PreAssessmentPage() {
           <HeaderTitle>Pre-Assessment</HeaderTitle>
         </div>
       </Header>
-      <div className="px-6 py-4">
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
+      <div className="px-6 py-4 flex-1 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="flex-1 flex flex-col"
+        >
           <TabsList className="h-10 rounded">
             {tabs.map((tab, index) => {
               let isDisabled = false;
@@ -275,7 +277,10 @@ export default function PreAssessmentPage() {
             })}
           </TabsList>
 
-          <TabsContent value="assessment-details" className="h-full max-w-5xl">
+          <TabsContent
+            value="assessment-details"
+            className="h-full max-w-5xl flex-1 flex flex-col"
+          >
             {isEditMode && isLoadingExam ? (
               <div className="flex items-center justify-center h-64">
                 <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
@@ -301,23 +306,63 @@ export default function PreAssessmentPage() {
           </TabsContent>
 
           <TabsContent value="questions" className="h-full">
-            <ExamQuestionsSection
-              examId={examId || ""}
-              questions={questions || []}
-              onCreateQuestion={(data) =>
-                createQuestion({ ...data, examId: examId! })
-              }
-              onUpdateQuestion={updateQuestion}
-              onDeleteQuestion={deleteQuestion}
-              categories={categories || []}
-              isLoadingCategories={isLoadingCategories}
-              isCreatingQuestion={isCreatingQuestion}
-              isUpdatingQuestion={isUpdatingQuestion}
-              isDeletingQuestion={isDeletingQuestion}
-              courseName={courseInfo?.name || ""}
-              courseId={courseInfo?.id || ""}
-              examCategory="pre_assessment"
-            />
+            <div className="space-y-6">
+              {!examId ? (
+                <div className="text-center py-12">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
+                    <h3 className="text-lg font-semibold text-blue-900 mb-2">
+                      Assessment Not Created Yet
+                    </h3>
+                    <p className="text-blue-700 mb-4">
+                      Please complete the assessment details in the first tab
+                      and click "Next" to create the assessment before adding
+                      questions.
+                    </p>
+                    <Button
+                      onClick={() => setActiveTab("assessment-details")}
+                      variant="outline"
+                      className="bg-white"
+                    >
+                      Go to Assessment Details
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <QuestionsHeader
+                    onCreateQuestion={(data) =>
+                      createQuestion({ ...data, examId: examId! })
+                    }
+                    isLoading={isCreatingQuestion}
+                    examId={examId}
+                    categories={categories || []}
+                    isLoadingCategories={isLoadingCategories}
+                    onSuccess={() => {
+                      // Refetch question library when a new question is created
+                      refetchQuestions();
+                    }}
+                    courseName={courseInfo?.name || ""}
+                    courseId={courseInfo?.id || ""}
+                    examCategory="pre_assessment"
+                  />
+
+                  <ExamQuestionsSection
+                    questions={questions || []}
+                    isLoading={isLoadingQuestions}
+                    onDeleteQuestion={deleteQuestion}
+                    title="Current Assessment Questions"
+                  />
+
+                  <QuestionLibraryBrowser
+                    examId={examId}
+                    isAddingQuestions={false}
+                    onQuestionsAdded={() => {
+                      // This will trigger a refetch of exam questions through React Query invalidation
+                    }}
+                  />
+                </>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="preview" className="h-full">
@@ -332,12 +377,12 @@ export default function PreAssessmentPage() {
         </Tabs>
 
         {/* Footer Navigation */}
-        <div className="flex justify-between items-center mt-6 pt-6 border-t border-gray-700">
+        <div className="flex justify-between items-center mt-auto pt-6">
           <Button
             variant="outline"
             onClick={handleBack}
             disabled={isCreating || isUpdatingDetails}
-            className="text-white"
+            className="text-gray-700 border-gray-300 hover:bg-gray-50 px-8 py-1 h-8"
           >
             {currentTabIndex === 0 ? "Cancel" : "Back"}
           </Button>
@@ -345,7 +390,7 @@ export default function PreAssessmentPage() {
             <Button
               onClick={handleNext}
               disabled={isCreating || isUpdatingDetails}
-              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
+              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 px-8 py-1 h-8"
             >
               {isCreating || isUpdatingDetails ? (
                 <>

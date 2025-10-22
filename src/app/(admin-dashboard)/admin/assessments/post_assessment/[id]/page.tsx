@@ -113,22 +113,20 @@ export default function EditPostAssessmentPage({
 
   const handleUpdatePostAssessment = async (data: any) => {
     try {
-      // Transform form data to match backend API expectations
+      // Transform form data to match backend API expectations - minimal data for assessments
       const assessmentData = {
         title: data.examTitle,
-        description: data.description,
+        description: data.description || "",
         examType: "proctored" as const,
         examCategory: "post_assessment" as const,
         courseId: data.course,
         duration: parseInt(data.duration),
-        examScore: parseFloat(data.examScore),
-        passingScore: parseFloat(data.passingScore),
-        examDate:
-          data.date instanceof Date
-            ? data.date.toISOString()
-            : new Date(data.date).toISOString(),
-        maxAttempts: parseInt(data.noOfAttempt),
-        instructions: data.examInstructions,
+        instructions: data.examInstructions || "",
+        // Backend will automatically set these defaults:
+        // - examDate: 1 year from creation
+        // - maxAttempts: 1
+        // - passingScore: 0
+        // - examScore: 100
       };
 
       await updateExamDetails.mutateAsync({
@@ -172,14 +170,14 @@ export default function EditPostAssessmentPage({
   };
 
   return (
-    <div className="relative h-screen">
+    <div className="relative h-screen flex flex-col">
       <Header>
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/admin/assessments")}
-            className="text-white hover:text-gray-300"
+            className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Assessments
@@ -187,8 +185,12 @@ export default function EditPostAssessmentPage({
           <HeaderTitle>Edit Post-Assessment</HeaderTitle>
         </div>
       </Header>
-      <div className="px-6 py-4">
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
+      <div className="px-6 py-4 flex-1 flex flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="flex-1 flex flex-col"
+        >
           <TabsList className="h-10 rounded">
             {tabs.map((tab, index) => {
               let isDisabled = false;
@@ -219,7 +221,10 @@ export default function EditPostAssessmentPage({
             })}
           </TabsList>
 
-          <TabsContent value="assessment-details" className="h-full max-w-5xl">
+          <TabsContent
+            value="assessment-details"
+            className="h-full max-w-5xl flex-1 flex flex-col"
+          >
             {isLoadingExam ? (
               <div className="flex items-center justify-center h-64">
                 <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
@@ -318,12 +323,12 @@ export default function EditPostAssessmentPage({
         </Tabs>
 
         {/* Footer Navigation */}
-        <div className="flex justify-between items-center mt-6 pt-6 border-t border-gray-700">
+        <div className="flex justify-between items-center mt-auto pt-6">
           <Button
             variant="outline"
             onClick={handleBack}
             disabled={isUpdatingDetails}
-            className="text-white"
+            className="text-gray-700 border-gray-300 hover:bg-gray-50 px-8 py-1 h-8"
           >
             {currentTabIndex === 0 ? "Cancel" : "Back"}
           </Button>
@@ -331,7 +336,7 @@ export default function EditPostAssessmentPage({
             <Button
               onClick={handleNext}
               disabled={isUpdatingDetails}
-              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
+              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 px-8 py-1 h-8"
             >
               {isUpdatingDetails ? (
                 <>
