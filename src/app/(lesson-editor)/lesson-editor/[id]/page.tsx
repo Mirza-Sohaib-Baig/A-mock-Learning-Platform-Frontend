@@ -3,11 +3,11 @@
 import { Header } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
@@ -20,14 +20,15 @@ import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
+import { ScheduledCourseModal } from "@/app/(admin-dashboard)/admin/courses/_components/scheduled-course-modal";
 import { AITextChatInterface } from "@/components/ai-text-chat-interface";
 import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
 import {
-    deleteFile as deleteFileFromDO,
-    getFile,
-    renameFile,
-    uploadFile,
+  deleteFile as deleteFileFromDO,
+  getFile,
+  renameFile,
+  uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
 
@@ -44,9 +45,21 @@ export default function CourseContentPage() {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [courseUrl, setCourseUrl] = useState("");
-  
+
   // Add state for save operation
   const [isSaving, setIsSaving] = useState(false);
+
+  // Add state for scheduled course modal
+  const [scheduledCourseModalOpen, setScheduledCourseModalOpen] =
+    useState(false);
+  const [courseType, setCourseType] = useState("self-paced");
+
+  // Update courseType when course data loads
+  useEffect(() => {
+    if (course) {
+      setCourseType(course.isInstructorLed ? "instructor-led" : "self-paced");
+    }
+  }, [course]);
 
   // Function to handle save operation
   const handleSaveCourse = async () => {
@@ -438,8 +451,9 @@ export default function CourseContentPage() {
       const isVideoFile = currentFile?.type === "video";
       const isQuizFile = currentFile?.type === "quiz";
       const isAssignmentFile = currentFile?.type === "assignment";
-      const isScormFile = currentFile?.type === "scorm" ||         // Primary: Backend sets this correctly now
-                         currentFile?.scorm?.sco_id;               // Has SCORM metadata
+      const isScormFile =
+        currentFile?.type === "scorm" || // Primary: Backend sets this correctly now
+        currentFile?.scorm?.sco_id; // Has SCORM metadata
 
       // Determine file type for path generation
       const fileType = isScormFile
@@ -947,19 +961,21 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
-        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
-                           file.scorm?.sco_id;                  // Has SCORM metadata
+        const isScormFile =
+          file.type === "scorm" || // Primary: Backend sets this correctly now
+          file.scorm?.sco_id; // Has SCORM metadata
 
         // Handle SCORM files first (before quiz/video/etc)
         if (isScormFile) {
-          console.log('SCORM file detected in lesson editor:', file.path);
+          console.log("SCORM file detected in lesson editor:", file.path);
           // For SCORM files, don't try to load or parse content
           // Just show a message that SCORM content should be viewed in the learner view
           setSelectedFileContent({
             isScorm: true,
-            message: 'SCORM content can only be viewed in the learner view. Use the preview button to test the course.',
+            message:
+              "SCORM content can only be viewed in the learner view. Use the preview button to test the course.",
             scoId: file.scorm?.sco_id,
-            launchFile: file.path
+            launchFile: file.path,
           });
           return;
         }
@@ -968,8 +984,14 @@ export default function CourseContentPage() {
           // For video files, parse the JSON content to get video metadata
           try {
             // Check if content exists and is a string
-            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
-              console.error("Invalid video file content:", fileResponse.data.content);
+            if (
+              !fileResponse.data.content ||
+              typeof fileResponse.data.content !== "string"
+            ) {
+              console.error(
+                "Invalid video file content:",
+                fileResponse.data.content
+              );
               setSelectedFileContent(null);
               return;
             }
@@ -1004,8 +1026,14 @@ export default function CourseContentPage() {
           // For quiz files, parse the JSON content to get quiz data
           try {
             // Check if content exists and is a string
-            if (!fileResponse.data.content || typeof fileResponse.data.content !== 'string') {
-              console.error("Invalid quiz file content:", fileResponse.data.content);
+            if (
+              !fileResponse.data.content ||
+              typeof fileResponse.data.content !== "string"
+            ) {
+              console.error(
+                "Invalid quiz file content:",
+                fileResponse.data.content
+              );
               setSelectedFileContent(null);
               return;
             }
@@ -1108,16 +1136,17 @@ export default function CourseContentPage() {
         const isVideoFile = file.type === "video";
         const isQuizFile = file.type === "quiz";
         const isAssignmentFile = file.type === "assignment";
-        const isScormFile = file.type === "scorm" ||            // Primary: Backend sets this correctly now
-                           file.scorm?.sco_id;                  // Has SCORM metadata
+        const isScormFile =
+          file.type === "scorm" || // Primary: Backend sets this correctly now
+          file.scorm?.sco_id; // Has SCORM metadata
 
         if (isScormFile) {
-          console.log('SCORM file detected (error handling):', file.path);
+          console.log("SCORM file detected (error handling):", file.path);
           setSelectedFileContent({
             isScorm: true,
-            message: 'SCORM content can only be viewed in the learner view.',
+            message: "SCORM content can only be viewed in the learner view.",
             scoId: file.scorm?.sco_id,
-            launchFile: file.path
+            launchFile: file.path,
           });
         } else if (isVideoFile) {
           setSelectedFileContent(null);
@@ -1863,7 +1892,15 @@ export default function CourseContentPage() {
                 </TabsTrigger> */}
               </TabsList>
               <div className="flex gap-3">
-                <Select defaultValue="self-paced">
+                <Select
+                  value={courseType}
+                  onValueChange={(value) => {
+                    setCourseType(value);
+                    if (value === "instructor-led") {
+                      setScheduledCourseModalOpen(true);
+                    }
+                  }}
+                >
                   <SelectTrigger className="w-32">
                     <SelectValue placeholder="Self-paced" />
                   </SelectTrigger>
@@ -1872,7 +1909,6 @@ export default function CourseContentPage() {
                     <SelectItem value="instructor-led">
                       Instructor-led
                     </SelectItem>
-                    <SelectItem value="cohort">Cohort</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1958,6 +1994,19 @@ export default function CourseContentPage() {
         existingContent={selectedFileContent}
         onContentGenerated={handleAITextContentGenerated}
         isGenerating={isGeneratingLessonContent}
+      />
+
+      {/* Scheduled Course Modal */}
+      <ScheduledCourseModal
+        open={scheduledCourseModalOpen}
+        onOpenChange={setScheduledCourseModalOpen}
+        courseId={courseId}
+        defaultCourseName={course?.title}
+        defaultInstructorId={course?.instructor?.userId}
+        onSuccess={() => {
+          toast.success("Scheduled course created successfully!");
+          setScheduledCourseModalOpen(false);
+        }}
       />
     </div>
   );
