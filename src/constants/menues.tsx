@@ -1,5 +1,13 @@
 import { Menu } from "@/types/menues";
-import { Book, Bookmark, FileText, Home, Shield, Users } from "lucide-react";
+import {
+  Book,
+  Bookmark,
+  ClipboardCheck,
+  FileText,
+  Home,
+  Shield,
+  Users,
+} from "lucide-react";
 
 export const adminMenues: Menu[] = [
   {
@@ -31,6 +39,11 @@ export const adminMenues: Menu[] = [
     name: "Exams",
     icon: <FileText className="size-4" />,
     path: "/admin/exams",
+  },
+  {
+    name: "Assessments",
+    icon: <ClipboardCheck className="size-4" />,
+    path: "/admin/assessments",
   },
   {
     name: "Resources",

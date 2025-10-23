@@ -121,7 +121,12 @@ interface PreviewProps {
   };
 }
 
-export default function Preview({ exam, preview, questions, completeExam }: PreviewProps) {
+export default function Preview({
+  exam,
+  preview,
+  questions,
+  completeExam,
+}: PreviewProps) {
   // For proctored exams, use exam and questions data
   if (exam && questions) {
     const duration = `${exam.duration || 0} minutes`;
@@ -129,7 +134,10 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
     const questionsText = questionCount.toString();
     const maxMarks = exam.examScore?.toString() || "0";
     const passingScore = `${exam.passingScore || 0}%`;
-    const attempts = exam.maxAttempts === -1 ? "Unlimited" : (exam.maxAttempts?.toString() || "1");
+    const attempts =
+      exam.maxAttempts === -1
+        ? "Unlimited"
+        : exam.maxAttempts?.toString() || "1";
 
     return (
       <div className="flex flex-col gap-6 w-full">
@@ -152,7 +160,9 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
             </div>
             <div>
               <div className="text-sm text-gray-500">Category</div>
-              <div className="font-medium">{exam.examCategory || "Not specified"}</div>
+              <div className="font-medium">
+                {exam.examCategory || "Not specified"}
+              </div>
             </div>
             <div>
               <div className="text-sm text-gray-500">Duration</div>
@@ -160,7 +170,9 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
             </div>
             <div>
               <div className="text-sm text-gray-500">Max Attempts</div>
-              <div className="font-medium">{exam.maxAttempts === -1 ? 'Unlimited' : exam.maxAttempts}</div>
+              <div className="font-medium">
+                {exam.maxAttempts === -1 ? "Unlimited" : exam.maxAttempts}
+              </div>
             </div>
             <div>
               <div className="text-sm text-gray-500">Passing Score</div>
@@ -181,7 +193,9 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
 
         {/* Questions Section */}
         <div className="bg-white p-6 rounded-lg border">
-          <h3 className="text-lg font-semibold mb-4">Questions ({Array.isArray(questions) ? questions.length : 0})</h3>
+          <h3 className="text-lg font-semibold mb-4">
+            Questions ({Array.isArray(questions) ? questions.length : 0})
+          </h3>
           {!Array.isArray(questions) || questions.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               No questions added yet. Please add questions in the Questions tab.
@@ -189,35 +203,77 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
           ) : (
             <div className="space-y-4">
               {questions.map((question, index) => (
-                <div key={question.questionId} className="border rounded-lg p-4">
+                <div
+                  key={question.questionId}
+                  className="border rounded-lg p-4"
+                >
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-sm font-medium text-gray-600">Q{index + 1}.</span>
-                    <span className="px-2 py-1 text-xs bg-gray-100 rounded-full">
-                      {question.questionLibrary.questionType.toUpperCase()}
+                    <span className="text-sm font-medium text-gray-600">
+                      Q{index + 1}.
                     </span>
-                    <span className={`px-2 py-1 text-xs rounded-full ${
-                      question.questionLibrary.difficultyLevel === 'easy' ? 'bg-green-100 text-green-800' :
-                      question.questionLibrary.difficultyLevel === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-red-100 text-red-800'
-                    }`}>
-                      {question.questionLibrary.difficultyLevel}
+                    <span className="px-2 py-1 text-xs bg-gray-100 rounded-full">
+                      {question.questionLibrary?.questionType?.toUpperCase() ||
+                        "N/A"}
+                    </span>
+                    <span
+                      className={`px-2 py-1 text-xs rounded-full ${
+                        question.questionLibrary?.difficultyLevel === "easy"
+                          ? "bg-green-100 text-green-800"
+                          : question.questionLibrary?.difficultyLevel ===
+                            "medium"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {question.questionLibrary?.difficultyLevel || "N/A"}
                     </span>
                   </div>
-                  <div className="text-sm font-medium mb-2">{question.questionLibrary.questionText}</div>
-                  
+                  <div className="text-sm font-medium mb-2">
+                    {question.questionLibrary?.questionText || "N/A"}
+                  </div>
+
                   {/* Options for multiple choice */}
-                  {question.questionLibrary.options && Object.keys(question.questionLibrary.options).length > 0 && (
-                    <div className="space-y-1 mb-2">
-                      {Object.entries(question.questionLibrary.options).map(([key, value]) => (
-                        <div key={key} className="text-sm text-gray-600">
-                          <span className="font-medium">{key}.</span> {value}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  
+                  {question.questionLibrary?.options &&
+                    Object.keys(question.questionLibrary.options).length >
+                      0 && (
+                      <div className="space-y-1 mb-2">
+                        {Object.entries(question.questionLibrary.options).map(
+                          ([key, value]) => (
+                            <div key={key} className="text-sm text-gray-600">
+                              <span className="font-medium">{key}.</span>{" "}
+                              {typeof value === "object"
+                                ? JSON.stringify(value)
+                                : String(value)}
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
+
                   <div className="text-sm text-gray-500">
-                    <span className="font-medium">Correct Answer:</span> {question.questionLibrary.correctAnswer.answer}
+                    <span className="font-medium">Correct Answer:</span>{" "}
+                    {(() => {
+                      const answer =
+                        question.questionLibrary?.correctAnswer?.answer;
+                      if (!answer) return "N/A";
+
+                      // Handle different answer types
+                      if (typeof answer === "string") {
+                        return answer;
+                      } else if (Array.isArray(answer)) {
+                        return answer.join(", ");
+                      } else if (typeof answer === "object") {
+                        // Handle rating scale or other object types
+                        if (
+                          answer.min !== undefined &&
+                          answer.max !== undefined
+                        ) {
+                          return `Scale: ${answer.min} - ${answer.max}`;
+                        }
+                        return JSON.stringify(answer);
+                      }
+                      return String(answer);
+                    })()}
                   </div>
                 </div>
               ))}
@@ -235,7 +291,7 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
     console.log("Exam Score:", completeExam.examScore);
     console.log("Passing Score:", completeExam.passingScore);
     console.log("Max Attempts:", completeExam.maxAttempts);
-    
+
     // Use actual data from API response with null checks
     const duration = `${completeExam.duration || 0} minutes`;
     // Show 1 if problem exists, 0 if not
@@ -243,7 +299,10 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
     const problems = problemCount.toString();
     const maxMarks = completeExam.examScore || "0";
     const passingScore = `${completeExam.passingScore || 0}%`;
-    const attempts = completeExam.maxAttempts === -1 ? "Unlimited" : (completeExam.maxAttempts?.toString() || "1");
+    const attempts =
+      completeExam.maxAttempts === -1
+        ? "Unlimited"
+        : completeExam.maxAttempts?.toString() || "1";
 
     return (
       <div className="flex flex-col gap-4 md:gap-6 w-full">
@@ -257,7 +316,7 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
         />
 
         {/* Problem Preview Section */}
-        <ProblemPreview 
+        <ProblemPreview
           problem={completeExam.problem || undefined}
           rubric={completeExam.rubric || undefined}
         />
@@ -266,17 +325,33 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
   }
 
   // Fallback to old logic for backward compatibility
-  const duration = preview?.summary?.duration ? `${preview.summary.duration} minutes` : (exam?.duration ? `${exam.duration} minutes` : "30 minutes");
-  const problems = preview?.summary?.questions?.toString() || (exam?.problem ? "01" : "00");
-  const maxMarks = preview?.summary?.maxMarks?.toString() || exam?.examScore?.toString() || "20";
-  const passingScore = preview?.summary?.passingScore ? `${preview.summary.passingScore}%` : (exam?.passingScore ? `${exam.passingScore}%` : "70%");
-  const attempts = preview?.summary?.attempts || (exam?.maxAttempts === -1 ? "Unlimited" : (exam?.maxAttempts?.toString() || "1"));
+  const duration = preview?.summary?.duration
+    ? `${preview.summary.duration} minutes`
+    : exam?.duration
+    ? `${exam.duration} minutes`
+    : "30 minutes";
+  const problems =
+    preview?.summary?.questions?.toString() || (exam?.problem ? "01" : "00");
+  const maxMarks =
+    preview?.summary?.maxMarks?.toString() ||
+    exam?.examScore?.toString() ||
+    "20";
+  const passingScore = preview?.summary?.passingScore
+    ? `${preview.summary.passingScore}%`
+    : exam?.passingScore
+    ? `${exam.passingScore}%`
+    : "70%";
+  const attempts =
+    preview?.summary?.attempts ||
+    (exam?.maxAttempts === -1
+      ? "Unlimited"
+      : exam?.maxAttempts?.toString() || "1");
 
   // Use exam problem if available, otherwise use default
   const problemData = exam?.problem || {
     title: "Assessment Problem",
     description: "No problem description available",
-    functionalRequirements: []
+    functionalRequirements: [],
   };
 
   return (
@@ -291,10 +366,7 @@ export default function Preview({ exam, preview, questions, completeExam }: Prev
       />
 
       {/* Problem Preview Section */}
-      <ProblemPreview 
-        problem={problemData}
-        rubric={exam?.rubric}
-      />
+      <ProblemPreview problem={problemData} rubric={exam?.rubric} />
     </div>
   );
 }

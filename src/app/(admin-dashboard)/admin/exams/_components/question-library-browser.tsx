@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -11,11 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Search, Plus, Filter } from "lucide-react";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { QuestionLibraryItem } from "@/services/question-library-api";
+import { Plus, Search } from "lucide-react";
 import { useQueryState } from "nuqs";
+import { useState } from "react";
 
 interface QuestionLibraryBrowserProps {
   examId?: string;
@@ -24,29 +23,47 @@ interface QuestionLibraryBrowserProps {
   onQuestionsAdded?: () => void;
 }
 
-export function QuestionLibraryBrowser({ 
-  examId, 
+export function QuestionLibraryBrowser({
+  examId,
   onAddQuestions,
   isAddingQuestions = false,
-  onQuestionsAdded
+  onQuestionsAdded,
 }: QuestionLibraryBrowserProps) {
-  const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set());
-  
+  const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(
+    new Set()
+  );
+
   // URL state management with nuqs
-  const [searchQuery, setSearchQuery] = useQueryState("search", { defaultValue: "" });
-  const [selectedCategory, setSelectedCategory] = useQueryState("category", { defaultValue: "" });
-  const [selectedDifficulty, setSelectedDifficulty] = useQueryState("difficulty", { defaultValue: "" });
-  const [selectedType, setSelectedType] = useQueryState("type", { defaultValue: "" });
-  const [currentPage, setCurrentPage] = useQueryState("page", { defaultValue: "1" });
+  const [searchQuery, setSearchQuery] = useQueryState("search", {
+    defaultValue: "",
+  });
+  const [selectedCategory, setSelectedCategory] = useQueryState("category", {
+    defaultValue: "",
+  });
+  const [selectedDifficulty, setSelectedDifficulty] = useQueryState(
+    "difficulty",
+    { defaultValue: "" }
+  );
+  const [selectedType, setSelectedType] = useQueryState("type", {
+    defaultValue: "",
+  });
+  const [currentPage, setCurrentPage] = useQueryState("page", {
+    defaultValue: "1",
+  });
 
   // Query parameters for the API
   const queryParams = {
     page: parseInt(currentPage) || 1,
     limit: 10,
     search: searchQuery.trim() || undefined,
-    category: selectedCategory === "all" ? undefined : selectedCategory || undefined,
-    difficultyLevel: selectedDifficulty === "all" ? undefined : selectedDifficulty || undefined,
-    questionType: selectedType === "all" ? undefined : selectedType || undefined,
+    category:
+      selectedCategory === "all" ? undefined : selectedCategory || undefined,
+    difficultyLevel:
+      selectedDifficulty === "all"
+        ? undefined
+        : selectedDifficulty || undefined,
+    questionType:
+      selectedType === "all" ? undefined : selectedType || undefined,
     isActive: true,
   };
 
@@ -77,7 +94,7 @@ export function QuestionLibraryBrowser({
     if (selectedQuestions.size === questions.length) {
       setSelectedQuestions(new Set());
     } else {
-      setSelectedQuestions(new Set(questions.map(q => q.questionId)));
+      setSelectedQuestions(new Set(questions.map((q) => q.questionId)));
     }
   };
 
@@ -85,7 +102,7 @@ export function QuestionLibraryBrowser({
     if (selectedQuestions.size === 0) return;
 
     const questionIds = Array.from(selectedQuestions);
-    
+
     if (onAddQuestions) {
       onAddQuestions(questionIds);
       setSelectedQuestions(new Set());
@@ -100,7 +117,7 @@ export function QuestionLibraryBrowser({
           data: {
             questionIds,
             points: 5, // Default points
-          }
+          },
         });
         setSelectedQuestions(new Set());
         // Refetch questions after adding to exam
@@ -159,13 +176,13 @@ export function QuestionLibraryBrowser({
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex-1 max-w-md">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 h-8 w-8 -translate-y-1/2 text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-2" />
             <Input
               type="text"
               placeholder="Search questions..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 h-9 text-sm"
+              className="pl-14 pr-4 h-9 text-sm"
             />
           </div>
         </div>
@@ -187,7 +204,10 @@ export function QuestionLibraryBrowser({
           </Select>
 
           {/* Difficulty Filter */}
-          <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
+          <Select
+            value={selectedDifficulty}
+            onValueChange={setSelectedDifficulty}
+          >
             <SelectTrigger className="h-9 w-32 text-sm">
               <SelectValue placeholder="Difficulty" />
             </SelectTrigger>
@@ -223,7 +243,10 @@ export function QuestionLibraryBrowser({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Checkbox
-              checked={selectedQuestions.size === questions.length && questions.length > 0}
+              checked={
+                selectedQuestions.size === questions.length &&
+                questions.length > 0
+              }
               onCheckedChange={handleSelectAll}
             />
             <span className="text-sm text-gray-600">
@@ -240,19 +263,21 @@ export function QuestionLibraryBrowser({
             className="bg-blue-600 hover:bg-blue-700"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Add {selectedQuestions.size} Question{selectedQuestions.size !== 1 ? 's' : ''} to Exam
+            Add {selectedQuestions.size} Question
+            {selectedQuestions.size !== 1 ? "s" : ""} to Exam
           </Button>
         )}
       </div>
-
-
 
       {/* Questions List */}
       <div className="space-y-3">
         {isLoadingQuestions ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="flex items-start gap-3 p-4 border rounded-lg animate-pulse">
+              <div
+                key={index}
+                className="flex items-start gap-3 p-4 border rounded-lg animate-pulse"
+              >
                 <div className="h-4 w-4 bg-gray-200 rounded mt-1"></div>
                 <div className="flex-1 space-y-2">
                   <div className="h-4 bg-gray-200 rounded w-3/4"></div>
@@ -273,10 +298,12 @@ export function QuestionLibraryBrowser({
             >
               <Checkbox
                 checked={selectedQuestions.has(question.questionId)}
-                onCheckedChange={() => handleQuestionToggle(question.questionId)}
+                onCheckedChange={() =>
+                  handleQuestionToggle(question.questionId)
+                }
                 className="mt-1"
               />
-              
+
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <Badge
@@ -285,22 +312,24 @@ export function QuestionLibraryBrowser({
                   >
                     {getQuestionTypeDisplay(question.questionType)}
                   </Badge>
-                  
+
                   <Badge
-                    className={`h-5 rounded-full px-2 py-0.5 text-xs font-normal ${getDifficultyColor(question.difficultyLevel)}`}
+                    className={`h-5 rounded-full px-2 py-0.5 text-xs font-normal ${getDifficultyColor(
+                      question.difficultyLevel
+                    )}`}
                   >
                     {question.difficultyLevel}
                   </Badge>
-                  
+
                   <Badge variant="outline" className="h-5 text-xs">
                     {question.category}
                   </Badge>
-                  
+
                   <Badge variant="outline" className="h-5 text-xs">
                     {question.points} pts
                   </Badge>
                 </div>
-                
+
                 <p className="text-sm text-gray-900 leading-relaxed">
                   {question.questionText}
                 </p>
@@ -314,9 +343,11 @@ export function QuestionLibraryBrowser({
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <div className="text-sm text-gray-600">
-            Showing {((parseInt(currentPage) - 1) * 10) + 1} to {Math.min(parseInt(currentPage) * 10, totalQuestions)} of {totalQuestions} questions
+            Showing {(parseInt(currentPage) - 1) * 10 + 1} to{" "}
+            {Math.min(parseInt(currentPage) * 10, totalQuestions)} of{" "}
+            {totalQuestions} questions
           </div>
-          
+
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -326,11 +357,11 @@ export function QuestionLibraryBrowser({
             >
               Previous
             </Button>
-            
+
             <span className="text-sm text-gray-600">
               Page {currentPage} of {totalPages}
             </span>
-            
+
             <Button
               variant="outline"
               size="sm"
@@ -344,4 +375,4 @@ export function QuestionLibraryBrowser({
       )}
     </div>
   );
-} 
+}
