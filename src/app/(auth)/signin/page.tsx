@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthResponse } from "@/common/enums/role.enum";
 import { GoogleIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +26,11 @@ import {
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import {
+  isAdminRole,
   isInstructorRole,
   isLearnerRole,
   isSuperadminRole,
 } from "@/lib/role-utils";
-import { AuthUser } from "@/types/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,20 +73,25 @@ export default function SigninPage() {
             const isLearner = isLearnerRole(user.roles);
             const isSuperadmin = isSuperadminRole(user.roles);
             const isInstructor = isInstructorRole(user.roles);
+            const isAdmin = isAdminRole(user.roles);
 
-            // Set appropriate menu based on role
-            if (isLearner) {
-              setMenues(userMenues);
-              router.push("/home");
-            } else if (isSuperadmin) {
+            // Set appropriate menu based on role hierarchy
+            if (isSuperadmin) {
               setMenues(superadminMenues);
+              router.push("/admin");
+            } else if (isAdmin) {
+              setMenues(adminMenues);
               router.push("/admin");
             } else if (isInstructor) {
               setMenues(instructorMenues);
               router.push("/instructor");
+            } else if (isLearner) {
+              setMenues(userMenues);
+              router.push("/home");
             } else {
-              setMenues(adminMenues);
-              router.push("/admin");
+              // Default fallback
+              setMenues(userMenues);
+              router.push("/home");
             }
           }
         }
@@ -108,45 +114,69 @@ export default function SigninPage() {
   }, [router, setUser, setMenues]);
 
   const onSubmit = async (data: SigninFormData) => {
-    // Save token to localStorage for future use (e.g. after page reload)
     try {
-      const res = await httpClient.post<{ data: AuthUser }>(
+      const res = await httpClient.post<{ data: AuthResponse }>(
         "/auth/login",
         data
       );
       const user = res.data.data;
+
+      if (!user) {
+        toast.error("Invalid username or password");
+        return;
+      }
+
+      // Validate user data structure
+      if (!user.userId || !user.roles || !Array.isArray(user.roles)) {
+        toast.error("Invalid user data received from server");
+        return;
+      }
+
       localStorage.setItem("access_token", user.access_token);
       // Set default Authorization header for all future axios requests
       httpClient.defaults.headers.common[
         "Authorization"
       ] = `Bearer ${user.access_token}`;
-      setUser(user);
-      if (!user) {
-        toast.error("Invalid username or password");
-      } else {
-        toast.success("Login successful");
-        setUser(user);
-        const isLearner = isLearnerRole(user.roles);
-        const isSuperadmin = isSuperadminRole(user.roles);
-        const isInstructor = isInstructorRole(user.roles);
 
-        // Set appropriate menu based on role
-        if (isLearner) {
-          setMenues(userMenues);
-          router.push("/home");
-        } else if (isSuperadmin) {
-          setMenues(superadminMenues);
-          router.push("/admin");
-        } else if (isInstructor) {
-          setMenues(instructorMenues);
-          router.push("/instructor");
-        } else {
-          setMenues(adminMenues);
-          router.push("/admin");
-        }
+      setUser(user);
+      toast.success("Login successful");
+
+      // Determine user role and redirect accordingly
+      const isLearner = isLearnerRole(user.roles);
+      const isSuperadmin = isSuperadminRole(user.roles);
+      const isInstructor = isInstructorRole(user.roles);
+      const isAdmin = isAdminRole(user.roles);
+
+      // Set appropriate menu based on role hierarchy
+      if (isSuperadmin) {
+        setMenues(superadminMenues);
+        router.push("/admin");
+      } else if (isAdmin) {
+        setMenues(adminMenues);
+        router.push("/admin");
+      } else if (isInstructor) {
+        setMenues(instructorMenues);
+        router.push("/instructor");
+      } else if (isLearner) {
+        setMenues(userMenues);
+        router.push("/home");
+      } else {
+        // Default fallback
+        setMenues(userMenues);
+        router.push("/home");
       }
-    } catch (error) {
-      toast.error("Something went wrong");
+    } catch (error: any) {
+      console.error("Login error:", error);
+
+      if (error?.response?.status === 401) {
+        toast.error("Invalid email or password");
+      } else if (error?.response?.status === 403) {
+        toast.error("Account is disabled or suspended");
+      } else if (error?.response?.status === 429) {
+        toast.error("Too many login attempts. Please try again later.");
+      } else {
+        toast.error("Login failed. Please try again.");
+      }
     }
   };
 
