@@ -3,14 +3,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  useDeleteProfileImage,
-  useUploadProfileImage,
+    useDeleteProfileImage,
+    useUploadProfileImage,
 } from "@/hooks/use-profile";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -29,7 +29,7 @@ const sizeClasses = {
   lg: "size-24",
 };
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
 
 export function UploadableAvatar({
   imageUrl,

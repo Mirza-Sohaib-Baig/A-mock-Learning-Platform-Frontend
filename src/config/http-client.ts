@@ -1,11 +1,11 @@
 import axios from "axios";
 
 export const httpClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api",
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
 });
 
 // Debug logging for API calls
-console.log("🌐 HTTP Client initialized with baseURL:", process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api");
+console.log("🌐 HTTP Client initialized with baseURL:", process.env.NEXT_PUBLIC_API_URL);
 console.log("🌐 Environment variables:", {
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
   NODE_ENV: process.env.NODE_ENV,

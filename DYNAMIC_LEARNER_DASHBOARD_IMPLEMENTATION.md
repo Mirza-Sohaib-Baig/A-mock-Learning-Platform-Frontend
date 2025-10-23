@@ -184,8 +184,10 @@ Component Mount → Loading State → API Response → Data Display
 The service uses the existing HTTP client configuration:
 
 ```typescript
-baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+baseURL: process.env.NEXT_PUBLIC_API_URL;
 ```
+
+**Note:** Make sure to set `NEXT_PUBLIC_API_URL` in your `.env.local` file.
 
 ### Query Configuration
 
@@ -235,13 +237,15 @@ const { data } = useActivityHours({
 
 ### API Testing
 
+**Note:** Replace `${API_URL}` with your `NEXT_PUBLIC_API_URL` environment variable value.
+
 ```bash
 # Test individual endpoints
 curl -H "Authorization: Bearer YOUR_TOKEN" \
-  http://localhost:4000/api/learner/dashboard
+  ${API_URL}/learner/dashboard
 
 curl -H "Authorization: Bearer YOUR_TOKEN" \
-  http://localhost:4000/api/learner/dashboard/activity-hours?filterBy=year&year=2024
+  ${API_URL}/learner/dashboard/activity-hours?filterBy=year&year=2024
 ```
 
 ### Component Testing

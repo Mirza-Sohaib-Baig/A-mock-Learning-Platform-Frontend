@@ -11,30 +11,32 @@ npm run start:dev
 
 ### 2. Test API Endpoints (Backend)
 
+**Note:** Replace `${API_URL}` with your `NEXT_PUBLIC_API_URL` environment variable value.
+
 ```bash
 # Test complete dashboard
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:4000/api/learner/dashboard
+  ${API_URL}/learner/dashboard
 
 # Test activity hours
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:4000/api/learner/dashboard/activity-hours
+  ${API_URL}/learner/dashboard/activity-hours
 
 # Test with year filter
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  "http://localhost:4000/api/learner/dashboard/activity-hours?filterBy=year&year=2024"
+  "${API_URL}/learner/dashboard/activity-hours?filterBy=year&year=2024"
 
 # Test enrolled courses
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:4000/api/learner/dashboard/enrolled-courses
+  ${API_URL}/learner/dashboard/enrolled-courses
 
 # Test overview
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:4000/api/learner/dashboard/overview
+  ${API_URL}/learner/dashboard/overview
 
 # Test resume course
 curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  http://localhost:4000/api/learner/dashboard/resume-course
+  ${API_URL}/learner/dashboard/resume-course
 ```
 
 ### 3. Frontend Testing
@@ -105,11 +107,11 @@ curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
 
 ### Issue: "Failed to load" errors
 
-**Solution:** Check if backend is running on port 4000
+**Solution:** Check if backend is running and accessible via NEXT_PUBLIC_API_URL
 
 ```bash
-# Check backend status
-curl http://localhost:4000/api/health
+# Check backend status (replace ${API_URL} with your NEXT_PUBLIC_API_URL value)
+curl ${API_URL}/health
 ```
 
 ### Issue: Authentication errors

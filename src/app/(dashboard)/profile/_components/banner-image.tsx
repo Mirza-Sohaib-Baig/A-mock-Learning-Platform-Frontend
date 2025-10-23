@@ -27,7 +27,7 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
   // Handle image source logic
   useEffect(() => {
     if (bannerImage?.bannerUrl && !imageError) {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
       const fullUrl = `${apiUrl}/${bannerImage.bannerUrl}`;
       setImageSrc(fullUrl);
     } else {

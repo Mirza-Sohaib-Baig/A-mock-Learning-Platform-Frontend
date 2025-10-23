@@ -23,7 +23,7 @@ export function ScormPreview({ courseId, scoId }: ScormPreviewProps) {
     }
   }, []);
 
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:4000';
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "";
   
   console.log('[SCORM Preview] State:', { 
     authToken: authToken ? 'Present' : 'None', 

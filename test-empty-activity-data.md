@@ -80,11 +80,13 @@ When API returned `{"data": [], "totalHours": 0}`:
 
 ## 🧪 How to Test
 
+**Note:** Replace `${API_URL}` with your `NEXT_PUBLIC_API_URL` environment variable value.
+
 1. **Test Empty Data (Your Current Scenario):**
 
    ```bash
    # API returns empty data
-   curl 'http://localhost:4000/api/learner/dashboard/activity-hours?filterBy=year&year=2025' \
+   curl "${API_URL}/learner/dashboard/activity-hours?filterBy=year&year=2025" \
      -H 'Authorization: Bearer YOUR_TOKEN'
    ```
 
@@ -94,7 +96,7 @@ When API returned `{"data": [], "totalHours": 0}`:
 
    ```bash
    # Try different year or add some activity data to backend
-   curl 'http://localhost:4000/api/learner/dashboard/activity-hours?filterBy=year&year=2024' \
+   curl "${API_URL}/learner/dashboard/activity-hours?filterBy=year&year=2024" \
      -H 'Authorization: Bearer YOUR_TOKEN'
    ```
 
