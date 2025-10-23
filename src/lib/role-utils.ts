@@ -3,6 +3,14 @@
  */
 
 /**
+ * Check if user has instructor role
+ */
+export const isInstructorRole = (roles: string[]): boolean => {
+  const instructorRoles = ["instructor", "Instructor", "teacher", "Teacher"];
+  return roles.some((role) => instructorRoles.includes(role));
+};
+
+/**
  * Check if user has learner role
  */
 export const isLearnerRole = (roles: string[]): boolean => {

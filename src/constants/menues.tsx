@@ -1,5 +1,76 @@
 import { Menu } from "@/types/menues";
-import { Book, Bookmark, FileText, Home, Shield, Users } from "lucide-react";
+import {
+  BarChart3,
+  Book,
+  Bookmark,
+  CalendarCheck,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  Home,
+  MessageCircle,
+  Shield,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+
+export const instructorMenues: Menu[] = [
+  {
+    name: "Home",
+    icon: <Home className="size-4" />,
+    path: "/instructor",
+  },
+  {
+    name: "Users",
+    icon: <Users className="size-4" />,
+    path: "",
+    children: [
+      {
+        name: "Manage Students",
+        path: "/instructor/users",
+      },
+      {
+        name: "Student Progress",
+        path: "/instructor/users/progress",
+      },
+    ],
+  },
+  {
+    name: "Courses",
+    icon: <Book className="size-4" />,
+    path: "/instructor/courses",
+  },
+  {
+    name: "Assessments",
+    icon: <ClipboardCheck className="size-4" />,
+    path: "/instructor/assessments",
+  },
+  {
+    name: "RQ Resilience",
+    icon: <BarChart3 className="size-4" />,
+    path: "/instructor/rq-resilience",
+  },
+  {
+    name: "Resources",
+    icon: <FolderOpen className="size-4" />,
+    path: "/instructor/resources",
+  },
+  {
+    name: "Report & Analytics",
+    icon: <TrendingUp className="size-4" />,
+    path: "/instructor/analytics",
+  },
+  {
+    name: "Event & Sessions",
+    icon: <CalendarCheck className="size-4" />,
+    path: "/instructor/sessions",
+  },
+  {
+    name: "Chats",
+    icon: <MessageCircle className="size-4" />,
+    path: "/instructor/chats",
+  },
+];
 
 export const adminMenues: Menu[] = [
   {

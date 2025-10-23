@@ -16,10 +16,19 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import { adminMenues, superadminMenues, userMenues } from "@/constants/menues";
+import {
+  adminMenues,
+  instructorMenues,
+  superadminMenues,
+  userMenues,
+} from "@/constants/menues";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
-import { isLearnerRole, isSuperadminRole } from "@/lib/role-utils";
+import {
+  isInstructorRole,
+  isLearnerRole,
+  isSuperadminRole,
+} from "@/lib/role-utils";
 import { AuthUser } from "@/types/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
@@ -62,6 +71,7 @@ export default function SigninPage() {
             setUser(user);
             const isLearner = isLearnerRole(user.roles);
             const isSuperadmin = isSuperadminRole(user.roles);
+            const isInstructor = isInstructorRole(user.roles);
 
             // Set appropriate menu based on role
             if (isLearner) {
@@ -70,6 +80,9 @@ export default function SigninPage() {
             } else if (isSuperadmin) {
               setMenues(superadminMenues);
               router.push("/admin");
+            } else if (isInstructor) {
+              setMenues(instructorMenues);
+              router.push("/instructor");
             } else {
               setMenues(adminMenues);
               router.push("/admin");
@@ -115,6 +128,7 @@ export default function SigninPage() {
         setUser(user);
         const isLearner = isLearnerRole(user.roles);
         const isSuperadmin = isSuperadminRole(user.roles);
+        const isInstructor = isInstructorRole(user.roles);
 
         // Set appropriate menu based on role
         if (isLearner) {
@@ -123,6 +137,9 @@ export default function SigninPage() {
         } else if (isSuperadmin) {
           setMenues(superadminMenues);
           router.push("/admin");
+        } else if (isInstructor) {
+          setMenues(instructorMenues);
+          router.push("/instructor");
         } else {
           setMenues(adminMenues);
           router.push("/admin");
