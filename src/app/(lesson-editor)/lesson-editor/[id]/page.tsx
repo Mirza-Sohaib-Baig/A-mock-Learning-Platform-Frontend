@@ -21,6 +21,7 @@ import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
 
 import { ScheduledCourseModal } from "@/app/(admin-dashboard)/admin/courses/_components/scheduled-course-modal";
+import { ScheduleDetailsTab } from "@/app/(lesson-editor)/_components/schedule-details-tab";
 import { AITextChatInterface } from "@/components/ai-text-chat-interface";
 import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
@@ -1875,6 +1876,15 @@ export default function CourseContentPage() {
           <Tabs className="flex flex-col h-full" defaultValue="lesson">
             <div className="flex justify-between items-center mb-6">
               <TabsList className="rounded-lg bg-gray-100 p-1 h-12">
+                {course?.isInstructorLed && (
+                  <TabsTrigger
+                    className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm"
+                    value="schedule"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Schedule Details
+                  </TabsTrigger>
+                )}
                 <TabsTrigger
                   className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm"
                   value="lesson"
@@ -1969,6 +1979,13 @@ export default function CourseContentPage() {
                   </div>
                 </div>
               )}
+            </TabsContent>
+
+            <TabsContent value="schedule" className="flex-1">
+              <ScheduleDetailsTab
+                courseId={courseId}
+                onEdit={() => setScheduledCourseModalOpen(true)}
+              />
             </TabsContent>
 
             <TabsContent value="exam" className="flex-1">

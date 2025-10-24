@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/select";
 import { useCreateScheduledCourse } from "@/hooks/use-scheduled-courses";
 import { useInstructors } from "@/hooks/use-users";
-import { updateCourse } from "@/services/courses-api";
 import {
   DAYS_OF_WEEK,
   RECURRENCE_OPTIONS,
@@ -275,7 +274,9 @@ export function ScheduledCourseModal({
         }
       });
 
-      const scheduleData = {
+      // Always POST to /scheduled-courses API with courseId in payload
+      const payload = {
+        ...(courseId && { courseId }), // Include courseId if provided
         courseName: data.courseName,
         instructorId: data.instructor,
         startDate: data.startDate,
@@ -294,27 +295,10 @@ export function ScheduledCourseModal({
           }),
       };
 
-      // If courseId is provided, PATCH the existing course
-      // Otherwise, POST to create a new scheduled course
-      if (courseId) {
-        console.log("🔵 PATCH /courses/" + courseId);
-        const payload = {
-          isInstructorLed: true,
-          scheduledCourseData: scheduleData,
-        };
-        console.log("🔵 PATCH Payload:", payload);
+      console.log("🔵 POST /scheduled-courses");
+      console.log("🔵 Payload:", payload);
 
-        await updateCourse(courseId, payload);
-        toast.success("Course updated to instructor-led successfully!");
-      } else {
-        console.log("🔵 POST /scheduled-courses");
-        const payload = {
-          ...scheduleData,
-        };
-        console.log("🔵 POST Payload:", payload);
-
-        await createScheduledCourseMutation.mutateAsync(payload);
-      }
+      await createScheduledCourseMutation.mutateAsync(payload);
 
       // Reset form and close modal
       reset();

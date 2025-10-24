@@ -3,6 +3,7 @@ import {
   deleteScheduledCourse,
   getAllScheduledCourses,
   getScheduledCourse,
+  getScheduledCourseByCourseId,
   getScheduledCoursesByInstructor,
   updateScheduledCourse,
 } from "@/services/scheduled-courses-api";
@@ -61,6 +62,18 @@ export function useAllScheduledCourses(enabled: boolean = true) {
     queryKey: ["scheduled-courses", "all"],
     queryFn: getAllScheduledCourses,
     enabled,
+  });
+}
+
+// Get scheduled course by courseId
+export function useScheduledCourseByCourseId(
+  courseId: string,
+  enabled: boolean = true
+) {
+  return useQuery({
+    queryKey: ["scheduled-course", "course", courseId],
+    queryFn: () => getScheduledCourseByCourseId(courseId),
+    enabled: enabled && !!courseId,
   });
 }
 

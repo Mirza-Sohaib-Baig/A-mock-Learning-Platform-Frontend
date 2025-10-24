@@ -96,3 +96,49 @@ export async function getAllScheduledCourses(): Promise<
   });
   return response.data;
 }
+
+// Get scheduled course by courseId
+export async function getScheduledCourseByCourseId(
+  courseId: string
+): Promise<ApiResponse<ScheduledCourse | null>> {
+  try {
+    // Try the dedicated endpoint first
+    const response = await httpClient.get(
+      `/scheduled-courses/course/${courseId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (error: any) {
+    // If endpoint doesn't exist (404), fall back to fetching all and filtering
+    if (error.response?.status === 404 || error.response?.data?.code === 404) {
+      console.log(
+        "⚠️ Endpoint /scheduled-courses/course/{courseId} not found, using fallback"
+      );
+      const allCoursesResponse = await httpClient.get("/scheduled-courses", {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        },
+      });
+
+      const allCourses = allCoursesResponse.data.data as ScheduledCourse[];
+      // Filter courses by courseId and get the first one (index 0)
+      const matchingCourses = allCourses.filter(
+        (sc) => sc.courseId === courseId
+      );
+      const matchingCourse =
+        matchingCourses.length > 0 ? matchingCourses[0] : null;
+
+      return {
+        code: 200,
+        status: "success",
+        message: "Success",
+        data: matchingCourse,
+      };
+    }
+    throw error;
+  }
+}

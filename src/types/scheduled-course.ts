@@ -4,6 +4,12 @@ export interface ScheduledCourse {
   courseName: string;
   instructorId: string;
   instructorName?: string;
+  instructor?: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  };
   startDate: string;
   endDate: string;
   recurrence: "weekly" | "bi-weekly" | "custom";
@@ -23,6 +29,8 @@ export interface ScheduledCourse {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  createdBy?: string;
+  lastModifiedBy?: string;
   sessions?: CourseSession[];
 }
 
