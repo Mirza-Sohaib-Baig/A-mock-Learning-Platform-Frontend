@@ -31,6 +31,7 @@ export interface Course {
   dateCreated?: string;
   updatedAt?: string;
   manifest?: any;
+  isInstructorLed?: boolean;
   // Enrolled students data
   enrolledStudents?: Array<{
     userId: string;
@@ -45,6 +46,14 @@ export interface Course {
 
 export interface CourseFilters {
   search: string;
+  category?: string;
+  level?: string;
+  duration?: string;
+  instructor?: string;
+  status?: string;
+  enrollmentRange?: string;
+  tags?: string;
+  type?: string;
 }
 
 // New interfaces for Learner Courses API with enhanced tab support
@@ -68,7 +77,7 @@ export interface LearnerCourse {
     email: string;
   };
   isFavorited?: boolean; // Backend flag indicating if course is favorited
-  
+
   // Course manifest for curriculum and content
   manifest?: {
     title: string;
@@ -95,7 +104,7 @@ export interface LearnerCourse {
       }>;
     }>;
   };
-  
+
   // Optional fields based on tab type
   enrollment?: {
     enrollmentId: string;
@@ -103,12 +112,12 @@ export interface LearnerCourse {
     enrollmentDate: string;
     progressPercentage: number;
   };
-  
+
   rating?: {
     averageRating: number;
     ratingCount: number;
   };
-  
+
   popularity?: {
     enrollmentCount: number;
   };
@@ -125,7 +134,7 @@ export interface LearnerCoursesResponse {
 }
 
 export interface LearnerCoursesQueryParams {
-  tab?: 'all-available' | 'enrolled' | 'popular' | 'top-rated' | 'favorites';
+  tab?: "all-available" | "enrolled" | "popular" | "top-rated" | "favorites";
   search?: string;
   level?: string;
   language?: string;
@@ -133,8 +142,15 @@ export interface LearnerCoursesQueryParams {
   instructorId?: string;
   page?: number;
   limit?: number;
-  sortBy?: 'title' | 'dateCreated' | 'duration' | 'level' | 'rating' | 'popularity' | 'enrollmentCount';
-  sortOrder?: 'ASC' | 'DESC';
+  sortBy?:
+    | "title"
+    | "dateCreated"
+    | "duration"
+    | "level"
+    | "rating"
+    | "popularity"
+    | "enrollmentCount";
+  sortOrder?: "ASC" | "DESC";
 }
 
 export interface CourseStatistics {
@@ -147,7 +163,7 @@ export interface CourseStatistics {
 // Favorite course interfaces
 export interface FavoriteResponse {
   isFavorited: boolean;
-  action: 'added_to_favorites' | 'removed_from_favorites';
+  action: "added_to_favorites" | "removed_from_favorites";
   courseId: string;
   userId: string;
   timestamp: string;
@@ -160,5 +176,5 @@ export interface FavoriteStatusResponse {
 
 export interface FavoriteMetadata {
   note?: string;
-  priority?: 'low' | 'medium' | 'high';
+  priority?: "low" | "medium" | "high";
 }

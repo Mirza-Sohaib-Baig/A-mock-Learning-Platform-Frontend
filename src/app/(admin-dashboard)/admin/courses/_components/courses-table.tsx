@@ -51,6 +51,9 @@ export function CoursesTable({
             <TableHead className="text-[#989898] text-xs font-medium w-[88px]">
               Enrolled Users
             </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[100px]">
+              Type
+            </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium w-[124px]">
               Pending Comments
             </TableHead>
@@ -81,13 +84,24 @@ export function CoursesTable({
                   : ""}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {course.enrolledStudentsCount || course.enrolledUsers || (course.enrolledStudents ? course.enrolledStudents.length : 0)}
+                {course.enrolledStudentsCount ||
+                  course.enrolledUsers ||
+                  (course.enrolledStudents
+                    ? course.enrolledStudents.length
+                    : 0)}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {course.isInstructorLed ? "Instructor-led" : "Self-paced"}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {course.pendingComments}
               </TableCell>
               <TableCell>
-                <TableRowActions course={course} onDeleted={onDeleted} onEdit={onEdit} />
+                <TableRowActions
+                  course={course}
+                  onDeleted={onDeleted}
+                  onEdit={onEdit}
+                />
               </TableCell>
             </TableRow>
           ))}
