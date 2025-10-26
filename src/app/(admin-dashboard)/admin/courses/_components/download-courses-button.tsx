@@ -11,33 +11,47 @@ export function DownloadCoursesButton({ courses }: DownloadCoursesButtonProps) {
 
     // Get all unique keys from all courses
     const allKeys = Array.from(
-      new Set(courses.flatMap(course => Object.keys(course)))
+      new Set(courses.flatMap((course) => Object.keys(course)))
     );
 
     // For nested instructor, flatten to instructorFirstName, instructorLastName, etc.
-    const headers = allKeys.flatMap(key =>
-      key === "instructor"
-        ? [
-            "instructorFirstName",
-            "instructorLastName",
-            "instructorUserId",
-            "instructorEmail"
-          ]
-        : [key]
-    );
+    // Replace isInstructorLed with Type
+    const headers = allKeys.flatMap((key) => {
+      if (key === "instructor") {
+        return [
+          "instructorFirstName",
+          "instructorLastName",
+          "instructorUserId",
+          "instructorEmail",
+        ];
+      }
+      if (key === "isInstructorLed") {
+        return ["type"];
+      }
+      return [key];
+    });
 
     const csvRows = [
       headers.join(","),
-      ...courses.map(course =>
+      ...courses.map((course) =>
         headers
-          .map(header => {
+          .map((header) => {
             if (header.startsWith("instructor")) {
               if (!course.instructor) return "";
-              if (header === "instructorFirstName") return JSON.stringify(course.instructor.firstName ?? "");
-              if (header === "instructorLastName") return JSON.stringify(course.instructor.lastName ?? "");
-              if (header === "instructorUserId") return JSON.stringify(course.instructor.userId ?? "");
-              if (header === "instructorEmail") return JSON.stringify(course.instructor.email ?? "");
+              if (header === "instructorFirstName")
+                return JSON.stringify(course.instructor.firstName ?? "");
+              if (header === "instructorLastName")
+                return JSON.stringify(course.instructor.lastName ?? "");
+              if (header === "instructorUserId")
+                return JSON.stringify(course.instructor.userId ?? "");
+              if (header === "instructorEmail")
+                return JSON.stringify(course.instructor.email ?? "");
               return "";
+            }
+            if (header === "type") {
+              return JSON.stringify(
+                course.isInstructorLed ? "Instructor-led" : "Self-paced"
+              );
             }
             return JSON.stringify(course[header] ?? "");
           })

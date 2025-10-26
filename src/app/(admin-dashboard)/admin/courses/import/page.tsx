@@ -5,10 +5,10 @@ import { ScormImportPreviewDialog } from "@/components/scorm/ScormImportPreviewD
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { httpClient } from "@/config/http-client";
 import { useCompleteSCORMImport, useSCORMImportStatus, useSCORMRecentImports, useUploadSCORM } from "@/hooks/use-scorm-import";
@@ -140,8 +140,8 @@ export default function ImportCoursePage() {
 
   // Poll import status until ready for completion
   const pollImportStatus = async (importId: string) => {
-    const pollInterval = 2000; // Poll every 2 seconds
-    const maxAttempts = 150; // Maximum 5 minutes of polling
+    const pollInterval = 5000; // Poll every 5 seconds
+    const maxAttempts = 120; // Maximum 10 minutes of polling
     
     let attempts = 0;
     
@@ -195,8 +195,8 @@ export default function ImportCoursePage() {
 
   // Poll progress during completion
   const pollCompletionProgress = async (importId: string) => {
-    const pollInterval = 1000; // Poll every 1 second during completion
-    const maxAttempts = 300; // Maximum 5 minutes of polling
+    const pollInterval = 5000; // Poll every 5 seconds during completion
+    const maxAttempts = 120; // Maximum 10 minutes of polling
     
     let attempts = 0;
     
@@ -259,7 +259,7 @@ export default function ImportCoursePage() {
       }
     };
     
-    // Start polling
+    // Start polling immediately
     poll();
   };
 
@@ -462,6 +462,11 @@ export default function ImportCoursePage() {
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900">Import Progress</h3>
                         <p className="text-sm text-gray-500">{getProgressMessage(currentStatus.progress, currentStatus.status)}</p>
+                        {typeof currentStatus.totalFiles === "number" && typeof currentStatus.currentFileNumber === "number" && currentStatus.status === "processing" && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Uploading file {currentStatus.currentFileNumber} of {currentStatus.totalFiles}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="text-right">
@@ -506,7 +511,7 @@ export default function ImportCoursePage() {
                   
                   return (
                     <Card 
-                      key={importItem.importId} 
+                      key={`${importItem.importId ?? "import"}-${index}`} 
                       className={`${bgColor} border-none shadow-none rounded-2xl`}
                     >
                       <CardContent className="p-6">

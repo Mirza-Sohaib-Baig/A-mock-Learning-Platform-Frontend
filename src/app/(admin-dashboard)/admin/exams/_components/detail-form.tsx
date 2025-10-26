@@ -26,9 +26,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useCoursesList } from "@/hooks/use-courses";
 
-// Validation schema
-const examDetailSchema = z.object({
+// Validation schema - base schema for all forms
+const baseExamDetailSchema = z.object({
   examTitle: z.string().min(1, "Exam title is required"),
+  course: z.string().min(1, "Course is required"),
+  duration: z
+    .string()
+    .min(1, "Duration is required")
+    .refine((val) => {
+      const num = parseInt(val);
+      return !isNaN(num) && num >= 30;
+    }, "Duration must be at least 30 minutes"),
+});
+
+// Extended schema for regular exams
+const fullExamDetailSchema = baseExamDetailSchema.extend({
   examType: z.enum([
     "final",
     "midterm",
@@ -37,24 +49,26 @@ const examDetailSchema = z.object({
     "practical",
     "project",
     "homework",
+    "pre_assessment",
+    "post_assessment",
   ]),
   noOfAttempt: z.string().min(1, "Number of attempts is required"),
-  course: z.string().min(1, "Course is required"),
   passingScore: z.string().min(1, "Passing score is required"),
   examScore: z.string().min(1, "Exam score is required"),
   examInstructions: z.string().min(1, "Exam instructions are required"),
-  duration: z
-    .string()
-    .min(1, "Duration is required")
-    .refine((val) => {
-      const num = parseInt(val);
-      return !isNaN(num) && num >= 30;
-    }, "Duration must be at least 30 minutes"),
   date: z.date().min(1, "Date is required"),
   description: z.string().min(1, "Description is required"),
 });
 
-type ExamDetailFormData = z.infer<typeof examDetailSchema>;
+// Simplified schema for assessments
+const assessmentDetailSchema = baseExamDetailSchema.extend({
+  examType: z.enum(["pre_assessment", "post_assessment"]),
+  examInstructions: z.string().optional(),
+  description: z.string().optional(),
+});
+
+type ExamDetailFormData = z.infer<typeof fullExamDetailSchema>;
+type AssessmentDetailFormData = z.infer<typeof assessmentDetailSchema>;
 
 // Mock data for dropdowns
 const examTypes = [
@@ -79,6 +93,7 @@ interface DetailFormProps {
     courseId?: string;
     duration?: number;
     examScore?: string | number;
+    totalMarks?: number; // API uses totalMarks instead of examScore
     passingScore?: string | number;
     examDate?: string;
     maxAttempts?: number;
@@ -86,6 +101,8 @@ interface DetailFormProps {
     examCategory?: string;
     examType?: string;
   };
+  assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only
+  disableCourseChange?: boolean; // Disable course dropdown when editing assessments
 }
 
 export function DetailForm({
@@ -95,6 +112,8 @@ export function DetailForm({
   examType = "practicum", // Default to practicum for backward compatibility
   clearFormData = false, // Default to false for backward compatibility
   savedExamData,
+  assessmentType, // For assessments
+  disableCourseChange = false, // Disable course change when editing assessments
 }: DetailFormProps) {
   // Fetch courses data
   const {
@@ -129,6 +148,7 @@ export function DetailForm({
           examTitle: parsed.examTitle || savedExamData?.title || "",
           examType: (parsed.examType ||
             savedExamData?.examCategory ||
+            assessmentType ||
             "final") as
             | "final"
             | "midterm"
@@ -136,7 +156,9 @@ export function DetailForm({
             | "assignment"
             | "practical"
             | "project"
-            | "homework",
+            | "homework"
+            | "pre_assessment"
+            | "post_assessment",
           noOfAttempt:
             parsed.noOfAttempt || savedExamData?.maxAttempts?.toString() || "",
           course: parsed.course || savedExamData?.courseId || "",
@@ -165,14 +187,16 @@ export function DetailForm({
     // Fallback to saved exam data
     return {
       examTitle: savedExamData?.title || "",
-      examType: (savedExamData?.examCategory || "final") as
+      examType: (savedExamData?.examCategory || assessmentType || "final") as
         | "final"
         | "midterm"
         | "quiz"
         | "assignment"
         | "practical"
         | "project"
-        | "homework",
+        | "homework"
+        | "pre_assessment"
+        | "post_assessment",
       noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
       course: savedExamData?.courseId || "",
       passingScore: savedExamData?.passingScore?.toString() || "",
@@ -187,7 +211,9 @@ export function DetailForm({
   };
 
   const form = useForm({
-    resolver: zodResolver(examDetailSchema),
+    resolver: zodResolver(
+      assessmentType ? assessmentDetailSchema : fullExamDetailSchema
+    ) as any,
     defaultValues: getStoredFormData(),
   });
 
@@ -209,11 +235,50 @@ export function DetailForm({
     });
   }, [examType, clearFormData]);
 
-  // Update form values when localStorage data changes
+  // Update form values when savedExamData changes (for edit mode)
   React.useEffect(() => {
-    const storedData = getStoredFormData();
-    form.reset(storedData);
-  }, [savedExamData, examType]);
+    console.log("DetailForm - useEffect triggered", {
+      savedExamData,
+      hasData: savedExamData && Object.keys(savedExamData).length > 0,
+    });
+
+    // If we have savedExamData, prioritize it over localStorage
+    if (savedExamData && Object.keys(savedExamData).length > 0) {
+      console.log(
+        "DetailForm - Resetting form with savedExamData:",
+        savedExamData
+      );
+
+      const formData = {
+        examTitle: savedExamData.title || "",
+        examType: (savedExamData.examCategory || assessmentType || "final") as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework"
+          | "pre_assessment"
+          | "post_assessment",
+        noOfAttempt: savedExamData.maxAttempts?.toString() || "",
+        course: savedExamData.courseId || "",
+        passingScore: savedExamData.passingScore?.toString() || "",
+        examScore:
+          (savedExamData.examScore || savedExamData.totalMarks)?.toString() ||
+          "",
+        examInstructions: savedExamData.instructions || "",
+        duration: savedExamData.duration?.toString() || "",
+        date: savedExamData.examDate
+          ? new Date(savedExamData.examDate)
+          : new Date(),
+        description: savedExamData.description || "",
+      };
+
+      console.log("DetailForm - Form data to reset:", formData);
+      form.reset(formData);
+    }
+  }, [savedExamData, form]);
 
   // Save form data to localStorage whenever form values change
   React.useEffect(() => {
@@ -309,16 +374,26 @@ export function DetailForm({
     <div className="space-y-6">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(submitHandler)} className="space-y-6">
-          <div className="grid grid-cols-3 gap-4">
+          {/* First Row: Assessment Title, Assessment Type, Course */}
+          <div className="grid gap-4 grid-cols-3">
             <div>
               <FormField
-                control={form.control}
+                control={form.control as any}
                 name="examTitle"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Exam Title</FormLabel>
+                    <FormLabel className="text-xs">
+                      {assessmentType ? "Assessment Title" : "Exam Title"}
+                    </FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. CS101 Final Exam" {...field} />
+                      <Input
+                        placeholder={
+                          assessmentType
+                            ? "Enter Title"
+                            : "e.g. CS101 Final Exam"
+                        }
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -326,9 +401,76 @@ export function DetailForm({
               />
             </div>
 
+            {!assessmentType && (
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="examType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Exam Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Exam Type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {examTypes.map((type) => (
+                            <SelectItem key={type.value} value={type.value}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
+            {assessmentType && (
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="examType"
+                  render={({ field }) => {
+                    // Set the field value to the assessment type
+                    React.useEffect(() => {
+                      field.onChange(assessmentType);
+                    }, [assessmentType, field]);
+
+                    return (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Assessment Type
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            value={
+                              assessmentType === "pre_assessment"
+                                ? "Pre-Assessment"
+                                : "Post-Assessment"
+                            }
+                            disabled
+                            className="bg-gray-100 text-gray-600 cursor-not-allowed"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+              </div>
+            )}
+
             <div>
               <FormField
-                control={form.control}
+                control={form.control as any}
                 name="course"
                 render={({ field }) => (
                   <FormItem>
@@ -343,6 +485,7 @@ export function DetailForm({
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
+                        disabled={disableCourseChange}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -374,21 +517,30 @@ export function DetailForm({
                 )}
               />
             </div>
+          </div>
 
+          {/* Second Row: Estimated Time, Assessment Instructions, Assessment Description */}
+          <div className="grid gap-4 grid-cols-3">
             <div>
               <FormField
-                control={form.control}
+                control={form.control as any}
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs">
-                      Duration (minimum 30 minutes)
+                      {assessmentType
+                        ? "Estimated Time to Complete"
+                        : "Duration (minimum 30 minutes)"}
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min="30"
-                        placeholder="Enter Duration in minutes (minimum 30)"
+                        placeholder={
+                          assessmentType
+                            ? "Enter time"
+                            : "Enter Duration in minutes (minimum 30)"
+                        }
                         {...field}
                       />
                     </FormControl>
@@ -400,131 +552,22 @@ export function DetailForm({
 
             <div>
               <FormField
-                control={form.control}
-                name="examType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Exam Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select Exam Type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {examTypes.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control}
-                name="examScore"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Exam Score</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="50"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control}
-                name="passingScore"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Passing Score (%)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="Enter Passing Score (%)"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Date</FormLabel>
-                    <FormControl>
-                      <DatePicker
-                        date={field.value}
-                        onDateChange={field.onChange}
-                        placeholder="Enter Exam"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control}
-                name="noOfAttempt"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">No of Attempt</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="1"
-                        placeholder="Enter No of Attempt"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div></div>
-
-            <div>
-              <FormField
-                control={form.control}
+                control={form.control as any}
                 name="examInstructions"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Exam Instructions</FormLabel>
+                    <FormLabel className="text-xs">
+                      {assessmentType
+                        ? "Assessment Instructions"
+                        : "Exam Instructions"}
+                    </FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Enter Exam Instructions"
+                        placeholder={
+                          assessmentType
+                            ? "Enter Assessment Instructions"
+                            : "Enter Exam Instructions"
+                        }
                         className="resize-none min-h-[100px]"
                         {...field}
                       />
@@ -537,14 +580,22 @@ export function DetailForm({
 
             <div>
               <FormField
-                control={form.control}
+                control={form.control as any}
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Description</FormLabel>
+                    <FormLabel className="text-xs">
+                      {assessmentType
+                        ? "Assessment Description"
+                        : "Description"}
+                    </FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Enter Description"
+                        placeholder={
+                          assessmentType
+                            ? "Enter Assessment Description"
+                            : "Enter Description"
+                        }
                         className="resize-none min-h-[100px]"
                         {...field}
                       />
@@ -555,6 +606,98 @@ export function DetailForm({
               />
             </div>
           </div>
+
+          {/* Additional fields for regular exams only */}
+          {!assessmentType && (
+            <div className="grid gap-4 grid-cols-3">
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="examScore"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Exam Score</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          placeholder="50"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="passingScore"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">
+                        Passing Score (%)
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          placeholder="Enter Passing Score (%)"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Date</FormLabel>
+                      <FormControl>
+                        <DatePicker
+                          date={field.value}
+                          onDateChange={field.onChange}
+                          placeholder="Enter Exam"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="noOfAttempt"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">No of Attempt</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          placeholder="Enter No of Attempt"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+          )}
         </form>
       </Form>
     </div>

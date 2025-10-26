@@ -30,14 +30,14 @@ export function PublicProfileModal({ isOpen, onClose }: PublicProfileModalProps)
   const profileImageUrl = profile.user?.imageUrl
     ? profile.user.imageUrl.startsWith('http') 
       ? profile.user.imageUrl 
-      : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}${profile.user.imageUrl.startsWith('/') ? '' : '/'}${profile.user.imageUrl}`
+      : `${process.env.NEXT_PUBLIC_API_URL || ""}${profile.user.imageUrl.startsWith('/') ? '' : '/'}${profile.user.imageUrl}`
     : undefined;
 
   // Get banner image URL - check multiple possible sources
   const bannerImageUrl = bannerImage?.bannerUrl
     ? bannerImage.bannerUrl.startsWith('http')
       ? bannerImage.bannerUrl
-      : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}${bannerImage.bannerUrl.startsWith('/') ? '' : '/'}${bannerImage.bannerUrl}`
+      : `${process.env.NEXT_PUBLIC_API_URL || ""}${bannerImage.bannerUrl.startsWith('/') ? '' : '/'}${bannerImage.bannerUrl}`
     : undefined;
 
 

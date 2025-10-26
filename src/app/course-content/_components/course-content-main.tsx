@@ -95,9 +95,7 @@ export function CourseContentMain({
   // Initialize SCORM session - always call the hook but only use it for SCORM content
   // This ensures hooks are called in the same order every render (React rules of hooks)
   const scoId = activeFile?.file?.scorm?.sco_id || "";
-  const backendUrl =
-    process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") ||
-    "http://localhost:4000";
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "";
 
   // Always call the hook at the top level, but it will skip if no scoId (handled in useScormSession)
   const {

@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { CourseFilters } from "@/types/course";
@@ -33,7 +33,7 @@ export function CoursesFilters({
   const router = useRouter();
 
   const handleImportCourse = () => {
-    router.push('/admin/courses/import');
+    router.push("/admin/courses/import");
   };
 
   return (
@@ -56,8 +56,15 @@ export function CoursesFilters({
       <div className="flex items-center gap-4 ml-auto">
         {/* Filter & Export Buttons */}
         <div className="flex items-center gap-1">
-        <DownloadCoursesButton courses={selectedCourses.length > 0 ? selectedCourses : courses} />
-          <AdvanceFilter />
+          <DownloadCoursesButton
+            courses={selectedCourses.length > 0 ? selectedCourses : courses}
+          />
+          <AdvanceFilter
+            onFiltersChange={(advancedFilters) =>
+              onFiltersChange({ ...filters, ...advancedFilters })
+            }
+            currentFilters={filters}
+          />
         </div>
 
         {/* Course Dropdown */}
@@ -69,7 +76,9 @@ export function CoursesFilters({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleImportCourse}>Import course</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleImportCourse}>
+              Import course
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
               Create course
             </DropdownMenuItem>

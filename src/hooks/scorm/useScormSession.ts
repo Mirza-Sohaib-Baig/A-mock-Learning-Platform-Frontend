@@ -49,7 +49,7 @@ export function useScormSession(props: UseScormSessionProps) {
         }
 
         const response = await fetch(
-          `${props.backendUrl}/api/scorm-launcher/launch`,
+          `${props.backendUrl}/scorm-launcher/launch`,
           {
             method: 'POST',
             headers: {

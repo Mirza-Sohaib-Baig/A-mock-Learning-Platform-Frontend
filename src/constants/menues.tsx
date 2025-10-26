@@ -3,7 +3,7 @@ import {
   BarChart3,
   Book,
   Bookmark,
-  Building2,
+  ClipboardCheck,
   FileText,
   Home,
   Shield,
@@ -40,6 +40,11 @@ export const adminMenues: Menu[] = [
     name: "Exams",
     icon: <FileText className="size-4" />,
     path: "/admin/exams",
+  },
+  {
+    name: "Assessments",
+    icon: <ClipboardCheck className="size-4" />,
+    path: "/admin/assessments",
   },
   {
     name: "Resources",
