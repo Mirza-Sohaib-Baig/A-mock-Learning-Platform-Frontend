@@ -1,0 +1,489 @@
+import { Permission, Role } from "@/common/enums/role.enum";
+import { Menu } from "@/types/menues";
+
+export interface MenuItem extends Menu {
+  children?: MenuItem[];
+  requiredPermissions?: Permission[];
+  requiredRoles?: string[];
+  // New properties for fine-grained control
+  viewPermission?: Permission;
+  editPermission?: Permission;
+  deletePermission?: Permission;
+  createPermission?: Permission;
+}
+
+export interface UserPermissions {
+  roles: string[];
+  permissions: string[];
+  userOrganizations?: Array<{
+    organizationId: string;
+    organizationName: string;
+    isAdmin: boolean;
+    role: string;
+    status: string;
+  }>;
+}
+
+/**
+ * Check if user has specific permission
+ */
+function hasPermission(user: UserPermissions, permission: Permission): boolean {
+  if (!user || !user.permissions) return false;
+  
+  // SuperAdmin has all permissions
+  if (user.roles.includes(Role.SuperAdmin)) {
+    return true;
+  }
+  
+  return user.permissions.includes(permission);
+}
+
+/**
+ * Check if user has any of the specified permissions
+ */
+function hasAnyPermission(user: UserPermissions, permissions: Permission[]): boolean {
+  if (!user || !user.permissions) return false;
+  
+  // SuperAdmin has all permissions
+  if (user.roles.includes(Role.SuperAdmin)) {
+    return true;
+  }
+  
+  return permissions.some(permission => user.permissions.includes(permission));
+}
+
+/**
+ * Generate dynamic sidebar menu based on user permissions
+ */
+export function generateDynamicMenu(user: UserPermissions): MenuItem[] {
+  const menuItems: MenuItem[] = [];
+
+  // Helper function to check if user can access menu item
+  const canAccessMenuItem = (item: Partial<MenuItem>): boolean => {
+    return hasAnyPermission(user, item.requiredPermissions || []);
+  };
+
+  // Home - Always available for authenticated users
+  menuItems.push({
+    name: "Home",
+    icon: "Home",
+    path: "/instructor/dashboard",
+  });
+
+  // Users - Only if user can view users
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.USER_ACCOUNT_VIEW,
+      Permission.LEARNER_PROGRESS_VIEW
+    ]
+  })) {
+    const userChildren = [];
+    
+    // Add "Manage Students" if user can view user accounts
+    if (hasPermission(user, Permission.USER_ACCOUNT_VIEW)) {
+      userChildren.push({
+        name: "Manage Students",
+        path: "/instructor/users",
+      } as MenuItem);
+    }
+    
+    // Add "Student Progress" if user can view progress
+    if (hasPermission(user, Permission.LEARNER_PROGRESS_VIEW)) {
+      userChildren.push({
+        name: "Student Progress",
+        path: "/instructor/users/progress",
+      } as MenuItem);
+    }
+
+    menuItems.push({
+      name: "Users",
+      icon: "Users",
+      path: userChildren.length > 0 ? "" : "/instructor/users",
+      children: userChildren.length > 0 ? userChildren : undefined,
+      viewPermission: Permission.USER_ACCOUNT_VIEW,
+      editPermission: Permission.USER_ACCOUNT_EDIT,
+      deletePermission: Permission.USER_ACCOUNT_DELETE,
+      createPermission: Permission.USER_ACCOUNT_CREATE,
+    });
+  }
+
+  // Courses - Fine-grained permission control
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.COURSE_CONTENT_VIEW,
+      Permission.COURSE_COURSES_VIEW
+    ]
+  })) {
+    const courseChildren = [];
+    
+    // Add "View Courses" if user can view courses
+    if (hasPermission(user, Permission.COURSE_COURSES_VIEW)) {
+      courseChildren.push({
+        name: "View Courses",
+        path: "/instructor/courses",
+      } as MenuItem);
+    }
+    
+    // Add "Create Course" if user can create courses
+    if (hasPermission(user, Permission.COURSE_CONTENT_CREATE)) {
+      courseChildren.push({
+        name: "Create Course",
+        path: "/instructor/courses/create",
+      } as MenuItem);
+    }
+    
+    // Add "Manage Courses" if user can edit courses
+    if (hasPermission(user, Permission.COURSE_CONTENT_EDIT)) {
+      courseChildren.push({
+        name: "Manage Courses",
+        path: "/instructor/courses/manage",
+      } as MenuItem);
+    }
+
+    menuItems.push({
+      name: "Courses",
+      icon: "Book",
+      path: courseChildren.length > 0 ? "" : "/instructor/courses",
+      children: courseChildren.length > 0 ? courseChildren : undefined,
+      viewPermission: Permission.COURSE_COURSES_VIEW,
+      editPermission: Permission.COURSE_CONTENT_EDIT,
+      deletePermission: Permission.COURSE_CONTENT_DELETE,
+      createPermission: Permission.COURSE_CONTENT_CREATE,
+    });
+  }
+
+  // Assessments - Fine-grained permission control
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.ASSESSMENT_QUIZZES_VIEW,
+      Permission.ASSESSMENT_ASSIGNMENTS_VIEW,
+      Permission.ASSESSMENT_GRADING_VIEW
+    ]
+  })) {
+    const assessmentChildren = [];
+    
+    // Add "View Assignments" if user can view assignments
+    if (hasPermission(user, Permission.ASSESSMENT_ASSIGNMENTS_VIEW)) {
+      assessmentChildren.push({
+        name: "View Assignments",
+        path: "/instructor/assessments/assignments",
+      } as MenuItem);
+    }
+    
+    // Add "Create Assignment" if user can create assignments
+    if (hasPermission(user, Permission.ASSESSMENT_ASSIGNMENTS_CREATE)) {
+      assessmentChildren.push({
+        name: "Create Assignment",
+        path: "/instructor/assessments/assignments/create",
+      } as MenuItem);
+    }
+    
+    // Add "Grade Assignments" if user can grade
+    if (hasPermission(user, Permission.ASSESSMENT_GRADING_VIEW)) {
+      assessmentChildren.push({
+        name: "Grade Assignments",
+        path: "/instructor/assessments/grading",
+      } as MenuItem);
+    }
+    
+    // Add "View Quizzes" if user can view quizzes
+    if (hasPermission(user, Permission.ASSESSMENT_QUIZZES_VIEW)) {
+      assessmentChildren.push({
+        name: "View Quizzes",
+        path: "/instructor/assessments/quizzes",
+      } as MenuItem);
+    }
+
+    menuItems.push({
+      name: "Assessments",
+      icon: "ClipboardCheck",
+      path: assessmentChildren.length > 0 ? "" : "/instructor/assessments",
+      children: assessmentChildren.length > 0 ? assessmentChildren : undefined,
+      viewPermission: Permission.ASSESSMENT_ASSIGNMENTS_VIEW,
+      editPermission: Permission.ASSESSMENT_ASSIGNMENTS_EDIT,
+      deletePermission: Permission.ASSESSMENT_ASSIGNMENTS_DELETE,
+      createPermission: Permission.ASSESSMENT_ASSIGNMENTS_CREATE,
+    });
+  }
+
+  // RQ Resilience - Only if user has specific permissions
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.COURSE_CONTENT_VIEW,
+      Permission.ASSESSMENT_GRADING_VIEW
+    ]
+  })) {
+    menuItems.push({
+      name: "RQ Resilience",
+      icon: "BarChart3",
+      path: "/instructor/rq-resilience",
+      viewPermission: Permission.COURSE_CONTENT_VIEW,
+      editPermission: Permission.ASSESSMENT_GRADING_EDIT,
+    });
+  }
+
+  // Resources - Fine-grained permission control
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.COURSE_RESOURCES_VIEW
+    ]
+  })) {
+    const resourceChildren = [];
+    
+    // Add "View Resources" if user can view resources
+    if (hasPermission(user, Permission.COURSE_RESOURCES_VIEW)) {
+      resourceChildren.push({
+        name: "View Resources",
+        path: "/instructor/resources",
+      } as MenuItem);
+    }
+    
+    // Add "Upload Resources" if user can create resources
+    if (hasPermission(user, Permission.COURSE_RESOURCES_CREATE)) {
+      resourceChildren.push({
+        name: "Upload Resources",
+        path: "/instructor/resources/upload",
+      } as MenuItem);
+    }
+
+    menuItems.push({
+      name: "Resources",
+      icon: "FolderOpen",
+      path: resourceChildren.length > 0 ? "" : "/instructor/resources",
+      children: resourceChildren.length > 0 ? resourceChildren : undefined,
+      viewPermission: Permission.COURSE_RESOURCES_VIEW,
+      editPermission: Permission.COURSE_RESOURCES_EDIT,
+      deletePermission: Permission.COURSE_RESOURCES_DELETE,
+      createPermission: Permission.COURSE_RESOURCES_CREATE,
+    });
+  }
+
+  // Report & Analytics - Only if user can view analytics
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.LEARNER_PROGRESS_VIEW,
+      Permission.LEARNER_GRADES_VIEW
+    ]
+  })) {
+    menuItems.push({
+      name: "Report & Analytics",
+      icon: "TrendingUp",
+      path: "/instructor/analytics",
+      viewPermission: Permission.LEARNER_PROGRESS_VIEW,
+    });
+  }
+
+  // Event & Sessions - Only if user can view sessions
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.COURSE_CONTENT_VIEW
+    ]
+  })) {
+    menuItems.push({
+      name: "Event & Sessions",
+      icon: "CalendarCheck",
+      path: "/instructor/sessions",
+      viewPermission: Permission.COURSE_CONTENT_VIEW,
+    });
+  }
+
+  // Chats - Only if user can communicate
+  if (canAccessMenuItem({
+    requiredPermissions: [
+      Permission.LEARNER_INFORMATION_VIEW
+    ]
+  })) {
+    menuItems.push({
+      name: "Chats",
+      icon: "MessageCircle",
+      path: "/instructor/chats",
+      viewPermission: Permission.LEARNER_INFORMATION_VIEW,
+    });
+  }
+
+  return menuItems;
+}
+
+/**
+ * Generate menu for different user types based on their primary role
+ */
+export function generateMenuByRole(user: UserPermissions): MenuItem[] {
+  const primaryRole = getPrimaryRole(user.roles);
+  
+  switch (primaryRole) {
+    case Role.SuperAdmin:
+      return generateSuperAdminMenu(user);
+    case Role.Admin:
+      return generateAdminMenu(user);
+    case Role.Instructor:
+      return generateDynamicMenu(user);
+    case Role.Learner:
+    case Role.Student:
+    case Role.StudentUpper:
+      return generateLearnerMenu(user);
+    default:
+      return generateDynamicMenu(user);
+  }
+}
+
+/**
+ * Generate SuperAdmin menu with all permissions
+ */
+function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
+  return [
+    {
+      name: "Home",
+      icon: "Home",
+      path: "/admin",
+    },
+    {
+      name: "Users",
+      icon: "Users",
+      path: "/admin/users",
+    },
+    {
+      name: "Courses",
+      icon: "Book",
+      path: "/admin/courses",
+    },
+    {
+      name: "Assessments",
+      icon: "ClipboardCheck",
+      path: "/admin/assessments",
+    },
+    {
+      name: "B2B Control",
+      icon: "BarChart3",
+      path: "/admin/b2b-control",
+    },
+    {
+      name: "Resources",
+      icon: "FolderOpen",
+      path: "/admin/resources",
+    },
+    {
+      name: "Report & Analytics",
+      icon: "TrendingUp",
+      path: "/admin/analytics",
+    },
+    {
+      name: "Event & Sessions",
+      icon: "CalendarCheck",
+      path: "/admin/sessions",
+    },
+    {
+      name: "Chats",
+      icon: "MessageCircle",
+      path: "/admin/chats",
+    },
+  ];
+}
+
+/**
+ * Generate Admin menu with organization-scoped permissions
+ */
+function generateAdminMenu(user: UserPermissions): MenuItem[] {
+  return [
+    {
+      name: "Home",
+      icon: "Home",
+      path: "/admin",
+    },
+    {
+      name: "Users",
+      icon: "Users",
+      path: "/admin/users",
+    },
+    {
+      name: "Courses",
+      icon: "Book",
+      path: "/admin/courses",
+    },
+    {
+      name: "Assessments",
+      icon: "ClipboardCheck",
+      path: "/admin/assessments",
+    },
+    {
+      name: "Resources",
+      icon: "FolderOpen",
+      path: "/admin/resources",
+    },
+    {
+      name: "Report & Analytics",
+      icon: "TrendingUp",
+      path: "/admin/analytics",
+    },
+    {
+      name: "Event & Sessions",
+      icon: "CalendarCheck",
+      path: "/admin/sessions",
+    },
+    {
+      name: "Chats",
+      icon: "MessageCircle",
+      path: "/admin/chats",
+    },
+  ];
+}
+
+/**
+ * Generate Learner menu with limited permissions
+ */
+function generateLearnerMenu(user: UserPermissions): MenuItem[] {
+  return [
+    {
+      name: "Home",
+      icon: "Home",
+      path: "/home",
+    },
+    {
+      name: "My Courses",
+      icon: "Book",
+      path: "/home/courses",
+    },
+    {
+      name: "Assignments",
+      icon: "ClipboardCheck",
+      path: "/home/assignments",
+    },
+    {
+      name: "Resources",
+      icon: "FolderOpen",
+      path: "/home/resources",
+    },
+    {
+      name: "Progress",
+      icon: "TrendingUp",
+      path: "/home/progress",
+    },
+    {
+      name: "Chats",
+      icon: "MessageCircle",
+      path: "/home/chats",
+    },
+  ];
+}
+
+/**
+ * Get primary role from user roles
+ */
+function getPrimaryRole(roles: string[]): string {
+  if (roles.includes(Role.SuperAdmin)) return Role.SuperAdmin;
+  if (roles.includes(Role.Admin)) return Role.Admin;
+  if (roles.includes(Role.Instructor)) return Role.Instructor;
+  if (roles.includes(Role.Learner) || roles.includes(Role.Student) || roles.includes(Role.StudentUpper)) return Role.Learner;
+  return Role.User;
+}
+
+/**
+ * Utility function to check user permissions for specific actions
+ */
+export function getUserPermissionsForMenu(user: UserPermissions, menuItem: MenuItem) {
+  return {
+    canView: menuItem.viewPermission ? hasPermission(user, menuItem.viewPermission) : true,
+    canEdit: menuItem.editPermission ? hasPermission(user, menuItem.editPermission) : false,
+    canDelete: menuItem.deletePermission ? hasPermission(user, menuItem.deletePermission) : false,
+    canCreate: menuItem.createPermission ? hasPermission(user, menuItem.createPermission) : false,
+  };
+}

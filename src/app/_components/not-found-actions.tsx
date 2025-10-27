@@ -26,7 +26,7 @@ export function NotFoundActions() {
     } else if (isSuperadminRole(user.roles)) {
       return "/admin";
     } else if (isInstructorRole(user.roles)) {
-      return "/instructor";
+      return "/instructor/dashboard";
     } else {
       return "/admin";
     }

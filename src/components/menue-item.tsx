@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { iconMap } from "@/lib/icon-mapper";
 
 export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   const pathname = usePathname();
@@ -31,7 +32,21 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
     if (menu.name === "Log Out") {
       return <ArrowRight className="h-4 w-4 text-gray-500" />;
     }
-    return menu.icon;
+    
+    // Handle icon from dynamic menu
+    if (menu.icon) {
+      // If it's already a React component (JSX element), return it
+      if (typeof menu.icon === 'object') {
+        return menu.icon;
+      }
+      // If it's a string (icon name), get the component from iconMap
+      if (typeof menu.icon === 'string') {
+        const IconComponent = iconMap[menu.icon as keyof typeof iconMap];
+        return IconComponent ? <IconComponent className="size-4" /> : null;
+      }
+    }
+    
+    return null;
   };
 
 

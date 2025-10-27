@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 const protectedRoutes = {
   "/admin": ["superadmin", "admin"],
   "/instructor": ["instructor", "admin", "superadmin"],
+  "/instructor/dashboard": ["instructor", "admin", "superadmin"],
   "/home": ["learner", "student", "Student"],
   "/profile": [
     "user",

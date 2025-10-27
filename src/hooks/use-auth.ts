@@ -8,6 +8,7 @@ import {
   superadminMenues,
   userMenues,
 } from "@/constants/menues";
+import { generateMenuByRole } from "@/lib/dynamic-menu";
 import {
   canAccessOrganization,
   getUserOrganizationIds,
@@ -67,26 +68,9 @@ export function useAuth() {
 
           setUser(userData);
 
-          // Set appropriate menu based on role hierarchy
-          const primaryRole = getPrimaryRole(userData.roles);
-          switch (primaryRole) {
-            case Role.SuperAdmin:
-              setMenues(superadminMenues);
-              break;
-            case Role.Admin:
-              setMenues(adminMenues);
-              break;
-            case Role.Instructor:
-              setMenues(instructorMenues);
-              break;
-            case Role.Learner:
-            case Role.Student:
-            case Role.StudentUpper:
-              setMenues(userMenues);
-              break;
-            default:
-              setMenues(userMenues);
-          }
+          // Generate dynamic menu based on user permissions and roles
+          const dynamicMenu = generateMenuByRole(userData);
+          setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
             ...prev,
@@ -210,26 +194,9 @@ export function useAuth() {
 
           setUser(userData);
 
-          // Set appropriate menu based on role hierarchy
-          const primaryRole = getPrimaryRole(userData.roles);
-          switch (primaryRole) {
-            case Role.SuperAdmin:
-              setMenues(superadminMenues);
-              break;
-            case Role.Admin:
-              setMenues(adminMenues);
-              break;
-            case Role.Instructor:
-              setMenues(instructorMenues);
-              break;
-            case Role.Learner:
-            case Role.Student:
-            case Role.StudentUpper:
-              setMenues(userMenues);
-              break;
-            default:
-              setMenues(userMenues);
-          }
+          // Generate dynamic menu based on user permissions and roles
+          const dynamicMenu = generateMenuByRole(userData);
+          setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
             ...prev,
@@ -297,15 +264,4 @@ export function useAuth() {
     getUserOrganizationIds: () =>
       authState.user ? getUserOrganizationIds(authState.user) : [],
   };
-}
-
-/**
- * Helper function to get primary role
- */
-function getPrimaryRole(roles: string[]): string {
-  if (isSuperadminRole(roles)) return Role.SuperAdmin;
-  if (isAdminRole(roles)) return Role.Admin;
-  if (isInstructorRole(roles)) return Role.Instructor;
-  if (isLearnerRole(roles)) return Role.Learner;
-  return Role.User;
 }

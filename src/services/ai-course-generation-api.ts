@@ -110,7 +110,7 @@ export class AICourseGenerationApiService {
           data: GenerateContentResponse;
         };
       }>(
-        "/courses/generate-content",
+        "/courses/ai/generate-content",
         request
       );
       
@@ -138,7 +138,7 @@ export class AICourseGenerationApiService {
           data: ModifyContentResponse;
         };
       }>(
-        "/courses/modify-content",
+        "/courses/ai/modify-content",
         request
       );
       
@@ -166,7 +166,7 @@ export class AICourseGenerationApiService {
           data: Conversation;
         };
       }>(
-        `/courses/conversation/${conversationId}`
+        `/courses/ai/conversation/${conversationId}`
       );
       
       // Handle the nested response structure
@@ -193,7 +193,7 @@ export class AICourseGenerationApiService {
           data: SaveContentResponse;
         };
       }>(
-        `/courses/${courseId}/save-content`,
+        `/courses/ai/${courseId}/save-content`,
         request
       );
       
@@ -221,7 +221,7 @@ export class AICourseGenerationApiService {
           data: ConversationsResponse;
         };
       }>(
-        `/courses/${courseId}/conversations`
+        `/courses/ai/${courseId}/conversations`
       );
       
       // Handle the nested response structure

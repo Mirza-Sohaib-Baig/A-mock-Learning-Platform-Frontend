@@ -31,6 +31,13 @@ export interface Course {
   dateCreated?: string;
   updatedAt?: string;
   manifest?: any;
+  // Instructor-specific fields
+  instructorId?: string;
+  instructorName?: string;
+  enrollmentCount?: number;
+  organizationId?: string;
+  isInstructorLed?: boolean;
+  createdAt?: string;
   // Enrolled students data
   enrolledStudents?: Array<{
     userId: string;

@@ -32,6 +32,15 @@ export interface User {
   subscriptionProductNames?: string[];
   subscriptionLastWebhookTimestamp?: string | null;
   dateCreated?: string; // API response field
+  
+  // Organization fields
+  userOrganizations?: Array<{
+    organizationId: string;
+    organizationName: string;
+    isAdmin: boolean;
+    role: string;
+    status: string;
+  }>;
 }
 
 export interface UserFilters {

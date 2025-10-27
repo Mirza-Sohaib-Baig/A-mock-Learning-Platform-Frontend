@@ -4,88 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
+import { getIconComponent } from "@/lib/icon-mapper";
 import { cn } from "@/lib/utils";
 import {
-  BarChart3,
-  Book,
-  CalendarCheck,
   ChevronLeft,
-  ClipboardCheck,
-  FolderOpen,
-  Home,
   LogOut,
-  MessageCircle,
   Settings,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-const instructorMenues = [
-  {
-    name: "Home",
-    icon: <Home className="size-4" />,
-    path: "/instructor",
-  },
-  {
-    name: "Users",
-    icon: <Users className="size-4" />,
-    path: "",
-    children: [
-      {
-        name: "Manage Students",
-        path: "/instructor/users",
-      },
-      {
-        name: "Student Progress",
-        path: "/instructor/users/progress",
-      },
-    ],
-  },
-  {
-    name: "Courses",
-    icon: <Book className="size-4" />,
-    path: "/instructor/courses",
-  },
-  {
-    name: "Assessments",
-    icon: <ClipboardCheck className="size-4" />,
-    path: "/instructor/assessments",
-  },
-  {
-    name: "RQ Resilience",
-    icon: <BarChart3 className="size-4" />,
-    path: "/instructor/rq-resilience",
-  },
-  {
-    name: "Resources",
-    icon: <FolderOpen className="size-4" />,
-    path: "/instructor/resources",
-  },
-  {
-    name: "Report & Analytics",
-    icon: <TrendingUp className="size-4" />,
-    path: "/instructor/analytics",
-  },
-  {
-    name: "Event & Sessions",
-    icon: <CalendarCheck className="size-4" />,
-    path: "/instructor/sessions",
-  },
-  {
-    name: "Chats",
-    icon: <MessageCircle className="size-4" />,
-    path: "/instructor/chats",
-  },
-];
-
 interface MenuItemProps {
   menu: {
     name: string;
-    icon: React.ReactNode;
+    icon: string;
     path: string;
     children?: { name: string; path: string }[];
   };
@@ -123,7 +57,7 @@ function MenuItem({ menu }: MenuItemProps) {
           }
         )}
       >
-        <div className="flex items-center justify-center">{menu.icon}</div>
+        <div className="flex items-center justify-center">{getIconComponent(menu.icon)}</div>
         <span className={cn({ hidden: isCollapsed })}>{menu.name}</span>
       </button>
     </li>
@@ -131,7 +65,7 @@ function MenuItem({ menu }: MenuItemProps) {
 }
 
 export function InstructorSidebar() {
-  const { isCollapsed, toggleSidebar } = useSidebar();
+  const { isCollapsed, toggleSidebar, menues } = useSidebar();
   const { logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -190,7 +124,7 @@ export function InstructorSidebar() {
       </div>
       <nav className="flex flex-col gap-2 px-3 h-[calc(100vh-120px)]">
         <ul className="space-y-1">
-          {instructorMenues.map((menu) => (
+          {menues.map((menu) => (
             <MenuItem menu={menu} key={menu.name} />
           ))}
         </ul>

@@ -17,12 +17,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import {
-  adminMenues,
-  instructorMenues,
-  superadminMenues,
-  userMenues,
-} from "@/constants/menues";
+import { generateMenuByRole } from "@/lib/dynamic-menu";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import {
@@ -75,22 +70,21 @@ export default function SigninPage() {
             const isInstructor = isInstructorRole(user.roles);
             const isAdmin = isAdminRole(user.roles);
 
-            // Set appropriate menu based on role hierarchy
+            // Generate dynamic menu based on user permissions and roles
+            const dynamicMenu = generateMenuByRole(user);
+            setMenues(dynamicMenu);
+
+            // Redirect based on role hierarchy
             if (isSuperadmin) {
-              setMenues(superadminMenues);
               router.push("/admin");
             } else if (isAdmin) {
-              setMenues(adminMenues);
               router.push("/admin");
             } else if (isInstructor) {
-              setMenues(instructorMenues);
-              router.push("/instructor");
+              router.push("/instructor/dashboard");
             } else if (isLearner) {
-              setMenues(userMenues);
               router.push("/home");
             } else {
               // Default fallback
-              setMenues(userMenues);
               router.push("/home");
             }
           }
@@ -147,22 +141,21 @@ export default function SigninPage() {
       const isInstructor = isInstructorRole(user.roles);
       const isAdmin = isAdminRole(user.roles);
 
-      // Set appropriate menu based on role hierarchy
+      // Generate dynamic menu based on user permissions and roles
+      const dynamicMenu = generateMenuByRole(user);
+      setMenues(dynamicMenu);
+
+      // Redirect based on role hierarchy
       if (isSuperadmin) {
-        setMenues(superadminMenues);
         router.push("/admin");
       } else if (isAdmin) {
-        setMenues(adminMenues);
         router.push("/admin");
       } else if (isInstructor) {
-        setMenues(instructorMenues);
-        router.push("/instructor");
+        router.push("/instructor/dashboard");
       } else if (isLearner) {
-        setMenues(userMenues);
         router.push("/home");
       } else {
         // Default fallback
-        setMenues(userMenues);
         router.push("/home");
       }
     } catch (error: any) {
