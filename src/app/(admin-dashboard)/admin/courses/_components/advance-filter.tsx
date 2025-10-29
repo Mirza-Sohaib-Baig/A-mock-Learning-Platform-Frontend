@@ -1,15 +1,5 @@
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Filter } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
   Form,
   FormControl,
   FormField,
@@ -23,38 +13,59 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Filter } from "lucide-react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   advanceFilterSchema,
-  type AdvanceFilterFormData,
   categoryOptions,
-  levelOptions,
   durationOptions,
-  instructorOptions,
-  statusOptions,
   enrollmentRangeOptions,
+  instructorOptions,
+  levelOptions,
+  statusOptions,
   tagsOptions,
+  typeOptions,
+  type AdvanceFilterFormData,
 } from "./schemas/advance-filter";
 
-export function AdvanceFilter() {
+interface AdvanceFilterProps {
+  onFiltersChange?: (filters: AdvanceFilterFormData) => void;
+  currentFilters?: AdvanceFilterFormData;
+}
+
+export function AdvanceFilter({
+  onFiltersChange,
+  currentFilters,
+}: AdvanceFilterProps) {
   const [open, setOpen] = useState(false);
 
   const form = useForm<AdvanceFilterFormData>({
     resolver: zodResolver(advanceFilterSchema),
     defaultValues: {
-      category: "",
-      level: "",
-      duration: "",
-      instructor: "",
-      status: "",
-      enrollmentRange: "",
-      tags: "",
+      category: currentFilters?.category || "",
+      level: currentFilters?.level || "",
+      duration: currentFilters?.duration || "",
+      instructor: currentFilters?.instructor || "",
+      status: currentFilters?.status || "",
+      enrollmentRange: currentFilters?.enrollmentRange || "",
+      tags: currentFilters?.tags || "",
+      type: currentFilters?.type || "",
     },
   });
 
   const onSubmit = (data: AdvanceFilterFormData) => {
-    console.log("Filter data:", data);
-    // Handle filter application here
+    if (onFiltersChange) {
+      onFiltersChange(data);
+    }
     setOpen(false);
   };
 
@@ -63,15 +74,25 @@ export function AdvanceFilter() {
     setOpen(false);
   };
 
+  // Count active filters
+  const activeFiltersCount = Object.values(currentFilters || {}).filter(
+    (value) => value && value !== ""
+  ).length;
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+          className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100 relative"
         >
           <Filter className="h-4 w-4" />
+          {activeFiltersCount > 0 && (
+            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">
+              {activeFiltersCount}
+            </span>
+          )}
         </Button>
       </SheetTrigger>
       <SheetContent className="w-[400px] sm:w-[540px]">
@@ -259,19 +280,68 @@ export function AdvanceFilter() {
                 )}
               />
 
+              {/* Type */}
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {typeOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-6">
+              <div className="flex justify-between items-center pt-6">
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={onCancel}
-                  className="px-6"
+                  variant="ghost"
+                  onClick={() => {
+                    form.reset();
+                    if (onFiltersChange) {
+                      onFiltersChange({
+                        category: "",
+                        level: "",
+                        duration: "",
+                        instructor: "",
+                        status: "",
+                        enrollmentRange: "",
+                        tags: "",
+                        type: "",
+                      });
+                    }
+                  }}
+                  className="text-gray-600 hover:text-gray-900"
                 >
-                  Cancel
+                  Clear All
                 </Button>
-                <Button type="submit" className="px-6">
-                  Apply
-                </Button>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onCancel}
+                    className="px-6"
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="px-6">
+                    Apply
+                  </Button>
+                </div>
               </div>
             </form>
           </Form>

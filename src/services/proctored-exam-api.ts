@@ -5,28 +5,28 @@ export interface CreateProctoredExamRequest {
   title: string;
   description: string;
   examType: "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
   courseId: string;
   duration: number;
-  examDate: string;
-  maxAttempts: number;
-  passingScore: number;
-  instructions: string;
-  examScore: number;
+  examDate?: string; // Optional for assessments (backend sets default)
+  maxAttempts?: number; // Optional for assessments (backend sets default)
+  passingScore?: number; // Optional for assessments (backend sets default)
+  instructions?: string; // Optional for assessments
+  examScore?: number; // Optional for assessments (backend sets default)
 }
 
 export interface UpdateProctoredExamDetailsRequest {
   title: string;
   description: string;
   examType: "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
   courseId: string;
   duration: number;
-  examDate: string;
-  maxAttempts: number;
-  passingScore: number;
-  instructions: string; 
-  examScore: number;
+  examDate?: string; // Optional for assessments (backend sets default)
+  maxAttempts?: number; // Optional for assessments (backend sets default)
+  passingScore?: number; // Optional for assessments (backend sets default)
+  instructions?: string; // Optional for assessments
+  examScore?: number; // Optional for assessments (backend sets default)
 }
 
 export interface ProctoredExam {

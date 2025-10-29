@@ -76,13 +76,13 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
           key={menu.name}
           onClick={handleToggle}
         >
-          {(menu.icon || getMenuIcon()) && (
+          {getMenuIcon() && (
             <div
               className={cn("flex items-center justify-center", {
                 "size-4": isCollapsed,
               })}
             >
-              {getMenuIcon() || menu.icon}
+              {getMenuIcon()}
             </div>
           )}
           <span className={cn("flex-1", { hidden: isCollapsed })}>

@@ -8,6 +8,7 @@ export const advanceFilterSchema = z.object({
   status: z.string().optional(),
   enrollmentRange: z.string().optional(),
   tags: z.string().optional(),
+  type: z.string().optional(),
 });
 
 export type AdvanceFilterFormData = z.infer<typeof advanceFilterSchema>;
@@ -76,4 +77,9 @@ export const tagsOptions = [
   { value: "responsive-design", label: "Responsive Design" },
   { value: "full-stack", label: "Full Stack" },
   { value: "hackathon", label: "Hackathon" },
+];
+
+export const typeOptions = [
+  { value: "self-paced", label: "Self-paced" },
+  { value: "instructor-led", label: "Instructor-led" },
 ];

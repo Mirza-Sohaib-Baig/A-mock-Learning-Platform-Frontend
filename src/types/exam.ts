@@ -4,7 +4,7 @@ export interface ExamApiResponse {
   title: string;
   description: string;
   examType: "practicum" | "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
   duration: number; // in minutes
   examScore: number; // total marks
   passingScore: number;
@@ -44,6 +44,7 @@ export interface Exam {
   status: 'Draft' | 'Published' | 'Active' | 'Completed' | 'Cancelled';
   createdAt: Date;
   updatedAt: Date;
+  examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
 }
 
 export interface ExamFormData {
@@ -59,32 +60,43 @@ export interface ExamFormData {
 }
 
 // Helper function to convert API response to frontend format
-export function convertApiExamToFrontend(apiExam: ExamApiResponse): Exam {
+export function convertApiExamToFrontend(apiExam: any): Exam {
+  // Map course code to examCategory
+  let examCategory: Exam['examCategory'];
+  if (apiExam.course?.code === 'POST_ASSESSMENT') {
+    examCategory = 'post_assessment';
+  } else if (apiExam.course?.code === 'PRE_ASSESSMENT') {
+    examCategory = 'pre_assessment';
+  } else {
+    examCategory = apiExam.examCategory || apiExam.course?.code?.toLowerCase();
+  }
+
   return {
-    id: apiExam.examId,
+    id: apiExam.id || apiExam.examId,
     title: apiExam.title,
     course: {
-      id: apiExam.courseId,
-      name: apiExam.description, // Using description as course name for now
-      code: apiExam.examCategory.toUpperCase(), // Using examCategory as course code
+      id: apiExam.course?.id || apiExam.courseId,
+      name: apiExam.course?.name || apiExam.description,
+      code: apiExam.course?.code || apiExam.course?.title || "UNKNOWN",
     },
     instructor: {
-      id: apiExam.instructorId,
-      name: "Instructor", // This would need to be fetched separately
+      id: apiExam.instructor?.id || apiExam.instructorId,
+      name: apiExam.instructor?.name || "Instructor",
     },
-    totalMarks: apiExam.examScore,
-    passingMarks: apiExam.passingScore,
-    questions: 0, // Not provided in API response
-    type: mapExamTypeToFrontend(apiExam.examType),
+    totalMarks: apiExam.totalMarks || apiExam.examScore,
+    passingMarks: typeof apiExam.passingMarks === 'string' ? parseFloat(apiExam.passingMarks) : apiExam.passingMarks || apiExam.passingScore,
+    questions: apiExam.questions || 0,
+    type: apiExam.type || mapExamTypeToFrontend(apiExam.examType),
     duration: apiExam.duration,
-    scheduledAt: new Date(apiExam.examDate),
-    submissions: {
-      submitted: 0, // Not provided in API response
-      total: 0, // Not provided in API response
+    scheduledAt: new Date(apiExam.scheduledAt || apiExam.examDate),
+    submissions: apiExam.submissions || {
+      submitted: 0,
+      total: 0,
     },
-    status: mapStatusToFrontend(apiExam.status),
+    status: apiExam.status || mapStatusToFrontend(apiExam.status),
     createdAt: new Date(apiExam.createdAt),
     updatedAt: new Date(apiExam.updatedAt),
+    examCategory: examCategory,
   };
 }
 

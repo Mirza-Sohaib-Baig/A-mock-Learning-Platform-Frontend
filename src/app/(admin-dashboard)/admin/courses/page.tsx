@@ -13,8 +13,11 @@ import { EditCourseModal } from "./_components/edit-course-modal";
 
 export default function Courses() {
   // Use debounced search hook
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
-  
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch(
+    "",
+    3000
+  );
+
   const [filters, setFilters] = useState<CourseFilters>({
     search: "",
   });
@@ -44,7 +47,34 @@ export default function Courses() {
   });
 
   // Extract courses from API response
-  const courses = coursesResponse?.data?.items || [];
+  const allCourses = coursesResponse?.data?.items || [];
+
+  // Apply client-side filtering for advanced filters
+  const courses = allCourses.filter((course: Course) => {
+    // Type filter
+    if (filters.type) {
+      const isInstructorLed = course.isInstructorLed || false;
+      if (filters.type === "instructor-led" && !isInstructorLed) return false;
+      if (filters.type === "self-paced" && isInstructorLed) return false;
+    }
+
+    // Level filter
+    if (filters.level && course.level && course.level !== filters.level) {
+      return false;
+    }
+
+    // Instructor filter (match by name)
+    if (filters.instructor && course.instructor) {
+      const instructorName =
+        `${course.instructor.firstName} ${course.instructor.lastName}`.toLowerCase();
+      if (!instructorName.includes(filters.instructor.toLowerCase())) {
+        return false;
+      }
+    }
+
+    // Add more filters as needed
+    return true;
+  });
 
   // Extract pagination info from API response
   const totalEntries = coursesResponse?.data?.total || 0;
@@ -81,7 +111,7 @@ export default function Courses() {
     setSearchValue(newFilters.search);
     // Keep other filters (if any) in the filters state, but don't include search
     const { search, ...otherFilters } = newFilters;
-    setFilters(prev => ({ ...prev, ...otherFilters }));
+    setFilters((prev) => ({ ...prev, ...otherFilters }));
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 

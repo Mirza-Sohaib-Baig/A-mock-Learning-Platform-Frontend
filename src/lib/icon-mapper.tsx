@@ -3,12 +3,15 @@
 import { 
   BarChart3, 
   Book, 
+  Bookmark,
   CalendarCheck, 
   ClipboardCheck, 
+  FileText,
   FolderOpen, 
   Home, 
   MessageCircle, 
   Settings, 
+  Shield,
   TrendingUp, 
   Users 
 } from "lucide-react";
@@ -27,6 +30,9 @@ export const iconMap = {
   CalendarCheck: CalendarCheck,
   MessageCircle: MessageCircle,
   Settings: Settings,
+  FileText: FileText,
+  Bookmark: Bookmark,
+  Shield: Shield,
 } as const;
 
 export type IconName = keyof typeof iconMap;

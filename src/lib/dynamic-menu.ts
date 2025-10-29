@@ -339,7 +339,21 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
     {
       name: "Users",
       icon: "Users",
-      path: "/admin/users",
+      path: "",
+      children: [
+        {
+          name: "Manage Users",
+          path: "/admin/users",
+        },
+        {
+          name: "Roles & Permissions",
+          path: "/admin/users/roles-permissions",
+        },
+        {
+          name: "Organizations",
+          path: "/admin/organizations",
+        },
+      ],
     },
     {
       name: "Courses",
@@ -347,34 +361,24 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/courses",
     },
     {
-      name: "Assessments",
-      icon: "ClipboardCheck",
-      path: "/admin/assessments",
-    },
-    {
-      name: "B2B Control",
-      icon: "BarChart3",
-      path: "/admin/b2b-control",
+      name: "Exams",
+      icon: "FileText",
+      path: "/admin/exams",
     },
     {
       name: "Resources",
-      icon: "FolderOpen",
+      icon: "Bookmark",
       path: "/admin/resources",
     },
     {
-      name: "Report & Analytics",
-      icon: "TrendingUp",
-      path: "/admin/analytics",
+      name: "RQ Resilience",
+      icon: "Shield",
+      path: "/admin/rq-resilience",
     },
     {
-      name: "Event & Sessions",
-      icon: "CalendarCheck",
-      path: "/admin/sessions",
-    },
-    {
-      name: "Chats",
-      icon: "MessageCircle",
-      path: "/admin/chats",
+      name: "Reports & Analytics",
+      icon: "BarChart3",
+      path: "/admin/reports",
     },
   ];
 }
@@ -392,12 +396,27 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
     {
       name: "Users",
       icon: "Users",
-      path: "/admin/users",
+      path: "",
+      children: [
+        {
+          name: "Manage Users",
+          path: "/admin/users",
+        },
+        {
+          name: "Roles & Permissions",
+          path: "/admin/users/roles-permissions",
+        },
+      ],
     },
     {
       name: "Courses",
       icon: "Book",
       path: "/admin/courses",
+    },
+    {
+      name: "Exams",
+      icon: "FileText",
+      path: "/admin/exams",
     },
     {
       name: "Assessments",
@@ -406,23 +425,18 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
     },
     {
       name: "Resources",
-      icon: "FolderOpen",
+      icon: "Bookmark",
       path: "/admin/resources",
     },
     {
-      name: "Report & Analytics",
-      icon: "TrendingUp",
-      path: "/admin/analytics",
+      name: "RQ Resilience",
+      icon: "Shield",
+      path: "/admin/rq-resilience",
     },
     {
-      name: "Event & Sessions",
-      icon: "CalendarCheck",
-      path: "/admin/sessions",
-    },
-    {
-      name: "Chats",
-      icon: "MessageCircle",
-      path: "/admin/chats",
+      name: "Reports & Analytics",
+      icon: "BarChart3",
+      path: "/admin/reports",
     },
   ];
 }

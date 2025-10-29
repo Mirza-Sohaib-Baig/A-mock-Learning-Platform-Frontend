@@ -28,27 +28,76 @@ import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bot, Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 import { AIHelpDialog } from "./ai-help-dialog";
 
-const createQuestionSchema = z.object({
-  questionType: z.string().min(1, "Question type is required"),
-  difficulty: z.string().min(1, "Difficulty is required"),
-  // category: z.string().min(1, "Category is required"),
-  question: z.string().min(10, "Question must be at least 10 characters long"),
-  choiceA: z.string().min(1, "Choice A is required"),
-  choiceB: z.string().min(1, "Choice B is required"),
-  choiceC: z.string().min(1, "Choice C is required"),
-  choiceD: z.string().min(1, "Choice D is required"),
-  correctAnswer: z.union([
-    z.string().min(1, "Correct answer is required"),
-    z.array(z.string()).min(1, "At least one correct answer is required")
-  ]),
-});
+const createQuestionSchema = z
+  .object({
+    questionType: z.string().min(1, "Question type is required"),
+    difficulty: z.string().min(1, "Difficulty is required"),
+    // category: z.string().min(1, "Category is required"),
+    question: z
+      .string()
+      .min(10, "Question must be at least 10 characters long"),
+    choiceA: z.string().optional(),
+    choiceB: z.string().optional(),
+    choiceC: z.string().optional(),
+    choiceD: z.string().optional(),
+    correctAnswer: z
+      .union([z.string().optional(), z.array(z.string()).optional()])
+      .optional(),
+    // New fields for advanced question types
+    rankingOptions: z.array(z.string()).optional(),
+    ratingLabels: z
+      .object({
+        min: z.string().optional(),
+        mid: z.string().optional(),
+        max: z.string().optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    (data) => {
+      // Conditional validation based on question type
+      if (
+        data.questionType === "multiple_choice" ||
+        data.questionType === "single_choice" ||
+        data.questionType === "true_false"
+      ) {
+        return (
+          data.choiceA &&
+          data.choiceB &&
+          data.choiceC &&
+          data.choiceD &&
+          data.correctAnswer
+        );
+      }
+      if (data.questionType === "ranking") {
+        return (
+          data.rankingOptions &&
+          data.rankingOptions.filter((opt) => opt.trim() !== "").length >= 2
+        );
+      }
+      if (data.questionType === "rating") {
+        return (
+          data.ratingLabels &&
+          (data.ratingLabels.min ||
+            data.ratingLabels.mid ||
+            data.ratingLabels.max)
+        );
+      }
+      return true;
+    },
+    {
+      message:
+        "Please fill in all required fields for the selected question type",
+      path: ["questionType"],
+    }
+  );
 
 type CreateQuestionForm = z.infer<typeof createQuestionSchema>;
 
@@ -89,6 +138,14 @@ export function CreateQuestionDialog({
   const [isClient, setIsClient] = useState(false);
   const [isAIServiceAvailable, setIsAIServiceAvailable] = useState(false);
 
+  // State for advanced question types
+  const [rankingOptions, setRankingOptions] = useState(["", "", "", ""]);
+  const [ratingLabels, setRatingLabels] = useState({
+    min: "",
+    mid: "",
+    max: "",
+  });
+
   // Prevent hydration issues
   useEffect(() => {
     setIsClient(true);
@@ -110,7 +167,6 @@ export function CreateQuestionDialog({
     }
   }, [open]);
 
-
   const form = useForm<CreateQuestionForm>({
     resolver: zodResolver(createQuestionSchema),
     defaultValues: {
@@ -123,6 +179,12 @@ export function CreateQuestionDialog({
       choiceC: "",
       choiceD: "",
       correctAnswer: [],
+      rankingOptions: ["", "", "", ""],
+      ratingLabels: {
+        min: "",
+        mid: "",
+        max: "",
+      },
     },
   });
 
@@ -149,28 +211,95 @@ export function CreateQuestionDialog({
       return;
     }
 
-    // Transform form data to API format with static values
-    const questionData = {
-      questionText: data.question,
-      questionType: data.questionType.toLowerCase(), // Send in small letters
+    // Prepare question data based on type
+    let questionText = data.question;
+    let options: any = undefined;
+    let correctAnswer: any = undefined;
+
+    if (data.questionType === "ranking") {
+      const filledOptions =
+        data.rankingOptions?.filter((opt) => opt.trim() !== "") || [];
+      options = {
+        items: filledOptions.map((text, index) => ({
+          id: `item${index + 1}`,
+          text,
+        })),
+      };
+    } else if (data.questionType === "likert_scale") {
+      options = {
+        scale: {
+          min: 1,
+          max: 5,
+          labels: {
+            "1": "Strongly Disagree",
+            "2": "Disagree",
+            "3": "Neutral",
+            "4": "Agree",
+            "5": "Strongly Agree",
+          },
+        },
+      };
+    } else if (data.questionType === "rating") {
+      // For rating questions, settings go at the top level, not in options
+      options = undefined;
+    } else if (
+      data.questionType === "multiple_choice" ||
+      data.questionType === "single_choice" ||
+      data.questionType === "true_false"
+    ) {
+      options = {
+        A: data.choiceA || "",
+        B: data.choiceB || "",
+        C: data.choiceC || "",
+        D: data.choiceD || "",
+      };
+      correctAnswer = {
+        answer:
+          data.questionType === "multiple_choice"
+            ? Array.isArray(data.correctAnswer)
+              ? data.correctAnswer
+              : [data.correctAnswer]
+            : Array.isArray(data.correctAnswer)
+            ? data.correctAnswer[0]
+            : data.correctAnswer,
+        explanation: "",
+      };
+    }
+
+    // Prepare the data object
+    const questionData: any = {
+      questionText,
+      questionType: data.questionType.toLowerCase(),
       difficultyLevel: data.difficulty,
-      // category: "general", // Commented out - no category needed
-      order: 1, // Static value
-      options: {
-        A: data.choiceA,
-        B: data.choiceB,
-        C: data.choiceC,
-        D: data.choiceD,
-      },
-      correctAnswer: {
-        answer: data.questionType === "multiple_choice" 
-          ? (Array.isArray(data.correctAnswer) ? data.correctAnswer : [data.correctAnswer])
-          : (Array.isArray(data.correctAnswer) ? data.correctAnswer[0] : data.correctAnswer),
-        explanation: "", // Static empty value
-      },
-      explanation: "", // Static empty value
-      isRequired: true, // Static value
+      order: 1,
+      isRequired: true,
     };
+
+    // Add options for non-rating questions
+    if (data.questionType !== "rating" && options) {
+      questionData.options = options;
+    }
+
+    // Add correct answer for choice-based questions
+    if (correctAnswer) {
+      questionData.correctAnswer = correctAnswer;
+    }
+
+    // Add settings for rating questions
+    if (data.questionType === "rating") {
+      questionData.settings = {
+        min: 1,
+        max: 10,
+        step: 1,
+        labels: {
+          min: data.ratingLabels?.min || "Strongly Disagree",
+          middle: data.ratingLabels?.mid || "Neither Agree or Disagree",
+          max: data.ratingLabels?.max || "Strongly Agree",
+        },
+        showNumbers: true,
+        allowDecimals: false,
+      };
+    }
 
     if (onCreateQuestion) {
       setIsSubmitting(true);
@@ -234,9 +363,12 @@ export function CreateQuestionDialog({
         form.setValue("choiceC", question.options.C);
         form.setValue("choiceD", question.options.D);
         // Convert correctAnswer to array format for multiple choice questions
-        const correctAnswer = detectedType === "multiple_choice" 
-          ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
-          : question.correctAnswer;
+        const correctAnswer =
+          detectedType === "multiple_choice"
+            ? Array.isArray(question.correctAnswer)
+              ? question.correctAnswer
+              : [question.correctAnswer]
+            : question.correctAnswer;
         form.setValue("correctAnswer", correctAnswer);
       }
     } else {
@@ -260,9 +392,12 @@ export function CreateQuestionDialog({
           form.setValue("choiceC", question.options.C);
           form.setValue("choiceD", question.options.D);
           // Convert correctAnswer to array format for multiple choice questions
-          const correctAnswer = detectedType === "multiple_choice" 
-            ? (Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer])
-            : question.correctAnswer;
+          const correctAnswer =
+            detectedType === "multiple_choice"
+              ? Array.isArray(question.correctAnswer)
+                ? question.correctAnswer
+                : [question.correctAnswer]
+              : question.correctAnswer;
           form.setValue("correctAnswer", correctAnswer);
         }
       }, 500);
@@ -352,6 +487,11 @@ export function CreateQuestionDialog({
                               Fill in the Blank
                             </SelectItem>
                             <SelectItem value="numerical">Numerical</SelectItem>
+                            <SelectItem value="likert_scale">
+                              Likert Scale
+                            </SelectItem>
+                            <SelectItem value="ranking">Ranking</SelectItem>
+                            <SelectItem value="rating">Rating</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -461,154 +601,389 @@ export function CreateQuestionDialog({
                   )}
                 />
 
-                {/* Answer Options */}
-                <div className="space-y-2">
-                  <label className="block text-[#333] text-[14px] font-medium">
-                    Answer Options
-                  </label>
-                  <div className="space-y-3">
-                    {/* Choice A */}
-                    <FormField
-                      control={form.control}
-                      name="choiceA"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="relative flex-1">
-                            <FormControl>
-                              <Input
-                                placeholder="Choice A"
-                                className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                                {...field}
-                              />
-                            </FormControl>
-                            <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {/* Choice B */}
-                    <FormField
-                      control={form.control}
-                      name="choiceB"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="relative flex-1">
-                            <FormControl>
-                              <Input
-                                placeholder="Choice B"
-                                className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                                {...field}
-                              />
-                            </FormControl>
-                            <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {/* Choice C */}
-                    <FormField
-                      control={form.control}
-                      name="choiceC"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="relative flex-1">
-                            <FormControl>
-                              <Input
-                                placeholder="Choice C"
-                                className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                                {...field}
-                              />
-                            </FormControl>
-                            <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {/* Choice D */}
-                    <FormField
-                      control={form.control}
-                      name="choiceD"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="relative flex-1">
-                            <FormControl>
-                              <Input
-                                placeholder="Choice D"
-                                className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
-                                {...field}
-                              />
-                            </FormControl>
-                            <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                {/* Conditional rendering based on question type */}
+                {form.watch("questionType") === "likert_scale" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-[300px_1fr] gap-8 items-center">
+                      <label className="text-[#333] text-[14px] font-medium">
+                        Likert Scale Preview
+                      </label>
+                      <div className="flex justify-around items-center">
+                        <span className="text-sm font-medium">
+                          Strongly Disagree
+                        </span>
+                        <span className="text-sm font-medium">Disagree</span>
+                        <span className="text-sm font-medium">Neutral</span>
+                        <span className="text-sm font-medium">Agree</span>
+                        <span className="text-sm font-medium">
+                          Strongly Agree
+                        </span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-[300px_1fr] gap-8 items-center bg-gray-50 p-4 rounded-lg">
+                      <div className="text-sm text-gray-600">
+                        Your question will appear here
+                      </div>
+                      <div className="flex justify-around items-center">
+                        <input
+                          type="radio"
+                          name="likert-preview"
+                          disabled
+                          className="w-5 h-5"
+                        />
+                        <input
+                          type="radio"
+                          name="likert-preview"
+                          disabled
+                          className="w-5 h-5"
+                        />
+                        <input
+                          type="radio"
+                          name="likert-preview"
+                          disabled
+                          className="w-5 h-5"
+                        />
+                        <input
+                          type="radio"
+                          name="likert-preview"
+                          disabled
+                          className="w-5 h-5"
+                        />
+                        <input
+                          type="radio"
+                          name="likert-preview"
+                          disabled
+                          className="w-5 h-5"
+                        />
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {form.watch("questionType") === "ranking" && (
+                  <div className="space-y-4">
+                    <label className="text-[#333] text-[14px] font-medium">
+                      Ranking Options
+                    </label>
+                    <div className="space-y-3">
+                      {rankingOptions.map((option, index) => (
+                        <div key={index} className="flex items-center gap-3">
+                          <div className="relative flex-1">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700">
+                              {index + 1}.
+                            </span>
+                            <Input
+                              value={option}
+                              onChange={(e) => {
+                                const newOptions = [...rankingOptions];
+                                newOptions[index] = e.target.value;
+                                setRankingOptions(newOptions);
+                                form.setValue("rankingOptions", newOptions);
+                              }}
+                              placeholder={`Option ${index + 1}`}
+                              className="pl-8"
+                            />
+                          </div>
+                          <div className="flex gap-1">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              disabled={index === 0}
+                              onClick={() => {
+                                if (index > 0) {
+                                  const newOptions = [...rankingOptions];
+                                  [newOptions[index - 1], newOptions[index]] = [
+                                    newOptions[index],
+                                    newOptions[index - 1],
+                                  ];
+                                  setRankingOptions(newOptions);
+                                  form.setValue("rankingOptions", newOptions);
+                                }
+                              }}
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              disabled={index === rankingOptions.length - 1}
+                              onClick={() => {
+                                if (index < rankingOptions.length - 1) {
+                                  const newOptions = [...rankingOptions];
+                                  [newOptions[index], newOptions[index + 1]] = [
+                                    newOptions[index + 1],
+                                    newOptions[index],
+                                  ];
+                                  setRankingOptions(newOptions);
+                                  form.setValue("rankingOptions", newOptions);
+                                }
+                              }}
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {form.watch("questionType") === "rating" && (
+                  <div className="space-y-4">
+                    <label className="text-[#333] text-[14px] font-medium">
+                      Rating Scale Labels
+                    </label>
+                    <div className="space-y-4">
+                      {/* Numbers Row - All 11 numbers evenly spaced */}
+                      <div className="flex justify-between">
+                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => (
+                          <div
+                            key={value}
+                            className="w-10 h-10 border border-gray-300 bg-white rounded flex items-center justify-center text-sm font-medium text-gray-700"
+                          >
+                            {value}
+                          </div>
+                        ))}
+                      </div>
+                      {/* Input Fields Row - Aligned with number groups */}
+                      <div className="flex justify-between">
+                        {/* First input field - aligned with numbers 0-4 */}
+                        <div className="w-40">
+                          <Input
+                            placeholder="Enter here"
+                            value={ratingLabels.min}
+                            onChange={(e) => {
+                              const newLabels = {
+                                ...ratingLabels,
+                                min: e.target.value,
+                              };
+                              setRatingLabels(newLabels);
+                              form.setValue("ratingLabels", newLabels);
+                            }}
+                            className="w-full h-12 text-center text-base"
+                          />
+                        </div>
+                        {/* Second input field - aligned with number 5 */}
+                        <div className="w-40">
+                          <Input
+                            placeholder="Enter here"
+                            value={ratingLabels.mid}
+                            onChange={(e) => {
+                              const newLabels = {
+                                ...ratingLabels,
+                                mid: e.target.value,
+                              };
+                              setRatingLabels(newLabels);
+                              form.setValue("ratingLabels", newLabels);
+                            }}
+                            className="w-full h-12 text-center text-base"
+                          />
+                        </div>
+                        {/* Third input field - aligned with numbers 6-10 */}
+                        <div className="w-40">
+                          <Input
+                            placeholder="Enter here"
+                            value={ratingLabels.max}
+                            onChange={(e) => {
+                              const newLabels = {
+                                ...ratingLabels,
+                                max: e.target.value,
+                              };
+                              setRatingLabels(newLabels);
+                              form.setValue("ratingLabels", newLabels);
+                            }}
+                            className="w-full h-12 text-center text-base"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Answer Options - Only show for multiple choice, true/false, etc. */}
+                {(form.watch("questionType") === "multiple_choice" ||
+                  form.watch("questionType") === "true_false" ||
+                  form.watch("questionType") === "single_choice") && (
+                  <div className="space-y-2">
+                    <label className="block text-[#333] text-[14px] font-medium">
+                      Answer Options
+                    </label>
+                    <div className="space-y-3">
+                      {/* Choice A */}
+                      <FormField
+                        control={form.control}
+                        name="choiceA"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="relative flex-1">
+                              <FormControl>
+                                <Input
+                                  placeholder="Choice A"
+                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Choice B */}
+                      <FormField
+                        control={form.control}
+                        name="choiceB"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="relative flex-1">
+                              <FormControl>
+                                <Input
+                                  placeholder="Choice B"
+                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Choice C */}
+                      <FormField
+                        control={form.control}
+                        name="choiceC"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="relative flex-1">
+                              <FormControl>
+                                <Input
+                                  placeholder="Choice C"
+                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Choice D */}
+                      <FormField
+                        control={form.control}
+                        name="choiceD"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="relative flex-1">
+                              <FormControl>
+                                <Input
+                                  placeholder="Choice D"
+                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Correct Answer - Conditional rendering based on question type */}
-                <FormField
-                  control={form.control}
-                  name="correctAnswer"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-[#333] text-[14px] font-medium">
-                        {questionType === "multiple_choice" ? "Correct Answers" : "Correct Answer"}
-                      </FormLabel>
-                      {questionType === "multiple_choice" ? (
-                        <div className="space-y-3">
-                          {["A", "B", "C", "D"].map((choice) => (
-                            <div key={choice} className="flex items-center space-x-2">
-                              <Checkbox
-                                id={`correct-${choice}`}
-                                checked={Array.isArray(field.value) ? field.value.includes(choice) : false}
-                                onCheckedChange={(checked) => {
-                                  const currentValues = Array.isArray(field.value) ? field.value : [];
-                                  if (checked) {
-                                    field.onChange([...currentValues, choice]);
-                                  } else {
-                                    field.onChange(currentValues.filter((v) => v !== choice));
-                                  }
-                                }}
-                              />
-                              <label
-                                htmlFor={`correct-${choice}`}
-                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                {(form.watch("questionType") === "multiple_choice" ||
+                  form.watch("questionType") === "true_false" ||
+                  form.watch("questionType") === "single_choice") && (
+                  <FormField
+                    control={form.control}
+                    name="correctAnswer"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <FormLabel className="text-[#333] text-[14px] font-medium">
+                          {questionType === "multiple_choice"
+                            ? "Correct Answers"
+                            : "Correct Answer"}
+                        </FormLabel>
+                        {questionType === "multiple_choice" ? (
+                          <div className="space-y-3">
+                            {["A", "B", "C", "D"].map((choice) => (
+                              <div
+                                key={choice}
+                                className="flex items-center space-x-2"
                               >
-                                {choice}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <Select
-                          onValueChange={(value) => field.onChange(value)}
-                          value={Array.isArray(field.value) ? field.value[0] || "" : field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select Correct Answer" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="A">A</SelectItem>
-                            <SelectItem value="B">B</SelectItem>
-                            <SelectItem value="C">C</SelectItem>
-                            <SelectItem value="D">D</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                                <Checkbox
+                                  id={`correct-${choice}`}
+                                  checked={
+                                    Array.isArray(field.value)
+                                      ? field.value.includes(choice)
+                                      : false
+                                  }
+                                  onCheckedChange={(checked) => {
+                                    const currentValues = Array.isArray(
+                                      field.value
+                                    )
+                                      ? field.value
+                                      : [];
+                                    if (checked) {
+                                      field.onChange([
+                                        ...currentValues,
+                                        choice,
+                                      ]);
+                                    } else {
+                                      field.onChange(
+                                        currentValues.filter(
+                                          (v) => v !== choice
+                                        )
+                                      );
+                                    }
+                                  }}
+                                />
+                                <label
+                                  htmlFor={`correct-${choice}`}
+                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                  {choice}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <Select
+                            onValueChange={(value) => field.onChange(value)}
+                            value={
+                              Array.isArray(field.value)
+                                ? field.value[0] || ""
+                                : field.value
+                            }
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select Correct Answer" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="A">A</SelectItem>
+                              <SelectItem value="B">B</SelectItem>
+                              <SelectItem value="C">C</SelectItem>
+                              <SelectItem value="D">D</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
               </form>
             </Form>
           </div>

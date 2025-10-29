@@ -39,7 +39,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "w-[230px] h-screen bg-gray-100 transition-all duration-300 ease-in-out text-gray-600 border-r border-gray-200 flex-shrink-0",
+        "w-[230px] h-screen bg-gray-100 dark:bg-gray-800 transition-all duration-300 ease-in-out text-gray-600 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 flex-shrink-0",
         {
           "w-15": isCollapsed,
         }
@@ -78,10 +78,11 @@ export function Sidebar() {
             <MenueItem menu={menu} key={menu.name} />
           ))}
         </ul>
-        <Separator />
+        <Separator className="bg-gray-300 dark:bg-gray-600" />
         <Link
           className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
-            "bg-[#232731] text-white": pathname === "/account-settings",
+            "bg-gray-800 dark:bg-gray-700 text-white":
+              pathname === "/account-settings",
             "justify-center": isCollapsed,
           })}
           href="/account-settings"
@@ -98,10 +99,20 @@ export function Sidebar() {
 
         <Button
           variant="ghost"
-          className="w-full justify-start mt-auto"
-          onClick={() => {
-            console.log("Logout button clicked in sidebar");
-            logout();
+          className="w-full justify-start mt-auto text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+          onClick={async () => {
+            try {
+              console.log("Logout button clicked in sidebar");
+              logout();
+              // Force redirect to signin page
+              window.location.href = "/signin";
+            } catch (error) {
+              console.error("Logout error:", error);
+              // Fallback: clear everything and redirect
+              localStorage.removeItem("access_token");
+              sessionStorage.clear();
+              window.location.href = "/signin";
+            }
           }}
         >
           <LogOut className="size-4" />

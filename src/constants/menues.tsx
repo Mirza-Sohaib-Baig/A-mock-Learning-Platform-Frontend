@@ -104,6 +104,11 @@ export const adminMenues: Menu[] = [
     path: "/admin/exams",
   },
   {
+    name: "Assessments",
+    icon: <ClipboardCheck className="size-4" />,
+    path: "/admin/assessments",
+  },
+  {
     name: "Resources",
     icon: <Bookmark className="size-4" />,
     path: "/admin/resources",
@@ -113,8 +118,11 @@ export const adminMenues: Menu[] = [
     icon: <Shield className="size-4" />,
     path: "/admin/rq-resilience",
   },
-
-  // Report & Analytics removed - hidden for now
+  {
+    name: "Reports & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/admin/reports",
+  },
 ];
 
 export const superadminMenues: Menu[] = [
@@ -161,6 +169,11 @@ export const superadminMenues: Menu[] = [
     name: "RQ Resilience",
     icon: <Shield className="size-4" />,
     path: "/admin/rq-resilience",
+  },
+  {
+    name: "Reports & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/admin/reports",
   },
 ];
 
