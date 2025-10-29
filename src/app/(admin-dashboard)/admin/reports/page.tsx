@@ -2,19 +2,21 @@
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import {
-  DollarSign,
-  Download,
-  Plus,
-  TrendingUp,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import { Download, Plus } from "lucide-react";
+import { useState } from "react";
 import { MetricCard } from "../_components/metric-card";
+import { AddWidgetPanel } from "./_components/add-widget-panel";
 import { ReportsList } from "./_components/reports-list";
-import { mockKeyMetrics, mockRecentReports } from "./_data/mock-reports-data";
+import { mockRecentReports } from "./_data/mock-reports-data";
+import { allWidgets, Widget } from "./_data/widget-data";
+import { getWidgetIcon } from "./_utils/icon-mapper";
 
 export default function ReportsPage() {
+  // Widget state management
+  const [isWidgetPanelOpen, setIsWidgetPanelOpen] = useState(false);
+  const [widgets, setWidgets] = useState<Widget[]>(allWidgets);
+  const [pendingWidgets, setPendingWidgets] = useState<Widget[]>(allWidgets);
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -26,6 +28,40 @@ export default function ReportsPage() {
 
   const formatNumber = (value: number) => {
     return new Intl.NumberFormat("en-US").format(value);
+  };
+
+  // Get active and available widgets
+  const activeWidgets = widgets.filter((widget) => widget.isActive);
+  const availableWidgets = widgets.filter((widget) => !widget.isActive);
+
+  // Widget panel handlers
+  const handleOpenWidgetPanel = () => {
+    setPendingWidgets([...widgets]);
+    setIsWidgetPanelOpen(true);
+  };
+
+  const handleCloseWidgetPanel = () => {
+    setIsWidgetPanelOpen(false);
+  };
+
+  const handleToggleWidget = (widgetId: string) => {
+    setPendingWidgets((prev) =>
+      prev.map((widget) =>
+        widget.id === widgetId
+          ? { ...widget, isActive: !widget.isActive }
+          : widget
+      )
+    );
+  };
+
+  const handleSaveWidgets = () => {
+    setWidgets([...pendingWidgets]);
+    setIsWidgetPanelOpen(false);
+  };
+
+  const handleCancelWidgets = () => {
+    setPendingWidgets([...widgets]);
+    setIsWidgetPanelOpen(false);
   };
 
   return (
@@ -51,6 +87,7 @@ export default function ReportsPage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  onClick={handleOpenWidgetPanel}
                   className="text-white border-0 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
                 >
                   <Plus className="h-4 w-4 mr-2" />
@@ -59,34 +96,16 @@ export default function ReportsPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <MetricCard
-                  title="Total Users"
-                  value={formatNumber(mockKeyMetrics.totalUsers)}
-                  icon={<Users className="h-6 w-6" />}
-                  backgroundColor="#E9EFF3"
-                  iconBackgroundColor="#1A59C5"
-                />
-                <MetricCard
-                  title="Total Revenue"
-                  value={formatCurrency(mockKeyMetrics.totalRevenue)}
-                  icon={<DollarSign className="h-6 w-6" />}
-                  backgroundColor="#E3F8F5"
-                  iconBackgroundColor="#16B4A2"
-                />
-                <MetricCard
-                  title="Sales (Courses)"
-                  value={formatNumber(mockKeyMetrics.salesCourses)}
-                  icon={<TrendingUp className="h-6 w-6" />}
-                  backgroundColor="#FFF6E7"
-                  iconBackgroundColor="#FC9F09"
-                />
-                <MetricCard
-                  title="Average Revenue Per User"
-                  value={formatCurrency(mockKeyMetrics.averageRevenuePerUser)}
-                  icon={<UserCheck className="h-6 w-6" />}
-                  backgroundColor="#F3E8FF"
-                  iconBackgroundColor="#8B5CF6"
-                />
+                {activeWidgets.map((widget) => (
+                  <MetricCard
+                    key={widget.id}
+                    title={widget.title}
+                    value={widget.value}
+                    icon={getWidgetIcon(widget.iconType)}
+                    backgroundColor={widget.backgroundColor}
+                    iconBackgroundColor={widget.iconBackgroundColor}
+                  />
+                ))}
               </div>
             </section>
 
@@ -117,6 +136,17 @@ export default function ReportsPage() {
           </div>
         </div>
       </div>
+
+      {/* Add Widget Panel */}
+      <AddWidgetPanel
+        isOpen={isWidgetPanelOpen}
+        onClose={handleCloseWidgetPanel}
+        activeWidgets={pendingWidgets.filter((widget) => widget.isActive)}
+        availableWidgets={pendingWidgets.filter((widget) => !widget.isActive)}
+        onToggleWidget={handleToggleWidget}
+        onSave={handleSaveWidgets}
+        onCancel={handleCancelWidgets}
+      />
     </>
   );
 }
