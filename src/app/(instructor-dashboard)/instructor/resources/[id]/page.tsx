@@ -26,14 +26,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Header } from "@/components/header";
-import { LoadingOverlay } from "../../_components/loading-overlay";
+import { LoadingOverlay } from "../_components/loading-overlay";
 
 import {
   editResourceSchema,
   EditResourceFormData,
 } from "./schema";
 import { RichEditorProvider } from "@/components/ui/rich-editor";
-import { ContentEditor } from "../../create-resource/_components/content-editor";
+import { ContentEditor } from "../create-resource/_components/content-editor";
 import { useUpdateResource, useResourceCategories, useResourceFormats, useResource, useDeleteAttachment } from "@/hooks/use-resources";
 import { UpdateResourceRequest } from "@/services/resources-api";
 import { useFileUpload } from "@/hooks/use-file-upload";
