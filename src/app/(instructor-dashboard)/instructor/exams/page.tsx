@@ -1,0 +1,272 @@
+"use client";
+
+import { Header, HeaderTitle } from "@/components/header";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
+import { ExamsQueryParams } from "@/services/exams-api";
+import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
+import { ExamType } from "@/types/exam-type";
+import { AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DeleteExamDialog } from "./_components/delete-exam-dialog";
+import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
+import { ExamCard } from "./_components/exam-card";
+import { ExamsHeader } from "./_components/exams-header";
+
+export default function InstructorExams() {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState<ExamsQueryParams>({
+    page: 1,
+    limit: 10,
+  });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
+  const [examToDuplicate, setExamToDuplicate] = useState<Exam | null>(null);
+  const router = useRouter();
+
+  // Debounced search with 3-second delay
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
+
+  // API hooks
+  const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
+  const deleteExamMutation = useDeleteExam();
+  const duplicateExamMutation = useDuplicateExam();
+
+  // Update filters when debounced search or page changes
+  useEffect(() => {
+    const newFilters: ExamsQueryParams = {
+      page: currentPage,
+      limit: 10,
+    };
+
+    if (debouncedValue.trim()) {
+      newFilters.search = debouncedValue.trim();
+    }
+
+    setFilters(newFilters);
+  }, [debouncedValue, currentPage]);
+
+  // Reset to first page when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedValue]);
+
+  const handleEdit = (exam: Exam) => {
+    // Navigate to instructor routes instead of admin routes
+    const examType = getApiExamType(exam.type);
+    
+    if (examType === 'proctored') {
+      router.push(`/instructor/exams/proctored/${exam.id}`);
+    } else if (examType === 'practice_assignment') {
+      router.push(`/instructor/exams/practice-assignment/${exam.id}`);
+    } else {
+      router.push(`/instructor/exams/${examType}/${exam.id}`);
+    }
+  };
+
+  const handleDuplicate = (exam: Exam) => {
+    setExamToDuplicate(exam);
+    setDuplicateDialogOpen(true);
+  };
+
+  const handleDuplicateConfirm = async () => {
+    if (examToDuplicate) {
+      try {
+        await duplicateExamMutation.mutateAsync(examToDuplicate.id);
+        setDuplicateDialogOpen(false);
+        setExamToDuplicate(null);
+      } catch (error) {
+        console.error("Failed to duplicate exam:", error);
+      }
+    }
+  };
+
+  const handleDelete = (exam: Exam) => {
+    setExamToDelete(exam);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (examToDelete) {
+      try {
+        await deleteExamMutation.mutateAsync(examToDelete.id);
+        setDeleteDialogOpen(false);
+        setExamToDelete(null);
+      } catch (error) {
+        console.error("Failed to delete exam:", error);
+      }
+    }
+  };
+
+  const handleCreateExam = (type: ExamType) => {
+    // Navigate to instructor routes
+    if (type === ExamType.PROCTORED) {
+      router.push(`/instructor/exams/proctored`);
+    } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
+      router.push(`/instructor/exams/practice-assignment`);
+    } else {
+      router.push(`/instructor/exams/${type}`);
+    }
+  };
+
+  const handleQuickSchedule = () => {
+    router.push("/instructor/exams/quick-schedule");
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
+  };
+
+  // Convert API data to frontend format
+  const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
+  const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
+
+  if (error) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header>
+          <HeaderTitle>Exam</HeaderTitle>
+        </Header>
+        <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
+          <div className="text-center max-w-md">
+            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load exams</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {error?.message || "An error occurred while loading exams"}
+            </p>
+            <Button onClick={() => refetch()}>Try Again</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex flex-col h-full">
+        <Header>
+          <HeaderTitle>Exam</HeaderTitle>
+        </Header>
+
+        <div className="flex-1 p-4 sm:p-6 overflow-auto">
+          <ExamsHeader
+            searchQuery={searchValue}
+            onSearchChange={setSearchValue}
+            onCreateExam={handleCreateExam}
+            onQuickSchedule={handleQuickSchedule}
+          />
+
+          {isLoading && (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && (
+            <div className="space-y-4">
+              {exams.length > 0 ? (
+                <>
+                  <div className="text-sm text-gray-500">
+                    Showing {exams.length} of {examsResponse?.data?.total || 0} exams
+                  </div>
+
+                  {exams.map((exam) => (
+                    <ExamCard
+                      key={exam.id}
+                      exam={exam}
+                      onEdit={handleEdit}
+                      onDuplicate={handleDuplicate}
+                      onDelete={handleDelete}
+                      isDeleting={deleteExamMutation.isPending}
+                      isDuplicating={duplicateExamMutation.isPending}
+                    />
+                  ))}
+
+                  {totalPages > 1 && (
+                    <div className="flex justify-center items-center gap-2 mt-6">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                      >
+                        Previous
+                      </Button>
+                      
+                      <span className="text-sm text-gray-600">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="text-gray-400 mb-2">
+                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
+                  <p className="text-xs text-gray-500 text-center max-w-sm">
+                    {searchValue 
+                      ? "No exams match your search criteria." 
+                      : "Get started by creating your first exam."}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <DeleteExamDialog
+        exam={examToDelete}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        isLoading={deleteExamMutation.isPending}
+      />
+
+      <DuplicateExamDialog
+        exam={examToDuplicate}
+        open={duplicateDialogOpen}
+        onOpenChange={setDuplicateDialogOpen}
+        onConfirm={handleDuplicateConfirm}
+        isLoading={duplicateExamMutation.isPending}
+      />
+    </>
+  );
+}

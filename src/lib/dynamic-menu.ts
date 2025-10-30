@@ -316,7 +316,7 @@ export function generateMenuByRole(user: UserPermissions): MenuItem[] {
     case Role.Admin:
       return generateAdminMenu(user);
     case Role.Instructor:
-      return generateDynamicMenu(user);
+      return generateInstructorMenu(user);
     case Role.Learner:
     case Role.Student:
     case Role.StudentUpper:
@@ -437,6 +437,64 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
       name: "Reports & Analytics",
       icon: "BarChart3",
       path: "/admin/reports",
+    },
+  ];
+}
+
+/**
+ * Generate Instructor menu matching admin structure - all modules visible
+ */
+function generateInstructorMenu(user: UserPermissions): MenuItem[] {
+  return [
+    {
+      name: "Home",
+      icon: "Home",
+      path: "/instructor",
+    },
+    {
+      name: "Users",
+      icon: "Users",
+      path: "",
+      children: [
+        {
+          name: "Manage Students",
+          path: "/instructor/users",
+        },
+        {
+          name: "Student Progress",
+          path: "/instructor/users/progress",
+        },
+      ],
+    },
+    {
+      name: "Courses",
+      icon: "Book",
+      path: "/instructor/courses",
+    },
+    {
+      name: "Exams",
+      icon: "FileText",
+      path: "/instructor/exams",
+    },
+    {
+      name: "Assessments",
+      icon: "ClipboardCheck",
+      path: "/instructor/assessments",
+    },
+    {
+      name: "Resources",
+      icon: "Bookmark",
+      path: "/instructor/resources",
+    },
+    {
+      name: "RQ Resilience",
+      icon: "Shield",
+      path: "/instructor/rq-resilience",
+    },
+    {
+      name: "Reports & Analytics",
+      icon: "BarChart3",
+      path: "/instructor/reports",
     },
   ];
 }

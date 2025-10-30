@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
 import Image from "next/image";
-import { LoadingOverlay } from "../../_components/loading-overlay";
+import { LoadingOverlay } from "../_components/loading-overlay";
 
 import { useCoursesList } from "@/hooks/use-courses";
 import { useFileUpload } from "@/hooks/use-file-upload";

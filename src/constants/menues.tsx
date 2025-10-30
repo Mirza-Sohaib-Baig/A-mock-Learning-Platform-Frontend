@@ -41,34 +41,29 @@ export const instructorMenues: Menu[] = [
     path: "/instructor/courses",
   },
   {
+    name: "Exams",
+    icon: <FileText className="size-4" />,
+    path: "/instructor/exams",
+  },
+  {
     name: "Assessments",
     icon: <ClipboardCheck className="size-4" />,
     path: "/instructor/assessments",
   },
   {
-    name: "RQ Resilience",
-    icon: <BarChart3 className="size-4" />,
-    path: "/instructor/rq-resilience",
-  },
-  {
     name: "Resources",
-    icon: <FolderOpen className="size-4" />,
+    icon: <Bookmark className="size-4" />,
     path: "/instructor/resources",
   },
   {
-    name: "Report & Analytics",
-    icon: <TrendingUp className="size-4" />,
-    path: "/instructor/analytics",
+    name: "RQ Resilience",
+    icon: <Shield className="size-4" />,
+    path: "/instructor/rq-resilience",
   },
   {
-    name: "Event & Sessions",
-    icon: <CalendarCheck className="size-4" />,
-    path: "/instructor/sessions",
-  },
-  {
-    name: "Chats",
-    icon: <MessageCircle className="size-4" />,
-    path: "/instructor/chats",
+    name: "Reports & Analytics",
+    icon: <BarChart3 className="size-4" />,
+    path: "/instructor/reports",
   },
 ];
 
