@@ -9,6 +9,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   BarChart3,
   Download,
   Eye,
@@ -16,143 +26,202 @@ import {
   MoreHorizontal,
   PieChart,
   Trash2,
-  TrendingUp,
 } from "lucide-react";
-import { Report } from "../_data/mock-reports-data";
+import { ReportDto } from "@/types/reports";
+import { useRouter } from "next/navigation";
+import { useDeleteReport } from "@/hooks/use-reports";
+import { useState } from "react";
 
 interface ReportsListProps {
-  reports: Report[];
+  reports: ReportDto[];
 }
 
 export function ReportsList({ reports }: ReportsListProps) {
+  const router = useRouter();
+  const deleteReportMutation = useDeleteReport();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [reportToDelete, setReportToDelete] = useState<string | null>(null);
+
   const handleView = (reportId: string) => {
-    console.log("View report:", reportId);
-    // TODO: Implement view functionality
+    router.push(`/admin/reports/${reportId}`);
   };
 
   const handleDownload = (reportId: string) => {
+    // TODO: Implement download functionality (client-side export)
     console.log("Download report:", reportId);
-    // TODO: Implement download functionality
   };
 
-  const handleDelete = (reportId: string) => {
-    console.log("Delete report:", reportId);
-    // TODO: Implement delete functionality
+  const handleDeleteClick = (reportId: string) => {
+    setReportToDelete(reportId);
+    setDeleteDialogOpen(true);
   };
 
-  const handleEmbed = (reportId: string) => {
-    console.log("Embed report:", reportId);
-    // TODO: Implement embed functionality
+  const handleDeleteConfirm = async () => {
+    if (reportToDelete) {
+      await deleteReportMutation.mutateAsync(reportToDelete);
+      setDeleteDialogOpen(false);
+      setReportToDelete(null);
+    }
   };
 
   const getReportTypeIcon = (type: string) => {
     switch (type) {
-      case "enrollment":
-        return <BarChart3 className="h-4 w-4" />;
-      case "completion":
-        return <PieChart className="h-4 w-4" />;
-      case "activity":
-        return <TrendingUp className="h-4 w-4" />;
-      case "revenue":
-        return <TrendingUp className="h-4 w-4" />;
-      case "engagement":
-        return <BarChart3 className="h-4 w-4" />;
-      case "performance":
-        return <PieChart className="h-4 w-4" />;
+      case "table":
+        return <BarChart3 className="h-4 w-4 text-white" />;
+      case "chart":
+        return <PieChart className="h-4 w-4 text-white" />;
+      case "summary":
+        return <FileText className="h-4 w-4 text-white" />;
       default:
-        return <FileText className="h-4 w-4" />;
+        return <FileText className="h-4 w-4 text-white" />;
     }
   };
 
+  const getReportTypeColor = (type: string) => {
+    switch (type) {
+      case "table":
+        return { bg: "#E3F8F5", icon: "#16B4A2" };
+      case "chart":
+        return { bg: "#E9EFF3", icon: "#1A59C5" };
+      case "summary":
+        return { bg: "#FFF6E7", icon: "#FC9F09" };
+      default:
+        return { bg: "#F3F4F6", icon: "#6B7280" };
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
   return (
-    <div className="space-y-3">
-      {reports.map((report) => (
-        <Card key={report.id} className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                {/* Report Icon */}
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: report.backgroundColor }}
-                >
-                  <div
-                    className="w-8 h-8 rounded-md flex items-center justify-center"
-                    style={{ backgroundColor: report.iconBackgroundColor }}
-                  >
-                    {getReportTypeIcon(report.type)}
+    <>
+      <div className="space-y-3">
+        {reports.map((report) => {
+          const colors = getReportTypeColor(report.reportType);
+          return (
+            <Card key={report.reportId} className="border-0 shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    {/* Report Icon */}
+                    <div
+                      className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: colors.bg }}
+                    >
+                      <div
+                        className="w-8 h-8 rounded-md flex items-center justify-center"
+                        style={{ backgroundColor: colors.icon }}
+                      >
+                        {getReportTypeIcon(report.reportType)}
+                      </div>
+                    </div>
+
+                    {/* Report Details */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-sm font-medium text-gray-900 truncate">
+                        {report.title}
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        Generated on {formatDate(report.generatedAt)}
+                      </p>
+                      {report.filterSummary && (
+                        <p className="text-xs text-gray-400 mt-1 truncate">
+                          {report.filterSummary}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {/* Report Details */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-gray-900 truncate">
-                    {report.title}
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Generated on {report.generatedDate}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleView(report.id)}
-                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                >
-                  <Eye className="h-4 w-4 mr-1" />
-                  View
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDownload(report.id)}
-                  className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
-                >
-                  <Download className="h-4 w-4" />
-                </Button>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                      onClick={() => handleView(report.reportId)}
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                     >
-                      <MoreHorizontal className="h-4 w-4" />
+                      <Eye className="h-4 w-4 mr-1" />
+                      View
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem onClick={() => handleView(report.id)}>
-                      <Eye className="h-4 w-4 mr-2" />
-                      View Report
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleEmbed(report.id)}>
-                      <FileText className="h-4 w-4 mr-2" />
-                      Embed
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDownload(report.id)}>
-                      <Download className="h-4 w-4 mr-2" />
-                      Download
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleDelete(report.id)}
-                      className="text-red-600 focus:text-red-600"
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDownload(report.reportId)}
+                      className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                      disabled
                     >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+                      <Download className="h-4 w-4" />
+                    </Button>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem
+                          onClick={() => handleView(report.reportId)}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Report
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDownload(report.reportId)}
+                          disabled
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Download
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteClick(report.reportId)}
+                          className="text-red-600 focus:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Report</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this report? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

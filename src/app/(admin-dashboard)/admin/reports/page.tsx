@@ -4,14 +4,24 @@ import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Download, Plus } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MetricCard } from "../_components/metric-card";
 import { AddWidgetPanel } from "./_components/add-widget-panel";
 import { ReportsList } from "./_components/reports-list";
-import { mockRecentReports } from "./_data/mock-reports-data";
+import { useReports } from "@/hooks/use-reports";
 import { allWidgets, Widget } from "./_data/widget-data";
 import { getWidgetIcon } from "./_utils/icon-mapper";
+import { ReportsListSkeleton } from "./_components/shared/report-skeleton";
+import { EmptyState } from "./_components/shared/empty-state";
+import { FileText } from "lucide-react";
 
 export default function ReportsPage() {
+  const router = useRouter();
+  
+  // Fetch real reports data
+  const { data: reportsResponse, isLoading: isLoadingReports } = useReports();
+  const reports = reportsResponse?.data?.reports || [];
+  
   // Widget state management
   const [isWidgetPanelOpen, setIsWidgetPanelOpen] = useState(false);
   const [widgets, setWidgets] = useState<Widget[]>(allWidgets);
@@ -120,18 +130,43 @@ export default function ReportsPage() {
                     variant="outline"
                     size="sm"
                     className="text-gray-600 border-gray-300 hover:bg-gray-50"
+                    disabled
                   >
                     <Download className="h-4 w-4 mr-2" />
                     Export to Excel
                   </Button>
-                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                  <Button
+                    size="sm"
+                    className="bg-blue-600 hover:bg-blue-700"
+                    onClick={() => router.push("/admin/reports/new")}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     Generate New Report
                   </Button>
                 </div>
               </div>
 
-              <ReportsList reports={mockRecentReports} />
+              {isLoadingReports ? (
+                <ReportsListSkeleton count={3} />
+              ) : reports.length === 0 ? (
+                <EmptyState
+                  title="No reports generated yet"
+                  description="Create your first report to analyze student progress and engagement"
+                  icon={<FileText className="h-12 w-12 text-gray-400" />}
+                  action={
+                    <Button
+                      size="sm"
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={() => router.push("/admin/reports/new")}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Generate Your First Report
+                    </Button>
+                  }
+                />
+              ) : (
+                <ReportsList reports={reports} />
+              )}
             </section>
           </div>
         </div>
