@@ -1,6 +1,6 @@
 export type Menu = {
   name: string;
-  icon?: React.ReactNode;
+  icon?: React.ReactNode | string;
   path: string;
   children?: Menu[];
 };

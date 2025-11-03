@@ -1,5 +1,6 @@
 import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
+import { getIconComponent } from "@/lib/icon-mapper";
 import { Menu } from "@/types/menues";
 import { ArrowLeft, ChevronDown, User } from "lucide-react";
 import Link from "next/link";
@@ -53,6 +54,11 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
     if (menu.name === "Profile") {
       return <User className="size-4" />;
     }
+    // If icon is a string (icon name), convert it to a React component
+    if (typeof menu.icon === 'string') {
+      return getIconComponent(menu.icon);
+    }
+    // If icon is already a React component, return it directly
     return menu.icon;
   };
 
