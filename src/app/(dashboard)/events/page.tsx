@@ -7,8 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useWebinars } from "@/hooks/use-learner-dashboard";
-import { type Webinar } from "@/services/learner-dashboard-api";
+import { useEvents } from "@/hooks/use-events";
+import { type EventCard as EventCardType } from "@/services/events-api";
 import { Calendar, Clock4, User2, ChevronDown } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
@@ -97,8 +97,10 @@ export default function EventsPage() {
 }
 
 function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
-  const { data, isLoading, error, refetch } = useWebinars({ upcoming: true });
-  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter });
+  const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
+  const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
+  const { data, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
+  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'upcoming' });
 
   if (error) {
     return (
@@ -132,29 +134,22 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
   }
 
   if (events.length === 0) {
-    const mockUpcoming: Webinar[] = [
-      {
-        webinarId: "demo-1",
-        title: "Mastering Public Speaking",
-        description: "Gain the confidence and skills to deliver impactful presentations.",
-        startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
-        instructor: "Sarah Johnson",
-        registrationRequired: true,
-        isRegistered: false,
-        meetingUrl: undefined as any,
-      } as unknown as Webinar & { price?: number },
-    ];
-    (mockUpcoming[0] as any).price = 45;
-    return <EventList events={mockUpcoming} ctaLabel="Book Now" />;
+    return (
+      <div className="flex flex-col items-center justify-center py-12 bg-white rounded-lg border border-gray-200">
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No events found</h3>
+        <p className="text-sm text-gray-500 text-center max-w-sm">Try adjusting your filters or check back later.</p>
+      </div>
+    );
   }
 
   return <EventList events={events} ctaLabel="Book Now" />;
 }
 
 function PastEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
-  const { data, isLoading, error, refetch } = useWebinars({ upcoming: false });
-  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter });
+  const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
+  const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
+  const { data, isLoading, error, refetch } = useEvents({ upcoming: false, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
+  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'past' });
 
   if (error) {
     return (
@@ -188,27 +183,18 @@ function PastEvents({ search, typeFilter, coachFilter }: { search: string; typeF
   }
 
   if (events.length === 0) {
-    const mockPast: Webinar[] = [
-      {
-        webinarId: "demo-2",
-        title: "Introduction to Data Science",
-        description: "Explore fundamentals of data analysis, machine learning, and modeling.",
-        startTime: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-        endTime: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000 + 90 * 60 * 1000).toISOString(),
-        instructor: "Kane William",
-        registrationRequired: true,
-        isRegistered: true,
-        meetingUrl: undefined as any,
-      } as unknown as Webinar & { price?: number },
-    ];
-    (mockPast[0] as any).price = 25;
-    return <EventList events={mockPast} ctaLabel="View Details" />;
+    return (
+      <div className="flex flex-col items-center justify-center py-12 bg-white rounded-lg border border-gray-200">
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No events found</h3>
+        <p className="text-sm text-gray-500 text-center max-w-sm">Try adjusting your filters or check back later.</p>
+      </div>
+    );
   }
 
   return <EventList events={events} ctaLabel="View Details" />;
 }
 
-function EventList({ events, ctaLabel }: { events: Webinar[]; ctaLabel: string }) {
+function EventList({ events, ctaLabel }: { events: EventCardType[]; ctaLabel: string }) {
   return (
     <div className="space-y-4">
       {events.map((event) => (
@@ -218,7 +204,7 @@ function EventList({ events, ctaLabel }: { events: Webinar[]; ctaLabel: string }
   );
 }
 
-function EventCard({ event, ctaLabel }: { event: Webinar; ctaLabel: string }) {
+function EventCard({ event, ctaLabel }: { event: EventCardType; ctaLabel: string }) {
   const { date, time } = useMemo(() => {
     try {
       const d = new Date(event.startTime);
@@ -286,11 +272,12 @@ function EventCard({ event, ctaLabel }: { event: Webinar; ctaLabel: string }) {
 }
 
 function useFilteredEvents(
-  list: Webinar[],
-  { search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }
+  list: EventCardType[],
+  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'past' }
 ) {
   return useMemo(() => {
     let items = list;
+    const now = Date.now();
     if (search.trim()) {
       const q = search.toLowerCase();
       items = items.filter((e) =>
@@ -300,15 +287,36 @@ function useFilteredEvents(
       );
     }
     if (typeFilter !== "all") {
-      const t = typeFilter.toLowerCase();
-      items = items.filter((e) => (e.title + " " + (e.description || "")).toLowerCase().includes(t));
+      const t = typeFilter.toLowerCase().replace(/_/g, " ");
+      items = items.filter((e) => {
+        const et = (e.type || "").toLowerCase().replace(/_/g, " ");
+        return et === t || (e.title + " " + (e.description || "")).toLowerCase().includes(t);
+      });
     }
     if (coachFilter !== "all") {
-      const c = coachFilter.toLowerCase();
-      items = items.filter((e) => (e.instructor || "").toLowerCase().includes(c));
+      const c = coachFilter.toLowerCase().replace(/\s+/g, "");
+      items = items.filter((e) => (e.hostRole || "").toLowerCase().replace(/_/g, "").includes(c));
     }
+
+    // Split upcoming vs past and sort
+    items = items.filter((e) => {
+      const startMs = Date.parse(e.startTime);
+      const endMs = Date.parse(e.endTime || e.startTime);
+      if (Number.isNaN(startMs)) return false;
+      if (mode === 'upcoming') return startMs >= now;
+      return (Number.isNaN(endMs) ? startMs : endMs) < now;
+    });
+
+    items = items.sort((a, b) => {
+      const aStart = Date.parse(a.startTime);
+      const bStart = Date.parse(b.startTime);
+      if (mode === 'upcoming') {
+        return aStart - bStart; // soonest first
+      }
+      return bStart - aStart; // most recent past first
+    });
     return items;
-  }, [list, search, typeFilter, coachFilter]);
+  }, [list, search, typeFilter, coachFilter, mode]);
 }
 
 
