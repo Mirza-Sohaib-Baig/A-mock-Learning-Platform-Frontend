@@ -510,19 +510,24 @@ function generateLearnerMenu(user: UserPermissions): MenuItem[] {
       path: "/home",
     },
     {
-      name: "My Courses",
+      name: "Courses",
       icon: "Book",
-      path: "/home/courses",
-    },
-    {
-      name: "Assignments",
-      icon: "ClipboardCheck",
-      path: "/home/assignments",
+      path: "/courses",
     },
     {
       name: "Resources",
       icon: "FolderOpen",
-      path: "/home/resources",
+      path: "/resources",
+    },
+    {
+      name: "Exams",
+      icon: "FileText",
+      path: "/exams",
+    },
+    {
+      name: "Assignments",
+      icon: "ClipboardCheck",
+      path: "/assignments",
     },
     {
       name: "Progress",
