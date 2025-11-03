@@ -218,11 +218,12 @@ function EventCard({ event, ctaLabel }: { event: EventCardType; ctaLabel: string
   }, [event.startTime]);
 
   const typeLabel = useMemo(() => {
-    const source = `${event.title} ${event.description || ""}`.toLowerCase();
-    if (source.includes("coach")) return "Coach";
-    if (source.includes("webinar")) return "Webinar";
+    const raw = (event.type || "").toLowerCase().replace(/_/g, " ");
+    if (raw === "coach") return "Coach";
+    if (raw === "webinar") return "Webinar";
+    if (raw === "group coaching") return "Group Coaching";
     return "Session";
-  }, [event.title, event.description]);
+  }, [event.type]);
 
   const host = event.instructor || "—";
   const minutesRemaining = useMemo(() => {
