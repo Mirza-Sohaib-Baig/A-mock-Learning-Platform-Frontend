@@ -55,23 +55,23 @@ export default function EventsPage() {
                     className="md:w-72"
                   />
                   <div className="mt-3 md:mt-0 md:ml-6 flex gap-2 md:justify-end">
-                    <Select value={typeFilter === "all" ? undefined : typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
+                    <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
                       <SelectTrigger className="h-10 w-36 text-sm">
                         <SelectValue placeholder="Type" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all" disabled>Type</SelectItem>
+                        <SelectItem value="all">All Types</SelectItem>
                         <SelectItem value="coach">Coach</SelectItem>
                         <SelectItem value="webinar">Webinar</SelectItem>
                         <SelectItem value="group coaching">Group Coaching</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Select value={coachFilter === "all" ? undefined : coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
+                    <Select value={coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
                       <SelectTrigger className="h-10 w-36 text-sm">
                         <SelectValue placeholder="Coach" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all" disabled>Coach</SelectItem>
+                        <SelectItem value="all">All Coaches</SelectItem>
                         <SelectItem value="learner">Learner</SelectItem>
                         <SelectItem value="instructor">Instructor</SelectItem>
                         <SelectItem value="company admin">Company Admin</SelectItem>
