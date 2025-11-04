@@ -7,6 +7,7 @@ export type EventsQuery = {
   search?: string;
   startDate?: string;
   endDate?: string;
+  userStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
 };
 
 type EventDto = {
@@ -44,6 +45,8 @@ export type EventCard = {
   isRegistered: boolean;
   price?: number;
   currency?: string;
+  status?: string;
+  registrationStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -80,6 +83,12 @@ function mapToEventCard(e: EventDto): EventCard {
         ? Math.round(e.priceCents) / 100
         : undefined,
     currency: e.currency ?? "USD",
+    status: (e as any).status ? String((e as any).status).toLowerCase() : undefined,
+    registrationStatus: (e as any).registrationStatus
+      ? String((e as any).registrationStatus).toLowerCase() as any
+      : (e as any).registration_status
+        ? String((e as any).registration_status).toLowerCase() as any
+        : undefined,
   };
 }
 

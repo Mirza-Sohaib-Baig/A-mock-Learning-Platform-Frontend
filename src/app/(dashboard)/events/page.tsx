@@ -38,51 +38,55 @@ export default function EventsPage() {
                 Upcoming
               </TabsTrigger>
               <TabsTrigger
-                value="Past"
+                value="Completed"
                 className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
               >
-                Past
+                Completed
               </TabsTrigger>
             </TabsList>
-            {/* Search + Filters */}
-            <div className="mt-4 mb-4 flex flex-col md:flex-row md:items-center md:gap-3 justify-between">
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Events & Sessions"
-                className="md:w-72"
-              />
-              <div className="mt-3 md:mt-0 md:ml-6 flex gap-2 md:justify-end">
-                <Select value={typeFilter === "all" ? undefined : typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
-                  <SelectTrigger className="h-10 w-36 text-sm">
-                    <SelectValue placeholder="Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" disabled>Type</SelectItem>
-                    <SelectItem value="coach">Coach</SelectItem>
-                    <SelectItem value="webinar">Webinar</SelectItem>
-                    <SelectItem value="group coaching">Group Coaching</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={coachFilter === "all" ? undefined : coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
-                  <SelectTrigger className="h-10 w-36 text-sm">
-                    <SelectValue placeholder="Coach" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" disabled>Coach</SelectItem>
-                    <SelectItem value="learner">Learner</SelectItem>
-                    <SelectItem value="instructor">Instructor</SelectItem>
-                    <SelectItem value="company admin">Company Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <h3 className="text-base font-semibold mb-2">Upcoming Events & Sessions</h3>
+            {activeTab !== "Completed" && (
+              <>
+                {/* Search + Filters */}
+                <div className="mt-4 mb-4 flex flex-col md:flex-row md:items-center md:gap-3 justify-between">
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search Events & Sessions"
+                    className="md:w-72"
+                  />
+                  <div className="mt-3 md:mt-0 md:ml-6 flex gap-2 md:justify-end">
+                    <Select value={typeFilter === "all" ? undefined : typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
+                      <SelectTrigger className="h-10 w-36 text-sm">
+                        <SelectValue placeholder="Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" disabled>Type</SelectItem>
+                        <SelectItem value="coach">Coach</SelectItem>
+                        <SelectItem value="webinar">Webinar</SelectItem>
+                        <SelectItem value="group coaching">Group Coaching</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={coachFilter === "all" ? undefined : coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
+                      <SelectTrigger className="h-10 w-36 text-sm">
+                        <SelectValue placeholder="Coach" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" disabled>Coach</SelectItem>
+                        <SelectItem value="learner">Learner</SelectItem>
+                        <SelectItem value="instructor">Instructor</SelectItem>
+                        <SelectItem value="company admin">Company Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <h3 className="text-base font-semibold mb-2">Upcoming Events & Sessions</h3>
+              </>
+            )}
             <TabsContent value="Upcoming">
               <UpcomingEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
             </TabsContent>
-            <TabsContent value="Past">
-              <PastEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
+            <TabsContent value="Completed">
+              <CompletedEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
             </TabsContent>
           </Tabs>
         </div>
@@ -142,19 +146,18 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
     );
   }
 
-  return <EventList events={events} ctaLabel="Book Now" />;
+  return <EventList events={events} ctaLabel="Book Now" isCompleted={false} />;
 }
 
-function PastEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
-  const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
-  const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data, isLoading, error, refetch } = useEvents({ upcoming: false, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
-  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'past' });
+function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
+  // Completed tab only shows attended events - no search/filter needed
+  const { data, isLoading, error, refetch } = useEvents({ upcoming: false, userStatus: 'attended' } as any);
+  const events = useFilteredEvents(data || [], { search: "", typeFilter: "all", coachFilter: "all", mode: 'completed' });
 
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-sm text-gray-500 mb-4">Failed to load past sessions</p>
+        <p className="text-sm text-gray-500 mb-4">Failed to load completed sessions</p>
         <Button onClick={() => refetch()}>Try Again</Button>
       </div>
     );
@@ -185,26 +188,26 @@ function PastEvents({ search, typeFilter, coachFilter }: { search: string; typeF
   if (events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 bg-white rounded-lg border border-gray-200">
-        <h3 className="text-lg font-medium text-gray-900 mb-2">No events found</h3>
-        <p className="text-sm text-gray-500 text-center max-w-sm">Try adjusting your filters or check back later.</p>
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No completed events</h3>
+        <p className="text-sm text-gray-500 text-center max-w-sm">You haven't completed any events yet.</p>
       </div>
     );
   }
 
-  return <EventList events={events} ctaLabel="View Details" />;
+  return <EventList events={events} ctaLabel="View Details" isCompleted={true} />;
 }
 
-function EventList({ events, ctaLabel }: { events: EventCardType[]; ctaLabel: string }) {
+function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[]; ctaLabel: string; isCompleted: boolean }) {
   return (
     <div className="space-y-4">
       {events.map((event) => (
-        <EventCard key={event.webinarId} event={event} ctaLabel={ctaLabel} />)
+        <EventCard key={event.webinarId} event={event} ctaLabel={ctaLabel} isCompleted={isCompleted} />)
       )}
     </div>
   );
 }
 
-function EventCard({ event, ctaLabel }: { event: EventCardType; ctaLabel: string }) {
+function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; ctaLabel: string; isCompleted: boolean }) {
   const { date, time } = useMemo(() => {
     try {
       const d = new Date(event.startTime);
@@ -243,29 +246,45 @@ function EventCard({ event, ctaLabel }: { event: EventCardType; ctaLabel: string
     <div className="bg-white rounded-lg shadow border border-gray-200 p-0 overflow-hidden">
       <div className="px-4 py-2 bg-gradient-to-r from-indigo-50 to-white text-sm font-medium text-indigo-700 flex items-center justify-between">
         <span className="px-2 py-1 text-[#333333] text-base font-bold">{typeLabel}</span>
-        <button className="text-sm font-medium text-[#333333] hover:opacity-80 cursor-pointer">View Details</button>
+        {!isCompleted && (
+          <button className="text-sm font-medium text-[#333333] hover:opacity-80 cursor-pointer">View Details</button>
+        )}
       </div>
       <div className="p-6">
         <div className="flex justify-between items-start">
-          <div className="flex-1 pr-6 md:basis-3/5">
+          <div className={isCompleted ? "flex-1" : "flex-1 pr-6 md:basis-3/5"}>
             <h3 className="text-xl font-bold text-[#333333] mb-1">{event.title}</h3>
             <p className="text-[13px] text-[#989898] mb-2">With {host}</p>
             <p className="text-sm text-gray-500 line-clamp-2">{event.description}</p>
-            <div className="mt-6 font-semibold text-xl text-transparent bg-clip-text bg-gradient-to-t from-[#A259FF] to-[#46C6F9]">{price}</div>
-          </div>
-          <div className="w-px border-l border-dashed border-gray-300 self-stretch hidden md:block" />
-          <div className="flex flex-col items-center text-center gap-3 md:basis-2/5 flex-none">
-            <div className="grid grid-cols-1 gap-1 text-gray-800 w-full">
-              <div className="flex items-center justify-center text-lg font-semibold">{date}</div>
-              <div className="flex items-center justify-center text-2xl font-bold">{time}</div>
-            </div>
-            {typeof minutesRemaining === 'number' && (
-              <div className="text-xs md:text-sm text-gray-400">{minutesRemaining} minutes remaining</div>
-            )}
-            {event.registrationRequired && (
-              <Button size="default" className="mt-2 w-36 justify-center text-white border-0 transition-colors bg-gradient-to-t from-[#A259FF] to-[#46C6F9] hover:from-[#9147FF] hover:to-[#3BB5E8]">{event.isRegistered ? "View Details" : ctaLabel}</Button>
+            {isCompleted ? (
+              <Button size="default" className="mt-6 w-36 text-white border-0 transition-colors bg-gradient-to-t from-[#A259FF] to-[#46C6F9] hover:from-[#9147FF] hover:to-[#3BB5E8]">Rate Session</Button>
+            ) : (
+              <div className="mt-6 font-semibold text-xl text-transparent bg-clip-text bg-gradient-to-t from-[#A259FF] to-[#46C6F9]">{price}</div>
             )}
           </div>
+          {!isCompleted && (
+            <>
+              <div className="w-px border-l border-dashed border-gray-300 self-stretch hidden md:block" />
+              <div className="flex flex-col items-center text-center gap-3 md:basis-2/5 flex-none">
+                <div className="grid grid-cols-1 gap-1 text-gray-800 w-full">
+                  <div className="flex items-center justify-center text-lg font-semibold">{date}</div>
+                  <div className="flex items-center justify-center text-2xl font-bold">{time}</div>
+                </div>
+                {typeof minutesRemaining === 'number' && (
+                  <div className="text-xs md:text-sm text-gray-400">{minutesRemaining} minutes remaining</div>
+                )}
+                {event.registrationRequired && (
+                  <Button 
+                    size="default" 
+                    className="mt-2 w-36 justify-center text-white border-0 transition-colors bg-gradient-to-t from-[#A259FF] to-[#46C6F9] hover:from-[#9147FF] hover:to-[#3BB5E8] disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={event.isRegistered}
+                  >
+                    {event.isRegistered ? "Registered" : ctaLabel}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -274,7 +293,7 @@ function EventCard({ event, ctaLabel }: { event: EventCardType; ctaLabel: string
 
 function useFilteredEvents(
   list: EventCardType[],
-  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'past' }
+  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'completed' }
 ) {
   return useMemo(() => {
     let items = list;
@@ -299,13 +318,18 @@ function useFilteredEvents(
       items = items.filter((e) => (e.hostRole || "").toLowerCase().replace(/_/g, "").includes(c));
     }
 
-    // Split upcoming vs past and sort
+    // Split upcoming vs completed and sort
     items = items.filter((e) => {
       const startMs = Date.parse(e.startTime);
-      const endMs = Date.parse(e.endTime || e.startTime);
       if (Number.isNaN(startMs)) return false;
-      if (mode === 'upcoming') return startMs >= now;
-      return (Number.isNaN(endMs) ? startMs : endMs) < now;
+      
+      if (mode === 'upcoming') {
+        return startMs >= now;
+      }
+      
+      // Completed tab: ONLY show events where user has registrationStatus === 'attended'
+      const registrationStatus = e.registrationStatus ? String(e.registrationStatus).toLowerCase() : undefined;
+      return registrationStatus === 'attended';
     });
 
     items = items.sort((a, b) => {
