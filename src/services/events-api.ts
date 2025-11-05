@@ -33,6 +33,7 @@ type EventDto = {
 };
 
 export type EventCard = {
+  id: string;
   webinarId: string;
   title: string;
   description?: string;
@@ -47,6 +48,9 @@ export type EventCard = {
   currency?: string;
   status?: string;
   registrationStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
+  capacity?: number;
+  seatsRemaining?: number;
+  imageUrl?: string;
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -67,6 +71,7 @@ function mapToEventCard(e: EventDto): EventCard {
   const start = e.start_time ?? e.startTime ?? "";
   const end = e.end_time ?? e.endTime ?? "";
   return {
+    id: e.id,
     webinarId: e.id,
     title: e.title,
     description: e.description,
@@ -76,7 +81,7 @@ function mapToEventCard(e: EventDto): EventCard {
     hostRole: normalizeRole(e.host_role ?? e.hostRole) as any,
     type: normalizeType(e.type) as any,
     registrationRequired: (e.registration_required ?? e.registrationRequired) ?? true,
-    isRegistered: e.isRegistered ?? false,
+    isRegistered: (e as any).isRegistered ?? (e as any).is_registered ?? false,
     price: typeof e.price_cents === "number"
       ? Math.round(e.price_cents) / 100
       : typeof e.priceCents === "number"
@@ -89,6 +94,11 @@ function mapToEventCard(e: EventDto): EventCard {
       : (e as any).registration_status
         ? String((e as any).registration_status).toLowerCase() as any
         : undefined,
+    capacity: (e as any).capacity,
+    seatsRemaining: (e as any).seatsRemaining ?? (typeof (e as any).capacity === 'number' && typeof (e as any).registeredCount === 'number'
+      ? (e as any).capacity - (e as any).registeredCount
+      : undefined),
+    imageUrl: (e as any).imageUrl || (e as any).image_url || (e as any).bannerUrl || (e as any).thumbnailUrl,
   };
 }
 
@@ -138,6 +148,28 @@ export async function getEvents(params: EventsQuery = {}): Promise<EventCard[]> 
     
     // Only throw for server errors (500, 502, 503, etc.)
     console.error('Events API server error:', err);
+    throw err;
+  }
+}
+
+export async function getEventById(eventId: string): Promise<EventCard> {
+  try {
+    const res = await httpClient.get<any>(`/events/${eventId}`);
+    // Support { data: {...} } or direct object responses
+    let payload = res.data;
+    if (payload && typeof payload === 'object') {
+      // Check for nested data structure
+      if (payload.data && typeof payload.data === 'object') {
+        payload = payload.data;
+      }
+      // If it's an array, take the first item (shouldn't happen for single event, but handle it)
+      if (Array.isArray(payload)) {
+        payload = payload[0];
+      }
+    }
+    return mapToEventCard(payload as EventDto);
+  } catch (err: any) {
+    // Return a minimal placeholder error or rethrow
     throw err;
   }
 }
