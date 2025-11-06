@@ -31,11 +31,6 @@ export default function ReportViewPage() {
     await regenerateReportMutation.mutateAsync(reportId);
   };
 
-  const handleDownload = () => {
-    // TODO: Implement client-side export
-    console.log("Download report:", reportId);
-  };
-
   if (error) {
     return (
       <>
@@ -113,9 +108,9 @@ export default function ReportViewPage() {
         {/* Report Header */}
         <ReportHeader
           report={report}
+          reportData={data}
           onDelete={handleDelete}
           onRegenerate={handleRegenerate}
-          onDownload={handleDownload}
           isRegenerating={regenerateReportMutation.isPending}
         />
 

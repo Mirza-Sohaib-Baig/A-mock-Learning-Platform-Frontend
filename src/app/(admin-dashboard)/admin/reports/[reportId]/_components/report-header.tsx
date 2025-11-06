@@ -1,9 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ReportDto } from "@/types/reports";
-import { Download, RefreshCw, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ReportDto, ReportDataDto } from "@/types/reports";
+import { Download, RefreshCw, Trash2, FileText, FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,12 +21,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { exportToCsv, exportToExcel, exportToPdf } from "@/lib/report-export";
 
 interface ReportHeaderProps {
   report: ReportDto;
+  reportData: ReportDataDto;
   onDelete: () => void;
   onRegenerate: () => void;
-  onDownload: () => void;
   isRegenerating?: boolean;
 }
 
@@ -28,12 +36,13 @@ interface ReportHeaderProps {
  */
 export function ReportHeader({
   report,
+  reportData,
   onDelete,
   onRegenerate,
-  onDownload,
   isRegenerating = false,
 }: ReportHeaderProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -49,6 +58,48 @@ export function ReportHeader({
   const handleDeleteConfirm = () => {
     setDeleteDialogOpen(false);
     onDelete();
+  };
+
+  const handleExport = async (
+    format: "csv" | "excel" | "pdf",
+    exportFunction: () => void
+  ) => {
+    if (!reportData || reportData.rows.length === 0) {
+      toast.error("No data available to export");
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      exportFunction();
+      toast.success(`Report exported to ${format.toUpperCase()} successfully`);
+    } catch (error) {
+      console.error(`Error exporting to ${format}:`, error);
+      toast.error(`Failed to export report to ${format.toUpperCase()}. Please try again.`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    handleExport("csv", () => {
+      exportToCsv(reportData.columns, reportData.rows, report.title);
+    });
+  };
+
+  const handleExportExcel = () => {
+    handleExport("excel", () => {
+      exportToExcel(reportData.columns, reportData.rows, report.title);
+    });
+  };
+
+  const handleExportPdf = () => {
+    handleExport("pdf", () => {
+      exportToPdf(reportData.columns, reportData.rows, report.title, {
+        generatedAt: report.generatedAt,
+        filterSummary: report.filterSummary,
+      });
+    });
   };
 
   return (
@@ -92,16 +143,33 @@ export function ReportHeader({
               />
               {isRegenerating ? "Regenerating..." : "Regenerate"}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onDownload}
-              disabled
-              className="text-gray-700 border-gray-300"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isExporting || !reportData || reportData.rows.length === 0}
+                  className="text-gray-700 border-gray-300"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={handleExportPdf} disabled={isExporting}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Export to PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportExcel} disabled={isExporting}>
+                  <FileSpreadsheet className="h-4 w-4 mr-2" />
+                  Export to Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportCsv} disabled={isExporting}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Export to CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               variant="outline"
               size="sm"

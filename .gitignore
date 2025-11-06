@@ -43,3 +43,5 @@ next-env.d.ts
 .prettierrc
 # IDE - VSCode
 .vscode/
+# SQL server sessions
+stellar_lms.session.sql
