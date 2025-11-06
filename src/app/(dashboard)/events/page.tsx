@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useEvents } from "@/hooks/use-events";
-import { type EventCard as EventCardType } from "@/services/events-api";
+import { type EventCard as EventCardType, createStripeCheckoutSession } from "@/services/events-api";
 import { Calendar, Clock4, User2, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
+import { BookingPreviewModal } from "./_components/booking-preview-modal";
 
 type EventTypeFilter = "all" | "coach" | "webinar" | "group coaching";
 type CoachFilter = "all" | "learner" | "instructor" | "company admin";
@@ -199,16 +200,58 @@ function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; 
 }
 
 function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[]; ctaLabel: string; isCompleted: boolean }) {
+  const [selectedEvent, setSelectedEvent] = useState<EventCardType | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleBookNow = (event: EventCardType) => {
+    setSelectedEvent(event);
+    setIsModalOpen(true);
+  };
+
+  const handleConfirm = async () => {
+    if (!selectedEvent) return;
+    
+    // TODO: Uncomment when backend checkout endpoint is ready
+    // try {
+    //   setIsModalOpen(false);
+    //   const checkoutUrl = await createStripeCheckoutSession(selectedEvent.id);
+    //   // Redirect to Stripe Checkout
+    //   window.location.href = checkoutUrl;
+    // } catch (error) {
+    //   console.error("Failed to create Stripe checkout session:", error);
+    //   alert("Failed to initiate payment. Please try again.");
+    //   setIsModalOpen(false);
+    //   setSelectedEvent(null);
+    // }
+    
+    // Temporary: Show coming soon message
+    setIsModalOpen(false);
+    setSelectedEvent(null);
+  };
+
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setSelectedEvent(null);
+  };
+
   return (
-    <div className="space-y-4">
-      {events.map((event) => (
-        <EventCard key={event.id} event={event} ctaLabel={ctaLabel} isCompleted={isCompleted} />)
-      )}
-    </div>
+    <>
+      <div className="space-y-4">
+        {events.map((event) => (
+          <EventCard key={event.id} event={event} ctaLabel={ctaLabel} isCompleted={isCompleted} onBookNow={handleBookNow} />)
+        )}
+      </div>
+      <BookingPreviewModal
+        event={selectedEvent}
+        open={isModalOpen}
+        onClose={handleClose}
+        onConfirm={handleConfirm}
+      />
+    </>
   );
 }
 
-function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; ctaLabel: string; isCompleted: boolean }) {
+function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCardType; ctaLabel: string; isCompleted: boolean; onBookNow?: (event: EventCardType) => void }) {
   const router = useRouter();
   const { date, time } = useMemo(() => {
     try {
@@ -287,6 +330,7 @@ function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; cta
                     size="default" 
                     className="mt-2 w-36 justify-center text-white border-0 transition-colors bg-gradient-to-t from-[#A259FF] to-[#46C6F9] hover:from-[#9147FF] hover:to-[#3BB5E8] disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={event.isRegistered}
+                    onClick={() => !event.isRegistered && onBookNow && onBookNow(event)}
                   >
                     {event.isRegistered ? "Registered" : ctaLabel}
                   </Button>

@@ -174,4 +174,34 @@ export async function getEventById(eventId: string): Promise<EventCard> {
   }
 }
 
+/**
+ * Create a Stripe Checkout session for an event
+ * @param eventId - The ID of the event to book
+ * @returns The Stripe Checkout session URL
+ */
+export async function createStripeCheckoutSession(eventId: string): Promise<string> {
+  try {
+    const res = await httpClient.post<{ checkoutUrl: string } | { data: { checkoutUrl: string } }>(`/events/${eventId}/checkout`);
+    
+    // Handle different response formats
+    let checkoutUrl: string;
+    if (typeof res.data === 'object' && res.data !== null) {
+      if ('checkoutUrl' in res.data) {
+        checkoutUrl = res.data.checkoutUrl;
+      } else if ('data' in res.data && typeof res.data.data === 'object' && res.data.data !== null && 'checkoutUrl' in res.data.data) {
+        checkoutUrl = (res.data.data as any).checkoutUrl;
+      } else {
+        throw new Error('Invalid response format from checkout API');
+      }
+    } else {
+      throw new Error('Invalid response format from checkout API');
+    }
+    
+    return checkoutUrl;
+  } catch (err: any) {
+    console.error('Error creating Stripe checkout session:', err);
+    throw err;
+  }
+}
+
 
