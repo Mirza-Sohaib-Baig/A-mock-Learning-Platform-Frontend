@@ -371,6 +371,11 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/resources",
     },
     {
+      name: "Events & Sessions",
+      icon: "CalendarCheck",
+      path: "/admin/events",
+    },
+    {
       name: "RQ Resilience",
       icon: "Shield",
       path: "/admin/rq-resilience",
@@ -528,6 +533,11 @@ function generateLearnerMenu(user: UserPermissions): MenuItem[] {
       name: "Assignments",
       icon: "ClipboardCheck",
       path: "/assignments",
+    },
+    {
+      name: "Events & Sessions",
+      icon: "CalendarCheck",
+      path: "/events",
     },
     {
       name: "Progress",
