@@ -165,6 +165,8 @@ export function useProctoredExam(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["proctored-exam", examId] });
       // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["proctored-exams"] });
+      // Invalidate exams list to refresh the main page
+      queryClient.invalidateQueries({ queryKey: ["exams"] });
     },
     onError: (error: any) => {
       console.error("Publish proctored exam error:", error);

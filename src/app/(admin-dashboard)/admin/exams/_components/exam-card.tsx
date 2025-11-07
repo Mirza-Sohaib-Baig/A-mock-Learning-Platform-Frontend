@@ -35,6 +35,16 @@ export function ExamCard({
       : `${hours} hour${hours > 1 ? "s" : ""}`;
   };
 
+  const formatExamCategory = (category?: string): string => {
+    if (!category) return "N/A";
+    
+    // Convert snake_case to Title Case
+    return category
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
   const isAnyActionLoading = isDeleting || isDuplicating;
 
   return (
@@ -98,7 +108,9 @@ export function ExamCard({
               </div>
               <div>
                 <span className="text-gray-500">Type:</span>{" "}
-                <span className="font-medium text-gray-900">{exam.type}</span>
+                <span className="font-medium text-gray-900">
+                  {formatExamCategory(exam.examCategory)}
+                </span>
               </div>
               <div>
                 <span className="text-gray-500">Questions:</span>{" "}

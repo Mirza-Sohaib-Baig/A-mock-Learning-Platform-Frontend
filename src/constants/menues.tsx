@@ -94,14 +94,9 @@ export const adminMenues: Menu[] = [
     path: "/admin/courses",
   },
   {
-    name: "Exams",
+    name: "Assessments",
     icon: <FileText className="size-4" />,
     path: "/admin/exams",
-  },
-  {
-    name: "Assessments",
-    icon: <ClipboardCheck className="size-4" />,
-    path: "/admin/assessments",
   },
   {
     name: "Resources",
@@ -151,7 +146,7 @@ export const superadminMenues: Menu[] = [
     path: "/admin/courses",
   },
   {
-    name: "Exams",
+    name: "Assessments",
     icon: <FileText className="size-4" />,
     path: "/admin/exams",
   },

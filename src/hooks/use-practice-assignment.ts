@@ -153,6 +153,8 @@ export function usePracticeAssignment(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exam", examId] });
       // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["practice-assignment-exams"] });
+      // Invalidate exams list to refresh the main page
+      queryClient.invalidateQueries({ queryKey: ["exams"] });
     },
     onError: (error: any) => {
       console.error("Publish practice assignment exam error:", error);

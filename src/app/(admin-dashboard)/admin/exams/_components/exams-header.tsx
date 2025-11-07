@@ -71,6 +71,12 @@ export function ExamsHeader({
             <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
               Practice Assignment
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_ASSESSMENT)}>
+              Pre Assessment
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.POST_ASSESSMENT)}>
+              Post Assessment
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

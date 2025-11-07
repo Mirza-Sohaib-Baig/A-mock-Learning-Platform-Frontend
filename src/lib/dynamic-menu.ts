@@ -361,7 +361,7 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/courses",
     },
     {
-      name: "Exams",
+      name: "Assessments",
       icon: "FileText",
       path: "/admin/exams",
     },
@@ -419,14 +419,9 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/courses",
     },
     {
-      name: "Exams",
+      name: "Assessments",
       icon: "FileText",
       path: "/admin/exams",
-    },
-    {
-      name: "Assessments",
-      icon: "ClipboardCheck",
-      path: "/admin/assessments",
     },
     {
       name: "Resources",

@@ -57,7 +57,17 @@ export default function ExamsPage() {
 
   const handleEdit = (exam: Exam) => {
     console.log("Edit exam:", exam);
-    // Navigate to edit page using the helper function to get the correct API exam type
+    
+    // Check if it's a pre or post assessment first
+    if (exam.examCategory === "pre_assessment") {
+      router.push(`/admin/assessments/pre_assessment/${exam.id}`);
+      return;
+    } else if (exam.examCategory === "post_assessment") {
+      router.push(`/admin/assessments/post_assessment/${exam.id}`);
+      return;
+    }
+    
+    // For regular exams, navigate using the helper function to get the correct API exam type
     const examType = getApiExamType(exam.type);
     
     if (examType === 'proctored') {
@@ -110,6 +120,10 @@ export default function ExamsPage() {
       router.push(`/admin/exams/proctored`);
     } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
       router.push(`/admin/exams/practice-assignment`);
+    } else if (type === ExamType.PRE_ASSESSMENT) {
+      router.push(`/admin/assessments/pre_assessment`);
+    } else if (type === ExamType.POST_ASSESSMENT) {
+      router.push(`/admin/assessments/post_assessment`);
     } else {
       router.push(`/admin/exams/${type}`);
     }
@@ -131,7 +145,7 @@ export default function ExamsPage() {
     return (
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Exam</HeaderTitle>
+          <HeaderTitle>Assessments</HeaderTitle>
         </Header>
         <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
           <div className="text-center max-w-md">
@@ -151,7 +165,7 @@ export default function ExamsPage() {
     <>
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Exam</HeaderTitle>
+          <HeaderTitle>Assessments</HeaderTitle>
         </Header>
 
         <div className="flex-1 p-4 sm:p-6 overflow-auto">

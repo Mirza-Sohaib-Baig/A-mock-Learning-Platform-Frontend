@@ -107,7 +107,7 @@ export default function EditPreAssessmentPage({
     if (currentTabIndex > 0) {
       setActiveTab(tabs[currentTabIndex - 1].value);
     } else {
-      router.push("/admin/assessments");
+      router.push("/admin/exams");
     }
   };
 
@@ -162,7 +162,7 @@ export default function EditPreAssessmentPage({
         data: { status: "published", isActive: true },
       });
       toast.success("Pre-Assessment published successfully!");
-      router.push("/admin/assessments");
+      router.push("/admin/exams");
     } catch (error: any) {
       console.error("Failed to publish pre-assessment:", error);
       toast.error("Failed to publish assessment");
@@ -176,7 +176,7 @@ export default function EditPreAssessmentPage({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/assessments")}
+            onClick={() => router.push("/admin/exams")}
             className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />

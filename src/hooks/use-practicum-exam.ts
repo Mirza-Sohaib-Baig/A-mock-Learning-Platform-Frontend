@@ -120,6 +120,8 @@ export function usePracticumExam(examId?: string) {
       queryClient.invalidateQueries({ queryKey: ["practicum-exam", examId] });
       // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["practicum-exams"] });
+      // Invalidate exams list to refresh the main page
+      queryClient.invalidateQueries({ queryKey: ["exams"] });
     },
     onError: (error: any) => {
       console.error("Publish exam error:", error);

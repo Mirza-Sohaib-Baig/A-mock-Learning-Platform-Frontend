@@ -61,6 +61,15 @@ export default function PostAssessmentPage() {
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
 
+  // Clear localStorage when creating a new assessment (not editing)
+  React.useEffect(() => {
+    if (!examId) {
+      // Clear proctored exam form data from localStorage when creating new assessment
+      localStorage.removeItem("proctored-exam-form-data");
+      console.log("Cleared localStorage for new post-assessment creation");
+    }
+  }, [examId]);
+
   const tabs = [
     { value: "assessment-details", label: "Assessment Details" },
     { value: "questions", label: "Questions" },
@@ -113,7 +122,7 @@ export default function PostAssessmentPage() {
     if (currentTabIndex > 0) {
       setActiveTab(tabs[currentTabIndex - 1].value);
     } else {
-      router.push("/admin/assessments");
+      router.push("/admin/exams");
     }
   };
 
@@ -146,6 +155,8 @@ export default function PostAssessmentPage() {
       const response = await createExam.mutateAsync(assessmentData);
 
       if (response?.data?.examId) {
+        // Clear localStorage after successful creation
+        localStorage.removeItem("proctored-exam-form-data");
         setExamId(response.data.examId);
         setIsExamCreated(true);
         setCourseInfo({
@@ -235,9 +246,17 @@ export default function PostAssessmentPage() {
     }
 
     try {
-      await publishExam.mutateAsync(examId);
+      await publishExam.mutateAsync({
+        examId,
+        data: {
+          status: "published",
+          isActive: true,
+        },
+      });
+      // Clear localStorage after successful publish
+      localStorage.removeItem("proctored-exam-form-data");
       toast.success("Post-Assessment published successfully!");
-      router.push("/admin/assessments");
+      router.push("/admin/exams");
     } catch (error: any) {
       console.error("Failed to publish post-assessment:", error);
       toast.error("Failed to publish assessment");
@@ -251,7 +270,7 @@ export default function PostAssessmentPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/assessments")}
+            onClick={() => router.push("/admin/exams")}
             className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -318,7 +337,7 @@ export default function PostAssessmentPage() {
                 isLoading={isCreating || isUpdatingDetails}
                 formRef={formRef}
                 examType="proctored"
-                clearFormData={false}
+                clearFormData={!examId} // Clear form data when creating new assessment
                 savedExamData={exam}
                 assessmentType="post_assessment" // Pass assessment type to lock the field
                 disableCourseChange={isEditMode} // Disable course change when editing
@@ -387,13 +406,18 @@ export default function PostAssessmentPage() {
           </TabsContent>
 
           <TabsContent value="preview" className="h-full">
-            <Preview
-              preview={preview}
-              isLoading={isLoadingPreview}
-              examId={examId}
-              onPublish={handlePublishPostAssessment}
-              isPublishing={isPublishing}
-            />
+            {isLoadingPreview ? (
+              <div className="flex items-center justify-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+                <span className="ml-2 text-gray-400">Loading preview...</span>
+              </div>
+            ) : (
+              <Preview
+                exam={exam}
+                questions={questions}
+                preview={preview}
+              />
+            )}
           </TabsContent>
         </Tabs>
 
@@ -402,12 +426,27 @@ export default function PostAssessmentPage() {
           <Button
             variant="outline"
             onClick={handleBack}
-            disabled={isCreating || isUpdatingDetails}
+            disabled={isCreating || isUpdatingDetails || isPublishing}
             className="text-gray-700 border-gray-300 hover:bg-gray-50 px-8 py-1 h-8"
           >
             {currentTabIndex === 0 ? "Cancel" : "Back"}
           </Button>
-          {!isLastTab && (
+          {isLastTab ? (
+            <Button
+              onClick={handlePublishPostAssessment}
+              disabled={isPublishing || !examId || !questions || questions.length === 0}
+              className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 px-8 py-1 h-8"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                "Publish Assessment"
+              )}
+            </Button>
+          ) : (
             <Button
               onClick={handleNext}
               disabled={isCreating || isUpdatingDetails}
