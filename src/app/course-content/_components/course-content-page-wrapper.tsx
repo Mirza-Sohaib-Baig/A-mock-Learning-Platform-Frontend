@@ -2,6 +2,7 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { usePreAssessmentStatus } from "@/hooks/use-pre-assessment-status";
 import { getAllContentItems } from "@/lib/course-content-utils";
 import { findFileGlobalIndex, getResumeTarget, getResumeTargetInfo, validateResumeTarget } from "@/lib/course-resume-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
@@ -18,6 +19,8 @@ import {
   useUnifiedProgress,
 } from "../_contexts/unified-progress-context";
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
+import { PreAssessmentLockScreen } from "./pre-assessment-lock-screen";
+import { PreAssessmentLockModal } from "./pre-assessment-lock-modal";
 
 // Inner component that can use unified progress context
 function CourseContentPageContentInner({
@@ -85,6 +88,14 @@ function CourseContentPageContentInner({
 
   const [hasInitialized, setHasInitialized] = useState(false);
   const [isSidebarReady, setIsSidebarReady] = useState(false);
+  const [lockModalOpen, setLockModalOpen] = useState(false);
+
+  // Check pre-assessment status
+  const {
+    data: preAssessmentStatus,
+    isLoading: preAssessmentLoading,
+    refetch: refetchPreAssessmentStatus,
+  } = usePreAssessmentStatus(courseId as string);
 
   // Note: Progress refresh is now handled by unified context
 
@@ -563,6 +574,24 @@ function CourseContentPageContentInner({
     setActiveFile(content);
   };
 
+  // Show lock screen if pre-assessment exists and is not completed
+  if (
+    !preAssessmentLoading &&
+    preAssessmentStatus?.hasPreAssessment &&
+    !preAssessmentStatus.isCompleted
+  ) {
+    return (
+      <PreAssessmentLockScreen
+        examId={preAssessmentStatus.examId}
+        courseId={courseId as string}
+        onComplete={() => {
+          // Refetch pre-assessment status and course data after completion
+          refetchPreAssessmentStatus();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden">
       {!isFocusMode && (
@@ -585,6 +614,8 @@ function CourseContentPageContentInner({
               isLessonUnlocked={(lessonSlug: string) =>
                 isLessonUnlocked(lessonSlug, courseData?.data?.manifest)
               }
+              preAssessmentStatus={preAssessmentStatus}
+              onLockedContentClick={() => setLockModalOpen(true)}
             />
           )}
         </>
@@ -595,6 +626,14 @@ function CourseContentPageContentInner({
         </Header>
         <div className="flex-1 min-h-0">{children}</div>
       </main>
+      
+      {/* Pre-Assessment Lock Modal */}
+      <PreAssessmentLockModal
+        open={lockModalOpen}
+        onOpenChange={setLockModalOpen}
+        examId={preAssessmentStatus?.examId}
+        courseId={courseId as string}
+      />
     </div>
   );
 }

@@ -564,8 +564,33 @@ function CourseContentPageInner({
           );
           setContentData(content);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error fetching content:", error);
+        
+        // Check if error is 403 Forbidden (pre-assessment not completed)
+        if (error?.response?.status === 403 || error?.status === 403) {
+          const errorMessage = error?.response?.data?.message || error?.message || "";
+          if (errorMessage.includes("pre-assessment") || errorMessage.includes("pre assessment")) {
+            // Show toast with link to pre-assessment
+            toast.error("Pre-Assessment Required", {
+              description: "Please complete the pre-assessment before accessing course content.",
+              action: {
+                label: "Take Pre-Assessment",
+                onClick: () => {
+                  // Navigate to pre-assessment if examId is available
+                  // This will be handled by the lock screen/modal
+                  window.location.reload(); // Reload to show lock screen
+                },
+              },
+            });
+            setContentData({ 
+              error: "Pre-assessment required",
+              requiresPreAssessment: true 
+            });
+            return;
+          }
+        }
+        
         setContentData({ error: "Failed to load content" });
       } finally {
         setLoading(false);
