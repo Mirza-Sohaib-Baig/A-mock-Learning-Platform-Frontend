@@ -1,4 +1,5 @@
 import { ExamSummary } from "./exam-summary";
+import { AssessmentSummary } from "./assessment-summary";
 import { ProblemPreview } from "./problem-preview";
 
 interface PreviewProps {
@@ -129,6 +130,118 @@ export default function Preview({
 }: PreviewProps) {
   // For proctored exams, use exam and questions data
   if (exam && questions) {
+    // Check if this is a pre/post assessment
+    const isAssessment =
+      exam.examCategory === "pre_assessment" ||
+      exam.examCategory === "post_assessment";
+
+    // For assessments, show simpler preview
+    if (isAssessment) {
+      const questionCount = Array.isArray(questions) ? questions.length : 0;
+      const estimatedTime = exam.duration || 0;
+
+      return (
+        <div className="flex flex-col gap-6 w-full">
+          {/* Simple Summary Section for Assessments */}
+          <AssessmentSummary
+            totalQuestions={questionCount}
+            estimatedTime={estimatedTime}
+          />
+
+          {/* Questions Section */}
+          <div className="bg-white p-6 rounded-lg border">
+            <h3 className="text-lg font-semibold mb-4">
+              Questions ({questionCount})
+            </h3>
+            {questionCount === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No questions added yet. Please add questions in the Questions tab.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {questions.map((question, index) => (
+                  <div
+                    key={question.questionId}
+                    className="border rounded-lg p-4"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-sm font-medium text-gray-600">
+                        Question {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="px-2 py-1 text-xs bg-gray-100 rounded-full">
+                        {question.questionLibrary?.questionType?.toUpperCase() ||
+                          "N/A"}
+                      </span>
+                      <span
+                        className={`px-2 py-1 text-xs rounded-full ${
+                          question.questionLibrary?.difficultyLevel === "easy"
+                            ? "bg-green-100 text-green-800"
+                            : question.questionLibrary?.difficultyLevel ===
+                              "medium"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-red-100 text-red-800"
+                        }`}
+                      >
+                        {question.questionLibrary?.difficultyLevel || "N/A"}
+                      </span>
+                    </div>
+                    <div className="text-sm font-medium mb-2">
+                      {question.questionLibrary?.questionText || "N/A"}
+                    </div>
+
+                    {/* Options for multiple choice */}
+                    {question.questionLibrary?.options &&
+                      Object.keys(question.questionLibrary.options).length >
+                        0 && (
+                        <div className="space-y-1 mb-2">
+                          {Object.entries(
+                            question.questionLibrary.options
+                          ).map(([key, value]) => (
+                            <div key={key} className="text-sm text-gray-600">
+                              <span className="font-medium">{key}.</span>{" "}
+                              {typeof value === "object"
+                                ? JSON.stringify(value)
+                                : String(value)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                    <div className="text-sm text-gray-500">
+                      <span className="font-medium">Correct Answer:</span>{" "}
+                      {(() => {
+                        const answer =
+                          question.questionLibrary?.correctAnswer?.answer;
+                        if (!answer) return "N/A";
+
+                        // Handle different answer types
+                        if (typeof answer === "string") {
+                          return answer;
+                        } else if (Array.isArray(answer)) {
+                          return answer.join(", ");
+                        } else if (typeof answer === "object") {
+                          // Handle rating scale or other object types
+                          if (
+                            answer.min !== undefined &&
+                            answer.max !== undefined
+                          ) {
+                            return `Scale: ${answer.min} - ${answer.max}`;
+                          }
+                          return JSON.stringify(answer);
+                        }
+                        return String(answer);
+                      })()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // For regular exams, show full preview
     const duration = `${exam.duration || 0} minutes`;
     const questionCount = questions.length;
     const questionsText = questionCount.toString();
