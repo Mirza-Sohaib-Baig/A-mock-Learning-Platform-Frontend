@@ -134,8 +134,44 @@ export function DetailForm({
     fullData: JSON.stringify(coursesData, null, 2),
   });
 
+  // Clear localStorage BEFORE form initialization if clearFormData is true
+  // This must happen synchronously before getStoredFormData() is called
+  if (clearFormData && typeof window !== "undefined") {
+    const localStorageKey = `${examType}-exam-form-data`;
+    localStorage.removeItem(localStorageKey);
+    console.log(`Cleared localStorage data for ${examType} before form initialization`);
+  }
+
   // Check for localStorage data to restore form state
   const getStoredFormData = () => {
+    // Don't load from localStorage if clearFormData is true or if we have savedExamData (edit mode)
+    if (clearFormData || (savedExamData && Object.keys(savedExamData).length > 0)) {
+      // Return empty/default values or saved exam data
+      return {
+        examTitle: savedExamData?.title || "",
+        examType: (savedExamData?.examCategory || assessmentType || "final") as
+          | "final"
+          | "midterm"
+          | "quiz"
+          | "assignment"
+          | "practical"
+          | "project"
+          | "homework"
+          | "pre_assessment"
+          | "post_assessment",
+        noOfAttempt: savedExamData?.maxAttempts?.toString() || "",
+        course: savedExamData?.courseId || "",
+        passingScore: savedExamData?.passingScore?.toString() || "",
+        examScore: savedExamData?.examScore?.toString() || "",
+        examInstructions: savedExamData?.instructions || "",
+        duration: savedExamData?.duration?.toString() || "",
+        date: savedExamData?.examDate
+          ? new Date(savedExamData.examDate)
+          : new Date(),
+        description: savedExamData?.description || "",
+      };
+    }
+
     try {
       // Try to get data from localStorage for the specific exam type
       const localStorageKey = `${examType}-exam-form-data`;
