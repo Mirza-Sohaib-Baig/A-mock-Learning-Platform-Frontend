@@ -17,6 +17,7 @@ Pre-assessments should be available for learners to take **anytime without requi
 **Endpoint:** `POST /exams/bookings`
 
 **Change Required:**
+
 - Allow `timeslotId` to be **optional/null/empty** when the exam being booked is a pre-assessment
 - For pre-assessments (`examCategory === "pre_assessment"`), create the booking without requiring a timeslot
 - For regular exams, continue to require `timeslotId` as before
@@ -24,6 +25,7 @@ Pre-assessments should be available for learners to take **anytime without requi
 ### 2. Implementation Details
 
 **Request Body Structure:**
+
 ```typescript
 {
   courseId: string;        // Required
@@ -33,6 +35,7 @@ Pre-assessments should be available for learners to take **anytime without requi
 ```
 
 **Validation Logic:**
+
 1. When `examId` is provided, fetch the exam to check its `examCategory`
 2. If `examCategory === "pre_assessment"`:
    - Allow `timeslotId` to be null, empty, or undefined
@@ -43,6 +46,7 @@ Pre-assessments should be available for learners to take **anytime without requi
    - Continue with existing booking creation logic
 
 **Database Considerations:**
+
 - The `timeslotId` field in the bookings table should allow NULL for pre-assessment bookings
 - Ensure foreign key constraints allow NULL for `timeslotId` when applicable
 
@@ -57,29 +61,29 @@ async createBooking(bookingData: {
   examId?: string;
 }) {
   let examCategory: string | null = null;
-  
+
   // If examId is provided, fetch exam to check category
   if (bookingData.examId) {
     const exam = await Exam.findById(bookingData.examId);
     examCategory = exam?.examCategory;
   }
-  
+
   // For pre-assessments, timeslotId is optional
   const isPreAssessment = examCategory === "pre_assessment";
-  
+
   if (!isPreAssessment) {
     // Regular exams require timeslotId
     if (!bookingData.timeslotId || !isValidUUID(bookingData.timeslotId)) {
       throw new BadRequestError("timeslotId is required and must be a valid UUID");
     }
-    
+
     // Validate timeslot exists and is available
     const timeslot = await Timeslot.findById(bookingData.timeslotId);
     if (!timeslot || timeslot.status !== "available") {
       throw new BadRequestError("Timeslot is not available");
     }
   }
-  
+
   // Create booking
   const booking = await Booking.create({
     userId: currentUser.id,
@@ -89,7 +93,7 @@ async createBooking(bookingData: {
     status: "confirmed", // Pre-assessments should be immediately available
     // ... other fields
   });
-  
+
   return booking;
 }
 ```
@@ -100,11 +104,11 @@ If your database schema doesn't allow NULL for `timeslotId`:
 
 ```sql
 -- Example migration (adjust for your database)
-ALTER TABLE exam_bookings 
+ALTER TABLE exam_bookings
 ALTER COLUMN timeslot_id DROP NOT NULL;
 
 -- Or if you need to keep existing bookings valid:
-ALTER TABLE exam_bookings 
+ALTER TABLE exam_bookings
 MODIFY COLUMN timeslot_id VARCHAR(36) NULL;
 ```
 
@@ -122,7 +126,7 @@ The response should remain the same structure:
     "userId": "user-uuid",
     "courseId": "course-uuid",
     "examId": "exam-uuid",
-    "timeslotId": null,  // NULL for pre-assessments
+    "timeslotId": null, // NULL for pre-assessments
     "status": "confirmed",
     "createdAt": "2025-01-20T10:00:00Z",
     "updatedAt": "2025-01-20T10:00:00Z"
@@ -133,12 +137,14 @@ The response should remain the same structure:
 ### 6. Error Handling
 
 **For Pre-Assessments:**
+
 - If `timeslotId` is empty/null/undefined → **Allow it** (this is the new behavior)
 - If `courseId` is missing → Return 400 Bad Request
 - If `examId` is provided but exam doesn't exist → Return 404 Not Found
 - If user is not enrolled in the course → Return 403 Forbidden
 
 **For Regular Exams:**
+
 - If `timeslotId` is missing/invalid → Return 400 Bad Request (existing behavior)
 - All other validations remain the same
 
@@ -147,18 +153,22 @@ The response should remain the same structure:
 **Test Cases to Verify:**
 
 1. ✅ **Pre-assessment without timeslot:**
+
    - Request: `POST /exams/bookings` with `{ courseId: "...", examId: "pre-assessment-id", timeslotId: "" }`
    - Expected: Booking created successfully with `timeslotId: null`
 
 2. ✅ **Pre-assessment with null timeslot:**
+
    - Request: `POST /exams/bookings` with `{ courseId: "...", examId: "pre-assessment-id", timeslotId: null }`
    - Expected: Booking created successfully with `timeslotId: null`
 
 3. ✅ **Pre-assessment without timeslotId field:**
+
    - Request: `POST /exams/bookings` with `{ courseId: "...", examId: "pre-assessment-id" }`
    - Expected: Booking created successfully with `timeslotId: null`
 
 4. ✅ **Regular exam without timeslot (should fail):**
+
    - Request: `POST /exams/bookings` with `{ courseId: "...", examId: "regular-exam-id", timeslotId: "" }`
    - Expected: 400 Bad Request - "timeslotId is required"
 
@@ -175,6 +185,7 @@ The response should remain the same structure:
 ### 9. Frontend Integration
 
 The frontend is already prepared for this change. It will:
+
 - Send requests with empty `timeslotId` for pre-assessments
 - Handle the booking creation response
 - Start the exam using the created booking
@@ -186,6 +197,7 @@ The frontend is already prepared for this change. It will:
 ## Summary
 
 **What to change:**
+
 - Make `timeslotId` optional in `POST /exams/bookings` when booking a pre-assessment
 - Allow `timeslotId` to be null/empty for pre-assessment bookings
 - Ensure database schema supports NULL `timeslotId`
@@ -194,6 +206,3 @@ The frontend is already prepared for this change. It will:
 **Priority:** High - This is blocking pre-assessment functionality
 
 **Estimated Impact:** Low risk - Only affects pre-assessments, regular exams unchanged
-
-
-
