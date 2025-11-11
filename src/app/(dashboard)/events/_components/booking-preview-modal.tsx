@@ -54,9 +54,10 @@ interface BookingPreviewModalProps {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  isSubmitting?: boolean;
 }
 
-export function BookingPreviewModal({ event, open, onClose, onConfirm }: BookingPreviewModalProps) {
+export function BookingPreviewModal({ event, open, onClose, onConfirm, isSubmitting = false }: BookingPreviewModalProps) {
   const { formattedTime, duration } = useMemo(() => {
     if (!event?.startTime) return { formattedTime: "", duration: "" };
     
@@ -186,8 +187,8 @@ export function BookingPreviewModal({ event, open, onClose, onConfirm }: Booking
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button className="bg-[#155BE9] hover:bg-[#0F49BC] text-white" onClick={onConfirm}>
-            Confirm
+          <Button className="bg-[#155BE9] hover:bg-[#0F49BC] text-white" onClick={onConfirm} disabled={isSubmitting}>
+            {isSubmitting ? "Processing…" : "Confirm"}
           </Button>
         </DialogFooter>
       </DialogContent>
