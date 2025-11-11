@@ -595,7 +595,7 @@ export function CourseContentSidebar({
           const isModuleLockedFromAPI = module.isLocked || false;
           
           return (
-          <div key={module.id}>
+            <div key={module.id}>
             {/* Module Header */}
             <button
               onClick={() => {
@@ -850,11 +850,13 @@ export function CourseContentSidebar({
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Logout */}

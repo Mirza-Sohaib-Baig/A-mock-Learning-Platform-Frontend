@@ -2,7 +2,7 @@ export interface ExamBooking {
   id: string;
   userId: string;
   courseId: string;
-  timeslotId: string;
+  timeslotId: string | null; // Can be null for pre-assessments
   examId?: string;
   status: "confirmed" | "pending" | "cancelled";
   createdAt: string;
@@ -19,7 +19,7 @@ export interface ExamBooking {
     endTime: string;
     capacity: number;
     remainingCapacity: number;
-  };
+  } | null; // Can be null for pre-assessments
   course?: {
     id: string;
     name: string;
@@ -29,7 +29,7 @@ export interface ExamBooking {
 
 export interface ExamBookingRequest {
   courseId: string;
-  timeslotId: string;
+  timeslotId?: string | null; // Required for regular exams, optional/null for pre-assessments
   examId?: string;
 }
 

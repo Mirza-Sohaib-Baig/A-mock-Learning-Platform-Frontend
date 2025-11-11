@@ -370,6 +370,13 @@ export default function StartExamPage({ params }: ExamPageProps) {
   const handleAnswer = (answer: any) => {
     console.log("Answer changed locally:", answer);
     setCurrentAnswer(answer);
+    
+    // Mark question as answered when user selects an answer
+    if (session?.currentQuestionIndex && answer) {
+      setAnsweredQuestions((prev) =>
+        new Set(prev).add(session.currentQuestionIndex)
+      );
+    }
   };
 
   // Submit the current answer when navigating or submitting
@@ -600,7 +607,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
             }
             questionNumber={currentIndex + 1}
             isSubmitting={submitAnswerMutation.isPending}
-            answeredQuestions={session?.answeredQuestions || 0}
+            answeredQuestions={answeredQuestions.size || session?.answeredQuestions || 0}
             totalQuestions={session?.totalQuestions || 0}
             isReviewMode={isReviewMode}
             markedQuestionsCount={markedForReviewCount}
@@ -638,7 +645,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
         open={showSubmitDialog}
         onOpenChange={setShowSubmitDialog}
         onConfirm={handleSubmitConfirm}
-        answeredQuestions={session?.answeredQuestions || 0}
+        answeredQuestions={answeredQuestions.size || session?.answeredQuestions || 0}
         totalQuestions={session?.totalQuestions || 0}
         isLoading={submitExamMutation.isPending}
       />

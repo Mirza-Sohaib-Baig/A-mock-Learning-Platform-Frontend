@@ -2,7 +2,7 @@ import { httpClient } from "@/config/http-client";
 
 export interface ExamBookingRequest {
   courseId: string;
-  timeslotId: string;
+  timeslotId?: string | null; // Required for regular exams, optional/null for pre-assessments
   examId?: string; // Optional if specific exam ID is required
 }
 
@@ -10,7 +10,7 @@ export interface ExamBookingResponse {
   id: string;
   userId: string;
   courseId: string;
-  timeslotId: string;
+  timeslotId: string | null; // Can be null for pre-assessments
   examId?: string;
   status: "confirmed" | "pending" | "cancelled";
   createdAt: string;
@@ -27,7 +27,7 @@ export interface ExamBookingResponse {
     endTime: string;
     capacity: number;
     remainingCapacity: number;
-  };
+  } | null; // Can be null for pre-assessments
   course?: {
     id: string;
     name: string;
@@ -53,13 +53,21 @@ export class ExamBookingApiService {
       const response = await httpClient.post("/exams/bookings", bookingData);
 
       // Handle different response structures
+      console.log("Raw booking response:", response.data);
+      
+      let bookingResponse: ExamBookingResponse;
       if (response.data?.data) {
-        return response.data.data;
+        bookingResponse = response.data.data;
       } else if (response.data) {
-        return response.data;
+        bookingResponse = response.data;
       } else {
         throw new Error("Invalid response format from booking API");
       }
+      
+      console.log("Parsed booking data:", bookingResponse);
+      console.log("Booking ID:", bookingResponse.id || bookingResponse.bookingId || "NOT FOUND");
+      
+      return bookingResponse;
     } catch (error: any) {
       console.error("Error booking exam timeslot:", {
         url: error.config?.url,
