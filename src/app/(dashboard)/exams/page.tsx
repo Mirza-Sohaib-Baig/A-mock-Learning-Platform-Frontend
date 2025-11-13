@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Brain, CircleCheck, CircleDot, Clock4 } from "lucide-react";
 import React, { useState } from "react";
 import { ExamTips, ExamTipsItem } from "./_components/exam-tips";
+import { Evaluations } from "./_components/evaluations";
 import { PastExams } from "./_components/past-exams";
 import { UpcomingExams } from "./_components/upcomming-exams";
 
@@ -21,7 +22,7 @@ export default function ExamsPage() {
       <div className="grid grid-cols-6 px-8 gap-4 min-h-[calc(100vh-3.4rem)]">
         <div
           className={cn("lg:col-span-4 col-span-6 pt-5 pb-3", {
-            "lg:col-span-6": activeTab === "Past",
+            "lg:col-span-6": activeTab === "Past" || activeTab === "Evaluations",
           })}
         >
           <Tabs defaultValue="Upcoming" onValueChange={setActiveTab}>
@@ -38,6 +39,12 @@ export default function ExamsPage() {
               >
                 Past
               </TabsTrigger>
+              <TabsTrigger
+                value="Evaluations"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Evaluations
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="Upcoming">
               <UpcomingExams />
@@ -45,13 +52,16 @@ export default function ExamsPage() {
             <TabsContent value="Past">
               <PastExams />
             </TabsContent>
+            <TabsContent value="Evaluations">
+              <Evaluations />
+            </TabsContent>
           </Tabs>
         </div>
         <div
           className={cn(
             "lg:col-span-2 col-span-6 lg:border-l border-input lg:px-4 pt-5",
             {
-              hidden: activeTab === "Past",
+              hidden: activeTab === "Past" || activeTab === "Evaluations",
             }
           )}
         >

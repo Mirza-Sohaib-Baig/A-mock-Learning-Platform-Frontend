@@ -114,6 +114,13 @@ export function EditCourseModal({
   const { instructors, loading: instructorsLoading } = useInstructors(open);
   const { students, loading: studentsLoading } = useStudents(open);
 
+  // Debug: Log students to check if all are received
+  useEffect(() => {
+    if (open && !studentsLoading && students) {
+      console.log("Students received:", students.length, students);
+    }
+  }, [open, students, studentsLoading]);
+
   // Clean up image preview URL on unmount
   useEffect(() => {
     return () => {
@@ -385,7 +392,7 @@ export function EditCourseModal({
                         className="w-full p-0 shadow-lg border-gray-200"
                         align="start"
                       >
-                        <Command>
+                        <Command shouldFilter={true}>
                           <CommandInput placeholder="Search students..." />
                           <CommandList>
                             <CommandEmpty>No students found.</CommandEmpty>
@@ -399,10 +406,12 @@ export function EditCourseModal({
                                   No students available
                                 </div>
                               ) : (
-                                students.map((student) => (
+                                students
+                                  .filter((student) => student.userId) // Filter out any students without userId
+                                  .map((student) => (
                                   <CommandItem
                                     key={student.userId}
-                                    value={student.userId}
+                                    value={`${student.fullName || ""} ${student.userId}`.trim()}
                                     onSelect={() => {
                                       const currentValue = Array.isArray(
                                         field.value
