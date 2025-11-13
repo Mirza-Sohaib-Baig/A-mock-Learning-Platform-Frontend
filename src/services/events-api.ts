@@ -16,6 +16,8 @@ type EventDto = {
   description?: string;
   type: "coach" | "webinar" | "group_coaching" | "group coaching";
   // Accept both snake_case and camelCase from backend
+  host_id?: string;
+  hostId?: string;
   host_name?: string;
   hostName?: string;
   host_role?: "learner" | "instructor" | "company_admin" | "company admin";
@@ -30,6 +32,31 @@ type EventDto = {
   price_cents?: number;
   priceCents?: number;
   currency?: string;
+  attendees_count?: number;
+  attendeesCount?: number;
+  attendees?: string[];
+  meeting_link?: string;
+  meetingLink?: string;
+  meeting_id?: string;
+  meetingId?: string;
+  meeting_passcode?: string;
+  meetingPasscode?: string;
+  meeting_platform?: string;
+  meetingPlatform?: string;
+  image_url?: string;
+  imageUrl?: string;
+  capacity?: number;
+  seats_remaining?: number;
+  seatsRemaining?: number;
+  is_full?: boolean;
+  isFull?: boolean;
+  visibility?: string;
+  status?: string;
+  format?: string;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
 };
 
 export type EventCard = {
@@ -47,6 +74,10 @@ export type EventCard = {
   currency?: string;
   status?: string;
   registrationStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
+  attendeesCount?: number;
+  attendees?: string[];
+  meetingLink?: string | null;
+  meetingPlatform?: string | null;
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -89,6 +120,10 @@ function mapToEventCard(e: EventDto): EventCard {
       : (e as any).registration_status
         ? String((e as any).registration_status).toLowerCase() as any
         : undefined,
+    attendeesCount: e.attendees_count ?? e.attendeesCount ?? (e.attendees ? e.attendees.length : undefined),
+    attendees: e.attendees,
+    meetingLink: (e as any).meetingLink ?? (e as any).meeting_link ?? null,
+    meetingPlatform: (e as any).meetingPlatform ?? (e as any).meeting_platform ?? null,
   };
 }
 
@@ -140,6 +175,64 @@ export async function getEvents(params: EventsQuery = {}): Promise<EventCard[]> 
     console.error('Events API server error:', err);
     throw err;
   }
+}
+
+// Get event by ID
+export async function getEventById(id: string): Promise<EventCard> {
+  const res = await httpClient.get<EventDto | { data: EventDto }>(`/events/${id}`);
+  const eventData = (res.data as any)?.data || res.data;
+  return mapToEventCard(eventData as EventDto);
+}
+
+// Create event
+export type CreateEventDto = {
+  title: string;
+  description?: string;
+  type: "coach" | "webinar" | "group_coaching";
+  hostId?: string;
+  hostName: string;
+  hostRole: "learner" | "instructor" | "company_admin";
+  meetingPlatform?: "zoom" | "microsoft_teams" | "custom";
+  meetingLink?: string;
+  imageUrl?: string;
+  startTime: string; // ISO 8601 datetime
+  endTime: string; // ISO 8601 datetime
+  capacity?: number;
+  priceCents?: number;
+  currency?: string;
+  registrationRequired?: boolean;
+  visibility?: "public" | "org" | "private";
+  status?: "published" | "completed" | "cancelled";
+  format?: "online" | "in_person" | "hybrid";
+};
+
+export async function createEvent(data: CreateEventDto): Promise<EventCard> {
+  const res = await httpClient.post<EventDto | { data: EventDto }>("/events", data);
+  // Handle both direct EventDto and wrapped { data: EventDto } responses
+  const eventData = (res.data as any)?.data || res.data;
+  
+  // Debug logging
+  console.log("Create event response:", res.data);
+  console.log("Extracted event data:", eventData);
+  
+  const mapped = mapToEventCard(eventData as EventDto);
+  console.log("Mapped event card:", mapped);
+  
+  return mapped;
+}
+
+// Update event
+export type UpdateEventDto = Partial<CreateEventDto>;
+
+export async function updateEvent(id: string, data: UpdateEventDto): Promise<EventCard> {
+  const res = await httpClient.patch<EventDto | { data: EventDto }>(`/events/${id}`, data);
+  const eventData = (res.data as any)?.data || res.data;
+  return mapToEventCard(eventData as EventDto);
+}
+
+// Delete event
+export async function deleteEvent(id: string): Promise<void> {
+  await httpClient.delete(`/events/${id}`);
 }
 
 
