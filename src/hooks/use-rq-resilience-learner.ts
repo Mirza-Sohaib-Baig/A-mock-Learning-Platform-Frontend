@@ -1,6 +1,7 @@
 import { rqResilienceApi } from "@/services/rq-resilience-api";
-import { RQResilienceAssessment } from "@/types/rq-resilience";
-import { useQuery } from "@tanstack/react-query";
+import { RQAssessmentResponse, RQResilienceAssessment } from "@/types/rq-resilience";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 // Query keys for learner RQ Resilience
 export const RQ_RESILIENCE_LEARNER_KEYS = {
@@ -52,6 +53,57 @@ export function useResponseResults(responseId: string | undefined) {
     queryFn: () => rqResilienceApi.learner.getResponseResults(responseId!),
     enabled: !!responseId,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Hook to start assessment
+export function useStartAssessment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (assessmentId: string) =>
+      rqResilienceApi.responses.start(assessmentId),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.assessments(),
+      });
+      return data;
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to start assessment"
+      );
+      throw error;
+    },
+  });
+}
+
+// Hook to set career stage
+export function useSetCareerStage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      responseId,
+      careerStage,
+    }: {
+      responseId: string;
+      careerStage: string;
+    }) => rqResilienceApi.responses.setCareerStage(responseId, careerStage),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.responseQuestions(
+          variables.responseId
+        ),
+      });
+      toast.success("Career stage saved");
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to save career stage"
+      );
+      throw error;
+    },
   });
 }
 

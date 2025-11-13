@@ -242,6 +242,20 @@ export const rqResilienceApi = {
     },
 
     /**
+     * Set career stage
+     */
+    setCareerStage: async (
+      responseId: string,
+      careerStage: string
+    ): Promise<RQAssessmentResponse> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/responses/${responseId}/career-stage`,
+        { careerStage }
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
      * Save answers
      */
     saveAnswers: async (
