@@ -107,3 +107,66 @@ export function useSetCareerStage() {
   });
 }
 
+// Hook to save answers
+export function useSaveAnswers() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      responseId,
+      answers,
+      currentQuestionIndex,
+    }: {
+      responseId: string;
+      answers: Array<{ questionId: string; answerValue: number }>;
+      currentQuestionIndex: number;
+    }) =>
+      rqResilienceApi.responses.saveAnswers(responseId, {
+        answers,
+        currentQuestionIndex,
+      }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.responseQuestions(
+          variables.responseId
+        ),
+      });
+      toast.success("Answers saved successfully");
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to save answers"
+      );
+      throw error;
+    },
+  });
+}
+
+// Hook to submit assessment
+export function useSubmitAssessment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (responseId: string) =>
+      rqResilienceApi.responses.submit(responseId),
+    onSuccess: (_, responseId) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.responseQuestions(responseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.responseResults(responseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_LEARNER_KEYS.assessments(),
+      });
+      toast.success("Assessment submitted successfully");
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to submit assessment"
+      );
+      throw error;
+    },
+  });
+}
+

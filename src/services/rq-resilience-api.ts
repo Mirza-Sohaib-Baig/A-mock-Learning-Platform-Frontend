@@ -260,11 +260,14 @@ export const rqResilienceApi = {
      */
     saveAnswers: async (
       responseId: string,
-      answers: SaveAnswersDto[]
+      data: {
+        answers: Array<{ questionId: string; answerValue: number }>;
+        currentQuestionIndex: number;
+      }
     ): Promise<RQAssessmentAnswer[]> => {
       const response = await httpClient.post(
         `${BASE_URL}/responses/${responseId}/answers`,
-        answers
+        data
       );
       return response.data.data || response.data;
     },
