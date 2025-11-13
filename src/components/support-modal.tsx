@@ -1,0 +1,439 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Ticket, MessageSquare, Lightbulb, Star, X as XIcon, ArrowLeft, Paperclip } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+
+interface SupportModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function SupportModal({ open, onOpenChange }: SupportModalProps) {
+  const [activeTab, setActiveTab] = useState("support-ticket");
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent 
+        side="right" 
+        className="w-full sm:max-w-lg flex flex-col [&>button]:hidden"
+      >
+        <SheetHeader className="border-b pb-4 flex-shrink-0 relative">
+          <div className="flex items-center justify-between">
+            <SheetTitle className="text-xl font-semibold">Support</SheetTitle>
+            <div className="flex items-center gap-3">
+              <Button
+                size="sm"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() => {
+                  // TODO: Navigate to all tickets page
+                  console.log("View all tickets");
+                }}
+              >
+                View All Tickets
+              </Button>
+              <button
+                onClick={() => onOpenChange(false)}
+                className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+                aria-label="Close"
+              >
+                <XIcon className="h-4 w-4 text-gray-600" />
+              </button>
+            </div>
+          </div>
+        </SheetHeader>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex flex-col flex-1 min-h-0">
+          <TabsList className="w-fit h-11 rounded-sm justify-center mx-auto flex-shrink-0 px-2">
+            <TabsTrigger 
+              value="support-ticket" 
+              className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none flex items-center gap-2"
+            >
+              <Ticket className="h-4 w-4" />
+              <span className="hidden sm:inline">Support Ticket</span>
+              <span className="sm:hidden">Ticket</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="feedback" 
+              className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none flex items-center gap-2"
+            >
+              <MessageSquare className="h-4 w-4" />
+              Feedback
+            </TabsTrigger>
+            <TabsTrigger 
+              value="new-idea" 
+              className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none flex items-center gap-2"
+            >
+              <Lightbulb className="h-4 w-4" />
+              <span className="hidden sm:inline">New Idea</span>
+              <span className="sm:hidden">Idea</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="support-ticket" className="mt-6 flex flex-col flex-1 min-h-0">
+            <SupportTicketTab />
+          </TabsContent>
+
+          <TabsContent value="feedback" className="mt-6 flex flex-col flex-1 min-h-0">
+            <FeedbackTab />
+          </TabsContent>
+
+          <TabsContent value="new-idea" className="mt-6 flex flex-col flex-1 min-h-0">
+            <NewIdeaTab />
+          </TabsContent>
+        </Tabs>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SupportTicketTab() {
+  const [showForm, setShowForm] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [description, setDescription] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setFiles((prev) => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = () => {
+    // TODO: Submit ticket
+    console.log("Subject:", subject, "Description:", description, "Files:", files);
+  };
+
+  if (!showForm) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0 px-4">
+        <div className="flex flex-col items-center justify-center flex-1 pb-40">
+          <div className="rounded-full bg-gray-100 p-6 mb-4">
+            <Ticket className="h-12 w-12 text-gray-400" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">No Support Ticket</h3>
+          <p className="text-sm text-gray-600 text-center">
+            You have no support tickets yet. Need help? Create one now.
+          </p>
+        </div>
+        <div className="pb-4">
+          <Button
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+            onClick={() => setShowForm(true)}
+          >
+            Create New Ticket
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 px-4">
+      <div className="flex flex-col flex-1">
+        <button
+          onClick={() => setShowForm(false)}
+          className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mb-4 w-fit"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </button>
+        <h2 className="text-lg font-semibold mb-1">Create New Support Ticket</h2>
+        <p className="text-sm text-gray-600 mb-6">
+          Tell us about your issue so our team can assist you quickly.
+        </p>
+
+        <div className="space-y-6">
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              Subject
+            </label>
+            <Input
+              placeholder="Enter here"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              Description
+            </label>
+            <Textarea
+              placeholder="Describe your issue here"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-h-40"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              Attachments (Optional)
+            </label>
+            <label>
+              <input
+                type="file"
+                multiple
+                onChange={handleFileChange}
+                className="hidden"
+                id="file-upload"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="flex items-center gap-2"
+                onClick={() => document.getElementById("file-upload")?.click()}
+              >
+                <Paperclip className="h-4 w-4" />
+                Add File
+              </Button>
+            </label>
+            {files.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {files.map((file, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-2 bg-gray-50 rounded-md"
+                  >
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <Paperclip className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                      <span className="text-sm text-gray-700 truncate">
+                        {file.name}
+                      </span>
+                      <span className="text-xs text-gray-500 flex-shrink-0">
+                        ({(file.size / 1024).toFixed(1)} KB)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFile(index)}
+                      className="ml-2 p-1 hover:bg-gray-200 rounded transition-colors"
+                      aria-label="Remove file"
+                    >
+                      <XIcon className="h-4 w-4 text-gray-500" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="pb-4">
+        <Button
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          onClick={handleSubmit}
+        >
+          Submit New Ticket
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FeedbackTab() {
+  const [rating, setRating] = useState<number>(0);
+  const [feedback, setFeedback] = useState("");
+
+  const handleSubmit = () => {
+    // TODO: Submit feedback
+    console.log("Rating:", rating, "Feedback:", feedback);
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 px-4">
+      <div className="flex flex-col flex-1">
+        <h2 className="text-lg font-semibold mb-1">Rate Your LMS Experience</h2>
+        <p className="text-sm text-gray-600 mb-8">
+          We value your feedback to improve platform.
+        </p>
+
+        <div className="space-y-8">
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              How would you rate your overall experience?
+            </label>
+            <div className="flex gap-2 justify-center">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRating(star)}
+                  className="focus:outline-none"
+                >
+                  <Star
+                    className={`h-9 w-9 ${
+                      star <= rating
+                        ? "fill-yellow-400 text-yellow-400"
+                        : "fill-none stroke-gray-300 text-gray-300"
+                    }`}
+                    strokeWidth={star <= rating ? 0 : 1.5}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              What would you like to improve?
+            </label>
+            <Textarea
+              placeholder="Tell us how we can improve your experience."
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              className="min-h-40"
+            />
+          </div>
+        </div>
+      </div>
+      <div className="pb-4">
+        <Button
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          onClick={handleSubmit}
+        >
+          Submit Feedback
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function NewIdeaTab() {
+  const [whatToDo, setWhatToDo] = useState("");
+  const [howItHelps, setHowItHelps] = useState("");
+  const [importance, setImportance] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+
+  const handleSubmit = () => {
+    // TODO: Submit idea
+    console.log({
+      whatToDo,
+      howItHelps,
+      importance,
+      email,
+    });
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 px-4">
+      <div className="flex flex-col flex-1">
+        <h2 className="text-lg font-semibold mb-4">Submit a new idea</h2>
+
+        <div className="space-y-6">
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              What would you like to be able to do?
+            </label>
+            <Textarea
+              placeholder="Describe the feature or improvement you're envisioning..."
+              value={whatToDo}
+              onChange={(e) => setWhatToDo(e.target.value)}
+              className="min-h-32"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              How would that help you?
+            </label>
+            <Textarea
+              placeholder="Explain the impact this feature would have on your workflow or experience..."
+              value={howItHelps}
+              onChange={(e) => setHowItHelps(e.target.value)}
+              className="min-h-32"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-3 block">
+              Importance Level
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setImportance("not-important")}
+                className={`px-6 py-4 rounded-md text-sm font-medium transition-colors ${
+                  importance === "not-important"
+                    ? "bg-gray-200 text-gray-800"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                Not Important
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportance("somewhat-important")}
+                className={`px-6 py-4 rounded-md text-sm font-medium transition-colors ${
+                  importance === "somewhat-important"
+                    ? "bg-blue-100 text-blue-800"
+                    : "bg-blue-50 text-blue-600 hover:bg-blue-100"
+                }`}
+              >
+                Somewhat Important
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportance("important")}
+                className={`px-6 py-4 rounded-md text-sm font-medium transition-colors ${
+                  importance === "important"
+                    ? "bg-orange-100 text-orange-800"
+                    : "bg-orange-50 text-orange-600 hover:bg-orange-100"
+                }`}
+              >
+                Important
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportance("critical")}
+                className={`px-6 py-4 rounded-md text-sm font-medium transition-colors ${
+                  importance === "critical"
+                    ? "bg-red-100 text-red-800"
+                    : "bg-red-50 text-red-600 hover:bg-red-100"
+                }`}
+              >
+                Critical
+              </button>
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className="text-sm font-medium mb-2 block">
+              Email Address (Optional)
+            </label>
+            <Input
+              type="email"
+              placeholder="abc@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="pb-4">
+        <Button
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          onClick={handleSubmit}
+        >
+          Submit Idea
+        </Button>
+      </div>
+    </div>
+  );
+}
+
