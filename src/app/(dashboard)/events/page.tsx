@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useEvents } from "@/hooks/use-events";
 import { type EventCard as EventCardType } from "@/services/events-api";
 import { Calendar, Clock4, User2, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
 type EventTypeFilter = "all" | "coach" | "webinar" | "group coaching";
@@ -201,13 +202,14 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
   return (
     <div className="space-y-4">
       {events.map((event) => (
-        <EventCard key={event.webinarId} event={event} ctaLabel={ctaLabel} isCompleted={isCompleted} />)
+        <EventCard key={event.id} event={event} ctaLabel={ctaLabel} isCompleted={isCompleted} />)
       )}
     </div>
   );
 }
 
 function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; ctaLabel: string; isCompleted: boolean }) {
+  const router = useRouter();
   const { date, time } = useMemo(() => {
     try {
       const d = new Date(event.startTime);
@@ -244,15 +246,22 @@ function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; cta
 
   return (
     <div className="bg-white rounded-lg shadow border border-gray-200 p-0 overflow-hidden">
-      <div className="px-4 py-2 bg-gradient-to-r from-indigo-50 to-white text-sm font-medium text-indigo-700 flex items-center justify-between">
+      <div className="px-4 py-2 bg-gradient-to-t from-[#A259FF]/20 to-[#46C6F9]/20 text-sm font-medium flex items-center justify-between">
         <span className="px-2 py-1 text-[#333333] text-base font-bold">{typeLabel}</span>
-        {!isCompleted && (
-          <button className="text-sm font-medium text-[#333333] hover:opacity-80 cursor-pointer">View Details</button>
+        {!isCompleted ? (
+          <button
+            className="text-sm font-medium text-[#333333] hover:opacity-80 cursor-pointer"
+            onClick={() => router.push(`/events/${event.id}`)}
+          >
+            View Details
+          </button>
+        ) : (
+          <div className="text-sm font-medium invisible">View Details</div>
         )}
       </div>
       <div className="p-6">
-        <div className="flex justify-between items-start">
-          <div className={isCompleted ? "flex-1" : "flex-1 pr-6 md:basis-3/5"}>
+        <div className="flex items-start w-full gap-0">
+          <div className="pr-6 md:w-[60%] shrink-0">
             <h3 className="text-xl font-bold text-[#333333] mb-1">{event.title}</h3>
             <p className="text-[13px] text-[#989898] mb-2">With {host}</p>
             <p className="text-sm text-gray-500 line-clamp-2">{event.description}</p>
@@ -265,7 +274,7 @@ function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; cta
           {!isCompleted && (
             <>
               <div className="w-px border-l border-dashed border-gray-300 self-stretch hidden md:block" />
-              <div className="flex flex-col items-center text-center gap-3 md:basis-2/5 flex-none">
+              <div className="flex flex-col items-center text-center gap-3 md:w-[40%] shrink-0">
                 <div className="grid grid-cols-1 gap-1 text-gray-800 w-full">
                   <div className="flex items-center justify-center text-lg font-semibold">{date}</div>
                   <div className="flex items-center justify-center text-2xl font-bold">{time}</div>
@@ -283,6 +292,12 @@ function EventCard({ event, ctaLabel, isCompleted }: { event: EventCardType; cta
                   </Button>
                 )}
               </div>
+            </>
+          )}
+          {isCompleted && (
+            <>
+              <div className="w-px border-l border-dashed border-gray-300 self-stretch hidden md:block" />
+              <div className="hidden md:block md:w-[40%] shrink-0" />
             </>
           )}
         </div>
