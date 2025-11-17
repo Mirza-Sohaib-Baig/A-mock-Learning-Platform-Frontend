@@ -81,11 +81,11 @@ function DonutChart({
   const [hoveredSection, setHoveredSection] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
 
-  const size = 600; // Even bigger graph
+  const size = 700; // Bigger graph
   const centerX = size / 2;
   const centerY = size / 2;
-  const radius = 240; // Bigger radius
-  const innerRadius = 120; // Thicker donut - smaller inner radius
+  const radius = 280; // Bigger radius
+  const innerRadius = 140; // Thicker donut - smaller inner radius
 
   // Normalize percentages to ensure they add up to 100% for visualization
   const totalPercentage = sections.reduce(
@@ -184,7 +184,7 @@ function DonutChart({
   const hoveredArc = arcs.find((arc) => arc.apiName === hoveredSection);
 
   return (
-    <div className="relative w-full max-w-md">
+    <div className="relative w-full">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {/* Render all arcs */}
         {arcs.map((arc) => (
@@ -357,12 +357,12 @@ export default function RQResilienceResultsPage() {
           </TabsList>
 
           <TabsContent value="Summary" className="mt-0">
-            {/* Main Content - 3 Column Layout */}
-            <div className="flex flex-col lg:flex-row gap-6">
+            {/* Main Content - 3 Column Grid Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Left Side - Selected Section Display */}
-          <div className="flex-1 lg:w-[30%] w-full">
+          <div className="lg:col-span-4 w-full">
             {selectedSection ? (
-              <div className="bg-white p-6 space-y-6">
+              <div className="bg-white p-4 space-y-6">
                 {/* Growth Point Heading */}
                 <h2 className="text-3xl font-bold text-gray-900">
                   {getSectionHeading(selectedSection.displayName)}
@@ -431,14 +431,14 @@ export default function RQResilienceResultsPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-white p-6 text-center">
+              <div className="bg-white p-4 text-center">
                 <p className="text-gray-500">No section selected</p>
               </div>
             )}
           </div>
 
           {/* Middle - Graph */}
-          <div className="flex-1 lg:w-[40%] flex flex-col items-center justify-center">
+          <div className="lg:col-span-5 flex flex-col items-center justify-center">
             {/* Custom Donut Chart */}
             <div className="w-full flex justify-center">
               <DonutChart 
@@ -449,7 +449,7 @@ export default function RQResilienceResultsPage() {
           </div>
 
           {/* Right Side - Legend */}
-          <div className="flex-1 lg:w-[30%] flex flex-col justify-center lg:pl-16">
+          <div className="lg:col-span-3 flex flex-col justify-center">
             <div className="space-y-1">
               {sortedSections.map((section: any) => {
                 return (
