@@ -117,6 +117,10 @@ export const useSubmitExam = (instanceId: string) => {
       const isPreAssessment =
         examSession?.exam?.examCategory === "pre_assessment" ||
         data.exam?.examCategory === "pre_assessment";
+      
+      const isPostAssessment =
+        examSession?.exam?.examCategory === "post_assessment" ||
+        data.exam?.examCategory === "post_assessment";
 
       if (isPreAssessment) {
         // Get course ID from exam results (it has course object)
@@ -144,6 +148,39 @@ export const useSubmitExam = (instanceId: string) => {
           router.push(`/course-content/${courseId}`);
         } else {
           router.push("/courses");
+        }
+      } else if (isPostAssessment) {
+        // Get course ID from exam results (it has course object)
+        const courseId = data.course?.courseId;
+        
+        toast.success("Post-Assessment Completed!", {
+          description: "Course completion is now available. Redirecting to course...",
+        });
+
+        // Invalidate post-assessment status, course outline, and progress
+        if (courseId) {
+          queryClient.invalidateQueries({
+            queryKey: ["post-assessment-status", courseId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["course-outline", courseId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["course", courseId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["unified-progress", courseId], // Invalidate progress to update completion status
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["course-progress", courseId],
+          });
+        }
+
+        // Navigate back to course content page
+        if (courseId) {
+          router.push(`/course-content/${courseId}`);
+        } else {
+          router.push("/courses"); // Fallback if courseId is missing
         }
       } else {
         toast.success("Exam submitted successfully!", {
