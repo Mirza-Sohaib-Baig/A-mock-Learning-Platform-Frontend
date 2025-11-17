@@ -47,6 +47,16 @@ const nextConfig: NextConfig = {
         port: "4000",
         pathname: "/api/**",
       },
+      {
+        protocol: "https",
+        hostname: "course-test-83545e.nyc3.digitaloceanspaces.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.example.com",
+        pathname: "/**",
+      },
     ],
   },
 };

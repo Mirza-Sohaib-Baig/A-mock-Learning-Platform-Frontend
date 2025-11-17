@@ -8,20 +8,87 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useEvents } from "@/hooks/use-events";
-import { type EventCard as EventCardType, createStripeCheckoutSession } from "@/services/events-api";
-import { Calendar, Clock4, User2, ChevronDown } from "lucide-react";
-import { useRouter } from "next/navigation";
-import React, { useMemo, useState } from "react";
+import { registerUserForEvent, type EventCard as EventCardType } from "@/services/events-api";
+import { useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
 import { BookingPreviewModal } from "./_components/booking-preview-modal";
+import ScheduledConfirmationModal from "@/app/(dashboard)/events/_components/scheduled-confirmation-modal";
+import { useEvent } from "@/hooks/use-events";
+import { useQueryClient } from "@tanstack/react-query";
 
 type EventTypeFilter = "all" | "coach" | "webinar" | "group coaching";
 type CoachFilter = "all" | "learner" | "instructor" | "company admin";
 
 export default function EventsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("Upcoming");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<EventTypeFilter>("all");
   const [coachFilter, setCoachFilter] = useState<CoachFilter>("all");
+  useEffect(() => {
+    if (activeTab !== "Upcoming") {
+      setSearch("");
+      setTypeFilter("all");
+      setCoachFilter("all");
+    }
+  }, [activeTab]);
+
+  const eventIdFromQuery = searchParams.get("eventId") ?? "";
+  const paymentStatus = searchParams.get("payment");
+  const shouldShowSuccessModal = paymentStatus === "success" && !!eventIdFromQuery;
+  const { data: scheduledEvent } = useEvent(shouldShowSuccessModal ? eventIdFromQuery : "");
+  const [showScheduledModal, setShowScheduledModal] = useState(false);
+  const [registrationCompleted, setRegistrationCompleted] = useState(false);
+
+  useEffect(() => {
+    if (!shouldShowSuccessModal || !eventIdFromQuery || registrationCompleted) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const finalizeRegistration = async () => {
+      try {
+        await registerUserForEvent(eventIdFromQuery);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["events"] }),
+          queryClient.invalidateQueries({ queryKey: ["event", eventIdFromQuery] }),
+        ]);
+      } catch (error) {
+        console.error("Failed to finalize event registration after checkout", error);
+      } finally {
+        if (!cancelled) {
+          setRegistrationCompleted(true);
+        }
+      }
+    };
+
+    void finalizeRegistration();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldShowSuccessModal, eventIdFromQuery, queryClient, registrationCompleted]);
+
+  useEffect(() => {
+    if (shouldShowSuccessModal && registrationCompleted && scheduledEvent) {
+      setShowScheduledModal(true);
+    }
+  }, [shouldShowSuccessModal, registrationCompleted, scheduledEvent]);
+
+  const handleCloseScheduledModal = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("payment");
+    params.delete("eventId");
+    const query = params.toString();
+    router.replace(`/events${query ? `?${query}` : ""}`, { scroll: false });
+    setShowScheduledModal(false);
+    setRegistrationCompleted(false);
+  };
+
+  const modalEvent = scheduledEvent ?? null;
 
   return (
     <React.Fragment>
@@ -31,7 +98,7 @@ export default function EventsPage() {
 
       <div className="grid grid-cols-6 px-8 gap-4 min-h-[calc(100vh-3.4rem)]">
         <div className={cn("lg:col-span-4 col-span-6 pt-5 pb-3")}> 
-          <Tabs defaultValue="Upcoming" onValueChange={setActiveTab}>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="w-full h-11 rounded-sm justify-start">
               <TabsTrigger
                 value="Upcoming"
@@ -40,13 +107,19 @@ export default function EventsPage() {
                 Upcoming
               </TabsTrigger>
               <TabsTrigger
+                value="Registered"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Registered
+              </TabsTrigger>
+              <TabsTrigger
                 value="Completed"
                 className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
               >
                 Completed
               </TabsTrigger>
             </TabsList>
-            {activeTab !== "Completed" && (
+            {activeTab === "Upcoming" && (
               <>
                 {/* Search + Filters */}
                 <div className="mt-4 mb-4 flex flex-col md:flex-row md:items-center md:gap-3 justify-between">
@@ -68,6 +141,8 @@ export default function EventsPage() {
                         <SelectItem value="group coaching">Group Coaching</SelectItem>
                       </SelectContent>
                     </Select>
+                    {/* Coach filter temporarily disabled until requirements are clarified */}
+                    {/*
                     <Select value={coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
                       <SelectTrigger className="h-10 w-36 text-sm">
                         <SelectValue placeholder="Coach" />
@@ -79,6 +154,7 @@ export default function EventsPage() {
                         <SelectItem value="company admin">Company Admin</SelectItem>
                       </SelectContent>
                     </Select>
+                    */}
                   </div>
                 </div>
                 <h3 className="text-base font-semibold mb-2">Upcoming Events & Sessions</h3>
@@ -86,6 +162,9 @@ export default function EventsPage() {
             )}
             <TabsContent value="Upcoming">
               <UpcomingEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
+            </TabsContent>
+            <TabsContent value="Registered">
+              <RegisteredEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
             </TabsContent>
             <TabsContent value="Completed">
               <CompletedEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
@@ -98,6 +177,12 @@ export default function EventsPage() {
           {/* Intentionally left blank */}
         </div>
       </div>
+
+      <ScheduledConfirmationModal
+        event={modalEvent}
+        open={showScheduledModal && !!modalEvent}
+        onClose={handleCloseScheduledModal}
+      />
     </React.Fragment>
   );
 }
@@ -144,6 +229,55 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
       <div className="flex flex-col items-center justify-center py-12 bg-white rounded-lg border border-gray-200">
         <h3 className="text-lg font-medium text-gray-900 mb-2">No events found</h3>
         <p className="text-sm text-gray-500 text-center max-w-sm">Try adjusting your filters or check back later.</p>
+      </div>
+    );
+  }
+
+  return <EventList events={events} ctaLabel="Book Now" isCompleted={false} />;
+}
+
+function RegisteredEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
+  const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
+  const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
+  const { data, isLoading, error, refetch } = useEvents({ userStatus: 'registered', type: mappedType as any, coach: mappedCoach as any, search: search || undefined } as any);
+  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'registered' });
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <p className="text-sm text-gray-500 mb-4">Failed to load registered events</p>
+        <Button onClick={() => refetch()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="bg-white rounded-lg shadow p-6">
+            <div className="flex justify-between items-start mb-4">
+              <div className="space-y-2 flex-1">
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+              <Skeleton className="h-6 w-20" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (events.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 bg-white rounded-lg border border-gray-200">
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No registered events</h3>
+        <p className="text-sm text-gray-500 text-center max-w-sm">You have not registered for any upcoming events yet.</p>
       </div>
     );
   }
@@ -202,6 +336,9 @@ function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; 
 function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[]; ctaLabel: string; isCompleted: boolean }) {
   const [selectedEvent, setSelectedEvent] = useState<EventCardType | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
+
+  const fallbackPriceId = process.env.NEXT_PUBLIC_STRIPE_FALLBACK_PRICE_ID ?? "price_1SQssLLv5NejGO8GwjMIrVyv";
 
   const handleBookNow = (event: EventCardType) => {
     setSelectedEvent(event);
@@ -210,27 +347,70 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
 
   const handleConfirm = async () => {
     if (!selectedEvent) return;
-    
-    // TODO: Uncomment when backend checkout endpoint is ready
-    // try {
-    //   setIsModalOpen(false);
-    //   const checkoutUrl = await createStripeCheckoutSession(selectedEvent.id);
-    //   // Redirect to Stripe Checkout
-    //   window.location.href = checkoutUrl;
-    // } catch (error) {
-    //   console.error("Failed to create Stripe checkout session:", error);
-    //   alert("Failed to initiate payment. Please try again.");
-    //   setIsModalOpen(false);
-    //   setSelectedEvent(null);
-    // }
-    
-    // Temporary: Show coming soon message
-    setIsModalOpen(false);
-    setSelectedEvent(null);
+
+    const priceId = (selectedEvent as any)?.stripePriceId || fallbackPriceId;
+    if (!priceId) {
+      alert("Stripe price not configured. Please try again later.");
+      return;
+    }
+
+    setIsProcessingCheckout(true);
+
+    try {
+      if (typeof window === "undefined") {
+        throw new Error("Window is undefined");
+      }
+
+      const buildUrl = (base: string | undefined, paymentStatus: "success" | "cancelled", eventId?: string) => {
+        const origin = window.location.origin;
+        const url = base
+          ? (base.startsWith("http") ? new URL(base) : new URL(base, origin))
+          : new URL(`${origin}/events`);
+        url.searchParams.set("payment", paymentStatus);
+        if (eventId) {
+          url.searchParams.set("eventId", eventId);
+        }
+        return url.toString();
+      };
+
+      const successUrl = buildUrl(process.env.NEXT_PUBLIC_STRIPE_SUCCESS_URL, "success", selectedEvent.id);
+      const cancelUrl = buildUrl(process.env.NEXT_PUBLIC_STRIPE_CANCEL_URL, "cancelled");
+
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          priceId,
+          eventId: selectedEvent.id,
+          successUrl,
+          cancelUrl,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error("Failed to create Stripe checkout session", response.status, await response.text());
+        throw new Error("Unable to initiate checkout session.");
+      }
+
+      const { sessionUrl } = await response.json();
+
+      if (!sessionUrl) {
+        throw new Error("Checkout session response missing URL.");
+      }
+
+      setIsModalOpen(false);
+      window.location.href = sessionUrl;
+    } catch (error: any) {
+      console.error("Checkout error:", error);
+      alert(error?.message || "Failed to initiate payment. Please try again.");
+      setIsProcessingCheckout(false);
+      setSelectedEvent(null);
+    }
   };
 
   const handleClose = () => {
     setIsModalOpen(false);
+    setIsProcessingCheckout(false);
     setSelectedEvent(null);
   };
 
@@ -246,6 +426,7 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
         open={isModalOpen}
         onClose={handleClose}
         onConfirm={handleConfirm}
+        isSubmitting={isProcessingCheckout}
       />
     </>
   );
@@ -352,7 +533,7 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
 
 function useFilteredEvents(
   list: EventCardType[],
-  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'completed' }
+  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'registered' | 'completed' }
 ) {
   return useMemo(() => {
     let items = list;
@@ -381,20 +562,27 @@ function useFilteredEvents(
     items = items.filter((e) => {
       const startMs = Date.parse(e.startTime);
       if (Number.isNaN(startMs)) return false;
-      
-      if (mode === 'upcoming') {
-        return startMs >= now;
-      }
-      
-      // Completed tab: ONLY show events where user has registrationStatus === 'attended'
+
       const registrationStatus = e.registrationStatus ? String(e.registrationStatus).toLowerCase() : undefined;
+      const registeredStates = new Set(['registered', 'waitlisted']);
+      const userIsRegistered = e.isRegistered || (registrationStatus ? registeredStates.has(registrationStatus) : false);
+
+      if (mode === 'upcoming') {
+        return startMs >= now && !userIsRegistered;
+      }
+
+      if (mode === 'registered') {
+        return userIsRegistered && startMs >= now;
+      }
+
+      // Completed tab: ONLY show events where user has registrationStatus === 'attended'
       return registrationStatus === 'attended';
     });
 
     items = items.sort((a, b) => {
       const aStart = Date.parse(a.startTime);
       const bStart = Date.parse(b.startTime);
-      if (mode === 'upcoming') {
+      if (mode === 'upcoming' || mode === 'registered') {
         return aStart - bStart; // soonest first
       }
       return bStart - aStart; // most recent past first

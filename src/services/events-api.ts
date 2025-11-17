@@ -1,5 +1,7 @@
 import { httpClient } from "@/config/http-client";
 
+const FALLBACK_STRIPE_PRICE_ID = process.env.NEXT_PUBLIC_STRIPE_FALLBACK_PRICE_ID ?? "price_1SQssLLv5NejGO8GwjMIrVyv";
+
 export type EventsQuery = {
   upcoming?: boolean;
   type?: "coach" | "webinar" | "group coaching";
@@ -30,6 +32,9 @@ type EventDto = {
   price_cents?: number;
   priceCents?: number;
   currency?: string;
+  format?: string;
+  event_format?: string;
+  delivery_mode?: string;
 };
 
 export type EventCard = {
@@ -51,6 +56,7 @@ export type EventCard = {
   capacity?: number;
   seatsRemaining?: number;
   imageUrl?: string;
+  format?: string;
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -70,6 +76,13 @@ function normalizeType(type?: string): "coach" | "webinar" | "group coaching" | 
 function mapToEventCard(e: EventDto): EventCard {
   const start = e.start_time ?? e.startTime ?? "";
   const end = e.end_time ?? e.endTime ?? "";
+  const format =
+    (e as any).format ??
+    (e as any).event_format ??
+    (e as any).delivery_mode ??
+    (e as any).mode ??
+    (e as any).venue ??
+    undefined;
   return {
     id: e.id,
     webinarId: e.id,
@@ -99,6 +112,7 @@ function mapToEventCard(e: EventDto): EventCard {
       ? (e as any).capacity - (e as any).registeredCount
       : undefined),
     imageUrl: (e as any).imageUrl || (e as any).image_url || (e as any).bannerUrl || (e as any).thumbnailUrl,
+    format: format,
   };
 }
 
@@ -174,14 +188,36 @@ export async function getEventById(eventId: string): Promise<EventCard> {
   }
 }
 
+export async function registerUserForEvent(eventId: string): Promise<void> {
+  if (!eventId) return;
+
+  try {
+    await httpClient.post(`/events/${eventId}/registrations`);
+  } catch (err: any) {
+    const status = err?.response?.status;
+
+    if (status === 409 || status === 422 || status === 400) {
+      console.warn("Event registration warning", { status, message: err?.message });
+      return;
+    }
+
+    console.error("Failed to register user for event", err);
+    throw err;
+  }
+}
+
 /**
  * Create a Stripe Checkout session for an event
  * @param eventId - The ID of the event to book
  * @returns The Stripe Checkout session URL
  */
-export async function createStripeCheckoutSession(eventId: string): Promise<string> {
+export async function createStripeCheckoutSession(eventId: string, priceId?: string): Promise<string> {
   try {
-    const res = await httpClient.post<{ checkoutUrl: string } | { data: { checkoutUrl: string } }>(`/events/${eventId}/checkout`);
+    const payload = priceId ? { priceId } : FALLBACK_STRIPE_PRICE_ID ? { priceId: FALLBACK_STRIPE_PRICE_ID } : undefined;
+    const res = await httpClient.post<{ checkoutUrl: string } | { data: { checkoutUrl: string } }>(
+      `/events/${eventId}/checkout`,
+      payload
+    );
     
     // Handle different response formats
     let checkoutUrl: string;
