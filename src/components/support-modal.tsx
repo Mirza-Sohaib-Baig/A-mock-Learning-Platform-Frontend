@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Sheet,
   SheetContent,
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Ticket, MessageSquare, Lightbulb, Star, X as XIcon, ArrowLeft, Paperclip } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { supportApi, SupportTicket } from "@/services/support-api";
+import { toast } from "sonner";
 
 interface SupportModalProps {
   open: boolean;
@@ -101,6 +103,61 @@ function SupportTicketTab() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [isLoadingTickets, setIsLoadingTickets] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+
+  // Fetch tickets on component mount and when form is closed
+  useEffect(() => {
+    if (!showForm) {
+      fetchTickets();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showForm]);
+
+  const fetchTickets = async () => {
+    setIsLoadingTickets(true);
+    try {
+      const response = await supportApi.getTickets();
+      console.log("Tickets API response:", response);
+      
+      // Handle different possible response structures
+      let ticketsList: SupportTicket[] = [];
+      const responseAny = response as any;
+      
+      if (Array.isArray(responseAny)) {
+        // If response is directly an array
+        ticketsList = responseAny;
+      } else if (responseAny?.tickets && Array.isArray(responseAny.tickets)) {
+        // If response has a tickets property
+        ticketsList = responseAny.tickets;
+      } else if (responseAny?.data) {
+        // If response is wrapped in data property
+        if (Array.isArray(responseAny.data)) {
+          ticketsList = responseAny.data;
+        } else if (responseAny.data?.tickets && Array.isArray(responseAny.data.tickets)) {
+          ticketsList = responseAny.data.tickets;
+        }
+      } else if (responseAny?.items && Array.isArray(responseAny.items)) {
+        // If response uses items property (like some other APIs)
+        ticketsList = responseAny.items;
+      }
+      
+      console.log("Parsed tickets list:", ticketsList);
+      setTickets(ticketsList);
+      setHasLoadedOnce(true);
+    } catch (error: any) {
+      console.error("Error fetching tickets:", error);
+      console.error("Error response:", error.response?.data);
+      // Only show error toast if we've loaded tickets before (refresh scenario)
+      if (hasLoadedOnce) {
+        toast.error("Failed to refresh tickets");
+      }
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -113,31 +170,162 @@ function SupportTicketTab() {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = () => {
-    // TODO: Submit ticket
-    console.log("Subject:", subject, "Description:", description, "Files:", files);
+  const handleSubmit = async () => {
+    if (!subject.trim() || !description.trim()) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await supportApi.createTicket({
+        subject: subject.trim(),
+        description: description.trim(),
+        files: files.length > 0 ? files : undefined,
+      });
+
+      console.log("Ticket created successfully:", result);
+      toast.success("Support ticket created successfully!");
+      
+      // Reset form
+      setSubject("");
+      setDescription("");
+      setFiles([]);
+      setShowForm(false);
+      
+      // Small delay to ensure backend has processed the ticket
+      setTimeout(async () => {
+        await fetchTickets();
+      }, 500);
+    } catch (error: any) {
+      console.error("Error creating ticket:", error);
+      console.error("Error response:", error.response?.data);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create support ticket. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "open":
+        return "bg-blue-100 text-blue-800";
+      case "in_progress":
+        return "bg-yellow-100 text-yellow-800";
+      case "resolved":
+        return "bg-green-100 text-green-800";
+      case "closed":
+        return "bg-gray-100 text-gray-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "urgent":
+        return "bg-red-100 text-red-800";
+      case "high":
+        return "bg-orange-100 text-orange-800";
+      case "normal":
+        return "bg-blue-100 text-blue-800";
+      case "low":
+        return "bg-gray-100 text-gray-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
   };
 
   if (!showForm) {
     return (
       <div className="flex flex-col flex-1 min-h-0 px-4">
-        <div className="flex flex-col items-center justify-center flex-1 pb-40">
-          <div className="rounded-full bg-gray-100 p-6 mb-4">
-            <Ticket className="h-12 w-12 text-gray-400" />
+        {isLoadingTickets ? (
+          <div className="flex flex-col items-center justify-center flex-1">
+            <div className="relative mr-3">
+              <div className="w-8 h-8 rounded-full border-2 border-gray-300"></div>
+              <div className="absolute inset-0 w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></div>
+            </div>
+            <p className="text-sm text-gray-600 mt-4">Loading tickets...</p>
           </div>
-          <h3 className="text-lg font-semibold mb-2">No Support Ticket</h3>
-          <p className="text-sm text-gray-600 text-center">
-            You have no support tickets yet. Need help? Create one now.
-          </p>
-        </div>
-        <div className="pb-4">
-          <Button
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
-            onClick={() => setShowForm(true)}
-          >
-            Create New Ticket
-          </Button>
-        </div>
+        ) : tickets.length === 0 ? (
+          <>
+            <div className="flex flex-col items-center justify-center flex-1 pb-40">
+              <div className="rounded-full bg-gray-100 p-6 mb-4">
+                <Ticket className="h-12 w-12 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-semibold mb-2">No Support Ticket</h3>
+              <p className="text-sm text-gray-600 text-center">
+                You have no support tickets yet. Need help? Create one now.
+              </p>
+            </div>
+            <div className="pb-4">
+              <Button
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+                onClick={() => setShowForm(true)}
+              >
+                Create New Ticket
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+              <div className="space-y-3 mb-4">
+                {tickets.map((ticket) => (
+                  <div
+                    key={ticket.supportTicketId}
+                    className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="font-semibold text-base flex-1">{ticket.subject}</h3>
+                      <div className="flex items-center gap-2 ml-2">
+                        <span
+                          className={`px-2 py-1 rounded text-xs font-medium ${getStatusColor(
+                            ticket.status
+                          )}`}
+                        >
+                          {ticket.status.replace("_", " ").toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                      {ticket.description}
+                    </p>
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <div className="flex items-center gap-3">
+                        {ticket.attachmentsCount && ticket.attachmentsCount > 0 && (
+                          <span className="flex items-center gap-1">
+                            <Paperclip className="h-3 w-3" />
+                            {ticket.attachmentsCount}
+                          </span>
+                        )}
+                      </div>
+                      <span>{formatDate(ticket.createdAt)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="pb-4">
+              <Button
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+                onClick={() => setShowForm(true)}
+              >
+                Create New Ticket
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -236,10 +424,11 @@ function SupportTicketTab() {
       </div>
       <div className="pb-4">
         <Button
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleSubmit}
+          disabled={isSubmitting}
         >
-          Submit New Ticket
+          {isSubmitting ? "Submitting..." : "Submit New Ticket"}
         </Button>
       </div>
     </div>
@@ -249,10 +438,40 @@ function SupportTicketTab() {
 function FeedbackTab() {
   const [rating, setRating] = useState<number>(0);
   const [feedback, setFeedback] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = () => {
-    // TODO: Submit feedback
-    console.log("Rating:", rating, "Feedback:", feedback);
+  const handleSubmit = async () => {
+    if (rating === 0) {
+      toast.error("Please select a rating");
+      return;
+    }
+
+    if (!feedback.trim()) {
+      toast.error("Please provide your feedback");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await supportApi.submitFeedback({
+        rating,
+        feedbackText: feedback.trim(),
+      });
+
+      console.log("Feedback submitted successfully:", result);
+      toast.success("Thank you for your feedback!");
+      
+      // Reset form
+      setRating(0);
+      setFeedback("");
+    } catch (error: any) {
+      console.error("Error submitting feedback:", error);
+      console.error("Error response:", error.response?.data);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to submit feedback. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -304,10 +523,11 @@ function FeedbackTab() {
       </div>
       <div className="pb-4">
         <Button
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleSubmit}
+          disabled={isSubmitting}
         >
-          Submit Feedback
+          {isSubmitting ? "Submitting..." : "Submit Feedback"}
         </Button>
       </div>
     </div>
@@ -319,15 +539,56 @@ function NewIdeaTab() {
   const [howItHelps, setHowItHelps] = useState("");
   const [importance, setImportance] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = () => {
-    // TODO: Submit idea
-    console.log({
-      whatToDo,
-      howItHelps,
-      importance,
-      email,
-    });
+  // Map frontend importance values to backend values
+  const mapImportanceToBackend = (importance: string | null): string | undefined => {
+    if (!importance) return undefined;
+    const mapping: Record<string, string> = {
+      "not-important": "not_important",
+      "somewhat-important": "somewhat_important",
+      "important": "important",
+      "critical": "critical",
+    };
+    return mapping[importance];
+  };
+
+  const handleSubmit = async () => {
+    if (!whatToDo.trim() || !howItHelps.trim()) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (!importance) {
+      toast.error("Please select an importance level");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await supportApi.submitIdea({
+        whatToDo: whatToDo.trim(),
+        howItHelps: howItHelps.trim(),
+        importanceLevel: mapImportanceToBackend(importance)!,
+        email: email.trim() || undefined,
+      });
+
+      console.log("Idea submitted successfully:", result);
+      toast.success("Your idea has been submitted successfully!");
+      
+      // Reset form
+      setWhatToDo("");
+      setHowItHelps("");
+      setImportance(null);
+      setEmail("");
+    } catch (error: any) {
+      console.error("Error submitting idea:", error);
+      console.error("Error response:", error.response?.data);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to submit idea. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -427,10 +688,11 @@ function NewIdeaTab() {
       </div>
       <div className="pb-4">
         <Button
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white mb-12 p-5 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleSubmit}
+          disabled={isSubmitting}
         >
-          Submit Idea
+          {isSubmitting ? "Submitting..." : "Submit Idea"}
         </Button>
       </div>
     </div>
