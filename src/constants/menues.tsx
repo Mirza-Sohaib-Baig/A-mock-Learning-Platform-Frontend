@@ -104,6 +104,11 @@ export const adminMenues: Menu[] = [
     path: "/admin/resources",
   },
   {
+    name: "Events & Sessions",
+    icon: <CalendarCheck className="size-4" />,
+    path: "/admin/events",
+  },
+  {
     name: "RQ Resilience",
     icon: <Shield className="size-4" />,
     path: "/admin/rq-resilience",

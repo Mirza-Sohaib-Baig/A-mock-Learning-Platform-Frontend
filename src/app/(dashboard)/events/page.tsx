@@ -103,8 +103,19 @@ export default function EventsPage() {
 function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
   const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
   const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
-  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'upcoming' });
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
+  
+  // Safely extract events array from response
+  let eventsList: EventCardType[] = [];
+  if (eventsResponse) {
+    if (Array.isArray(eventsResponse)) {
+      eventsList = eventsResponse;
+    } else if (eventsResponse && typeof eventsResponse === 'object' && 'data' in eventsResponse) {
+      eventsList = Array.isArray(eventsResponse.data) ? eventsResponse.data : [];
+    }
+  }
+  
+  const events = useFilteredEvents(eventsList, { search, typeFilter, coachFilter, mode: 'upcoming' });
 
   if (error) {
     return (
@@ -151,8 +162,19 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
 
 function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
   // Completed tab only shows attended events - no search/filter needed
-  const { data, isLoading, error, refetch } = useEvents({ upcoming: false, userStatus: 'attended' } as any);
-  const events = useFilteredEvents(data || [], { search: "", typeFilter: "all", coachFilter: "all", mode: 'completed' });
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: false, userStatus: 'attended' } as any);
+  
+  // Safely extract events array from response
+  let eventsList: EventCardType[] = [];
+  if (eventsResponse) {
+    if (Array.isArray(eventsResponse)) {
+      eventsList = eventsResponse;
+    } else if (eventsResponse && typeof eventsResponse === 'object' && 'data' in eventsResponse) {
+      eventsList = Array.isArray(eventsResponse.data) ? eventsResponse.data : [];
+    }
+  }
+  
+  const events = useFilteredEvents(eventsList, { search: "", typeFilter: "all", coachFilter: "all", mode: 'completed' });
 
   if (error) {
     return (
@@ -296,30 +318,35 @@ function useFilteredEvents(
   { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'completed' }
 ) {
   return useMemo(() => {
-    let items = list;
+    // Ensure list is always an array
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    let items: EventCardType[] = Array.isArray(list) ? [...list] : [];
     const now = Date.now();
+    
     if (search.trim()) {
       const q = search.toLowerCase();
-      items = items.filter((e) =>
+      items = Array.isArray(items) ? items.filter((e) =>
         e.title.toLowerCase().includes(q) ||
         (e.description || "").toLowerCase().includes(q) ||
         (e.instructor || "").toLowerCase().includes(q)
-      );
+      ) : [];
     }
     if (typeFilter !== "all") {
       const t = typeFilter.toLowerCase().replace(/_/g, " ");
-      items = items.filter((e) => {
+      items = Array.isArray(items) ? items.filter((e) => {
         const et = (e.type || "").toLowerCase().replace(/_/g, " ");
         return et === t || (e.title + " " + (e.description || "")).toLowerCase().includes(t);
-      });
+      }) : [];
     }
     if (coachFilter !== "all") {
       const c = coachFilter.toLowerCase().replace(/\s+/g, "");
-      items = items.filter((e) => (e.hostRole || "").toLowerCase().replace(/_/g, "").includes(c));
+      items = Array.isArray(items) ? items.filter((e) => (e.hostRole || "").toLowerCase().replace(/_/g, "").includes(c)) : [];
     }
 
     // Split upcoming vs completed and sort
-    items = items.filter((e) => {
+    items = Array.isArray(items) ? items.filter((e) => {
       const startMs = Date.parse(e.startTime);
       if (Number.isNaN(startMs)) return false;
       
@@ -330,17 +357,18 @@ function useFilteredEvents(
       // Completed tab: ONLY show events where user has registrationStatus === 'attended'
       const registrationStatus = e.registrationStatus ? String(e.registrationStatus).toLowerCase() : undefined;
       return registrationStatus === 'attended';
-    });
+    }) : [];
 
-    items = items.sort((a, b) => {
+    items = Array.isArray(items) ? items.sort((a, b) => {
       const aStart = Date.parse(a.startTime);
       const bStart = Date.parse(b.startTime);
       if (mode === 'upcoming') {
         return aStart - bStart; // soonest first
       }
       return bStart - aStart; // most recent past first
-    });
-    return items;
+    }) : [];
+    
+    return Array.isArray(items) ? items : [];
   }, [list, search, typeFilter, coachFilter, mode]);
 }
 

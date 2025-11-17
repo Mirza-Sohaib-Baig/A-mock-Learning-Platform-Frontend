@@ -130,7 +130,7 @@ export default function EventDetailPage() {
   return (
     <>
       <Header>
-        <HeaderTitle>Scheduled & Event</HeaderTitle>
+        <HeaderTitle>Events and Sessions</HeaderTitle>
       </Header>
 
       <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">

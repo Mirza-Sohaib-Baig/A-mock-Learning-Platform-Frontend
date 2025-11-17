@@ -2,12 +2,23 @@ import { httpClient } from "@/config/http-client";
 
 export type EventsQuery = {
   upcoming?: boolean;
-  type?: "coach" | "webinar" | "group coaching";
-  coach?: "learner" | "instructor" | "company admin";
-  search?: string;
+  type?: "coach" | "webinar" | "group_coaching";
+  status?: "scheduled" | "completed" | "cancelled";
+  hostRole?: "instructor" | "company_admin";
+  q?: string; // Search query parameter
+  search?: string; // Keep for backward compatibility
   startDate?: string;
   endDate?: string;
   userStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
+  limit?: number;
+  offset?: number;
+};
+
+export type EventsResponse = {
+  data: EventCard[];
+  total?: number;
+  limit?: number;
+  offset?: number;
 };
 
 type EventDto = {
@@ -127,31 +138,51 @@ function mapToEventCard(e: EventDto): EventCard {
   };
 }
 
-export async function getEvents(params: EventsQuery = {}): Promise<EventCard[]> {
+export async function getEvents(params: EventsQuery = {}): Promise<EventsResponse> {
   try {
-    const res = await httpClient.get<EventDto[] | { data: EventDto[] }>("/events", { params });
+    const res = await httpClient.get<EventDto[] | { data: EventDto[]; total?: number }>("/events", { params });
     let data: EventDto[] = [];
+    let total: number | undefined;
     
     // Handle different response formats
     if (Array.isArray(res.data)) {
       data = res.data;
     } else if (res.data && typeof res.data === 'object' && 'data' in res.data) {
-      const inner = (res.data as any).data;
+      const responseData = res.data as any;
+      const inner = responseData.data;
       if (Array.isArray(inner)) {
         data = inner;
       } else if (inner && typeof inner === 'object' && Array.isArray(inner.data)) {
         data = inner.data;
       }
+      // Extract total if available
+      if (typeof responseData.total === 'number') {
+        total = responseData.total;
+      }
     } else if (res.data && typeof res.data === 'object' && Array.isArray((res.data as any).events)) {
       data = (res.data as any).events;
+      if (typeof (res.data as any).total === 'number') {
+        total = (res.data as any).total;
+      }
     }
     
     // Safely map events, filter out any invalid entries
     try {
-      return (data as EventDto[]).map(mapToEventCard);
+      const mappedEvents = (data as EventDto[]).map(mapToEventCard);
+      return {
+        data: mappedEvents,
+        total,
+        limit: params.limit,
+        offset: params.offset,
+      };
     } catch (mapError) {
       console.warn('Error mapping events (returning empty array):', mapError);
-      return [];
+      return {
+        data: [],
+        total: 0,
+        limit: params.limit,
+        offset: params.offset,
+      };
     }
   } catch (err: any) {
     // For events endpoint, treat most errors as "no events available" since that's a valid state
@@ -168,7 +199,12 @@ export async function getEvents(params: EventsQuery = {}): Promise<EventCard[]> 
         message: err?.message,
         code: err?.code,
       });
-      return [];
+      return {
+        data: [],
+        total: 0,
+        limit: params.limit,
+        offset: params.offset,
+      };
     }
     
     // Only throw for server errors (500, 502, 503, etc.)
@@ -206,8 +242,45 @@ export type CreateEventDto = {
   format?: "online" | "in_person" | "hybrid";
 };
 
-export async function createEvent(data: CreateEventDto): Promise<EventCard> {
-  const res = await httpClient.post<EventDto | { data: EventDto }>("/events", data);
+export async function createEvent(data: CreateEventDto, imageFile?: File): Promise<EventCard> {
+  let res;
+  
+  // If image file is provided, send as multipart/form-data
+  if (imageFile) {
+    const formData = new FormData();
+    
+    // Append all event data fields
+    formData.append('title', data.title);
+    if (data.description) formData.append('description', data.description);
+    formData.append('type', data.type);
+    if (data.hostId) formData.append('hostId', data.hostId);
+    formData.append('hostName', data.hostName);
+    formData.append('hostRole', data.hostRole);
+    if (data.meetingPlatform) formData.append('meetingPlatform', data.meetingPlatform);
+    if (data.meetingLink) formData.append('meetingLink', data.meetingLink);
+    formData.append('startTime', data.startTime);
+    formData.append('endTime', data.endTime);
+    if (data.capacity) formData.append('capacity', data.capacity.toString());
+    if (data.priceCents) formData.append('priceCents', data.priceCents.toString());
+    if (data.currency) formData.append('currency', data.currency);
+    if (data.registrationRequired !== undefined) formData.append('registrationRequired', data.registrationRequired.toString());
+    if (data.visibility) formData.append('visibility', data.visibility);
+    if (data.status) formData.append('status', data.status);
+    if (data.format) formData.append('format', data.format);
+    
+    // Append image file
+    formData.append('image', imageFile);
+    
+    res = await httpClient.post<EventDto | { data: EventDto }>("/events", formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  } else {
+    // Send as JSON if no image
+    res = await httpClient.post<EventDto | { data: EventDto }>("/events", data);
+  }
+  
   // Handle both direct EventDto and wrapped { data: EventDto } responses
   const eventData = (res.data as any)?.data || res.data;
   

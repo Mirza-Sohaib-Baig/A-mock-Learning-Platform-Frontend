@@ -43,62 +43,62 @@ export default function EventsPage() {
   // Map filters to API query parameters
   const mappedType = filters.type === "group coaching" ? "group_coaching" : (filters.type || undefined);
   
-  // Fetch events - use upcoming=true by default (as per API requirement)
-  // For "completed" status, fetch with upcoming=false, otherwise use upcoming=true
-  const upcoming = filters.status === "completed" ? false : true;
+  // Map status filter to API parameter
+  const mappedStatus = filters.status || undefined;
   
-  const { data: eventsData, isLoading, error, refetch } = useEvents({
-    upcoming: upcoming,
+  // Map instructor filter to hostRole API parameter
+  // Map "company admin" to "company_admin", "instructor" stays as "instructor"
+  const mappedHostRole = filters.instructor 
+    ? filters.instructor === "company admin" 
+      ? "company_admin" 
+      : filters.instructor === "instructor"
+      ? "instructor"
+      : undefined
+    : undefined;
+  
+  // Calculate pagination parameters
+  const limit = pagination.entriesPerPage;
+  const offset = (pagination.currentPage - 1) * pagination.entriesPerPage;
+  
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({
     type: mappedType as any,
-    search: debouncedValue || undefined,
+    status: mappedStatus as any,
+    hostRole: mappedHostRole as any,
+    q: debouncedValue || undefined, // Use 'q' parameter for search
+    limit,
+    offset,
   });
 
-  // Extract events and apply client-side filtering for status and instructor
-  const allEvents = eventsData || [];
+  // Extract events from response
+  const eventsData = eventsResponse?.data || [];
+  const totalEvents = eventsResponse?.total;
   
-  // Apply client-side filtering for status and instructor
-  const filteredEvents = allEvents.filter((event) => {
-    // Type filter
-    if (filters.type) {
-      const eventType = (event.type || "").toLowerCase().replace(/_/g, " ");
-      const filterType = filters.type.toLowerCase().replace(/_/g, " ");
-      if (eventType !== filterType) return false;
-    }
-
-    // Status filter - refine based on actual event times
-    if (filters.status === "scheduled") {
-      const startTime = new Date(event.startTime).getTime();
-      const now = Date.now();
-      if (startTime < now) return false;
-    } else if (filters.status === "completed") {
-      const endTime = new Date(event.endTime).getTime();
-      const now = Date.now();
-      if (endTime >= now) return false;
-    }
-
-    // Instructor filter - match by hostRole
-    if (filters.instructor) {
-      const eventRole = (event.hostRole || "").toLowerCase().replace(/_/g, " ");
-      const filterRole = filters.instructor.toLowerCase().replace(/_/g, " ");
-      if (eventRole !== filterRole) return false;
-    }
-
-    return true;
-  });
-
-  // Apply pagination
-  const startIndex = (pagination.currentPage - 1) * pagination.entriesPerPage;
-  const endIndex = startIndex + pagination.entriesPerPage;
-  const paginatedEvents = filteredEvents.slice(startIndex, endIndex);
+  // No need for client-side filtering as API handles it
+  const filteredEvents = eventsData;
 
   // Update pagination when data changes
   useEffect(() => {
-    setPagination((prev) => ({
-      ...prev,
-      totalEntries: filteredEvents.length,
-      totalPages: Math.ceil(filteredEvents.length / prev.entriesPerPage),
-    }));
-  }, [filteredEvents.length, pagination.entriesPerPage]);
+    if (totalEvents !== undefined) {
+      setPagination((prev) => ({
+        ...prev,
+        totalEntries: totalEvents,
+        totalPages: Math.ceil(totalEvents / prev.entriesPerPage),
+      }));
+    } else {
+      // If API doesn't return total, estimate based on current page and data length
+      // If we got fewer items than the limit, we're on the last page
+      const isLastPage = eventsData.length < limit;
+      setPagination((prev) => ({
+        ...prev,
+        totalEntries: isLastPage 
+          ? (prev.currentPage - 1) * prev.entriesPerPage + eventsData.length
+          : prev.currentPage * prev.entriesPerPage + 1, // At least one more page
+        totalPages: isLastPage 
+          ? prev.currentPage 
+          : prev.currentPage + 1, // At least one more page
+      }));
+    }
+  }, [totalEvents, pagination.entriesPerPage, eventsData.length, limit]);
 
   const handleSelectEvent = (eventId: string) => {
     setSelectedEvents((prev) =>
@@ -118,8 +118,14 @@ export default function EventsPage() {
 
   const handleFiltersChange = (newFilters: Partial<typeof filters>) => {
     setFilters((prev) => ({ ...prev, ...newFilters }));
+    // Reset to page 1 when filters change
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
+  
+  // Reset to page 1 when search value changes
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+  }, [debouncedValue]);
 
   const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
     setPagination((prev) => ({ ...prev, ...newPagination }));
@@ -139,7 +145,7 @@ export default function EventsPage() {
   return (
     <>
       <Header>
-        <HeaderTitle>Scheduled & Event</HeaderTitle>
+        <HeaderTitle>Events and Sessions</HeaderTitle>
       </Header>
 
       <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">
@@ -163,7 +169,7 @@ export default function EventsPage() {
           </div>
         ) : (
           <EventsTable
-            events={paginatedEvents}
+            events={filteredEvents}
             selectedEvents={selectedEvents}
             onSelectEvent={handleSelectEvent}
             onSelectAll={handleSelectAll}

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 type EventTypeFilter = "" | "coach" | "webinar" | "group coaching";
@@ -23,7 +23,7 @@ interface EventsFiltersProps {
   onFiltersChange: (filters: Partial<EventsFiltersProps["filters"]>) => void;
   searchValue: string;
   onSearchChange: (value: string) => void;
-  instructors?: string[]; // Optional, not used anymore but kept for compatibility
+  instructors?: string[];
 }
 
 export function EventsFilters({
@@ -55,50 +55,113 @@ export function EventsFilters({
 
       {/* Filters */}
       <div className="flex items-center gap-4 ml-auto">
-        <Select
-          value={filters.type || ""}
-          onValueChange={(value) =>
-            onFiltersChange({ type: (value || "") as EventTypeFilter })
-          }
-        >
-          <SelectTrigger className="h-[30px] w-[120px] text-xs border-[#E4E4E4]">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="coach">Coaching</SelectItem>
-            <SelectItem value="webinar">Webinar</SelectItem>
-            <SelectItem value="group coaching">Group Coaching</SelectItem>
-          </SelectContent>
-        </Select>
 
-        <Select
-          value={filters.status || ""}
-          onValueChange={(value) =>
-            onFiltersChange({ status: (value || "") as EventStatusFilter })
-          }
-        >
-          <SelectTrigger className="h-[30px] w-[120px] text-xs border-[#E4E4E4]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="scheduled">Scheduled</SelectItem>
-          </SelectContent>
-        </Select>
+        {/* Type Filter */}
+        <div className="relative">
+          <Select
+            value={filters.type || ""}
+            onValueChange={(value) =>
+              onFiltersChange({ type: (value || "") as EventTypeFilter })
+            }
+          >
+            <SelectTrigger
+              className={`h-[30px] w-[120px] text-xs border-[#E4E4E4] ${
+                filters.type
+                  ? "pr-8 [&>svg]:hidden" /* HIDE dropdown icon when filter selected */
+                  : ""
+              }`}
+            >
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="coach">Coaching</SelectItem>
+              <SelectItem value="webinar">Webinar</SelectItem>
+              <SelectItem value="group coaching">Group Coaching</SelectItem>
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={filters.instructor || ""}
-          onValueChange={(value) => onFiltersChange({ instructor: value || "" })}
-        >
-          <SelectTrigger className="h-[30px] w-[140px] text-xs border-[#E4E4E4]">
-            <SelectValue placeholder="Instructor" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="learner">Learner</SelectItem>
-            <SelectItem value="instructor">Instructor</SelectItem>
-            <SelectItem value="company admin">Company Admin</SelectItem>
-          </SelectContent>
-        </Select>
+          {filters.type && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFiltersChange({ type: "" });
+              }}
+              className="absolute right-6 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center hover:bg-gray-200 rounded-full z-20"
+            >
+              <X className="h-3 w-3 text-gray-500 hover:text-gray-700" strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+
+        {/* Status Filter */}
+        <div className="relative">
+          <Select
+            value={filters.status || ""}
+            onValueChange={(value) =>
+              onFiltersChange({ status: (value || "") as EventStatusFilter })
+            }
+          >
+            <SelectTrigger
+              className={`h-[30px] w-[120px] text-xs border-[#E4E4E4] ${
+                filters.status ? "pr-8 [&>svg]:hidden" : ""
+              }`}
+            >
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="scheduled">Scheduled</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {filters.status && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFiltersChange({ status: "" });
+              }}
+              className="absolute right-6 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center hover:bg-gray-200 rounded-full z-20"
+            >
+              <X className="h-3 w-3 text-gray-500 hover:text-gray-700" strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+
+        {/* Instructor Filter */}
+        <div className="relative">
+          <Select
+            value={filters.instructor || ""}
+            onValueChange={(value) => onFiltersChange({ instructor: value || "" })}
+          >
+            <SelectTrigger
+              className={`h-[30px] w-[140px] text-xs border-[#E4E4E4] ${
+                filters.instructor ? "pr-8 [&>svg]:hidden" : ""
+              }`}
+            >
+              <SelectValue placeholder="Instructor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="learner">Learner</SelectItem>
+              <SelectItem value="instructor">Instructor</SelectItem>
+              <SelectItem value="company admin">Company Admin</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {filters.instructor && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFiltersChange({ instructor: "" });
+              }}
+              className="absolute right-6 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center hover:bg-gray-200 rounded-full z-20"
+            >
+              <X className="h-3 w-3 text-gray-500 hover:text-gray-700" strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
 
         {/* New Schedule Button */}
         <Button
@@ -112,4 +175,3 @@ export function EventsFilters({
     </div>
   );
 }
-

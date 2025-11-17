@@ -113,20 +113,52 @@ function EventTableRow({
     return "Session";
   }, [event.type]);
 
-  // Determine status based on current time
+  // Determine status from API response - show the exact status from API
   const status = useMemo(() => {
+    // Use API status if available - display it as-is
+    if (event.status) {
+      const apiStatus = event.status.toLowerCase();
+      switch (apiStatus) {
+        case "completed":
+          return { label: "Completed", bgColor: "bg-green-100", textColor: "text-green-700" };
+        case "cancelled":
+          return { label: "Cancelled", bgColor: "bg-red-100", textColor: "text-red-700" };
+        case "published":
+          // For published events, determine status based on time
+          const now = Date.now();
+          const startTime = new Date(event.startTime).getTime();
+          const endTime = new Date(event.endTime).getTime();
+          
+          if (endTime < now) {
+            return { label: "Completed", bgColor: "bg-green-100", textColor: "text-green-700" };
+          } else if (startTime > now) {
+            return { label: "Scheduled", bgColor: "bg-blue-100", textColor: "text-blue-700" };
+          } else {
+            return { label: "In Progress", bgColor: "bg-orange-100", textColor: "text-orange-700" };
+          }
+        default:
+          // For any other status, show it as-is with proper capitalization
+          return { 
+            label: apiStatus.charAt(0).toUpperCase() + apiStatus.slice(1), 
+            bgColor: "bg-gray-100",
+            textColor: "text-gray-700"
+          };
+      }
+    }
+    
+    // Fallback: calculate status based on current time if no API status
     const now = Date.now();
     const startTime = new Date(event.startTime).getTime();
     const endTime = new Date(event.endTime).getTime();
 
     if (endTime < now) {
-      return { label: "Completed", color: "text-green-600" };
+      return { label: "Completed", bgColor: "bg-green-100", textColor: "text-green-700" };
     } else if (startTime > now) {
-      return { label: "Scheduled", color: "text-blue-600" };
+      return { label: "Scheduled", bgColor: "bg-blue-100", textColor: "text-blue-700" };
     } else {
-      return { label: "In Progress", color: "text-orange-600" };
+      return { label: "In Progress", bgColor: "bg-orange-100", textColor: "text-orange-700" };
     }
-  }, [event.startTime, event.endTime]);
+  }, [event.status, event.startTime, event.endTime]);
 
   // Get attendees count from event data
   const attendeesCount = event.attendeesCount ?? event.attendees?.length ?? 0;
@@ -141,7 +173,7 @@ function EventTableRow({
       <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
         <Link
           href={`/admin/events/${event.webinarId}`}
-          className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+          className="text-[#333] hover:text-blue-600 hover:underline cursor-pointer transition-colors"
         >
           {event.title}
         </Link>
@@ -156,7 +188,9 @@ function EventTableRow({
         {attendeesCount}
       </TableCell>
       <TableCell className="text-[#333] text-xs font-medium">
-        <span className={status.color}>{status.label}</span>
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.bgColor} ${status.textColor}`}>
+          {status.label}
+        </span>
       </TableCell>
       <TableCell>
         <EventRowActions event={event} />

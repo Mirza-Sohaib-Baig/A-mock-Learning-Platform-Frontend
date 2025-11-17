@@ -61,7 +61,7 @@ export default function NewSchedulePage() {
   });
 
   const createEventMutation = useMutation({
-    mutationFn: (data: CreateEventDto) => createEvent(data),
+    mutationFn: ({ data, imageFile }: { data: CreateEventDto; imageFile?: File }) => createEvent(data, imageFile),
     onSuccess: (data) => {
       toast.success("Event created successfully!");
       // Ensure we have a valid ID before navigating
@@ -169,13 +169,15 @@ export default function NewSchedulePage() {
       ...(formData.meetingPlatform === "custom" && formData.customMeetingLink.trim() && {
         meetingLink: formData.customMeetingLink.trim(),
       }),
-      // TODO: Handle image upload - need to upload image first and get URL
-      // imageUrl: imageUrl,
     };
     
     console.log("Event data being sent to API:", JSON.stringify(eventData, null, 2));
 
-    createEventMutation.mutate(eventData);
+    // Get image file if uploaded
+    const imageFile = files.length > 0 ? files[0] : undefined;
+
+    // Pass both event data and image file to createEvent
+    createEventMutation.mutate({ data: eventData, imageFile });
   };
 
   const handleCancel = () => {
@@ -185,7 +187,7 @@ export default function NewSchedulePage() {
   return (
     <>
       <Header>
-        <HeaderTitle>Scheduled & Event</HeaderTitle>
+        <HeaderTitle>Events and Sessions</HeaderTitle>
       </Header>
 
       <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">
