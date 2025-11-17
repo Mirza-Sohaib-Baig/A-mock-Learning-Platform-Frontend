@@ -5,11 +5,15 @@ import { useParams } from "next/navigation";
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { useEvent } from "@/hooks/use-events";
+import { createStripeCheckoutSession } from "@/services/events-api";
+import { BookingPreviewModal } from "../_components/booking-preview-modal";
+import { useState } from "react";
 
 export default function EventDetailsPage() {
     const params = useParams<{ eventId: string }>();
     const eventId = params?.eventId as string;
     const { data: event, isLoading, error, refetch } = useEvent(eventId);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const formatDateRange = (startISO?: string, endISO?: string) => {
         try {
@@ -38,15 +42,28 @@ export default function EventDetailsPage() {
         event?.registrationStatus === 'attended' || 
         event?.registrationStatus === 'waitlisted';
     
-    // Debug: log event data to see what we're getting
-    if (event) {
-        console.log('Event details page - event data:', {
-            isRegistered: event.isRegistered,
-            registrationStatus: event.registrationStatus,
-            computedIsRegistered: isRegistered,
-            fullEvent: event
-        });
-    }
+    const handleConfirm = async () => {
+        if (!event) return;
+        
+        // TODO: Uncomment when backend checkout endpoint is ready
+        // try {
+        //     setIsModalOpen(false);
+        //     const checkoutUrl = await createStripeCheckoutSession(event.id);
+        //     // Redirect to Stripe Checkout
+        //     window.location.href = checkoutUrl;
+        // } catch (error) {
+        //     console.error("Failed to create Stripe checkout session:", error);
+        //     alert("Failed to initiate payment. Please try again.");
+        //     setIsModalOpen(false);
+        // }
+        
+        // Temporary: Show coming soon message
+        setIsModalOpen(false);
+    };
+
+    const handleClose = () => {
+        setIsModalOpen(false);
+    };
 
     if (isLoading) {
         return (
@@ -121,6 +138,7 @@ export default function EventDetailsPage() {
                         size="default" 
                         className="h-10 px-5 text-sm bg-[#155BE9] hover:bg-[#0F49BC] text-white disabled:opacity-50 disabled:cursor-not-allowed"
                         disabled={isRegistered}
+                        onClick={() => !isRegistered && setIsModalOpen(true)}
                     >
                         {isRegistered ? "Registered" : "Book Now"}
                     </Button>
@@ -140,6 +158,12 @@ export default function EventDetailsPage() {
                     </Button>
                 </div>
             </div>
+            <BookingPreviewModal
+                event={event || null}
+                open={isModalOpen}
+                onClose={handleClose}
+                onConfirm={handleConfirm}
+            />
         </>
     );
 }
