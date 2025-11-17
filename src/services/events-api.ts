@@ -1,5 +1,7 @@
 import { httpClient } from "@/config/http-client";
 
+const FALLBACK_STRIPE_PRICE_ID = process.env.NEXT_PUBLIC_STRIPE_FALLBACK_PRICE_ID ?? "price_1SQssLLv5NejGO8GwjMIrVyv";
+
 export type EventsQuery = {
   upcoming?: boolean;
   type?: "coach" | "webinar" | "group_coaching";
@@ -64,6 +66,8 @@ type EventDto = {
   visibility?: string;
   status?: string;
   format?: string;
+  event_format?: string;
+  delivery_mode?: string;
   created_at?: string;
   createdAt?: string;
   updated_at?: string;
@@ -71,6 +75,7 @@ type EventDto = {
 };
 
 export type EventCard = {
+  id: string;
   webinarId: string;
   title: string;
   description?: string;
@@ -89,6 +94,10 @@ export type EventCard = {
   attendees?: string[];
   meetingLink?: string | null;
   meetingPlatform?: string | null;
+  capacity?: number;
+  seatsRemaining?: number;
+  imageUrl?: string;
+  format?: string;
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -108,7 +117,15 @@ function normalizeType(type?: string): "coach" | "webinar" | "group coaching" | 
 function mapToEventCard(e: EventDto): EventCard {
   const start = e.start_time ?? e.startTime ?? "";
   const end = e.end_time ?? e.endTime ?? "";
+  const format =
+    (e as any).format ??
+    (e as any).event_format ??
+    (e as any).delivery_mode ??
+    (e as any).mode ??
+    (e as any).venue ??
+    undefined;
   return {
+    id: e.id,
     webinarId: e.id,
     title: e.title,
     description: e.description,
@@ -118,7 +135,7 @@ function mapToEventCard(e: EventDto): EventCard {
     hostRole: normalizeRole(e.host_role ?? e.hostRole) as any,
     type: normalizeType(e.type) as any,
     registrationRequired: (e.registration_required ?? e.registrationRequired) ?? true,
-    isRegistered: e.isRegistered ?? false,
+    isRegistered: (e as any).isRegistered ?? (e as any).is_registered ?? false,
     price: typeof e.price_cents === "number"
       ? Math.round(e.price_cents) / 100
       : typeof e.priceCents === "number"
@@ -135,6 +152,12 @@ function mapToEventCard(e: EventDto): EventCard {
     attendees: e.attendees,
     meetingLink: (e as any).meetingLink ?? (e as any).meeting_link ?? null,
     meetingPlatform: (e as any).meetingPlatform ?? (e as any).meeting_platform ?? null,
+    capacity: (e as any).capacity,
+    seatsRemaining: (e as any).seatsRemaining ?? (typeof (e as any).capacity === 'number' && typeof (e as any).registeredCount === 'number'
+      ? (e as any).capacity - (e as any).registeredCount
+      : undefined),
+    imageUrl: (e as any).imageUrl || (e as any).image_url || (e as any).bannerUrl || (e as any).thumbnailUrl,
+    format: format,
   };
 }
 
@@ -215,9 +238,25 @@ export async function getEvents(params: EventsQuery = {}): Promise<EventsRespons
 
 // Get event by ID
 export async function getEventById(id: string): Promise<EventCard> {
-  const res = await httpClient.get<EventDto | { data: EventDto }>(`/events/${id}`);
-  const eventData = (res.data as any)?.data || res.data;
-  return mapToEventCard(eventData as EventDto);
+  try {
+    const res = await httpClient.get<EventDto | { data: EventDto }>(`/events/${id}`);
+    // Support { data: {...} } or direct object responses
+    let payload = res.data;
+    if (payload && typeof payload === 'object') {
+      // Check for nested data structure
+      if ((payload as any).data && typeof (payload as any).data === 'object') {
+        payload = (payload as any).data;
+      }
+      // If it's an array, take the first item (shouldn't happen for single event, but handle it)
+      if (Array.isArray(payload)) {
+        payload = payload[0];
+      }
+    }
+    const eventData = (payload as any)?.data || payload;
+    return mapToEventCard(eventData as EventDto);
+  } catch (err: any) {
+    throw err;
+  }
 }
 
 // Create event
@@ -306,6 +345,58 @@ export async function updateEvent(id: string, data: UpdateEventDto): Promise<Eve
 // Delete event
 export async function deleteEvent(id: string): Promise<void> {
   await httpClient.delete(`/events/${id}`);
+}
+
+export async function registerUserForEvent(eventId: string): Promise<void> {
+  if (!eventId) return;
+
+  try {
+    await httpClient.post(`/events/${eventId}/registrations`);
+  } catch (err: any) {
+    const status = err?.response?.status;
+
+    if (status === 409 || status === 422 || status === 400) {
+      console.warn("Event registration warning", { status, message: err?.message });
+      return;
+    }
+
+    console.error("Failed to register user for event", err);
+    throw err;
+  }
+}
+
+/**
+ * Create a Stripe Checkout session for an event
+ * @param eventId - The ID of the event to book
+ * @returns The Stripe Checkout session URL
+ */
+export async function createStripeCheckoutSession(eventId: string, priceId?: string): Promise<string> {
+  try {
+    const payload = priceId ? { priceId } : FALLBACK_STRIPE_PRICE_ID ? { priceId: FALLBACK_STRIPE_PRICE_ID } : undefined;
+    const res = await httpClient.post<{ checkoutUrl: string } | { data: { checkoutUrl: string } }>(
+      `/events/${eventId}/checkout`,
+      payload
+    );
+    
+    // Handle different response formats
+    let checkoutUrl: string;
+    if (typeof res.data === 'object' && res.data !== null) {
+      if ('checkoutUrl' in res.data) {
+        checkoutUrl = res.data.checkoutUrl;
+      } else if ('data' in res.data && typeof res.data.data === 'object' && res.data.data !== null && 'checkoutUrl' in res.data.data) {
+        checkoutUrl = (res.data.data as any).checkoutUrl;
+      } else {
+        throw new Error('Invalid response format from checkout API');
+      }
+    } else {
+      throw new Error('Invalid response format from checkout API');
+    }
+    
+    return checkoutUrl;
+  } catch (err: any) {
+    console.error('Error creating Stripe checkout session:', err);
+    throw err;
+  }
 }
 
 

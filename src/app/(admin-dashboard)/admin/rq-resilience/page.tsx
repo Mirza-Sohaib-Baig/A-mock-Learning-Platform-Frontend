@@ -22,6 +22,7 @@ import {
 import { Loader2, Shield } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AssignOrganizationsModal } from "./_components/assign-organizations-modal";
 import { RQAssessmentCard } from "./_components/rq-assessment-card";
 import { RQHeader } from "./_components/rq-header";
 
@@ -33,6 +34,9 @@ export default function RQResiliencePage() {
   });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [assessmentToDelete, setAssessmentToDelete] =
+    useState<RQResilienceAssessment | null>(null);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [assessmentToAssign, setAssessmentToAssign] =
     useState<RQResilienceAssessment | null>(null);
   const router = useRouter();
 
@@ -84,8 +88,8 @@ export default function RQResiliencePage() {
   };
 
   const handleAssign = (assessment: RQResilienceAssessment) => {
-    // TODO: Implement assign functionality
-    console.log("Assign assessment:", assessment);
+    setAssessmentToAssign(assessment);
+    setAssignDialogOpen(true);
   };
 
   const handleDelete = (assessment: RQResilienceAssessment) => {
@@ -244,6 +248,17 @@ export default function RQResiliencePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Assign Organizations Dialog */}
+      <AssignOrganizationsModal
+        open={assignDialogOpen}
+        onOpenChange={setAssignDialogOpen}
+        assessment={assessmentToAssign}
+        onAssigned={() => {
+          refetch();
+          setAssessmentToAssign(null);
+        }}
+      />
     </div>
   );
 }

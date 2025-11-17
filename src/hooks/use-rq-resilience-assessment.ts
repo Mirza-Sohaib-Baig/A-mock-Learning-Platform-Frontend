@@ -286,3 +286,35 @@ export function useDeleteQuestion() {
     },
   });
 }
+
+// Hook to assign assessment to organizations
+export function useAssignToOrganizations() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      assessmentId,
+      organizationIds,
+    }: {
+      assessmentId: string;
+      organizationIds: string[];
+    }) => rqResilienceApi.assessments.assignToOrganizations(assessmentId, organizationIds),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_KEYS.assessment(variables.assessmentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: RQ_RESILIENCE_KEYS.assessments(),
+      });
+      toast.success(
+        `Assessment assigned to ${variables.organizationIds.length} organization(s) successfully`
+      );
+    },
+    onError: (error: any) => {
+      toast.error(
+        error?.response?.data?.message || "Failed to assign assessment to organizations"
+      );
+      throw error; // Re-throw to handle in component
+    },
+  });
+}

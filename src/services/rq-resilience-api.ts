@@ -95,6 +95,20 @@ export const rqResilienceApi = {
       );
       return response.data.data || response.data;
     },
+
+    /**
+     * Assign assessment to organizations
+     */
+    assignToOrganizations: async (
+      assessmentId: string,
+      organizationIds: string[]
+    ): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.patch(
+        `${BASE_URL}/assessments/${assessmentId}`,
+        { organizationIds }
+      );
+      return response.data.data || response.data;
+    },
   },
 
   // Section Management APIs (Admin Only)
@@ -228,15 +242,32 @@ export const rqResilienceApi = {
     },
 
     /**
+     * Set career stage
+     */
+    setCareerStage: async (
+      responseId: string,
+      careerStage: string
+    ): Promise<RQAssessmentResponse> => {
+      const response = await httpClient.post(
+        `${BASE_URL}/responses/${responseId}/career-stage`,
+        { careerStage }
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
      * Save answers
      */
     saveAnswers: async (
       responseId: string,
-      answers: SaveAnswersDto[]
+      data: {
+        answers: Array<{ questionId: string; answerValue: number }>;
+        currentQuestionIndex: number;
+      }
     ): Promise<RQAssessmentAnswer[]> => {
       const response = await httpClient.post(
         `${BASE_URL}/responses/${responseId}/answers`,
-        answers
+        data
       );
       return response.data.data || response.data;
     },
@@ -252,11 +283,96 @@ export const rqResilienceApi = {
     },
 
     /**
-     * Get response by ID
+     * Get response by ID (with full details including answers and scores)
      */
     getById: async (responseId: string): Promise<RQAssessmentResponse> => {
       const response = await httpClient.get(
         `${BASE_URL}/responses/${responseId}`
+      );
+      return response.data.data || response.data;
+    },
+  },
+
+  // Learner-specific APIs
+  learner: {
+    /**
+     * Get available assessments for learner
+     */
+    getAvailableAssessments: async (): Promise<RQResilienceAssessment[]> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/assessments`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Check if user has a response for an assessment
+     */
+    checkAssessmentResponse: async (
+      assessmentId: string
+    ): Promise<{
+      hasResponse: boolean;
+      response?: {
+        responseId: string;
+        status: string;
+        startedAt: string;
+        submittedAt?: string;
+        careerStage?: string;
+        hasAnswers: boolean;
+        answerCount: number;
+        isCompleted: boolean;
+      };
+    }> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/assessments/${assessmentId}/response`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Get assessment overview for learner
+     */
+    getAssessmentOverview: async (
+      assessmentId: string
+    ): Promise<RQResilienceAssessment> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/assessments/${assessmentId}/overview`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Get questions with progress for a response
+     */
+    getResponseQuestions: async (
+      responseId: string
+    ): Promise<any> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/responses/${responseId}/questions`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Get results for a response
+     */
+    getResponseResults: async (
+      responseId: string
+    ): Promise<any> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/responses/${responseId}/results`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Get scores for a response
+     */
+    getResponseScores: async (
+      responseId: string
+    ): Promise<any> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/responses/${responseId}/scores`
       );
       return response.data.data || response.data;
     },

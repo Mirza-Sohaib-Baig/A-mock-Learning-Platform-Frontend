@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getEvents, type EventsQuery, type EventsResponse } from "@/services/events-api";
+import { getEvents, getEventById, type EventsQuery, type EventsResponse, type EventCard } from "@/services/events-api";
 
 export const eventsKeys = {
   all: ["events"] as const,
@@ -14,6 +14,15 @@ export function useEvents(params: EventsQuery) {
     refetchOnWindowFocus: true,
     retry: 1, // Only retry once
     retryOnMount: false, // Don't retry on mount if it failed
+  });
+}
+
+export function useEvent(eventId: string) {
+  return useQuery<EventCard>({
+    queryKey: [...eventsKeys.all, "detail", eventId],
+    queryFn: () => getEventById(eventId),
+    enabled: !!eventId,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
