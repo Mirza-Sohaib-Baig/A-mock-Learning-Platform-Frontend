@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
+  useCheckAssessmentResponse,
   useResponseQuestions,
   useSaveAnswers,
   useSetCareerStage,
@@ -33,6 +34,7 @@ export default function RQResilienceQuestionsPage() {
   const [selectedCareerStage, setSelectedCareerStage] = useState<string>("");
   const [showQuestions, setShowQuestions] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
 
   const startAssessmentMutation = useStartAssessment();
   const setCareerStageMutation = useSetCareerStage();
@@ -40,19 +42,58 @@ export default function RQResilienceQuestionsPage() {
   const submitAssessmentMutation = useSubmitAssessment();
   const { data: questionsData, isLoading: isLoadingQuestions } =
     useResponseQuestions(responseId || undefined);
+  
+  // Check if assessment is already completed
+  const { data: assessmentResponse, isLoading: isLoadingResponse } =
+    useCheckAssessmentResponse(assessmentId);
 
-  // Start assessment when component mounts
+  // Check if assessment is completed or in progress
   useEffect(() => {
-    if (assessmentId && !responseId && !startAssessmentMutation.isPending) {
+    if (
+      assessmentResponse?.hasResponse &&
+      assessmentResponse.response?.responseId &&
+      !responseId
+    ) {
+      // Use existing response (either completed or in progress)
+      setResponseId(assessmentResponse.response.responseId);
+      setShowQuestions(true);
+      setCurrentSectionIndex(0);
+    }
+  }, [assessmentResponse, assessmentId, responseId]);
+
+  // Start assessment when component mounts (only if not already in progress)
+  useEffect(() => {
+    if (
+      assessmentId &&
+      !responseId &&
+      !startAssessmentMutation.isPending &&
+      !isLoadingResponse &&
+      (!assessmentResponse?.hasResponse || !assessmentResponse.response?.responseId)
+    ) {
       startAssessmentMutation.mutate(assessmentId, {
         onSuccess: (response) => {
           setResponseId(response.responseId);
         },
+        onError: (error: any) => {
+          // If assessment is already completed, the API will reject it
+          if (error?.response?.data?.message?.includes("already completed")) {
+            toast.error("This assessment has already been completed.");
+            // TODO: Navigate to results page
+          }
+        },
       });
     }
-  }, [assessmentId, responseId, startAssessmentMutation]);
+  }, [
+    assessmentId,
+    responseId,
+    startAssessmentMutation,
+    isLoadingResponse,
+    assessmentResponse,
+  ]);
 
-  // Initialize answers from API response
+  // Initialize answers from API response and track which questions are read-only
+  const [readOnlyQuestions, setReadOnlyQuestions] = useState<Set<string>>(new Set());
+  
   useEffect(() => {
     if (questionsData?.sections) {
       const sections = questionsData.sections || [];
@@ -61,21 +102,30 @@ export default function RQResilienceQuestionsPage() {
       );
       
       const initialAnswers: Record<string, number> = {};
+      const readOnlySet = new Set<string>();
+      
       questions.forEach((q: any) => {
-        if (q.hasAnswer && q.answerValue !== null) {
+        // Check for hasAnswered field (API uses hasAnswered, not hasAnswer)
+        if (q.hasAnswered && q.answerValue !== null && q.answerValue !== undefined) {
           initialAnswers[q.questionId] = q.answerValue;
+          readOnlySet.add(q.questionId); // Mark as read-only - cannot be edited
         }
       });
       
       if (Object.keys(initialAnswers).length > 0) {
         setAnswers((prev) => {
-          // Only update if we don't have any answers yet
-          if (Object.keys(prev).length === 0) {
-            return initialAnswers;
-          }
-          return prev;
+          // Merge with existing answers, but don't overwrite read-only answers
+          const merged = { ...prev };
+          Object.entries(initialAnswers).forEach(([questionId, value]) => {
+            if (!readOnlySet.has(questionId) || !merged[questionId]) {
+              merged[questionId] = value;
+            }
+          });
+          return merged;
         });
       }
+      
+      setReadOnlyQuestions(readOnlySet);
     }
   }, [questionsData]);
 
@@ -91,12 +141,18 @@ export default function RQResilienceQuestionsPage() {
       });
       // Show questions after career stage is saved
       setShowQuestions(true);
+      setCurrentSectionIndex(0); // Start with first section
     } catch (error) {
       console.error("Failed to save career stage:", error);
     }
   };
 
   const handleAnswerChange = (questionId: string, value: number) => {
+    // Don't allow changes to read-only questions (already submitted)
+    if (readOnlyQuestions.has(questionId)) {
+      return;
+    }
+    
     setAnswers((prev) => ({
       ...prev,
       [questionId]: value,
@@ -108,44 +164,94 @@ export default function RQResilienceQuestionsPage() {
       return;
     }
 
-    // Extract all questions to get the current index
+    // If assessment is completed, just navigate through sections (view-only mode)
+    if (assessmentResponse?.response?.isCompleted) {
+      const sections = questionsData.sections || [];
+      if (currentSectionIndex < sections.length - 1) {
+        setCurrentSectionIndex(currentSectionIndex + 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
     const sections = questionsData.sections || [];
-    const questions = sections.flatMap((section: any) => 
-      section.questions || []
-    ).sort((a: any, b: any) => a.order - b.order);
+    const currentSection = sections[currentSectionIndex];
+    
+    if (!currentSection) {
+      return;
+    }
 
-    // Convert answers object to array format
-    const answersArray = Object.entries(answers).map(([questionId, answerValue]) => ({
-      questionId,
-      answerValue: answerValue as number,
-    }));
+    // Get questions from current section
+    const currentSectionQuestions = (currentSection.questions || []).sort(
+      (a: any, b: any) => a.order - b.order
+    );
 
-    if (answersArray.length === 0) {
-      toast.error("Please answer at least one question");
+    // Get answers for current section only (excluding already submitted answers)
+    const currentSectionAnswers = currentSectionQuestions
+      .filter((q: any) => 
+        answers[q.questionId] !== undefined && 
+        !readOnlyQuestions.has(q.questionId) // Don't include read-only (already submitted) answers
+      )
+      .map((q: any) => ({
+        questionId: q.questionId,
+        answerValue: answers[q.questionId],
+      }));
+
+    // Check if all required questions in current section are answered
+    // Include both new answers and already submitted answers (hasAnswered)
+    const requiredQuestions = currentSectionQuestions.filter(
+      (q: any) => q.isRequired
+    );
+    const answeredRequired = requiredQuestions.filter(
+      (q: any) => 
+        q.hasAnswered || // Already answered (read-only)
+        answers[q.questionId] !== undefined // Newly answered
+    );
+
+    if (requiredQuestions.length > 0 && answeredRequired.length < requiredQuestions.length) {
+      toast.error("Please answer all required questions in this section");
       return;
     }
 
     try {
-      // Save answers first
-      await saveAnswersMutation.mutateAsync({
-        responseId,
-        answers: answersArray,
-        currentQuestionIndex: questionsData.currentQuestionIndex || questions.length,
-      });
-      
-      // Then submit the assessment
-      await submitAssessmentMutation.mutateAsync(responseId);
-      
-      // TODO: Navigate to results page
-      // For now, just show success - you can add navigation here
-      // router.push(`/rq-resilience/${assessmentId}/results`);
+      // Save answers for current section (only if there are new answers to save)
+      if (currentSectionAnswers.length > 0) {
+        await saveAnswersMutation.mutateAsync({
+          responseId,
+          answers: currentSectionAnswers,
+          currentQuestionIndex: questionsData.currentQuestionIndex || currentSectionQuestions.length,
+        });
+      }
+      // If all answers are read-only (already submitted), skip the API call
+
+      // Check if this is the last section
+      if (currentSectionIndex < sections.length - 1) {
+        // Move to next section
+        setCurrentSectionIndex(currentSectionIndex + 1);
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        // Last section - submit the assessment
+        await submitAssessmentMutation.mutateAsync(responseId);
+        // Navigate to results page
+        router.push(`/rq-resilience/${assessmentId}/results?responseId=${responseId}`);
+      }
     } catch (error) {
       console.error("Failed to save/submit:", error);
     }
   };
 
   const handleQuestionsPrevious = () => {
-    setShowQuestions(false);
+    const sections = questionsData?.sections || [];
+    
+    if (currentSectionIndex > 0) {
+      // Go to previous section
+      setCurrentSectionIndex(currentSectionIndex - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (!assessmentResponse?.response?.isCompleted) {
+      // Go back to career stage selection (only if not completed)
+      setShowQuestions(false);
+    }
   };
 
   const handlePrevious = () => {
@@ -163,36 +269,76 @@ export default function RQResilienceQuestionsPage() {
 
       {/* Main Content */}
       <div className="px-8 pt-5 pb-3 min-h-[calc(100vh-3.4rem)] flex flex-col">
-        {isLoading ? (
+        {isLoading || isLoadingResponse ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
               <p className="text-gray-500">Loading assessment...</p>
             </div>
           </div>
-        ) : showQuestions ? (
-          // Questions View
+        ) : showQuestions || assessmentResponse?.response?.isCompleted ? (
+          // Questions View - One Section Per Page
           <div className="max-w-7xl flex-1 flex flex-col">
-            {/* Title */}
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">
-              RQ Resilience
-            </h1>
-
-            {/* Questions List */}
             {(() => {
-              // Extract questions from sections - flatten all questions from all sections
               const sections = questionsData?.sections || [];
-              const questions = sections.flatMap((section: any) => 
-                section.questions || []
-              ).sort((a: any, b: any) => a.order - b.order);
+              const currentSection = sections[currentSectionIndex];
+              
+              if (!currentSection) {
+                return (
+                  <div className="text-center py-12">
+                    <p className="text-gray-500">No sections available</p>
+                  </div>
+                );
+              }
 
-              return questions.length > 0 ? (
-                <div className="space-y-8 mb-8">
-                  {questions.map((question: any, index: number) => (
-                  <div key={question.questionId || index} className="space-y-4">
-                    <h3 className="text-base font-medium text-gray-900">
-                      {index + 1}. {question.questionText}
-                    </h3>
+              const questions = (currentSection.questions || []).sort(
+                (a: any, b: any) => a.order - b.order
+              );
+
+              return (
+                <>
+                  {/* Section Header */}
+                  <div className="mb-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h1 className="text-2xl font-bold text-gray-900">
+                        {currentSection.title || "RQ Resilience"}
+                      </h1>
+                      {assessmentResponse?.response?.isCompleted && (
+                        <span className="text-xs font-medium text-green-700 bg-green-100 px-3 py-1 rounded-full">
+                          Completed
+                        </span>
+                      )}
+                    </div>
+                    {currentSection.description && (
+                      <p className="text-base text-gray-600 mt-2">
+                        {currentSection.description}
+                      </p>
+                    )}
+                    <p className="text-sm text-gray-500 mt-2">
+                      Section {currentSectionIndex + 1} of {sections.length}
+                      {assessmentResponse?.response?.isCompleted && (
+                        <span className="ml-2 text-gray-400">(View Only)</span>
+                      )}
+                    </p>
+                  </div>
+
+                  {/* Questions List - Current Section Only */}
+                  {questions.length > 0 ? (
+                    <div className="space-y-8 mb-8">
+                      {questions.map((question: any, index: number) => {
+                        const isReadOnly = readOnlyQuestions.has(question.questionId);
+                        return (
+                          <div key={question.questionId || index} className="space-y-4">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-base font-medium text-gray-900">
+                                {index + 1}. {question.questionText}
+                              </h3>
+                              {isReadOnly && (
+                                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                                  Answered
+                                </span>
+                              )}
+                            </div>
 
                     {/* 1-10 Likert Scale */}
                     <div className="space-y-2">
@@ -209,12 +355,24 @@ export default function RQResilienceQuestionsPage() {
                                   value
                                 )
                               }
+                              disabled={readOnlyQuestions.has(question.questionId)}
                               className={`
                                 flex-1 h-10 border border-gray-300 rounded transition-all duration-200 flex items-center justify-center text-sm font-medium
+                                ${
+                                  readOnlyQuestions.has(question.questionId)
+                                    ? "opacity-60 cursor-not-allowed"
+                                    : "cursor-pointer"
+                                }
                                 ${
                                   answers[question.questionId] === value
                                     ? "bg-blue-100 border-blue-500 text-blue-700"
                                     : "bg-white text-gray-700 hover:bg-gray-50"
+                                }
+                                ${
+                                  readOnlyQuestions.has(question.questionId) && 
+                                  answers[question.questionId] === value
+                                    ? "bg-blue-200 border-blue-600"
+                                    : ""
                                 }
                               `}
                             >
@@ -237,40 +395,67 @@ export default function RQResilienceQuestionsPage() {
                         </div>
                       </div>
                     </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <p className="text-gray-500">No questions in this section</p>
+                    </div>
+                  )}
+
+                  {/* Navigation Buttons */}
+                  <div className="mt-auto pt-6 pb-4 flex justify-between items-center border-t border-gray-200">
+                    <Button
+                      variant="outline"
+                      onClick={handleQuestionsPrevious}
+                      disabled={assessmentResponse?.response?.isCompleted && currentSectionIndex === 0}
+                      className="px-6"
+                    >
+                      Previous
+                    </Button>
+                    {assessmentResponse?.response?.isCompleted ? (
+                      <Button
+                        onClick={() => {
+                          if (currentSectionIndex >= sections.length - 1 && responseId) {
+                            // Navigate to results page
+                            router.push(`/rq-resilience/${assessmentId}/results?responseId=${responseId}`);
+                          } else {
+                            handleQuestionsNext();
+                          }
+                        }}
+                        disabled={currentSectionIndex >= sections.length - 1 && !responseId}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+                      >
+                        {currentSectionIndex < sections.length - 1 ? (
+                          "Next Section"
+                        ) : (
+                          "View Complete"
+                        )}
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={handleQuestionsNext}
+                        disabled={saveAnswersMutation.isPending || submitAssessmentMutation.isPending}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+                      >
+                        {saveAnswersMutation.isPending || submitAssessmentMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            {submitAssessmentMutation.isPending ? "Submitting..." : "Saving..."}
+                          </>
+                        ) : currentSectionIndex < sections.length - 1 ? (
+                          "Next Section"
+                        ) : (
+                          "Submit"
+                        )}
+                      </Button>
+                    )}
                   </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <p className="text-gray-500">No questions available</p>
-                </div>
+                </>
               );
             })()}
-
-            {/* Navigation Buttons */}
-            <div className="mt-auto pt-6 pb-4 flex justify-between items-center border-t border-gray-200">
-              <Button
-                variant="outline"
-                onClick={handleQuestionsPrevious}
-                className="px-6"
-              >
-                Previous
-              </Button>
-              <Button
-                onClick={handleQuestionsNext}
-                disabled={saveAnswersMutation.isPending || submitAssessmentMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6"
-              >
-                {saveAnswersMutation.isPending || submitAssessmentMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {submitAssessmentMutation.isPending ? "Submitting..." : "Saving..."}
-                  </>
-                ) : (
-                  "Next"
-                )}
-              </Button>
-            </div>
           </div>
         ) : (
           // Career Stage View

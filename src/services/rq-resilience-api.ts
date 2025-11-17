@@ -283,7 +283,7 @@ export const rqResilienceApi = {
     },
 
     /**
-     * Get response by ID
+     * Get response by ID (with full details including answers and scores)
      */
     getById: async (responseId: string): Promise<RQAssessmentResponse> => {
       const response = await httpClient.get(
@@ -301,6 +301,30 @@ export const rqResilienceApi = {
     getAvailableAssessments: async (): Promise<RQResilienceAssessment[]> => {
       const response = await httpClient.get(
         `${BASE_URL}/learner/assessments`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Check if user has a response for an assessment
+     */
+    checkAssessmentResponse: async (
+      assessmentId: string
+    ): Promise<{
+      hasResponse: boolean;
+      response?: {
+        responseId: string;
+        status: string;
+        startedAt: string;
+        submittedAt?: string;
+        careerStage?: string;
+        hasAnswers: boolean;
+        answerCount: number;
+        isCompleted: boolean;
+      };
+    }> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/assessments/${assessmentId}/response`
       );
       return response.data.data || response.data;
     },
@@ -337,6 +361,18 @@ export const rqResilienceApi = {
     ): Promise<any> => {
       const response = await httpClient.get(
         `${BASE_URL}/learner/responses/${responseId}/results`
+      );
+      return response.data.data || response.data;
+    },
+
+    /**
+     * Get scores for a response
+     */
+    getResponseScores: async (
+      responseId: string
+    ): Promise<any> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/responses/${responseId}/scores`
       );
       return response.data.data || response.data;
     },

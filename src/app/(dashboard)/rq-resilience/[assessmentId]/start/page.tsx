@@ -2,8 +2,13 @@
 
 import { Header, HeaderTitle } from "@/app/(dashboard)/_components/header";
 import { Button } from "@/components/ui/button";
-import { useLearnerAssessmentOverview } from "@/hooks/use-rq-resilience-learner";
+import {
+  useCheckAssessmentResponse,
+  useLearnerAssessmentOverview,
+} from "@/hooks/use-rq-resilience-learner";
 import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { toast } from "sonner";
 
 export default function RQResilienceStartPage() {
   const params = useParams();
@@ -11,10 +16,10 @@ export default function RQResilienceStartPage() {
   const assessmentId = params.assessmentId as string;
 
   const { data: assessment, isLoading } = useLearnerAssessmentOverview(assessmentId);
+  const { data: assessmentResponse } = useCheckAssessmentResponse(assessmentId);
 
   const handleBegin = () => {
-    // TODO: Navigate to the actual assessment questions page
-    // For now, we'll start the assessment and then navigate
+    // Navigate to questions page - if completed, it will show in view-only mode
     router.push(`/rq-resilience/${assessmentId}/questions`);
   };
 
@@ -225,7 +230,7 @@ export default function RQResilienceStartPage() {
                 className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 text-base font-medium"
                 size="lg"
               >
-                Begin
+                {assessmentResponse?.response?.isCompleted ? "View Assessment" : "Begin"}
               </Button>
             </div>
           </>
