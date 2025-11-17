@@ -1,6 +1,7 @@
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 import { ProfileButton } from "./profile-button";
+import { SupportButton } from "./support-button";
 
 interface HeaderProps {
   children: React.ReactNode;
@@ -23,6 +24,7 @@ export function Header({
     >
       {children}
       <div className="flex items-center gap-2">
+        <SupportButton />
         {showThemeToggle && <ThemeToggle />}
         {showProfile && <ProfileButton />}
       </div>
