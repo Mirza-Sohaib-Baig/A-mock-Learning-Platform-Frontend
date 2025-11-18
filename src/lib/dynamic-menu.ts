@@ -520,25 +520,25 @@ function generateLearnerMenu(user: UserPermissions): MenuItem[] {
       path: "/resources",
     },
     {
-      name: "Exams",
+      name: "Assessments",
       icon: "FileText",
       path: "/exams",
     },
-    {
-      name: "Assignments",
-      icon: "ClipboardCheck",
-      path: "/assignments",
-    },
+    // {
+    //   name: "Assignments",
+    //   icon: "ClipboardCheck",
+    //   path: "/assignments",
+    // },
     {
       name: "Events & Sessions",
       icon: "CalendarCheck",
       path: "/events",
     },
-    {
-      name: "Progress",
-      icon: "TrendingUp",
-      path: "/home/progress",
-    },
+    // {
+    //   name: "Progress",
+    //   icon: "TrendingUp",
+    //   path: "/home/progress",
+    // },
     {
       name: "Chats",
       icon: "MessageCircle",
