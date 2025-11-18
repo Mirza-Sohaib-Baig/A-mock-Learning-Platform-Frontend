@@ -18,49 +18,49 @@ const SECTION_CONFIG: Record<
     displayName: "Voice & Contribution",
     color: "#6CE5E8", // Light cyan
     order: 1,
-    icon: "/Voice & Contribution.svg",
+    icon: "/Voice-&-Contribution.svg",
   },
   "Clarity & Expectations": {
     displayName: "Clarity & Expectations",
     color: "#41B8D5", // Blue
     order: 2,
-    icon: "/Clarity & Expectation.svg",
+    icon: "/Clarity-&-Expectation.svg",
   },
   "Support & Belonging": {
     displayName: "Respect & Inclusion",
     color: "#2D8BBA", // Darker blue
     order: 3,
-    icon: "/Respect & Inclusion.svg",
+    icon: "/Respect-&-Inclusion.svg",
   },
   "Growth Mindset & Learning": {
     displayName: "Feedback & Growth",
     color: "#506E9A", // Blue-gray
     order: 4,
-    icon: "/Feedback & Growth.svg",
+    icon: "/Feedback-&-Growth.svg",
   },
   "Trust & Accountability": {
     displayName: "Trust & Accountability",
     color: "#635A92", // Purple
     order: 5,
-    icon: "/Truth & Accountability.svg",
+    icon: "/Truth-&-Accountability.svg",
   },
   "Adaptability & Support": {
     displayName: "Adaptability & Support",
     color: "#7E468A", // Dark purple
     order: 6,
-    icon: "/Adaptability & Support.svg",
+    icon: "/Adaptability-&-Support.svg",
   },
   "Emotional Regulation": {
     displayName: "Meaning & Motivation",
     color: "#942270", // Dark pink
     order: 7,
-    icon: "/Meaning & Motivation.svg",
+    icon: "/Meaning-&-Motivation.svg",
   },
   "Problem-Solving & Initiative": {
     displayName: "Problem Solving & Confidence",
     color: "#C12862", // Red/pink
     order: 8,
-    icon: "/Problem Solving & Confidence.svg",
+    icon: "/Problem Solving-&-Confidence.svg",
   },
 };
 
