@@ -107,13 +107,52 @@ export const useSubmitExam = (instanceId: string) => {
   return useMutation<ExamResults, Error, SubmitExamRequest>({
     mutationFn: (request) =>
       ExamAttemptApiService.submitExam(instanceId, request),
-    onSuccess: (data) => {
-      toast.success("Exam submitted successfully!", {
-        description: `You scored ${data.result.percentage}%`,
-      });
+    onSuccess: async (data, variables, context) => {
+      // Get exam session to check if it's a pre-assessment
+      const examSession = queryClient.getQueryData<ExamSession>([
+        "exam-session",
+        instanceId,
+      ]);
+      
+      const isPreAssessment =
+        examSession?.exam?.examCategory === "pre_assessment" ||
+        data.exam?.examCategory === "pre_assessment";
 
-      // Navigate to results page
-      router.push(`/exam/${instanceId}/result`);
+      if (isPreAssessment) {
+        // Get course ID from exam results (it has course object)
+        const courseId = data.course?.courseId;
+        
+        toast.success("Pre-Assessment Completed!", {
+          description: "Course content is now unlocked. Redirecting to course...",
+        });
+
+        // Invalidate pre-assessment status and course outline
+        if (courseId) {
+          queryClient.invalidateQueries({
+            queryKey: ["pre-assessment-status", courseId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["course-outline", courseId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["course", courseId],
+          });
+        }
+
+        // Navigate back to course content page
+        if (courseId) {
+          router.push(`/course-content/${courseId}`);
+        } else {
+          router.push("/courses");
+        }
+      } else {
+        toast.success("Exam submitted successfully!", {
+          description: `You scored ${data.result.percentage}%`,
+        });
+
+        // Navigate to results page for regular exams
+        router.push(`/exam/${instanceId}/result`);
+      }
 
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });

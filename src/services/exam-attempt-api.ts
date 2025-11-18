@@ -45,6 +45,8 @@ export interface ExamSession {
     totalQuestions: number;
     passingScore: number;
     instructions: string;
+    examCategory?: string;
+    courseId?: string;
   };
   currentQuestion: {
     questionId: string;
@@ -117,6 +119,7 @@ export interface ExamResults {
   exam: {
     examId: string;
     title: string;
+    examCategory?: string;
   };
   course: {
     courseId: string;

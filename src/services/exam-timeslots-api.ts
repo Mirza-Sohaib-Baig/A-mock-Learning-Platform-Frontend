@@ -107,15 +107,46 @@ export class ExamTimeslotsApiService {
       // Handle the wrapped API response format
       let examsWithTimeslots: ExamWithTimeslots[] = [];
 
-      if (response.data.data && Array.isArray(response.data.data)) {
-        examsWithTimeslots = response.data.data;
-        console.log("🚀 API: Using response.data.data (wrapped format)");
+      // Check if response.data.data exists and is an array
+      if (response.data?.data) {
+        if (Array.isArray(response.data.data)) {
+          examsWithTimeslots = response.data.data;
+          console.log("🚀 API: Using response.data.data (wrapped array format)");
+        } else if (response.data.data && typeof response.data.data === 'object') {
+          // If data is an object, it might contain an array property
+          // Check for common array properties
+          if (Array.isArray(response.data.data.exams)) {
+            examsWithTimeslots = response.data.data.exams;
+            console.log("🚀 API: Using response.data.data.exams");
+          } else if (Array.isArray(response.data.data.items)) {
+            examsWithTimeslots = response.data.data.items;
+            console.log("🚀 API: Using response.data.data.items");
+          } else {
+            // If data is an object but not an array, log it for debugging
+            console.log("🚀 API: response.data.data is an object:", response.data.data);
+            console.log("🚀 API: Object keys:", Object.keys(response.data.data));
+            // Try to extract exams from the object
+            const dataObj = response.data.data as any;
+            if (dataObj.exams && Array.isArray(dataObj.exams)) {
+              examsWithTimeslots = dataObj.exams;
+            } else if (dataObj.items && Array.isArray(dataObj.items)) {
+              examsWithTimeslots = dataObj.items;
+            }
+          }
+        }
       } else if (Array.isArray(response.data)) {
         // Fallback for direct array response
         examsWithTimeslots = response.data as any;
         console.log("🚀 API: Using response.data (direct array format)");
       } else {
         console.log("🚀 API: No valid data found in response");
+        console.log("🚀 API: Response structure:", {
+          hasData: !!response.data,
+          hasDataData: !!response.data?.data,
+          dataType: typeof response.data?.data,
+          isArray: Array.isArray(response.data?.data),
+          dataKeys: response.data?.data ? Object.keys(response.data.data) : []
+        });
       }
 
       console.log("🚀 API: Final examsWithTimeslots:", examsWithTimeslots);

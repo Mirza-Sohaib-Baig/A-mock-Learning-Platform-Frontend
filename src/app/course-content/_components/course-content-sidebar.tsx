@@ -56,6 +56,13 @@ interface CourseContentSidebarProps {
   // Add progress data as props to ensure consistency
   detailedProgress?: any;
   isLessonUnlocked?: (lessonSlug: string) => boolean;
+  // Pre-assessment props
+  preAssessmentStatus?: {
+    hasPreAssessment: boolean;
+    isCompleted: boolean;
+    examId?: string;
+  };
+  onLockedContentClick?: () => void;
 }
 
 export function CourseContentSidebar({
@@ -64,6 +71,8 @@ export function CourseContentSidebar({
   activeFileIndex,
   detailedProgress: propDetailedProgress,
   isLessonUnlocked: propIsLessonUnlocked,
+  preAssessmentStatus,
+  onLockedContentClick,
 }: CourseContentSidebarProps) {
   const router = useRouter();
   const { logout } = useAuth();
@@ -550,15 +559,58 @@ export function CourseContentSidebar({
 
       {/* Content Navigation */}
       <div className="flex-1 px-3 space-y-1 overflow-y-auto min-h-0">
-        {modules.map((module: any, moduleIndex: number) => (
-          <div key={module.id}>
+        {/* Pre-Assessment Item - Show first if exists */}
+        {preAssessmentStatus?.hasPreAssessment && (
+          <div className="mb-2">
+            <button
+              onClick={() => {
+                if (preAssessmentStatus.examId) {
+                  router.push(`/exam/${preAssessmentStatus.examId}`);
+                }
+              }}
+              className={cn(
+                "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium",
+                preAssessmentStatus.isCompleted
+                  ? "bg-[#232731] text-white"
+                  : "bg-[#155BE9] text-white hover:bg-[#1247B8] transition-colors"
+              )}
+            >
+              <div className="flex items-center gap-2 flex-1 truncate">
+                {preAssessmentStatus.isCompleted ? (
+                  <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                    <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <PenTool className="h-4 w-4 flex-shrink-0" />
+                )}
+                <span className="truncate text-left">Pre-Assessment</span>
+              </div>
+            </button>
+          </div>
+        )}
+        
+        {modules.map((module: any, moduleIndex: number) => {
+          // Check if module is locked from API (pre-assessment requirement)
+          const isModuleLockedFromAPI = module.isLocked || false;
+          
+          return (
+            <div key={module.id}>
             {/* Module Header */}
             <button
-              onClick={() => !module.locked && toggleModule(module.id)}
-              disabled={module.locked}
+              onClick={() => {
+                if (isModuleLockedFromAPI && onLockedContentClick) {
+                  onLockedContentClick();
+                  return;
+                }
+                if (!module.locked) {
+                  toggleModule(module.id);
+                }
+              }}
+              disabled={module.locked || isModuleLockedFromAPI}
               className={cn(
                 "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium relative",
-                module.locked
+                module.locked || isModuleLockedFromAPI
                   ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
                   : "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#E8EAEC] transition-colors"
               )}
@@ -574,7 +626,7 @@ export function CourseContentSidebar({
                 <span className="truncate text-left">{module.title}</span>
               </div>
               <div className="flex items-center gap-2">
-                {module.locked ? (
+                {module.locked || isModuleLockedFromAPI ? (
                   <Lock className="h-4 w-4 flex-shrink-0" />
                 ) : (
                   <ChevronRight
@@ -588,13 +640,21 @@ export function CourseContentSidebar({
             </button>
 
             {/* Module Content */}
-            {module.expanded && (
+            {module.expanded && !isModuleLockedFromAPI && (
               <div className="ml-3 space-y-1 mt-1">
-                {module.lessons.map((lesson: any, lessonIndex: number) => (
+                {module.lessons.map((lesson: any, lessonIndex: number) => {
+                  // Check if lesson is locked from API (pre-assessment requirement)
+                  const isLessonLockedFromAPI = lesson.isLocked || false;
+                  
+                  return (
                   <div key={lesson.id}>
                     {/* Lesson Header */}
                     <button
                       onClick={() => {
+                        if (isLessonLockedFromAPI && onLockedContentClick) {
+                          onLockedContentClick();
+                          return;
+                        }
                         // Allow clicking on completed lessons even if locked
                         const hasCompletedItems = lesson.items.some(
                           (item: any) => item.completed
@@ -604,12 +664,12 @@ export function CourseContentSidebar({
                         }
                       }}
                       disabled={
-                        lesson.locked &&
+                        (lesson.locked || isLessonLockedFromAPI) &&
                         !lesson.items.some((item: any) => item.completed)
                       }
                       className={cn(
                         "w-full h-7 rounded-[5px] flex items-center justify-between px-4 text-xs font-medium",
-                        lesson.locked &&
+                        (lesson.locked || isLessonLockedFromAPI) &&
                           !lesson.items.some((item: any) => item.completed)
                           ? "bg-[#F0F0F0] text-[#999999] cursor-not-allowed opacity-60"
                           : lesson.expanded
@@ -633,7 +693,7 @@ export function CourseContentSidebar({
                             </svg>
                           ) : null;
                         })()}
-                        {lesson.locked &&
+                        {(lesson.locked || isLessonLockedFromAPI) &&
                         !lesson.items.some((item: any) => item.completed) ? (
                           <Lock className="h-4 w-4 flex-shrink-0" />
                         ) : (
@@ -651,9 +711,12 @@ export function CourseContentSidebar({
                     </button>
 
                     {/* Lesson Items */}
-                    {lesson.expanded && (
+                    {lesson.expanded && !isLessonLockedFromAPI && (
                       <div className="ml-4 space-y-1 mt-1">
                         {lesson.items.map((item: any, itemIndex: number) => {
+                          // Check if file is locked from API (pre-assessment requirement)
+                          const isFileLockedFromAPI = item.file?.isLocked || false;
+                          
                           // Find the global index for this item using the raw manifest
                           const globalIndex = getAllContentItems(
                             courseContent
@@ -662,7 +725,7 @@ export function CourseContentSidebar({
                               contentItem.id === item.id &&
                               contentItem.lesson?.slug === lesson.id
                           );
-
+                          
                           // Generate a truly unique key using itemIndex (guaranteed unique position in array)
                           // This prevents React key collision even if backend sends duplicate IDs/titles
                           const sanitizedTitle =
@@ -672,6 +735,10 @@ export function CourseContentSidebar({
                           const uniqueKey = `item-m${moduleIndex}-l${lessonIndex}-i${itemIndex}-${sanitizedTitle}`;
 
                           const handleItemClick = () => {
+                            if (isFileLockedFromAPI && onLockedContentClick) {
+                              onLockedContentClick();
+                              return;
+                            }
                             if (item.locked && !item.completed) return;
 
                             // Debug: Log item data to check SCORM fields
@@ -715,19 +782,19 @@ export function CourseContentSidebar({
                             <button
                               key={uniqueKey}
                               onClick={handleItemClick}
-                              disabled={item.locked && !item.completed}
+                              disabled={(item.locked || isFileLockedFromAPI) && !item.completed}
                               className={cn(
                                 "w-full min-h-[55px] rounded-[5px] p-3 text-left relative",
                                 item.active
                                   ? "bg-white border-b-[3px] border-[#155BE9]"
                                   : "bg-[#F4F6F8] hover:bg-[#E8EAEC] transition-colors",
-                                item.locked &&
+                                (item.locked || isFileLockedFromAPI) &&
                                   !item.completed &&
                                   "opacity-60 cursor-not-allowed"
                               )}
                             >
                               {/* Lock icon for locked content (only if not completed) */}
-                              {item.locked && !item.completed && (
+                              {(item.locked || isFileLockedFromAPI) && !item.completed && (
                                 <Lock className="absolute top-3 right-3 h-[10px] w-[12px] text-[#666666]" />
                               )}
 
@@ -783,11 +850,13 @@ export function CourseContentSidebar({
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Logout */}

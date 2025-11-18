@@ -32,17 +32,45 @@ export interface InstructorCoursesResponse {
 export interface CourseOutline {
   courseId: string;
   title: string;
-  outline: {
+  manifest?: {
+    title: string;
+    modules: Array<{
+      slug?: string;
+      order: number;
+      title: string;
+      description?: string;
+      isLocked?: boolean;
+      lessons: Array<{
+        slug?: string;
+        order: number;
+        title: string;
+        description?: string;
+        isLocked?: boolean;
+        files: Array<{
+          id?: string;
+          path: string;
+          order: number;
+          title: string;
+          type: string;
+          isLocked?: boolean;
+        }>;
+      }>;
+    }>;
+  };
+  outline?: {
     modules: Array<{
       order: number;
       title: string;
+      isLocked?: boolean;
       lessons: Array<{
         order: number;
         title: string;
+        isLocked?: boolean;
         files: Array<{
           order: number;
           title: string;
           type: string;
+          isLocked?: boolean;
         }>;
       }>;
     }>;

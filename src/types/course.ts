@@ -92,17 +92,20 @@ export interface LearnerCourse {
       order: number;
       title: string;
       description?: string;
+      isLocked?: boolean;
       lessons: Array<{
         slug: string;
         order: number;
         title: string;
         description?: string;
+        isLocked?: boolean;
         files: Array<{
           path: string;
           type: string;
           order: number;
           title: string;
           defaultContent?: string;
+          isLocked?: boolean;
           meta?: {
             duration_sec: number;
           };
