@@ -376,5 +376,27 @@ export const rqResilienceApi = {
       );
       return response.data.data || response.data;
     },
+
+    /**
+     * Get questions with answers for a response (for report)
+     */
+    getQuestionsWithAnswers: async (
+      responseId: string
+    ): Promise<{
+      overallResilienceIndex: number;
+      sections: Array<{
+        sectionName: string;
+        score: number;
+        questions: Array<{
+          questionText: string;
+          response: number;
+        }>;
+      }>;
+    }> => {
+      const response = await httpClient.get(
+        `${BASE_URL}/learner/responses/${responseId}/questions-with-answers`
+      );
+      return response.data.data || response.data;
+    },
   },
 };

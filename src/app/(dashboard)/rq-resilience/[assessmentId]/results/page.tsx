@@ -1,12 +1,13 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/app/(dashboard)/_components/header";
-import { useResponseScores } from "@/hooks/use-rq-resilience-learner";
+import { useResponseScores, useQuestionsWithAnswers } from "@/hooks/use-rq-resilience-learner";
 import { Loader2 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 // Section color mapping based on the SVG
 // Map API section names to display names, colors, and icons
@@ -259,6 +260,96 @@ function DonutChart({
   );
 }
 
+// Report Content Component
+function ReportContent({ responseId }: { responseId: string | undefined }) {
+  const { data: reportData, isLoading, error } = useQuestionsWithAnswers(responseId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-500">Loading report...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !reportData) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <p className="text-red-500">Failed to load report</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { sections, overallResilienceIndex } = reportData;
+
+  return (
+    <div className="space-y-6">
+      <Accordion type="multiple" className="w-full space-y-4">
+        {/* Report Sections */}
+        {sections.map((section, sectionIndex) => {
+          const sectionConfig = SECTION_CONFIG[section.sectionName] || {
+            displayName: section.sectionName,
+            color: "#6B7280",
+          };
+
+          return (
+            <AccordionItem
+              key={sectionIndex}
+              value={`section-${sectionIndex}`}
+              className="bg-white rounded-lg border border-gray-200 overflow-hidden last:border-b"
+            >
+              <AccordionTrigger className="px-6 py-4 hover:no-underline">
+                <h2 className="text-base font-medium text-gray-900">
+                  {sectionConfig.displayName} (Score {section.score})
+                </h2>
+              </AccordionTrigger>
+              <AccordionContent className="px-0 pb-0">
+                {/* Questions Table */}
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-200">
+                        <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">
+                          Question
+                        </th>
+                        <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900">
+                          Response (1-10)
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {section.questions.map((question, questionIndex) => (
+                        <tr
+                          key={questionIndex}
+                          className={`border-b border-gray-100 ${
+                            questionIndex % 2 === 0 ? "bg-white" : "bg-gray-50"
+                          }`}
+                        >
+                          <td className="px-6 py-4 text-sm text-gray-900">
+                            {question.questionText}
+                          </td>
+                          <td className="px-6 py-4 text-right text-sm font-medium text-gray-900">
+                            {question.response}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          );
+        })}
+      </Accordion>
+    </div>
+  );
+}
+
 export default function RQResilienceResultsPage() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -364,7 +455,6 @@ export default function RQResilienceResultsPage() {
             </TabsTrigger>
             <TabsTrigger 
               value="Report" 
-              disabled
               className="h-10 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-none"
             >
               Report
@@ -488,9 +578,7 @@ export default function RQResilienceResultsPage() {
           </TabsContent>
 
           <TabsContent value="Report" className="mt-0">
-            <div className="text-center py-12">
-              <p className="text-gray-500">Report coming soon</p>
-            </div>
+            <ReportContent responseId={responseId} />
           </TabsContent>
         </Tabs>
       </div>

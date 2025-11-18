@@ -66,6 +66,16 @@ export function useResponseScores(responseId: string | undefined) {
   });
 }
 
+// Hook to fetch questions with answers for report
+export function useQuestionsWithAnswers(responseId: string | undefined) {
+  return useQuery({
+    queryKey: [...RQ_RESILIENCE_LEARNER_KEYS.all, "responses", responseId || "", "questions-with-answers"],
+    queryFn: () => rqResilienceApi.learner.getQuestionsWithAnswers(responseId!),
+    enabled: !!responseId,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 // Hook to check if user has a response for an assessment
 export function useCheckAssessmentResponse(assessmentId: string | undefined) {
   return useQuery({
