@@ -36,6 +36,14 @@ export interface UnifiedCourseProgress {
   metadata: Record<string, any>;
   createdAt: string;
   updatedAt: string;
+  // Pre-assessment fields
+  preAssessmentRequired?: boolean;
+  preAssessmentCompleted?: boolean;
+  preAssessmentExamId?: string;
+  // Post-assessment fields
+  postAssessmentRequired?: boolean;
+  postAssessmentCompleted?: boolean;
+  postAssessmentExamId?: string;
 }
 
 export interface LessonProgressData {

@@ -26,6 +26,14 @@ export interface CourseProgressSummary {
   firstAccessed: string;
   lastAccessed: string;
   completedAt?: string;
+  // Pre-assessment fields
+  preAssessmentRequired?: boolean;
+  preAssessmentCompleted?: boolean;
+  preAssessmentExamId?: string;
+  // Post-assessment fields
+  postAssessmentRequired?: boolean;
+  postAssessmentCompleted?: boolean;
+  postAssessmentExamId?: string;
 }
 
 export interface LessonDetail {
@@ -87,6 +95,14 @@ export interface CourseProgressDetail {
   modules: ModuleDetail[];
   // Add the unified progress data
   unifiedLessons?: UnifiedProgressLessonDetail[];
+  // Pre-assessment fields
+  preAssessmentRequired?: boolean;
+  preAssessmentCompleted?: boolean;
+  preAssessmentExamId?: string;
+  // Post-assessment fields
+  postAssessmentRequired?: boolean;
+  postAssessmentCompleted?: boolean;
+  postAssessmentExamId?: string;
 }
 
 // NEW: Comprehensive Hierarchical Progress API Types
@@ -148,6 +164,14 @@ export interface HierarchicalCourseProgress {
   lastAccessed?: string;
   completedAt?: string;
   modules: HierarchicalModuleProgress[];
+  // Pre-assessment fields
+  preAssessmentRequired?: boolean;
+  preAssessmentCompleted?: boolean;
+  preAssessmentExamId?: string;
+  // Post-assessment fields
+  postAssessmentRequired?: boolean;
+  postAssessmentCompleted?: boolean;
+  postAssessmentExamId?: string;
 }
 
 export interface ProgressUpdateRequest {

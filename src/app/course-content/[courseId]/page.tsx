@@ -1,6 +1,7 @@
 "use client";
 
 import { useCourseContentState } from "@/hooks/use-course-content-state";
+import { usePostAssessmentStatus } from "@/hooks/use-post-assessment-status";
 import {
     getAllContentItems,
     getNextContentItem,
@@ -61,6 +62,9 @@ function CourseContentPageInner({
     useUnifiedProgress();
   const params = useParams();
   const urlCourseId = params.courseId as string;
+  
+  // Check post-assessment status
+  const { data: postAssessmentStatus } = usePostAssessmentStatus(urlCourseId);
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(true); // Start with loading true
   const [isInitialized, setIsInitialized] = useState(false);
@@ -926,7 +930,27 @@ function CourseContentPageInner({
       const nextItem = getNextContentItem(activeFile, allContentItems);
 
       if (!nextItem) {
-        // We're at the end of the course
+        // We're at the end of the course content
+        // Check if post-assessment is required and completed
+        const hasPostAssessment = postAssessmentStatus?.hasPostAssessment;
+        const postAssessmentCompleted = postAssessmentStatus?.isCompleted ?? true;
+        
+        if (hasPostAssessment && !postAssessmentCompleted) {
+          // All lessons done but post-assessment not completed
+          console.log("📝 All lessons completed, but post-assessment required");
+          toast.info("Post-Assessment Required", {
+            description: "Complete the post-assessment to finish the course.",
+            action: postAssessmentStatus.examId ? {
+              label: "Take Post-Assessment",
+              onClick: () => {
+                router.push(`/exam/${postAssessmentStatus.examId}`);
+              },
+            } : undefined,
+          });
+          return;
+        }
+        
+        // Course is fully completed (all lessons + post-assessment if required)
         console.log("🎉 Course completed!");
         toast.success("Congratulations! You have completed the course.");
         router.push(`/courses/`);

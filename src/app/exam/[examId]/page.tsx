@@ -67,12 +67,13 @@ export default function ExamPage({ params }: ExamPageProps) {
   const startExamMutation = useStartExam();
   const examBookingMutation = useExamBooking();
   const [isPreAssessment, setIsPreAssessment] = useState(false);
+  const [isPostAssessment, setIsPostAssessment] = useState(false);
   const [isCheckingExamType, setIsCheckingExamType] = useState(true);
   const [examCourseId, setExamCourseId] = useState<string | null>(null);
   const [existingBookingId, setExistingBookingId] = useState<string | null>(null);
   const [isCheckingBooking, setIsCheckingBooking] = useState(false);
 
-  // Check if this is a pre-assessment by fetching exam details
+  // Check if this is a pre-assessment or post-assessment by fetching exam details
   useEffect(() => {
     const checkExamType = async () => {
       if (!examId) {
@@ -83,12 +84,14 @@ export default function ExamPage({ params }: ExamPageProps) {
       try {
         const examDetails = await AvailableExamsApiService.getExamById(examId);
         const isPreAssess = examDetails.examCategory === "pre_assessment";
+        const isPostAssess = examDetails.examCategory === "post_assessment";
         setIsPreAssessment(isPreAssess);
+        setIsPostAssessment(isPostAssess);
         setExamCourseId(examDetails.courseId || null);
         
-        // If it's a pre-assessment, check for existing bookings
+        // If it's a pre-assessment or post-assessment, check for existing bookings
         // Note: This is optional - if it fails, we can still create a new booking
-        if (isPreAssess && examDetails.courseId) {
+        if ((isPreAssess || isPostAssess) && examDetails.courseId) {
           setIsCheckingBooking(true);
           try {
             const bookings = await ExamBookingApiService.getUserBookings({
@@ -112,8 +115,9 @@ export default function ExamPage({ params }: ExamPageProps) {
         }
       } catch (error) {
         console.error("Error checking exam type:", error);
-        // If we can't check, assume it's not a pre-assessment (safer default)
+        // If we can't check, assume it's not an assessment (safer default)
         setIsPreAssessment(false);
+        setIsPostAssessment(false);
       } finally {
         setIsCheckingExamType(false);
       }
@@ -122,7 +126,7 @@ export default function ExamPage({ params }: ExamPageProps) {
     checkExamType();
   }, [examId]);
 
-  const canStartWithoutBooking = isPreAssessment;
+  const canStartWithoutBooking = isPreAssessment || isPostAssessment;
   const effectiveBookingId = bookingId || existingBookingId || "";
 
   const handleStartExam = async () => {
@@ -150,17 +154,18 @@ export default function ExamPage({ params }: ExamPageProps) {
       return;
     }
 
-    // For pre-assessments without booking, create one automatically
-    // Pre-assessments are available anytime without timeslots (backend now supports this)
-    if (isPreAssessment && examCourseId) {
+    // For pre-assessments or post-assessments without booking, create one automatically
+    // Assessments are available anytime without timeslots (backend now supports this)
+    if ((isPreAssessment || isPostAssessment) && examCourseId) {
       try {
         setIsCheckingBooking(true);
-        toast.info("Setting up pre-assessment...");
+        const assessmentType = isPreAssessment ? "pre-assessment" : "post-assessment";
+        toast.info(`Setting up ${assessmentType}...`);
         
-        // For pre-assessments, create booking without timeslot (backend supports this)
+        // For assessments, create booking without timeslot (backend supports this)
         const booking = await examBookingMutation.mutateAsync({
           courseId: examCourseId,
-          timeslotId: null, // Pre-assessments don't require timeslots
+          timeslotId: null, // Assessments don't require timeslots
           examId: examId,
         });
         
@@ -194,13 +199,13 @@ export default function ExamPage({ params }: ExamPageProps) {
           throw new Error(`Booking created but no booking ID found. Response: ${JSON.stringify(booking)}`);
         }
       } catch (error: any) {
-        console.error("Error setting up pre-assessment:", error);
+        console.error(`Error setting up ${isPreAssessment ? "pre-assessment" : "post-assessment"}:`, error);
         
         // Display backend error message if available
         const errorMessage = 
           error.response?.data?.message || 
           error.message || 
-          "Failed to set up pre-assessment. Please try again.";
+          `Failed to set up ${isPreAssessment ? "pre-assessment" : "post-assessment"}. Please try again.`;
         
         toast.error(errorMessage);
       } finally {

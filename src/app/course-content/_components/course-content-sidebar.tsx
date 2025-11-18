@@ -62,6 +62,11 @@ interface CourseContentSidebarProps {
     isCompleted: boolean;
     examId?: string;
   };
+  postAssessmentStatus?: {
+    hasPostAssessment: boolean;
+    isCompleted: boolean;
+    examId?: string;
+  };
   onLockedContentClick?: () => void;
 }
 
@@ -72,6 +77,7 @@ export function CourseContentSidebar({
   detailedProgress: propDetailedProgress,
   isLessonUnlocked: propIsLessonUnlocked,
   preAssessmentStatus,
+  postAssessmentStatus,
   onLockedContentClick,
 }: CourseContentSidebarProps) {
   const router = useRouter();
@@ -858,6 +864,37 @@ export function CourseContentSidebar({
           );
         })}
       </div>
+
+      {/* Post-Assessment Item - Show after all modules if exists */}
+      {postAssessmentStatus?.hasPostAssessment && (
+        <div className="mb-2 mt-4 border-t border-gray-300 pt-2 px-3">
+          <button
+            onClick={() => {
+              if (postAssessmentStatus.examId) {
+                router.push(`/exam/${postAssessmentStatus.examId}`);
+              }
+            }}
+            className={cn(
+              "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium",
+              postAssessmentStatus.isCompleted
+                ? "bg-[#232731] text-white"
+                : "bg-[#155BE9] text-white hover:bg-[#1247B8] transition-colors"
+            )}
+          >
+            <div className="flex items-center gap-2 flex-1 truncate">
+              {postAssessmentStatus.isCompleted ? (
+                <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                  <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <PenTool className="h-4 w-4 flex-shrink-0" />
+              )}
+              <span className="truncate text-left">Post-Assessment</span>
+            </div>
+          </button>
+        </div>
+      )}
 
       {/* Logout */}
       <div className="p-6 flex-shrink-0">

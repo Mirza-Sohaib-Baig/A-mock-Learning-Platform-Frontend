@@ -3,6 +3,7 @@
 import { Header, HeaderTitle } from "@/components/header";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { usePreAssessmentStatus } from "@/hooks/use-pre-assessment-status";
+import { usePostAssessmentStatus } from "@/hooks/use-post-assessment-status";
 import { getAllContentItems } from "@/lib/course-content-utils";
 import { findFileGlobalIndex, getResumeTarget, getResumeTargetInfo, validateResumeTarget } from "@/lib/course-resume-utils";
 import { CourseDetailService } from "@/services/course-detail-service";
@@ -96,6 +97,13 @@ function CourseContentPageContentInner({
     isLoading: preAssessmentLoading,
     refetch: refetchPreAssessmentStatus,
   } = usePreAssessmentStatus(courseId as string);
+
+  // Check post-assessment status
+  const {
+    data: postAssessmentStatus,
+    isLoading: postAssessmentLoading,
+    refetch: refetchPostAssessmentStatus,
+  } = usePostAssessmentStatus(courseId as string);
 
   // Note: Progress refresh is now handled by unified context
 
@@ -615,6 +623,7 @@ function CourseContentPageContentInner({
                 isLessonUnlocked(lessonSlug, courseData?.data?.manifest)
               }
               preAssessmentStatus={preAssessmentStatus}
+              postAssessmentStatus={postAssessmentStatus}
               onLockedContentClick={() => setLockModalOpen(true)}
             />
           )}
