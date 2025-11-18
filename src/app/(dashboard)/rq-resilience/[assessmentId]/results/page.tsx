@@ -60,7 +60,7 @@ const SECTION_CONFIG: Record<
     displayName: "Problem Solving & Confidence",
     color: "#C12862", // Red/pink
     order: 8,
-    icon: "/Problem Solving-&-Confidence.svg",
+    icon: "/Problem-Solving-&-Confidence.svg",
   },
 };
 
