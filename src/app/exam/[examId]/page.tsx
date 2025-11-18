@@ -230,6 +230,8 @@ export default function ExamPage({ params }: ExamPageProps) {
     );
   }
 
+  const isAssessment = isPreAssessment || isPostAssessment;
+
   return (
     <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
       <ExamSummary
@@ -239,6 +241,9 @@ export default function ExamPage({ params }: ExamPageProps) {
         passingScore={`${examSummary?.passingScore}%`}
         attempts={examSummary?.maxAttempts.toString()}
         isLoading={isLoading}
+        hideMaxMarks={isAssessment}
+        hidePassingScore={isAssessment}
+        hideAttempts={isAssessment}
       />
       {/* exam instructions and tips */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">

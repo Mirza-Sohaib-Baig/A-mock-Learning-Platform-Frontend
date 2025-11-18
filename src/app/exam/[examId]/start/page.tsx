@@ -14,6 +14,7 @@ import {
     useMarkedForReviewCount,
     useMarkedForReviewQuestions
 } from "@/hooks/use-exam-state";
+import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -39,6 +40,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
   );
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [showReviewDialog, setShowReviewDialog] = useState(false);
+  const [isAssessment, setIsAssessment] = useState(false);
 
   // Exam state hooks
   const { markQuestionForReview, setReviewMode, setQuestions } = useExamState();
@@ -74,12 +76,32 @@ export default function StartExamPage({ params }: ExamPageProps) {
     });
   }, [params]);
 
-  // Set exam title when session loads
+  // Set exam title when session loads and check if it's an assessment
   useEffect(() => {
     if (examSession?.exam?.title) {
       setExamTitle(examSession.exam.title);
     }
-  }, [examSession?.exam?.title, setExamTitle]);
+    
+    // Check if it's a pre/post assessment
+    const examCategory = examSession?.exam?.examCategory;
+    if (examCategory === "pre_assessment" || examCategory === "post_assessment") {
+      setIsAssessment(true);
+    } else if (examCategory) {
+      setIsAssessment(false);
+    } else if (examSession?.exam?.examId) {
+      // If examCategory is not available, fetch exam details to check
+      AvailableExamsApiService.getExamById(examSession.exam.examId)
+        .then((examDetails) => {
+          const isPreAssess = examDetails.examCategory === "pre_assessment";
+          const isPostAssess = examDetails.examCategory === "post_assessment";
+          setIsAssessment(isPreAssess || isPostAssess);
+        })
+        .catch((error) => {
+          console.error("Error fetching exam details:", error);
+          setIsAssessment(false);
+        });
+    }
+  }, [examSession?.exam?.title, examSession?.exam?.examCategory, examSession?.exam?.examId, setExamTitle]);
 
   // Auto-submit when time expires - must be called at top level
   useEffect(() => {
@@ -636,6 +658,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
               })
             }
             isReviewMode={isReviewMode}
+            hideTimer={isAssessment}
           />
         </div>
       </div>

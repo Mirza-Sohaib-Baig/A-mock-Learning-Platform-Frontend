@@ -10,6 +10,7 @@ interface QuestionNavigationProps {
   timeRemaining?: number; // Changed to number (seconds) instead of string
   onTimeExpired?: () => void; // Added callback for when time expires
   isReviewMode?: boolean; // Whether to show only marked questions
+  hideTimer?: boolean; // Whether to hide the timer display
 }
 
 export const QuestionNavigation = memo<QuestionNavigationProps>(
@@ -20,6 +21,7 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
     timeRemaining = 0,
     onTimeExpired,
     isReviewMode = false,
+    hideTimer = false,
   }) => {
     const [timeLeft, setTimeLeft] = useState(timeRemaining);
 
@@ -133,16 +135,18 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
           <h3 className="text-lg font-semibold text-gray-900">
             Exam Navigation
           </h3>
-          <p
-            className={`text-lg font-mono font-bold ${getTimerColor()} bg-tertiary px-3 py-1 rounded-lg`}
-          >
-            {formatTime(timeLeft)}
-          </p>
+          {!hideTimer && (
+            <p
+              className={`text-lg font-mono font-bold ${getTimerColor()} bg-tertiary px-3 py-1 rounded-lg`}
+            >
+              {formatTime(timeLeft)}
+            </p>
+          )}
         </div>
 
         {/* Questions Grid */}
         <div className="space-y-4">
-          <div className="grid grid-cols-8 gap-10">{questionButtons}</div>
+          <div className="grid grid-cols-8 gap-x-10 gap-y-3">{questionButtons}</div>
         </div>
       </div>
     );
