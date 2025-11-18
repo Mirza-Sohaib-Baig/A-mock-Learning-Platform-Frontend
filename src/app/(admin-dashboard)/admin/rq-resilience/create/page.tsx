@@ -769,11 +769,10 @@ export default function RQResilience() {
       <Header>
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
-            <Shield className="h-6 w-6 text-blue-600" />
             <h1 className="font-semibold text-lg">
               {isEditMode
                 ? `Edit: ${assessmentData?.title || "Assessment"}`
-                : "RQ Resilience"}
+                : "Resilience Readiness Index™"}
             </h1>
           </div>
           <div className="flex items-center gap-2">

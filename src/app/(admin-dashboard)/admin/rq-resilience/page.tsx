@@ -127,8 +127,7 @@ export default function RQResiliencePage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Shield className="h-6 w-6 text-blue-600" />
-          <h1 className="font-semibold text-lg">RQ Resilience</h1>
+          <h1 className="font-semibold text-lg">Resilience Readiness Index™</h1>
         </div>
       </Header>
 

@@ -214,7 +214,7 @@ export function generateDynamicMenu(user: UserPermissions): MenuItem[] {
     ]
   })) {
     menuItems.push({
-      name: "RQ Resilience",
+      name: "Resilience Readiness Index™",
       icon: "BarChart3",
       path: "/instructor/rq-resilience",
       viewPermission: Permission.COURSE_CONTENT_VIEW,
@@ -376,7 +376,7 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/events",
     },
     {
-      name: "RQ Resilience",
+      name: "Resilience Readiness Index™",
       icon: "Shield",
       path: "/admin/rq-resilience",
     },
@@ -429,7 +429,7 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
       path: "/admin/resources",
     },
     {
-      name: "RQ Resilience",
+      name: "Resilience Readiness Index™",
       icon: "Shield",
       path: "/admin/rq-resilience",
     },
@@ -487,7 +487,7 @@ function generateInstructorMenu(user: UserPermissions): MenuItem[] {
       path: "/instructor/resources",
     },
     {
-      name: "RQ Resilience",
+      name: "Resilience Readiness Index™",
       icon: "Shield",
       path: "/instructor/rq-resilience",
     },
