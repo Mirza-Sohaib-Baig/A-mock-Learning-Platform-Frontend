@@ -250,8 +250,19 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
 function RegisteredEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
   const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
   const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data, isLoading, error, refetch } = useEvents({ userStatus: 'registered', type: mappedType as any, coach: mappedCoach as any, search: search || undefined } as any);
-  const events = useFilteredEvents(data || [], { search, typeFilter, coachFilter, mode: 'registered' });
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ userStatus: 'registered', type: mappedType as any, coach: mappedCoach as any, search: search || undefined } as any);
+  
+  // Safely extract events array from response
+  let eventsList: EventCardType[] = [];
+  if (eventsResponse) {
+    if (Array.isArray(eventsResponse)) {
+      eventsList = eventsResponse;
+    } else if (eventsResponse && typeof eventsResponse === 'object' && 'data' in eventsResponse) {
+      eventsList = Array.isArray(eventsResponse.data) ? eventsResponse.data : [];
+    }
+  }
+  
+  const events = useFilteredEvents(eventsList, { search, typeFilter, coachFilter, mode: 'registered' });
 
   if (error) {
     return (
@@ -356,6 +367,7 @@ function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; 
 }
 
 function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[]; ctaLabel: string; isCompleted: boolean }) {
+  const queryClient = useQueryClient();
   const [selectedEvent, setSelectedEvent] = useState<EventCardType | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
@@ -370,6 +382,29 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
   const handleConfirm = async () => {
     if (!selectedEvent) return;
 
+    // TEMPORARILY BYPASSING STRIPE CHECKOUT - Direct registration
+    setIsProcessingCheckout(true);
+
+    try {
+      // Directly register user for the event
+      await registerUserForEvent(selectedEvent.id);
+      
+      // Invalidate queries to refresh the event data
+      await queryClient.invalidateQueries({ queryKey: ["events"] });
+      await queryClient.invalidateQueries({ queryKey: ["event", selectedEvent.id] });
+
+      setIsModalOpen(false);
+      setSelectedEvent(null);
+      
+      // Show success message
+      alert("Successfully registered for the event!");
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      alert(error?.message || "Failed to register for event. Please try again.");
+      setIsProcessingCheckout(false);
+    }
+
+    /* STRIPE CHECKOUT CODE - TEMPORARILY COMMENTED OUT
     const priceId = (selectedEvent as any)?.stripePriceId || fallbackPriceId;
     if (!priceId) {
       alert("Stripe price not configured. Please try again later.");
@@ -428,6 +463,7 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
       setIsProcessingCheckout(false);
       setSelectedEvent(null);
     }
+    */
   };
 
   const handleClose = () => {
@@ -454,8 +490,36 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
   );
 }
 
+// Helper function to format time remaining
+function formatTimeRemaining(totalMinutes: number, isUntilStart: boolean): string {
+  if (totalMinutes === 0) {
+    return isUntilStart ? "Starting soon" : "Ending soon";
+  }
+  
+  if (totalMinutes >= 60) {
+    // Show in hours (and minutes if there's a remainder)
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    
+    if (minutes === 0) {
+      const hourText = `${hours} hour${hours !== 1 ? 's' : ''}`;
+      return isUntilStart ? `${hourText} until start` : `${hourText} remaining`;
+    } else {
+      const hourText = `${hours} hour${hours !== 1 ? 's' : ''}`;
+      const minuteText = `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+      return isUntilStart ? `${hourText} ${minuteText} until start` : `${hourText} ${minuteText} remaining`;
+    }
+  } else {
+    // Show in minutes
+    const minuteText = `${totalMinutes} minute${totalMinutes !== 1 ? 's' : ''}`;
+    return isUntilStart ? `${minuteText} until start` : `${minuteText} remaining`;
+  }
+}
+
 function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCardType; ctaLabel: string; isCompleted: boolean; onBookNow?: (event: EventCardType) => void }) {
   const router = useRouter();
+  const [currentTime, setCurrentTime] = useState(Date.now());
+  
   const { date, time } = useMemo(() => {
     try {
       const d = new Date(event.startTime);
@@ -477,17 +541,50 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
   }, [event.type]);
 
   const host = event.instructor || "—";
-  const minutesRemaining = useMemo(() => {
+  
+  // Calculate dynamic time remaining
+  const timeRemainingInfo = useMemo(() => {
     try {
-      if (!event.startTime || !event.endTime) return undefined;
+      if (!event.startTime || !event.endTime) return null;
+      
+      const now = currentTime;
       const start = new Date(event.startTime).getTime();
       const end = new Date(event.endTime).getTime();
-      const diffMin = Math.max(0, Math.round((end - start) / 60000));
-      return diffMin;
+      
+      // Event hasn't started yet
+      if (now < start) {
+        const minutesUntilStart = Math.max(0, Math.round((start - now) / 60000));
+        return {
+          minutes: minutesUntilStart,
+          message: formatTimeRemaining(minutesUntilStart, true),
+        };
+      }
+      
+      // Event is in progress
+      if (now >= start && now < end) {
+        const minutesUntilEnd = Math.max(0, Math.round((end - now) / 60000));
+        return {
+          minutes: minutesUntilEnd,
+          message: formatTimeRemaining(minutesUntilEnd, false),
+        };
+      }
+      
+      // Event has ended
+      return null;
     } catch {
-      return undefined;
+      return null;
     }
-  }, [event.startTime, event.endTime]);
+  }, [event.startTime, event.endTime, currentTime]);
+  
+  // Update current time every 30 seconds for real-time updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 30000); // Update every 30 seconds
+    
+    return () => clearInterval(interval);
+  }, []);
+  
   const price = (event as any)?.price != null ? `$${(event as any).price}` : "—";
 
   return (
@@ -525,8 +622,8 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
                   <div className="flex items-center justify-center text-lg font-semibold">{date}</div>
                   <div className="flex items-center justify-center text-2xl font-bold">{time}</div>
                 </div>
-                {typeof minutesRemaining === 'number' && (
-                  <div className="text-xs md:text-sm text-gray-400">{minutesRemaining} minutes remaining</div>
+                {timeRemainingInfo && (
+                  <div className="text-xs md:text-sm text-gray-400">{timeRemainingInfo.message}</div>
                 )}
                 {event.registrationRequired && (
                   <Button 

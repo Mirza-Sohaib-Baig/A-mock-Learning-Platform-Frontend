@@ -72,6 +72,17 @@ type EventDto = {
   createdAt?: string;
   updated_at?: string;
   updatedAt?: string;
+  participants?: Participant[];
+};
+
+export type Participant = {
+  userId: string;
+  username?: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  imageUrl?: string | null;
+  registeredAt?: string;
 };
 
 export type EventCard = {
@@ -98,6 +109,7 @@ export type EventCard = {
   seatsRemaining?: number;
   imageUrl?: string;
   format?: string;
+  participants?: Participant[];
 };
 
 function normalizeRole(role?: string): "learner" | "instructor" | "company admin" | undefined {
@@ -158,6 +170,7 @@ function mapToEventCard(e: EventDto): EventCard {
       : undefined),
     imageUrl: (e as any).imageUrl || (e as any).image_url || (e as any).bannerUrl || (e as any).thumbnailUrl,
     format: format,
+    participants: (e as any).participants || undefined,
   };
 }
 
@@ -239,12 +252,19 @@ export async function getEvents(params: EventsQuery = {}): Promise<EventsRespons
 // Get event by ID
 export async function getEventById(id: string): Promise<EventCard> {
   try {
-    const res = await httpClient.get<EventDto | { data: EventDto }>(`/events/${id}`);
-    // Support { data: {...} } or direct object responses
+    const res = await httpClient.get<any>(`/events/${id}`);
+    // Support different response formats:
+    // 1. { code, status, message, data: {...} }
+    // 2. { data: {...} }
+    // 3. Direct object
     let payload = res.data;
     if (payload && typeof payload === 'object') {
+      // Check for wrapped response with code/status/message
+      if ('code' in payload && 'data' in payload && typeof payload.data === 'object') {
+        payload = payload.data;
+      }
       // Check for nested data structure
-      if ((payload as any).data && typeof (payload as any).data === 'object') {
+      else if ((payload as any).data && typeof (payload as any).data === 'object') {
         payload = (payload as any).data;
       }
       // If it's an array, take the first item (shouldn't happen for single event, but handle it)
@@ -277,7 +297,7 @@ export type CreateEventDto = {
   currency?: string;
   registrationRequired?: boolean;
   visibility?: "public" | "org" | "private";
-  status?: "published" | "completed" | "cancelled";
+  status?: "published" | "scheduled" | "completed" | "cancelled";
   format?: "online" | "in_person" | "hybrid";
 };
 
@@ -336,9 +356,62 @@ export async function createEvent(data: CreateEventDto, imageFile?: File): Promi
 // Update event
 export type UpdateEventDto = Partial<CreateEventDto>;
 
-export async function updateEvent(id: string, data: UpdateEventDto): Promise<EventCard> {
-  const res = await httpClient.patch<EventDto | { data: EventDto }>(`/events/${id}`, data);
-  const eventData = (res.data as any)?.data || res.data;
+export async function updateEvent(id: string, data: UpdateEventDto, imageFile?: File): Promise<EventCard> {
+  let res;
+  
+  // If image file is provided, send as multipart/form-data
+  if (imageFile) {
+    const formData = new FormData();
+    
+    // Append all event data fields that are provided
+    if (data.title) formData.append('title', data.title);
+    if (data.description) formData.append('description', data.description);
+    if (data.type) formData.append('type', data.type);
+    if (data.hostId) formData.append('hostId', data.hostId);
+    if (data.hostName) formData.append('hostName', data.hostName);
+    if (data.hostRole) formData.append('hostRole', data.hostRole);
+    if (data.meetingPlatform) formData.append('meetingPlatform', data.meetingPlatform);
+    if (data.meetingLink) formData.append('meetingLink', data.meetingLink);
+    if (data.startTime) formData.append('startTime', data.startTime);
+    if (data.endTime) formData.append('endTime', data.endTime);
+    if (data.capacity !== undefined) formData.append('capacity', data.capacity.toString());
+    if (data.priceCents !== undefined) formData.append('priceCents', data.priceCents.toString());
+    if (data.currency) formData.append('currency', data.currency);
+    if (data.registrationRequired !== undefined) formData.append('registrationRequired', data.registrationRequired.toString());
+    if (data.visibility) formData.append('visibility', data.visibility);
+    if (data.status) formData.append('status', data.status);
+    if (data.format) formData.append('format', data.format);
+    
+    // Append image file
+    formData.append('image', imageFile);
+    
+    res = await httpClient.patch<any>(`/events/${id}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  } else {
+    // Send as JSON if no image
+    res = await httpClient.patch<any>(`/events/${id}`, data);
+  }
+  
+  // Handle different response formats:
+  // 1. { code, status, message, data: {...} }
+  // 2. { data: {...} }
+  // 3. Direct object
+  let payload = res.data;
+  if (payload && typeof payload === 'object') {
+    // Check for wrapped response with code/status/message
+    if ('code' in payload && 'data' in payload && typeof payload.data === 'object') {
+      payload = payload.data;
+    }
+    // Check for nested data structure
+    else if ((payload as any).data && typeof (payload as any).data === 'object') {
+      payload = (payload as any).data;
+    }
+  }
+  
+  const eventData = (payload as any)?.data || payload;
   return mapToEventCard(eventData as EventDto);
 }
 

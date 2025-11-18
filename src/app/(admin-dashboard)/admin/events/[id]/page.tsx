@@ -11,10 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getEventById } from "@/services/events-api";
+import { getEventById, type Participant } from "@/services/events-api";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import { Copy, Share2, MessageCircle, CheckCircle2 } from "lucide-react";
+import { Copy, Share2, MessageCircle, CheckCircle2, Edit } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
@@ -26,39 +26,26 @@ interface RegisteredLearner {
   bookingStatus: "confirmed" | "pending" | "cancelled" | "waitlisted";
 }
 
-// Mock data for registered learners - replace with actual API call when available
-const mockRegisteredLearners: RegisteredLearner[] = [
-  {
-    id: "1",
-    learnerName: "Kane William",
-    email: "Kanewilliam@gmail.com",
-    bookingStatus: "confirmed",
-  },
-  {
-    id: "2",
-    learnerName: "Olivia Bennett",
-    email: "Oliviabennett@gmail.com",
-    bookingStatus: "confirmed",
-  },
-  {
-    id: "3",
-    learnerName: "Ethan Hayes",
-    email: "Ethanhayes@gmail.com",
-    bookingStatus: "confirmed",
-  },
-  {
-    id: "4",
-    learnerName: "Ethan Hayes",
-    email: "Ethanhayes@gmail.com",
-    bookingStatus: "confirmed",
-  },
-  {
-    id: "5",
-    learnerName: "Ethan Hayes",
-    email: "Ethanhayes@gmail.com",
-    bookingStatus: "confirmed",
-  },
-];
+// Convert API participants to RegisteredLearner format
+function mapParticipantsToRegisteredLearners(participants?: Participant[]): RegisteredLearner[] {
+  if (!participants || !Array.isArray(participants)) {
+    return [];
+  }
+  
+  return participants.map((participant) => {
+    const fullName = [participant.firstName, participant.lastName]
+      .filter(Boolean)
+      .join(" ")
+      .trim() || participant.username || participant.email.split("@")[0];
+    
+    return {
+      id: participant.userId,
+      learnerName: fullName,
+      email: participant.email,
+      bookingStatus: "confirmed" as const, // All registered participants are confirmed
+    };
+  });
+}
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -158,6 +145,14 @@ export default function EventDetailPage() {
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
+                  onClick={() => router.push(`/admin/events/${eventId}/edit`)}
+                  className="flex items-center gap-2"
+                >
+                  <Edit className="h-4 w-4" />
+                  Edit Event
+                </Button>
+                <Button
+                  variant="outline"
                   onClick={handleCopyMeetingLink}
                   className="flex items-center gap-2"
                   disabled={!event.meetingLink}
@@ -213,52 +208,65 @@ export default function EventDetailPage() {
             {/* Registered Learners Section */}
             <Card className="border border-[#E4E4E4]">
               <CardContent className="p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">
-                  Registered Learner {mockRegisteredLearners.length.toString().padStart(2, "0")}
-                </h2>
-                <div className="border border-[#E4E4E4] rounded-lg overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="border-b border-[#E4E4E4]">
-                        <TableHead className="text-[#989898] text-xs font-medium">
-                          Learner Name
-                        </TableHead>
-                        <TableHead className="text-[#989898] text-xs font-medium">
-                          Email
-                        </TableHead>
-                        <TableHead className="text-[#989898] text-xs font-medium">
-                          Booking Status
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockRegisteredLearners.map((learner) => (
-                        <TableRow
-                          key={learner.id}
-                          className="border-b border-[#E4E4E4] last:border-b-0"
-                        >
-                          <TableCell className="text-[#333] text-xs font-medium">
-                            {learner.learnerName}
-                          </TableCell>
-                          <TableCell className="text-[#333] text-xs font-medium">
-                            {learner.email}
-                          </TableCell>
-                          <TableCell>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeColor(
-                                learner.bookingStatus
-                              )}`}
-                            >
-                              <CheckCircle2 className="h-3 w-3" />
-                              {learner.bookingStatus.charAt(0).toUpperCase() +
-                                learner.bookingStatus.slice(1)}
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                {(() => {
+                  const registeredLearners = mapParticipantsToRegisteredLearners(event.participants);
+                  return (
+                    <>
+                      <h2 className="text-xl font-bold text-gray-900 mb-4">
+                        Registered Learner {registeredLearners.length.toString().padStart(2, "0")}
+                      </h2>
+                      {registeredLearners.length === 0 ? (
+                        <div className="text-center py-8 text-gray-500">
+                          <p className="text-sm">No registered learners for this event yet.</p>
+                        </div>
+                      ) : (
+                        <div className="border border-[#E4E4E4] rounded-lg overflow-hidden">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="border-b border-[#E4E4E4]">
+                                <TableHead className="text-[#989898] text-xs font-medium">
+                                  Learner Name
+                                </TableHead>
+                                <TableHead className="text-[#989898] text-xs font-medium">
+                                  Email
+                                </TableHead>
+                                <TableHead className="text-[#989898] text-xs font-medium">
+                                  Booking Status
+                                </TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {registeredLearners.map((learner) => (
+                                <TableRow
+                                  key={learner.id}
+                                  className="border-b border-[#E4E4E4] last:border-b-0"
+                                >
+                                  <TableCell className="text-[#333] text-xs font-medium">
+                                    {learner.learnerName}
+                                  </TableCell>
+                                  <TableCell className="text-[#333] text-xs font-medium">
+                                    {learner.email}
+                                  </TableCell>
+                                  <TableCell>
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeColor(
+                                        learner.bookingStatus
+                                      )}`}
+                                    >
+                                      <CheckCircle2 className="h-3 w-3" />
+                                      {learner.bookingStatus.charAt(0).toUpperCase() +
+                                        learner.bookingStatus.slice(1)}
+                                    </span>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </CardContent>
             </Card>
           </div>

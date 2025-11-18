@@ -6,12 +6,15 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { useEvent } from "@/hooks/use-events";
 import { BookingPreviewModal } from "../_components/booking-preview-modal";
+import { registerUserForEvent } from "@/services/events-api";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 export default function EventDetailsPage() {
     const params = useParams<{ eventId: string }>();
     const eventId = params?.eventId as string;
     const { data: event, isLoading, error, refetch } = useEvent(eventId);
+    const queryClient = useQueryClient();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
     const fallbackPriceId = process.env.NEXT_PUBLIC_STRIPE_FALLBACK_PRICE_ID ?? "price_1SQssLLv5NejGO8GwjMIrVyv";
@@ -57,6 +60,28 @@ export default function EventDetailsPage() {
     const handleConfirm = async () => {
         if (!event) return;
 
+        // TEMPORARILY BYPASSING STRIPE CHECKOUT - Direct registration
+        setIsProcessingCheckout(true);
+
+        try {
+            // Directly register user for the event
+            await registerUserForEvent(event.id);
+            
+            // Invalidate queries to refresh the event data
+            await queryClient.invalidateQueries({ queryKey: ["events"] });
+            await queryClient.invalidateQueries({ queryKey: ["event", event.id] });
+
+            setIsModalOpen(false);
+            
+            // Show success message
+            alert("Successfully registered for the event!");
+        } catch (error: any) {
+            console.error("Registration error:", error);
+            alert(error?.message || "Failed to register for event. Please try again.");
+            setIsProcessingCheckout(false);
+        }
+
+        /* STRIPE CHECKOUT CODE - TEMPORARILY COMMENTED OUT
         const priceId = (event as any)?.stripePriceId || fallbackPriceId;
         if (!priceId) {
             alert("Stripe price not configured. Please try again later.");
@@ -114,6 +139,7 @@ export default function EventDetailsPage() {
             alert(error?.message || "Failed to initiate payment. Please try again.");
             setIsProcessingCheckout(false);
         }
+        */
     };
 
     const handleClose = () => {

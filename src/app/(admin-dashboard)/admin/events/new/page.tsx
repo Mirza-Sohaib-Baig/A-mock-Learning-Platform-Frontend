@@ -159,7 +159,7 @@ export default function NewSchedulePage() {
       ...(formData.maxAttendees && { capacity: parseInt(formData.maxAttendees, 10) }),
       registrationRequired: true,
       visibility: "public",
-      status: "published",
+      status: "scheduled",
       // Set meeting platform and link based on selection
       // Only include meetingPlatform if a platform is selected
       ...(formData.meetingPlatform && {

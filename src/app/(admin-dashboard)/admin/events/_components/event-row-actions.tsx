@@ -64,8 +64,7 @@ export function EventRowActions({ event }: EventRowActionsProps) {
   };
 
   const handleEdit = () => {
-    // TODO: Implement edit event
-    console.log("Edit event:", event.webinarId);
+    router.push(`/admin/events/${event.webinarId}/edit`);
     setDropdownOpen(false);
   };
 

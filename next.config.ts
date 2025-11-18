@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
+        hostname: "events-banner-images.nyc3.digitaloceanspaces.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "cdn.example.com",
         pathname: "/**",
       },
