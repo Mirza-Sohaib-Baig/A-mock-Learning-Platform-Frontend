@@ -474,9 +474,11 @@ export default function RQResilienceResultsPage() {
                 </h2>
 
                 {/* Main Description */}
-                <p className="text-lg text-gray-700 leading-relaxed">
-                  You actively seek feedback and use it to grow and improve your performance.
-                </p>
+                {selectedSection.your_result && (
+                  <p className="text-lg text-gray-700 leading-relaxed">
+                    {selectedSection.your_result}
+                  </p>
+                )}
 
                 {/* Section Header with Icon and Percentage */}
                 <div className="flex items-center gap-3">
@@ -515,22 +517,16 @@ export default function RQResilienceResultsPage() {
                       <span className="font-normal">{selectedSection.definition}</span>
                     </div>
                   )}
-                  {selectedSection.yourResult && (
-                    <div>
-                      <span className="font-bold">Your Result:</span>{" "}
-                      <span className="font-normal">{selectedSection.yourResult}</span>
-                    </div>
-                  )}
-                  {selectedSection.howOthersMaySeeYou && (
+                  {selectedSection.how_others_may_see_you && (
                     <div>
                       <span className="font-bold">How Others May See You:</span>{" "}
-                      <span className="font-normal">{selectedSection.howOthersMaySeeYou}</span>
+                      <span className="font-normal">{selectedSection.how_others_may_see_you}</span>
                     </div>
                   )}
-                  {selectedSection.quickTip && (
+                  {selectedSection.quick_tip && (
                     <div>
                       <span className="font-bold">Quick Tip:</span>{" "}
-                      <span className="font-normal">{selectedSection.quickTip}</span>
+                      <span className="font-normal">{selectedSection.quick_tip}</span>
                     </div>
                   )}
                 </div>
