@@ -100,13 +100,13 @@ function DonutChart({
         : 1 / sections.length,
   }));
 
-  // Calculate arcs for each section - use equal segments (each section gets equal space)
-  const segmentAngle = 360 / sections.length;
+  // Calculate arcs for each section - use percentage-based segments
+  // Each section's angle is proportional to its percentage
   let currentAngle = -90; // Start at top (12 o'clock)
 
   const arcs = normalizedSections.map((section) => {
-    // Use equal segments for visual consistency
-    const angle = segmentAngle;
+    // Use percentage-based angle - each section gets space proportional to its score
+    const angle = section.normalizedPercentage * 360;
     const startAngle = currentAngle;
     const endAngle = currentAngle + angle;
 
@@ -142,6 +142,11 @@ function DonutChart({
     const iconX = centerX + iconRadius * Math.cos(midAngleRad);
     const iconY = centerY + iconRadius * Math.sin(midAngleRad);
 
+    // Only show icon if segment is large enough (minimum 15% of original percentage)
+    // Use original percentage, not normalized, to determine visibility
+    const minPercentageForIcon = 15; // minimum percentage to show icon
+    const shouldShowIcon = (section.percentage || 0) >= minPercentageForIcon;
+
     currentAngle = endAngle;
 
     return {
@@ -150,6 +155,8 @@ function DonutChart({
       iconX,
       iconY,
       midAngle,
+      shouldShowIcon,
+      angle,
     };
   });
 
@@ -184,8 +191,14 @@ function DonutChart({
   const hoveredArc = arcs.find((arc) => arc.apiName === hoveredSection);
 
   return (
-    <div className="relative w-full">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="relative w-full max-w-full">
+      <svg 
+        width="100%" 
+        height="100%" 
+        viewBox={`0 0 ${size} ${size}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-auto"
+      >
         {/* Render all arcs */}
         {arcs.map((arc) => (
           <g key={arc.apiName}>
@@ -199,17 +212,19 @@ function DonutChart({
               onMouseLeave={handleMouseLeave}
               onClick={() => onSectionClick?.(arc)}
             />
-            {/* Icon in center of arc - no white background, seamless with segment */}
-            <g transform={`translate(${arc.iconX}, ${arc.iconY})`}>
-              <image
-                href={arc.icon}
-                x="-24"
-                y="-24"
-                width="48"
-                height="48"
-                className="pointer-events-none"
-              />
-            </g>
+            {/* Icon in center of arc - only show if segment is large enough */}
+            {arc.shouldShowIcon && (
+              <g transform={`translate(${arc.iconX}, ${arc.iconY})`}>
+                <image
+                  href={arc.icon}
+                  x="-24"
+                  y="-24"
+                  width="48"
+                  height="48"
+                  className="pointer-events-none"
+                />
+              </g>
+            )}
           </g>
         ))}
       </svg>
