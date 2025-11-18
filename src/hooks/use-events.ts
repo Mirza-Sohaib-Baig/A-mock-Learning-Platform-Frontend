@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getEvents, getEventById, type EventsQuery, type EventCard } from "@/services/events-api";
+import { getEvents, getEventById, type EventsQuery, type EventsResponse, type EventCard } from "@/services/events-api";
 
 export const eventsKeys = {
   all: ["events"] as const,
@@ -7,7 +7,7 @@ export const eventsKeys = {
 };
 
 export function useEvents(params: EventsQuery) {
-  return useQuery<EventCard[]>({
+  return useQuery<EventsResponse>({
     queryKey: eventsKeys.list(params),
     queryFn: () => getEvents(params),
     staleTime: 5 * 60 * 1000,
