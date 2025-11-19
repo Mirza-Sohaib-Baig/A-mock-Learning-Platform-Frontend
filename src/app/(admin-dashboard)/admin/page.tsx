@@ -116,6 +116,7 @@ export default function Admin() {
   // Safe data access with fallbacks - using new v2 API structure
   const keyMetrics = dashboardData?.keyMetrics || {
     totalUsers: 0,
+    totalCourses: 0,
     topCompletionCategory: {
       courseName: "No data",
       completionPercentage: 0
@@ -166,13 +167,10 @@ export default function Admin() {
             <div className="xl:col-span-2 space-y-6">
               {/* Key Metrics */}
               <section>
-                <div className="flex justify-between items-center mb-6">
+                <div className="mb-6">
                   <h2 className="text-black font-semibold text-sm">
                     Key Metrics
                   </h2>
-                  <button className="text-[#989898] text-sm font-semibold hover:text-gray-700 transition-colors">
-                    View All
-                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -213,7 +211,7 @@ export default function Admin() {
                   />
                   <MetricCard
                     title="Total Courses"
-                    value={formatNumber(popularCourses?.courses?.length)}
+                    value={formatNumber(keyMetrics?.totalCourses)}
                     icon={<ChurnRateIcon />}
                     backgroundColor="#E9FCFF"
                     iconBackgroundColor="#13B0CC"

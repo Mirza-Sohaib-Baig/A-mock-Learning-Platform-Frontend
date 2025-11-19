@@ -3,6 +3,7 @@
 // Key Metrics from new API
 export interface KeyMetrics {
   totalUsers: number;
+  totalCourses: number;
   topCompletionCategory: {
     courseName: string;
     completionPercentage: number;
