@@ -144,6 +144,50 @@ export function ViewImagesDialog({
     }
   };
 
+  const handleDownload = async () => {
+    if (!currentImage) return;
+    
+    const imageUrl = getImageUrl(currentImage);
+    if (!imageUrl) {
+      toast.error("Unable to download image");
+      return;
+    }
+
+    try {
+      // Fetch the image as a blob
+      const response = await fetch(imageUrl, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch image');
+      }
+
+      const blob = await response.blob();
+      
+      // Create a temporary URL for the blob
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element and trigger download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = currentImage.originalName || 'image';
+      document.body.appendChild(link);
+      link.click();
+      
+      // Clean up
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+      
+      toast.success("Image downloaded successfully");
+    } catch (error) {
+      console.error("Error downloading image:", error);
+      toast.error("Failed to download image");
+    }
+  };
+
   const currentImage = images[currentIndex];
 
   return (
@@ -265,12 +309,7 @@ export function ViewImagesDialog({
           <div className="px-6 py-4 border-t flex justify-end flex-shrink-0">
             <Button
               variant="outline"
-              onClick={() => {
-                const imageUrl = getImageUrl(currentImage);
-                if (imageUrl) {
-                  window.open(imageUrl, "_blank");
-                }
-              }}
+              onClick={handleDownload}
             >
               <Download className="h-4 w-4 mr-2" />
               Download Image

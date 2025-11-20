@@ -13,7 +13,7 @@ import { isSuperadminRole } from "@/lib/role-utils";
 
 export default function SupportTicketsPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
   const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
   
   const [filters, setFilters] = useState({
@@ -41,9 +41,9 @@ export default function SupportTicketsPage() {
     const fetchTickets = async () => {
       setLoading(true);
       try {
-        // If priority filtering is active, we need to fetch all tickets for client-side filtering
+        // If priority filtering or search is active, we need to fetch all tickets for client-side filtering
         // Otherwise, use server-side pagination
-        const needsClientSideFiltering = filters.priority !== "all";
+        const needsClientSideFiltering = filters.priority !== "all" || !!debouncedValue;
         
         const params: any = {};
         
@@ -57,7 +57,7 @@ export default function SupportTicketsPage() {
         // Only superadmins can access this endpoint
         // The backend will return 403 for non-superadmins
         
-        if (debouncedValue) params.search = debouncedValue;
+        // Note: We do search client-side to ensure it works by ticket name/subject
         // Note: Backend supports 'status' filter
         // Priority filtering is done client-side (backend doesn't support it yet)
         if (filters.status !== "all") params.status = filters.status;
@@ -83,11 +83,23 @@ export default function SupportTicketsPage() {
           ticketsList = responseAny.items;
         }
         
-        // Apply client-side filtering for priority (backend doesn't support it yet)
+        // Apply client-side filtering for priority and search
         let filteredTickets = ticketsList;
+        
+        // Apply priority filter
         if (filters.priority !== "all") {
-          filteredTickets = ticketsList.filter(
+          filteredTickets = filteredTickets.filter(
             (ticket) => ticket.priority === filters.priority
+          );
+        }
+        
+        // Apply search filter client-side (always filter by subject/name)
+        // This ensures search works consistently regardless of backend support
+        if (debouncedValue) {
+          const searchLower = debouncedValue.toLowerCase().trim();
+          filteredTickets = filteredTickets.filter(
+            (ticket) =>
+              ticket.subject?.toLowerCase().includes(searchLower)
           );
         }
         

@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SupportTicket } from "@/services/support-api";
-import { MoreVertical, UserPlus, Edit, Image as ImageIcon } from "lucide-react";
+import { MoreVertical, FileText, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,12 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { UpdateStatusDialog } from "@/app/(dashboard)/support/tickets/_components/update-status-dialog";
-import { AssignTicketDialog } from "@/app/(dashboard)/support/tickets/_components/assign-ticket-dialog";
-import { ViewImagesDialog } from "@/app/(dashboard)/support/tickets/_components/view-images-dialog";
-import { useState, useEffect, useMemo } from "react";
+import { ViewTicketDetailsDialog } from "@/app/(dashboard)/support/tickets/_components/view-ticket-details-dialog";
+import { useState, useMemo } from "react";
 import { useUsers } from "@/hooks/use-users";
-import { isSuperadminRole } from "@/lib/role-utils";
 
 interface SupportTicketsTableProps {
   tickets: SupportTicket[];
@@ -28,9 +25,7 @@ interface SupportTicketsTableProps {
 }
 
 export function SupportTicketsTable({ tickets, onTicketUpdated }: SupportTicketsTableProps) {
-  const [updateStatusDialogOpen, setUpdateStatusDialogOpen] = useState(false);
-  const [assignTicketDialogOpen, setAssignTicketDialogOpen] = useState(false);
-  const [viewImagesDialogOpen, setViewImagesDialogOpen] = useState(false);
+  const [viewDetailsDialogOpen, setViewDetailsDialogOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   
   // Fetch superadmins to display names
@@ -72,31 +67,20 @@ export function SupportTicketsTable({ tickets, onTicketUpdated }: SupportTickets
     });
   };
 
-  const handleUpdateStatus = (ticket: SupportTicket) => {
+  const handleViewDetails = (ticket: SupportTicket) => {
     setSelectedTicket(ticket);
-    setUpdateStatusDialogOpen(true);
+    setViewDetailsDialogOpen(true);
   };
 
-  const handleAssignTicket = (ticket: SupportTicket) => {
-    setSelectedTicket(ticket);
-    setAssignTicketDialogOpen(true);
+  const handleViewChat = (ticket: SupportTicket) => {
+    // TODO: Implement chat functionality
+    console.log("View chat for ticket:", ticket.supportTicketId);
+    // Placeholder for future chat implementation
   };
 
-  const handleViewImages = (ticket: SupportTicket) => {
-    setSelectedTicket(ticket);
-    setViewImagesDialogOpen(true);
-  };
-
-  const handleStatusUpdated = () => {
-    setUpdateStatusDialogOpen(false);
+  const handleDetailsClosed = () => {
+    setViewDetailsDialogOpen(false);
     setSelectedTicket(null);
-    onTicketUpdated?.();
-  };
-
-  const handleTicketAssigned = () => {
-    setAssignTicketDialogOpen(false);
-    setSelectedTicket(null);
-    onTicketUpdated?.();
   };
 
   const getStatusColor = (status: string) => {
@@ -213,17 +197,13 @@ export function SupportTicketsTable({ tickets, onTicketUpdated }: SupportTickets
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem onClick={() => handleViewImages(ticket)}>
-                      <ImageIcon className="mr-2 h-4 w-4" />
-                      View Images
+                    <DropdownMenuItem onClick={() => handleViewDetails(ticket)}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      View Details
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleUpdateStatus(ticket)}>
-                      <Edit className="mr-2 h-4 w-4" />
-                      Update Status
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleAssignTicket(ticket)}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Assign Ticket
+                    <DropdownMenuItem onClick={() => handleViewChat(ticket)}>
+                      <MessageSquare className="mr-2 h-4 w-4" />
+                      View Chat
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -234,25 +214,12 @@ export function SupportTicketsTable({ tickets, onTicketUpdated }: SupportTickets
       </Table>
 
       {selectedTicket && (
-        <>
-          <ViewImagesDialog
-            ticketId={selectedTicket.supportTicketId}
-            open={viewImagesDialogOpen}
-            onOpenChange={setViewImagesDialogOpen}
-          />
-          <UpdateStatusDialog
-            ticket={selectedTicket}
-            open={updateStatusDialogOpen}
-            onOpenChange={setUpdateStatusDialogOpen}
-            onStatusUpdated={handleStatusUpdated}
-          />
-          <AssignTicketDialog
-            ticket={selectedTicket}
-            open={assignTicketDialogOpen}
-            onOpenChange={setAssignTicketDialogOpen}
-            onTicketAssigned={handleTicketAssigned}
-          />
-        </>
+        <ViewTicketDetailsDialog
+          ticket={selectedTicket}
+          open={viewDetailsDialogOpen}
+          onOpenChange={handleDetailsClosed}
+          onTicketUpdated={onTicketUpdated}
+        />
       )}
     </div>
   );
