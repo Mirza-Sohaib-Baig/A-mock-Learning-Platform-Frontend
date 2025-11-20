@@ -8,7 +8,7 @@ import { useCourseConversations } from "@/hooks/use-course-conversations";
 import { useCourseById } from "@/hooks/use-courses";
 import { convertAIContentToCourseStructure, createDefaultLessonContent } from "@/lib/ai-content-utils";
 import { uploadFile } from "@/services/digital-ocean-api";
-import { MoreHorizontal, Paperclip, Send, Sparkles } from "lucide-react";
+import { Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -379,10 +379,7 @@ export default function ContentGenerator() {
         <HeaderTitle>{title}</HeaderTitle>
       </Header>
       <div className="px-6 flex flex-col min-h-[calc(100vh-64px)] gap-4">
-        <div className="flex items-center justify-between gap-3 pt-4">
-          <Button size="icon" variant="outline">
-            <MoreHorizontal />
-          </Button>
+        <div className="flex items-center justify-end gap-3 pt-4">
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
