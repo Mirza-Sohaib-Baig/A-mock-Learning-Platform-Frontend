@@ -107,7 +107,11 @@ export function ExamCard({
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Type:</span>{" "}
+                <span className="text-gray-500">
+                  {exam.examCategory === "pre_assessment" || exam.examCategory === "post_assessment"
+                    ? "Assessment Type:"
+                    : "Type:"}
+                </span>{" "}
                 <span className="font-medium text-gray-900">
                   {formatExamCategory(exam.examCategory)}
                 </span>

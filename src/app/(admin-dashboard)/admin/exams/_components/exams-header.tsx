@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Search, ChevronDown} from "lucide-react";
+import { Search, ChevronDown, Filter} from "lucide-react";
 import { ExamType } from "@/types/exam-type";
 
 interface ExamsHeaderProps {
@@ -16,13 +16,17 @@ interface ExamsHeaderProps {
   onSearchChange: (query: string) => void;
   onCreateExam: (type: ExamType) => void;
   onQuickSchedule?: () => void;
+  onFilterClick?: () => void;
+  hasActiveFilters?: boolean;
 }
 
 export function ExamsHeader({
   searchQuery,
   onSearchChange,
   onCreateExam,
-  onQuickSchedule
+  onQuickSchedule,
+  onFilterClick,
+  hasActiveFilters = false,
 }: ExamsHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
@@ -42,6 +46,20 @@ export function ExamsHeader({
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2">
+        {/* Filter Button */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onFilterClick}
+          className={hasActiveFilters ? "border-blue-500 bg-blue-50" : ""}
+        >
+          <Filter className="h-4 w-4 mr-2" />
+          <span className="text-xs">Filter</span>
+          {hasActiveFilters && (
+            <span className="ml-2 h-2 w-2 rounded-full bg-blue-500" />
+          )}
+        </Button>
+
         {/* Quick Schedule Button */}
         <Button
           variant="outline"
@@ -71,11 +89,8 @@ export function ExamsHeader({
             <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
               Practice Assignment
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_ASSESSMENT)}>
-              Pre Assessment
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.POST_ASSESSMENT)}>
-              Post Assessment
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_POST_ASSESSMENT)}>
+              Pre/Post Assessment
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

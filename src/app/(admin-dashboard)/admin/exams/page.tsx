@@ -15,6 +15,7 @@ import { DeleteExamDialog } from "./_components/delete-exam-dialog";
 import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
 import { ExamCard } from "./_components/exam-card";
 import { ExamsHeader } from "./_components/exams-header";
+import { ExamsFilterPanel } from "./_components/exams-filter-panel";
 
 export default function ExamsPage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -22,6 +23,12 @@ export default function ExamsPage() {
     page: 1,
     limit: 10,
   });
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<{
+    examType?: string;
+    assessmentType?: string;
+    status?: string;
+  }>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
@@ -36,7 +43,7 @@ export default function ExamsPage() {
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
 
-  // Update filters when debounced search or page changes
+  // Update filters when debounced search, page, or applied filters change
   useEffect(() => {
     const newFilters: ExamsQueryParams = {
       page: currentPage,
@@ -47,13 +54,24 @@ export default function ExamsPage() {
       newFilters.search = debouncedValue.trim();
     }
 
-    setFilters(newFilters);
-  }, [debouncedValue, currentPage]);
+    // Add filter parameters
+    if (appliedFilters.examType) {
+      newFilters.examType = appliedFilters.examType as "practicum" | "proctored" | "practice_assignment";
+    }
+    if (appliedFilters.assessmentType) {
+      newFilters.examCategory = appliedFilters.assessmentType;
+    }
+    if (appliedFilters.status) {
+      newFilters.status = appliedFilters.status as "draft" | "published" | "scheduled" | "archived";
+    }
 
-  // Reset to first page when search changes
+    setFilters(newFilters);
+  }, [debouncedValue, currentPage, appliedFilters]);
+
+  // Reset to first page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedValue]);
+  }, [debouncedValue, appliedFilters]);
 
   const handleEdit = (exam: Exam) => {
     console.log("Edit exam:", exam);
@@ -120,6 +138,8 @@ export default function ExamsPage() {
       router.push(`/admin/exams/proctored`);
     } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
       router.push(`/admin/exams/practice-assignment`);
+    } else if (type === ExamType.PRE_POST_ASSESSMENT) {
+      router.push(`/admin/assessments/create`);
     } else if (type === ExamType.PRE_ASSESSMENT) {
       router.push(`/admin/assessments/pre_assessment`);
     } else if (type === ExamType.POST_ASSESSMENT) {
@@ -137,6 +157,20 @@ export default function ExamsPage() {
     setCurrentPage(newPage);
   };
 
+  const handleFiltersChange = (newFilters: {
+    examType?: string;
+    assessmentType?: string;
+    status?: string;
+  }) => {
+    setAppliedFilters(newFilters);
+  };
+
+  const handleClearFilters = () => {
+    setAppliedFilters({});
+  };
+
+  const hasActiveFilters = !!(appliedFilters.examType || appliedFilters.assessmentType || appliedFilters.status);
+
   // Convert API data to frontend format
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
   const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
@@ -145,7 +179,7 @@ export default function ExamsPage() {
     return (
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Assessments</HeaderTitle>
+          <HeaderTitle>All Assessments</HeaderTitle>
         </Header>
         <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
           <div className="text-center max-w-md">
@@ -165,7 +199,7 @@ export default function ExamsPage() {
     <>
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Assessments</HeaderTitle>
+          <HeaderTitle>All Assessments</HeaderTitle>
         </Header>
 
         <div className="flex-1 p-4 sm:p-6 overflow-auto">
@@ -175,6 +209,8 @@ export default function ExamsPage() {
             onSearchChange={setSearchValue}
             onCreateExam={handleCreateExam}
             onQuickSchedule={handleQuickSchedule}
+            onFilterClick={() => setFilterPanelOpen(true)}
+            hasActiveFilters={hasActiveFilters}
           />
 
           {/* Loading State */}
@@ -289,6 +325,15 @@ export default function ExamsPage() {
         onOpenChange={setDuplicateDialogOpen}
         onConfirm={handleDuplicateConfirm}
         isLoading={duplicateExamMutation.isPending}
+      />
+
+      {/* Filter Panel */}
+      <ExamsFilterPanel
+        open={filterPanelOpen}
+        onOpenChange={setFilterPanelOpen}
+        filters={appliedFilters}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
       />
     </>
   );

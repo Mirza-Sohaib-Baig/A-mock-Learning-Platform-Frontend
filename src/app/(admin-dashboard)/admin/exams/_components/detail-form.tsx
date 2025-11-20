@@ -101,7 +101,9 @@ interface DetailFormProps {
     examCategory?: string;
     examType?: string;
   };
-  assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only
+  assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only when provided
+  allowAssessmentTypeSelection?: boolean; // Allow user to select assessment type (enabled dropdown)
+  onAssessmentTypeChange?: (type: "pre_assessment" | "post_assessment") => void; // Callback when assessment type changes
   disableCourseChange?: boolean; // Disable course dropdown when editing assessments
 }
 
@@ -113,6 +115,8 @@ export function DetailForm({
   clearFormData = false, // Default to false for backward compatibility
   savedExamData,
   assessmentType, // For assessments
+  allowAssessmentTypeSelection = false, // Allow assessment type selection
+  onAssessmentTypeChange, // Callback for assessment type change
   disableCourseChange = false, // Disable course change when editing assessments
 }: DetailFormProps) {
   // Fetch courses data
@@ -147,9 +151,14 @@ export function DetailForm({
     // Don't load from localStorage if clearFormData is true or if we have savedExamData (edit mode)
     if (clearFormData || (savedExamData && Object.keys(savedExamData).length > 0)) {
       // Return empty/default values or saved exam data
+      // If allowAssessmentTypeSelection is true, default to pre_assessment
+      const defaultExamType = allowAssessmentTypeSelection 
+        ? "pre_assessment" 
+        : (savedExamData?.examCategory || assessmentType || "final");
+      
       return {
         examTitle: savedExamData?.title || "",
-        examType: (savedExamData?.examCategory || assessmentType || "final") as
+        examType: defaultExamType as
           | "final"
           | "midterm"
           | "quiz"
@@ -180,12 +189,17 @@ export function DetailForm({
       if (storedData) {
         const parsed = JSON.parse(storedData);
 
-        return {
-          examTitle: parsed.examTitle || savedExamData?.title || "",
-          examType: (parsed.examType ||
+        // If allowAssessmentTypeSelection is true, default to pre_assessment
+        const defaultExamType = allowAssessmentTypeSelection
+          ? (parsed.examType || "pre_assessment")
+          : (parsed.examType ||
             savedExamData?.examCategory ||
             assessmentType ||
-            "final") as
+            "final");
+
+        return {
+          examTitle: parsed.examTitle || savedExamData?.title || "",
+          examType: defaultExamType as
             | "final"
             | "midterm"
             | "quiz"
@@ -221,9 +235,14 @@ export function DetailForm({
     }
 
     // Fallback to saved exam data
+    // If allowAssessmentTypeSelection is true, default to pre_assessment
+    const defaultExamType = allowAssessmentTypeSelection
+      ? "pre_assessment"
+      : (savedExamData?.examCategory || assessmentType || "final");
+    
     return {
       examTitle: savedExamData?.title || "",
-      examType: (savedExamData?.examCategory || assessmentType || "final") as
+      examType: defaultExamType as
         | "final"
         | "midterm"
         | "quiz"
@@ -248,7 +267,7 @@ export function DetailForm({
 
   const form = useForm({
     resolver: zodResolver(
-      assessmentType ? assessmentDetailSchema : fullExamDetailSchema
+      (assessmentType || allowAssessmentTypeSelection) ? assessmentDetailSchema : fullExamDetailSchema
     ) as any,
     defaultValues: getStoredFormData(),
   });
@@ -411,7 +430,7 @@ export function DetailForm({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(submitHandler)} className="space-y-6">
           {/* First Row: Assessment Title, Assessment Type, Course */}
-          <div className="grid gap-4 grid-cols-3">
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             <div>
               <FormField
                 control={form.control as any}
@@ -437,7 +456,7 @@ export function DetailForm({
               />
             </div>
 
-            {!assessmentType && (
+            {!assessmentType && !allowAssessmentTypeSelection && (
               <div>
                 <FormField
                   control={form.control as any}
@@ -469,17 +488,60 @@ export function DetailForm({
               </div>
             )}
 
-            {assessmentType && (
+            {(assessmentType || allowAssessmentTypeSelection) && (
               <div>
                 <FormField
                   control={form.control as any}
                   name="examType"
                   render={({ field }) => {
-                    // Set the field value to the assessment type
+                    // Set the field value to the assessment type if provided, or default to pre_assessment when allowAssessmentTypeSelection is true
                     React.useEffect(() => {
-                      field.onChange(assessmentType);
-                    }, [assessmentType, field]);
+                      if (assessmentType) {
+                        field.onChange(assessmentType);
+                      } else if (allowAssessmentTypeSelection && !field.value) {
+                        field.onChange("pre_assessment");
+                      }
+                    }, [assessmentType, allowAssessmentTypeSelection, field]);
 
+                    // Handle assessment type change when user selects from dropdown
+                    const handleValueChange = (value: string) => {
+                      field.onChange(value);
+                      if (onAssessmentTypeChange && (value === "pre_assessment" || value === "post_assessment")) {
+                        onAssessmentTypeChange(value as "pre_assessment" | "post_assessment");
+                      }
+                    };
+
+                    // If allowAssessmentTypeSelection is true, show enabled dropdown
+                    if (allowAssessmentTypeSelection) {
+                      return (
+                        <FormItem>
+                          <FormLabel className="text-xs">
+                            Assessment Type
+                          </FormLabel>
+                          <Select
+                            value={field.value || ""}
+                            onValueChange={handleValueChange}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select assessment type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="pre_assessment">
+                                Pre Assessment
+                              </SelectItem>
+                              <SelectItem value="post_assessment">
+                                Post Assessment
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }
+
+                    // Otherwise, show disabled input (existing behavior)
                     return (
                       <FormItem>
                         <FormLabel className="text-xs">
@@ -555,175 +617,69 @@ export function DetailForm({
             </div>
           </div>
 
-          {/* Second Row: Estimated Time, Assessment Instructions, Assessment Description */}
-          <div className="grid gap-4 grid-cols-3">
-            <div>
-              <FormField
-                control={form.control as any}
-                name="duration"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">
-                      {assessmentType
-                        ? "Estimated Time to Complete"
-                        : "Duration (minimum 30 minutes)"}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="30"
-                        placeholder={
-                          assessmentType
-                            ? "Enter time"
-                            : "Enter Duration in minutes (minimum 30)"
-                        }
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+          {/* Second Row: Duration and Exam Instructions (for assessments) */}
+          {(assessmentType || allowAssessmentTypeSelection) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div className="space-y-4">
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="duration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Estimated Time to Complete
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="30"
+                            placeholder="Enter time"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-            <div>
-              <FormField
-                control={form.control as any}
-                name="examInstructions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">
-                      {assessmentType
-                        ? "Assessment Instructions"
-                        : "Exam Instructions"}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder={
-                          assessmentType
-                            ? "Enter Assessment Instructions"
-                            : "Enter Exam Instructions"
-                        }
-                        className="resize-none min-h-[100px]"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div>
-              <FormField
-                control={form.control as any}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">
-                      {assessmentType
-                        ? "Assessment Description"
-                        : "Description"}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder={
-                          assessmentType
-                            ? "Enter Assessment Description"
-                            : "Enter Description"
-                        }
-                        className="resize-none min-h-[100px]"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Additional fields for regular exams only */}
-          {!assessmentType && (
-            <div className="grid gap-4 grid-cols-3">
-              <div>
-                <FormField
-                  control={form.control as any}
-                  name="examScore"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs">Exam Score</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          placeholder="50"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Assessment Description
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter Assessment Description"
+                            className="resize-y min-h-[40px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
 
               <div>
                 <FormField
                   control={form.control as any}
-                  name="passingScore"
+                  name="examInstructions"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs">
-                        Passing Score (%)
+                        Assessment Instructions
                       </FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          placeholder="Enter Passing Score (%)"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div>
-                <FormField
-                  control={form.control as any}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs">Date</FormLabel>
-                      <FormControl>
-                        <DatePicker
-                          date={field.value}
-                          onDateChange={field.onChange}
-                          placeholder="Enter Exam"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div>
-                <FormField
-                  control={form.control as any}
-                  name="noOfAttempt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs">No of Attempt</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="1"
-                          placeholder="Enter No of Attempt"
+                        <Textarea
+                          placeholder="Enter Assessment Instructions"
+                          className="resize-y min-h-[40px]"
                           {...field}
                         />
                       </FormControl>
@@ -733,6 +689,174 @@ export function DetailForm({
                 />
               </div>
             </div>
+          )}
+
+          {/* Additional fields for regular exams only */}
+          {!assessmentType && !allowAssessmentTypeSelection && (
+            <>
+              {/* Second Row: Duration, Exam Score, Passing Score */}
+              <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="duration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Duration (minimum 30 minutes)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="30"
+                            placeholder="Enter Duration in minutes (minimum 30)"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="examScore"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">Exam Score</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            placeholder="50"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="passingScore"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Passing Score (%)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            placeholder="Enter Passing Score (%)"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Third Row: Date, No of Attempt */}
+              <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="date"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">Date</FormLabel>
+                        <FormControl>
+                          <DatePicker
+                            date={field.value}
+                            onDateChange={field.onChange}
+                            placeholder="Enter Exam"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="noOfAttempt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">No of Attempt</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="1"
+                            placeholder="Enter No of Attempt"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Exam Instructions and Description - Last Fields */}
+              <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="examInstructions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Exam Instructions
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter Exam Instructions"
+                            className="resize-y min-h-[40px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <FormField
+                    control={form.control as any}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">
+                          Description
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter Description"
+                            className="resize-y min-h-[40px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </>
           )}
         </form>
       </Form>
