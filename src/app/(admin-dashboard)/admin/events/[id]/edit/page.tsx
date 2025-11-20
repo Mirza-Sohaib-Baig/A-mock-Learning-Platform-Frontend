@@ -2,6 +2,7 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
+import { CircleChevronLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -248,7 +249,17 @@ export default function EditEventPage() {
     return (
       <>
         <Header>
-          <HeaderTitle>Events and Sessions</HeaderTitle>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/admin/events")}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
+            <HeaderTitle>Events and Sessions</HeaderTitle>
+          </div>
         </Header>
         <div className="px-8 py-5">
           <div className="max-w-4xl mx-auto">Loading event data...</div>
@@ -261,7 +272,17 @@ export default function EditEventPage() {
     return (
       <>
         <Header>
-          <HeaderTitle>Events and Sessions</HeaderTitle>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/admin/events")}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
+            <HeaderTitle>Events and Sessions</HeaderTitle>
+          </div>
         </Header>
         <div className="px-8 py-5">
           <div className="max-w-4xl mx-auto">
@@ -278,7 +299,17 @@ export default function EditEventPage() {
   return (
     <>
       <Header>
-        <HeaderTitle>Events and Sessions</HeaderTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push("/admin/events")}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          <HeaderTitle>Events and Sessions</HeaderTitle>
+        </div>
       </Header>
 
       <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">

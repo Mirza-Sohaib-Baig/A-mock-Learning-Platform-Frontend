@@ -1,8 +1,8 @@
 "use client";
 
 import { Header } from "@/components/header";
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { CircleChevronLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useReport, useDeleteReport, useRegenerateReport } from "@/hooks/use-reports";
 import { ReportHeader } from "./_components/report-header";
@@ -35,14 +35,15 @@ export default function ReportViewPage() {
     return (
       <>
         <Header>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/reports"
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/admin/reports")}
+              className="text-gray-600 hover:text-gray-900"
             >
-              <ChevronLeft className="h-5 w-5" />
-              <span className="text-sm font-medium">Back to Reports</span>
-            </Link>
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
           </div>
         </Header>
 
@@ -69,14 +70,15 @@ export default function ReportViewPage() {
     return (
       <>
         <Header>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/reports"
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/admin/reports")}
+              className="text-gray-600 hover:text-gray-900"
             >
-              <ChevronLeft className="h-5 w-5" />
-              <span className="text-sm font-medium">Back to Reports</span>
-            </Link>
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
           </div>
         </Header>
 
@@ -93,14 +95,18 @@ export default function ReportViewPage() {
   return (
     <>
       <Header>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/reports"
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push("/admin/reports")}
+            className="text-gray-600 hover:text-gray-900"
           >
-            <ChevronLeft className="h-5 w-5" />
-            <span className="text-sm font-medium">Back to Reports</span>
-          </Link>
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          {report && (
+            <h1 className="font-semibold text-lg text-gray-900">{report.title}</h1>
+          )}
         </div>
       </Header>
 

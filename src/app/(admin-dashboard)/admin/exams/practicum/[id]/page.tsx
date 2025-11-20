@@ -1,6 +1,8 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { Button } from "@/components/ui/button";
+import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
@@ -288,7 +290,17 @@ export default function EditPracticumExamPage() {
   return (
     <div className="relative h-screen">
       <Header>
-        <HeaderTitle>Edit Practicum Exam</HeaderTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push("/admin/exams")}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          <HeaderTitle>Edit Practicum Exam</HeaderTitle>
+        </div>
       </Header>
       <div className="px-6 py-4">
         <Tabs value={activeTab} onValueChange={handleTabChange}>

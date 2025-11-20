@@ -37,6 +37,7 @@ import { RQQuestionType } from "@/types/rq-resilience";
 import {
   ArrowDown,
   ArrowUp,
+  CircleChevronLeft,
   Loader2,
   Plus,
   Shield,
@@ -769,6 +770,14 @@ export default function RQResilience() {
       <Header>
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/admin/rq-resilience")}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
             <h1 className="font-semibold text-lg">
               {isEditMode
                 ? `Edit: ${assessmentData?.title || "Assessment"}`
@@ -776,15 +785,6 @@ export default function RQResilience() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            {isEditMode && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push("/admin/rq-resilience")}
-              >
-                Back to List
-              </Button>
-            )}
             {!isEditMode &&
               createdAssessment &&
               activeTab === "resilience-details" && (

@@ -4,7 +4,7 @@ import React, { use } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { 
-  ArrowLeft, 
+  CircleChevronLeft, 
   Eye, 
   Download, 
   Calendar, 
@@ -147,19 +147,16 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         message="Loading resource details..." 
       />
       <Header>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/admin/resources")}
             className="text-gray-600 hover:text-gray-900"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Resources
+            <CircleChevronLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h5 className="font-semibold text-base text-black">Resource Details</h5>
-          </div>
+          <h5 className="font-semibold text-base text-black">Resource Details</h5>
         </div>
       </Header>
       

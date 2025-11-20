@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
 // Removed buildCourseContext import - no longer needed
-import { ArrowLeft, Bot, Edit3, Eye, FileText, Share2 } from "lucide-react";
+import { Bot, CircleChevronLeft, Edit3, FileText, Share2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CourseContentSidebar } from "../../_components/course-content-sidebar";
@@ -1827,18 +1827,16 @@ export default function CourseContentPage() {
       <main className="flex-1 min-w-0 flex flex-col bg-white">
         <Header>
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push("/admin/courses")}
                 className="text-gray-600 hover:text-gray-900"
               >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Courses
+                <CircleChevronLeft className="h-4 w-4" />
               </Button>
               <div className="flex items-center gap-2">
-                <Eye className="h-4 w-4 text-blue-600" />
                 <h5 className="font-semibold text-base text-black">
                   {course?.title || "Course Content"} - Content Editor
                 </h5>

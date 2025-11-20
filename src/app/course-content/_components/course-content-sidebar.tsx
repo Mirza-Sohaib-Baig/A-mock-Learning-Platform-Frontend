@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { CourseFileType } from "@/types/course-file-type";
 import {
   BookOpen,
-  ChevronLeft,
   ChevronRight,
   Lock,
   LogOut,
@@ -544,18 +543,6 @@ export function CourseContentSidebar({
           width={134}
           height={27}
         />
-      </div>
-
-      {/* Back to Courses */}
-      <div className="px-3 mb-4 flex-shrink-0">
-        <Button
-          variant="ghost"
-          className="w-full h-7 bg-[#F4F6F8] rounded-[5px] flex items-center justify-start gap-2 text-xs font-medium text-[#7D7D7D] p-0 pl-4"
-          onClick={() => router.push("/courses")}
-        >
-          <ChevronLeft className="h-3 w-4 text-[#7D7D7D]" />
-          Back to Courses
-        </Button>
       </div>
 
       {/* Course Content Label */}

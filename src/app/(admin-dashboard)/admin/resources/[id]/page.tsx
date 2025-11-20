@@ -37,7 +37,7 @@ import { ContentEditor } from "../create-resource/_components/content-editor";
 import { useUpdateResource, useResourceCategories, useResourceFormats, useResource, useDeleteAttachment } from "@/hooks/use-resources";
 import { UpdateResourceRequest } from "@/services/resources-api";
 import { useFileUpload } from "@/hooks/use-file-upload";
-import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon } from "lucide-react";
+import { AlertCircleIcon, CircleChevronLeft, ImageIcon, UploadIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 
 interface EditResourcePageProps {
@@ -213,16 +213,14 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
         message={updateResource.isPending ? "Updating resource..." : "Loading resource..."} 
       />
       <Header>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/admin/resources")}
-            className="p-0 h-auto"
+            className="text-gray-600 hover:text-gray-900"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <CircleChevronLeft className="h-4 w-4" />
           </Button>
           <h5 className="font-semibold text-base text-black">
             Edit Resource

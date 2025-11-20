@@ -1,6 +1,7 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { Button } from "@/components/ui/button";
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { usePreAssessmentStatus } from "@/hooks/use-pre-assessment-status";
 import { usePostAssessmentStatus } from "@/hooks/use-post-assessment-status";
@@ -9,7 +10,8 @@ import { findFileGlobalIndex, getResumeTarget, getResumeTargetInfo, validateResu
 import { CourseDetailService } from "@/services/course-detail-service";
 import { courseProgressAPI } from "@/services/course-progress-api";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { CircleChevronLeft } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FocusModeProvider,
@@ -33,6 +35,7 @@ function CourseContentPageContentInner({
 }) {
   const { isFocusMode } = useFocusMode();
   const { courseId } = useParams();
+  const router = useRouter();
   const {
     setCourseContent,
     setCourseId,
@@ -631,7 +634,17 @@ function CourseContentPageContentInner({
       )}
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
-          <HeaderTitle>Course Content</HeaderTitle>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/courses")}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <CircleChevronLeft className="h-4 w-4" />
+            </Button>
+            <HeaderTitle>Course Content</HeaderTitle>
+          </div>
         </Header>
         <div className="flex-1 min-h-0">{children}</div>
       </main>

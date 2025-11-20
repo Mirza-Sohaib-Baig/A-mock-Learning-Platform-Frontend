@@ -1,6 +1,8 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { Button } from "@/components/ui/button";
+import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { useEffect, useRef, useState } from "react";
@@ -354,7 +356,17 @@ export default function EditProctoredExamPage({
   return (
     <div className="relative h-screen">
       <Header>
-        <HeaderTitle>Edit Proctored Exam</HeaderTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push("/admin/exams")}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          <HeaderTitle>Edit Proctored Exam</HeaderTitle>
+        </div>
       </Header>
 
       {/* Loading state when exam data is being fetched */}

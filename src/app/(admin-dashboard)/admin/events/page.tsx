@@ -1,6 +1,8 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useEvents } from "@/hooks/use-events";
 import { PaginationInfo } from "@/types/user";
@@ -9,13 +11,13 @@ import { EventsFilters } from "./_components/events-filters";
 import { EventsPagination } from "./_components/events-pagination";
 import { EventsTable } from "./_components/events-table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 
 type EventTypeFilter = "" | "coach" | "webinar" | "group coaching";
 type EventStatusFilter = "" | "scheduled" | "completed";
 type InstructorFilter = "" | "learner" | "instructor" | "company admin";
 
 export default function EventsPage() {
+  const router = useRouter();
   // Use debounced search hook
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { CircleChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -117,7 +118,17 @@ export default function EventDetailPage() {
   return (
     <>
       <Header>
-        <HeaderTitle>Events and Sessions</HeaderTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push("/admin/events")}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          <HeaderTitle>Events and Sessions</HeaderTitle>
+        </div>
       </Header>
 
       <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">

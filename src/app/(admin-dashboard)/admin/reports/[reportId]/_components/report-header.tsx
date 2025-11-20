@@ -107,9 +107,6 @@ export function ReportHeader({
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              {report.title}
-            </h1>
             <div className="space-y-1">
               <p className="text-sm text-gray-600">
                 Generated on {formatDate(report.generatedAt)}

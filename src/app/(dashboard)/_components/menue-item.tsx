@@ -2,7 +2,7 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import { cn } from "@/lib/utils";
 import { getIconComponent } from "@/lib/icon-mapper";
 import { Menu } from "@/types/menues";
-import { ArrowLeft, ChevronDown, User } from "lucide-react";
+import { CircleChevronLeft, ChevronDown, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -49,7 +49,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
   // Get the appropriate icon for profile menu items
   const getMenuIcon = () => {
     if (menu.name === "Back to Home") {
-      return <ArrowLeft className="h-3 w-4 text-[#7D7D7D]" />;
+      return <CircleChevronLeft className="h-3 w-4 text-[#7D7D7D]" />;
     }
     if (menu.name === "Profile") {
       return <User className="size-4" />;

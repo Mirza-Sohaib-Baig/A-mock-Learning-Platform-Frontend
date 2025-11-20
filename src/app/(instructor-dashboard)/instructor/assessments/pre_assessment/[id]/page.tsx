@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { CircleChevronLeft, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { use, useState } from "react";
 import { toast } from "sonner";
@@ -173,15 +173,14 @@ export default function EditPreAssessmentPage({
   return (
     <div className="relative h-screen flex flex-col">
       <Header>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/instructor/assessments")}
-            className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
+            className="text-gray-600 hover:text-gray-900"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Assessments
+            <CircleChevronLeft className="h-4 w-4" />
           </Button>
           <HeaderTitle>Edit Pre-Assessment</HeaderTitle>
         </div>

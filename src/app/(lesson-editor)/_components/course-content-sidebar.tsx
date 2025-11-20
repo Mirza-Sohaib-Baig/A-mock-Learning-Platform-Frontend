@@ -41,9 +41,8 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, ExternalLink, Eye, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, MoveLeft, NotebookPen, Play, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, ChevronDown, CirclePlay, Edit2, ExternalLink, FilePen, FolderOpen, GripVertical, LogOut, MoreVertical, NotebookPen, Play, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCourseSidebar } from "../_hooks/use-course-sidebar";
@@ -575,15 +574,8 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
           <Image src="/images/icon.png" alt="logo" width={50} height={50} className={cn("size-10 mt-4", { hidden: !isCollapsed })} />
         </div>
         
-        <Link href="/admin/courses">
-          <Button variant="ghost" className="flex justify-start mt-4 mb-2 text-xs px-4">
-            <MoveLeft /> Back to Courses
-          </Button>
-        </Link>
-        
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4 text-blue-600" />
             <span className="font-semibold text-sm">{manifest?.title || 'Course Content'}</span>
           </div>
           <div className="flex items-center gap-1">

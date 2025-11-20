@@ -122,11 +122,11 @@ export default function Resources() {
 
   return (
     <>
-      <Header>
-        <div>
-          <h5 className="font-semibold text-base text-black">Resources</h5>
-        </div>
-      </Header>
+        <Header>
+          <div>
+            <h5 className="font-semibold text-base text-black">Resources</h5>
+          </div>
+        </Header>
       <div className="p-6 bg-gray-50">
         <ResourcesFilters
           filters={{ ...filters, search: searchValue }}
