@@ -104,6 +104,13 @@ export interface ScheduledCourseFormData {
   registrationEndDate?: string;
   totalCourseDurationWeeks?: number;
   customInterval?: number;
+  weeklyDurationStartDate?: string;
+  weeklyDurationEndDate?: string;
+  weeklyStartTime?: string;
+  weeklyEndTime?: string;
+  biWeeklySelectedDays?: string[];
+  biWeeklyStartTime?: string;
+  biWeeklyEndTime?: string;
 }
 
 export const DAYS_OF_WEEK = [

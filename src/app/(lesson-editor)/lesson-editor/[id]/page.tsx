@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCourseById } from "@/hooks/use-courses";
+import { useScheduledCourseByCourseId } from "@/hooks/use-scheduled-courses";
 // Removed buildCourseContext import - no longer needed
 import { Bot, CircleChevronLeft, Edit3, FileText, Share2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
@@ -38,6 +39,17 @@ export default function CourseContentPage() {
   const params = useParams();
   const courseId = params.id as string;
   const { course, updateCourse, loading, error } = useCourseById(courseId);
+  const { data: scheduledCourseData } = useScheduledCourseByCourseId(courseId);
+  
+  // Check if there's a scheduled course for this course
+  const hasScheduledCourse = scheduledCourseData?.data && (
+    Array.isArray(scheduledCourseData.data) 
+      ? scheduledCourseData.data.length > 0 
+      : !!scheduledCourseData.data
+  );
+  
+  // Show schedule tab if course is instructor-led OR if there's a scheduled course
+  const showScheduleTab = course?.isInstructorLed || hasScheduledCourse;
 
   // Lesson-specific AI content generation (separate from course generation)
   const { isGenerating: isGeneratingLessonContent } = useLessonAIContent();
@@ -58,9 +70,13 @@ export default function CourseContentPage() {
   // Update courseType when course data loads
   useEffect(() => {
     if (course) {
-      setCourseType(course.isInstructorLed ? "instructor-led" : "self-paced");
+      const isInstructorLed =
+        course.isInstructorLed ||
+        course.deliveryMode === "instructor-led" ||
+        hasScheduledCourse;
+      setCourseType(isInstructorLed ? "instructor-led" : "self-paced");
     }
-  }, [course]);
+  }, [course, hasScheduledCourse]);
 
   // Function to handle save operation
   const handleSaveCourse = async () => {
@@ -1874,7 +1890,7 @@ export default function CourseContentPage() {
           <Tabs className="flex flex-col h-full" defaultValue="lesson">
             <div className="flex justify-between items-center mb-6">
               <TabsList className="rounded-lg bg-gray-100 p-1 h-12">
-                {course?.isInstructorLed && (
+                {showScheduleTab && (
                   <TabsTrigger
                     className="text-sm h-10 px-6 rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm"
                     value="schedule"
@@ -1909,7 +1925,7 @@ export default function CourseContentPage() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger className="w-40">
                     <SelectValue placeholder="Self-paced" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2018,8 +2034,15 @@ export default function CourseContentPage() {
         courseId={courseId}
         defaultCourseName={course?.title}
         defaultInstructorId={course?.instructor?.userId}
+        existingScheduledCourse={
+          scheduledCourseData?.data && (
+            Array.isArray(scheduledCourseData.data)
+              ? scheduledCourseData.data[0]
+              : scheduledCourseData.data
+          )
+        }
         onSuccess={() => {
-          toast.success("Scheduled course created successfully!");
+          // Query invalidation is handled in the mutation hook
           setScheduledCourseModalOpen(false);
         }}
       />

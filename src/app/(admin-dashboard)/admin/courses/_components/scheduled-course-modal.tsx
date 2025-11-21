@@ -17,11 +17,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCreateScheduledCourse } from "@/hooks/use-scheduled-courses";
+import { useCreateScheduledCourse, useUpdateScheduledCourse } from "@/hooks/use-scheduled-courses";
 import { useInstructors } from "@/hooks/use-users";
 import {
   DAYS_OF_WEEK,
   RECURRENCE_OPTIONS,
+  ScheduledCourse,
   ScheduledCourseFormData,
 } from "@/types/scheduled-course";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -83,21 +84,18 @@ const formSchema = z
           })
           .optional(),
       })
-      .refine(
-        (daySchedules) => {
-          const hasSelectedDay = Object.values(daySchedules).some(
-            (schedule) => schedule && schedule.startTime && schedule.endTime
-          );
-          return hasSelectedDay;
-        },
-        {
-          message: "At least one day must be selected with valid times",
-        }
-      ),
+      .optional(),
     registrationStartDate: z.string().optional(),
     registrationEndDate: z.string().optional(),
     totalCourseDurationWeeks: z.number().optional(),
     customInterval: z.number().optional(),
+    weeklyDurationStartDate: z.string().optional(),
+    weeklyDurationEndDate: z.string().optional(),
+    weeklyStartTime: z.string().optional(),
+    weeklyEndTime: z.string().optional(),
+    biWeeklySelectedDays: z.array(z.string()).optional(),
+    biWeeklyStartTime: z.string().optional(),
+    biWeeklyEndTime: z.string().optional(),
   })
   .refine(
     (data) => {
@@ -113,7 +111,39 @@ const formSchema = z
   )
   .refine(
     (data) => {
-      // Validate that end time > start time for each selected day
+      // For weekly recurrence, require start and end times
+      if (data.recurrence === "weekly") {
+        return data.weeklyStartTime && data.weeklyEndTime;
+      }
+      // For custom recurrence, require at least one day with valid times
+      if (data.recurrence === "custom") {
+        if (!data.daySchedules) {
+          return false;
+        }
+        const hasSelectedDay = Object.values(data.daySchedules).some(
+          (schedule) => schedule && schedule.startTime && schedule.endTime
+        );
+        return hasSelectedDay;
+      }
+      return true;
+    },
+    {
+      message: "Start time and end time are required",
+      path: ["daySchedules"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate weekly end time > start time
+      if (data.recurrence === "weekly" && data.weeklyStartTime && data.weeklyEndTime) {
+        const startTime = data.weeklyStartTime.split(":").map(Number);
+        const endTime = data.weeklyEndTime.split(":").map(Number);
+        const startMinutes = startTime[0] * 60 + startTime[1];
+        const endMinutes = endTime[0] * 60 + endTime[1];
+        return endMinutes > startMinutes;
+      }
+      // Validate that end time > start time for each selected day (for custom)
+      if (data.recurrence === "custom" && data.daySchedules) {
       const days = Object.entries(data.daySchedules);
       for (const [day, schedule] of days) {
         if (schedule && schedule.startTime && schedule.endTime) {
@@ -124,14 +154,85 @@ const formSchema = z
 
           if (endMinutes <= startMinutes) {
             return false;
+            }
           }
         }
       }
       return true;
     },
     {
-      message: "End time must be after start time for each selected day",
+      message: "End time must be after start time",
       path: ["daySchedules"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate weekly duration dates if weekly recurrence
+      if (data.recurrence === "weekly") {
+        if (data.weeklyDurationEndDate && data.weeklyDurationStartDate) {
+          return (
+            new Date(data.weeklyDurationEndDate) >=
+            new Date(data.weeklyDurationStartDate)
+          );
+        }
+      }
+      return true;
+    },
+    {
+      message:
+        "Weekly duration end date must be equal to or after start date",
+      path: ["weeklyDurationEndDate"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate bi-weekly: require exactly 2 days selected
+      if (data.recurrence === "bi-weekly") {
+        return (
+          data.biWeeklySelectedDays &&
+          data.biWeeklySelectedDays.length === 2
+        );
+      }
+      return true;
+    },
+    {
+      message: "Exactly two days must be selected for bi-weekly recurrence",
+      path: ["biWeeklySelectedDays"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate bi-weekly: require start and end times
+      if (data.recurrence === "bi-weekly") {
+        return data.biWeeklyStartTime && data.biWeeklyEndTime;
+      }
+      return true;
+    },
+    {
+      message: "Start time and end time are required for bi-weekly recurrence",
+      path: ["biWeeklyStartTime"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Validate bi-weekly: end time must be after start time
+      if (
+        data.recurrence === "bi-weekly" &&
+        data.biWeeklyStartTime &&
+        data.biWeeklyEndTime
+      ) {
+        const startTime = data.biWeeklyStartTime.split(":").map(Number);
+        const endTime = data.biWeeklyEndTime.split(":").map(Number);
+        const startMinutes = startTime[0] * 60 + startTime[1];
+        const endMinutes = endTime[0] * 60 + endTime[1];
+
+        return endMinutes > startMinutes;
+      }
+      return true;
+    },
+    {
+      message: "End time must be after start time",
+      path: ["biWeeklyEndTime"],
     }
   )
   .refine(
@@ -158,6 +259,7 @@ interface ScheduledCourseModalProps {
   defaultCourseName?: string;
   defaultInstructorId?: string;
   courseId?: string; // If provided, associates the schedule with this course
+  existingScheduledCourse?: ScheduledCourse; // If provided, populate form with existing data
 }
 
 export function ScheduledCourseModal({
@@ -167,15 +269,16 @@ export function ScheduledCourseModal({
   defaultCourseName,
   defaultInstructorId,
   courseId,
+  existingScheduledCourse,
 }: ScheduledCourseModalProps) {
   console.log("ScheduledCourseModal render - open:", open);
   const [selectedDays, setSelectedDays] = useState<Set<string>>(new Set());
+  const [biWeeklySelectedDays, setBiWeeklySelectedDays] = useState<Set<string>>(new Set());
   const createScheduledCourseMutation = useCreateScheduledCourse();
+  const updateScheduledCourseMutation = useUpdateScheduledCourse();
   const { instructors, loading: instructorsLoading } = useInstructors(open);
-
-  useEffect(() => {
-    console.log("ScheduledCourseModal open state changed to:", open);
-  }, [open]);
+  
+  const isEditMode = !!existingScheduledCourse;
 
   const {
     control,
@@ -196,18 +299,131 @@ export function ScheduledCourseModal({
       registrationStartDate: "",
       registrationEndDate: "",
       totalCourseDurationWeeks: undefined,
+      weeklyDurationStartDate: "",
+      weeklyDurationEndDate: "",
+      weeklyStartTime: "",
+      weeklyEndTime: "",
+      biWeeklySelectedDays: [],
+      biWeeklyStartTime: "",
+      biWeeklyEndTime: "",
     },
   });
 
-  // Update form when default values change
+  // Reset form when modal closes
   useEffect(() => {
-    if (open && defaultCourseName) {
-      setValue("courseName", defaultCourseName);
+    console.log("ScheduledCourseModal open state changed to:", open);
+    
+    if (!open) {
+      reset();
+      setSelectedDays(new Set());
+      setBiWeeklySelectedDays(new Set());
     }
-    if (open && defaultInstructorId) {
-      setValue("instructor", defaultInstructorId);
+  }, [open, reset]);
+
+  // Populate form with existing scheduled course data
+  useEffect(() => {
+    if (open && existingScheduledCourse) {
+      const sc = existingScheduledCourse;
+      
+      // Basic fields
+      setValue("courseName", sc.courseName || defaultCourseName || "");
+      setValue("instructor", sc.instructorId || defaultInstructorId || "");
+      setValue("startDate", sc.startDate || "");
+      setValue("endDate", sc.endDate || "");
+      setValue("recurrence", sc.recurrence || "weekly");
+      setValue("totalCourseDurationWeeks", sc.totalCourseDurationWeeks);
+      
+      // Registration dates
+      if (sc.registrationStartDate) {
+        // Convert ISO string to datetime-local format
+        const regStart = new Date(sc.registrationStartDate);
+        const regStartLocal = new Date(regStart.getTime() - regStart.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+        setValue("registrationStartDate", regStartLocal);
+      }
+      if (sc.registrationEndDate) {
+        const regEnd = new Date(sc.registrationEndDate);
+        const regEndLocal = new Date(regEnd.getTime() - regEnd.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+        setValue("registrationEndDate", regEndLocal);
+      }
+      
+      // Handle different recurrence types
+      if (sc.recurrence === "weekly" && sc.daySchedules) {
+        // For weekly, get the first day's times (all days should have same time)
+        const firstDay = Object.values(sc.daySchedules)[0];
+        if (firstDay) {
+          setValue("weeklyStartTime", firstDay.startTime || "");
+          setValue("weeklyEndTime", firstDay.endTime || "");
+        }
+        // Set weekly duration dates (same as start/end dates)
+        setValue("weeklyDurationStartDate", sc.startDate || "");
+        setValue("weeklyDurationEndDate", sc.endDate || "");
+      } else if (sc.recurrence === "bi-weekly" && sc.daySchedules) {
+        // For bi-weekly, get the selected days and times
+        const dayKeys = Object.keys(sc.daySchedules);
+        setBiWeeklySelectedDays(new Set(dayKeys));
+        setValue("biWeeklySelectedDays", dayKeys);
+        
+        const firstDay = Object.values(sc.daySchedules)[0];
+        if (firstDay) {
+          setValue("biWeeklyStartTime", firstDay.startTime || "");
+          setValue("biWeeklyEndTime", firstDay.endTime || "");
+        }
+      } else if (sc.recurrence === "custom" && sc.daySchedules) {
+        // For custom, populate all selected days
+        const dayKeys = Object.keys(sc.daySchedules);
+        setSelectedDays(new Set(dayKeys));
+        
+        // Populate day schedules
+        Object.entries(sc.daySchedules).forEach(([day, schedule]) => {
+          setValue(`daySchedules.${day}.startTime`, schedule.startTime || "");
+          setValue(`daySchedules.${day}.endTime`, schedule.endTime || "");
+        });
+        
+        // Set custom interval if available
+        if (sc.customRecurrenceConfig?.interval) {
+          setValue("customInterval", sc.customRecurrenceConfig.interval);
+        }
+      }
+    } else if (open && !existingScheduledCourse) {
+      // Reset form for new scheduled course
+      if (defaultCourseName) {
+        setValue("courseName", defaultCourseName);
+      }
+      if (defaultInstructorId) {
+        setValue("instructor", defaultInstructorId);
+      }
     }
-  }, [open, defaultCourseName, defaultInstructorId, setValue]);
+  }, [open, existingScheduledCourse, defaultCourseName, defaultInstructorId, setValue]);
+
+  // Sync biWeeklySelectedDays with form value
+  const biWeeklyDays = watch("biWeeklySelectedDays");
+  useEffect(() => {
+    if (biWeeklyDays && Array.isArray(biWeeklyDays)) {
+      setBiWeeklySelectedDays(new Set(biWeeklyDays));
+    }
+  }, [biWeeklyDays]);
+
+  // Clear day schedules when switching recurrence types
+  const recurrence = watch("recurrence");
+  useEffect(() => {
+    if (recurrence === "bi-weekly") {
+      // Clear weekly/custom day schedules when switching to bi-weekly
+      setSelectedDays(new Set());
+      setValue("daySchedules", {});
+    } else if (recurrence === "custom") {
+      // Clear bi-weekly selections when switching to custom
+      setBiWeeklySelectedDays(new Set());
+      setValue("biWeeklySelectedDays", []);
+    } else if (recurrence === "weekly") {
+      // Clear bi-weekly selections when switching to weekly
+      setBiWeeklySelectedDays(new Set());
+      setValue("biWeeklySelectedDays", []);
+    }
+  }, [recurrence, setValue]);
 
   const watchedValues = watch();
 
@@ -226,6 +442,23 @@ export function ScheduledCourseModal({
       });
     }
     setSelectedDays(newSelectedDays);
+  };
+
+  const handleBiWeeklyDayToggle = (dayKey: string) => {
+    const newSelectedDays = new Set(biWeeklySelectedDays);
+    if (newSelectedDays.has(dayKey)) {
+      newSelectedDays.delete(dayKey);
+    } else {
+      // Only allow maximum 2 days for bi-weekly
+      if (newSelectedDays.size < 2) {
+        newSelectedDays.add(dayKey);
+      } else {
+        toast.error("Only two days can be selected for bi-weekly recurrence");
+        return;
+      }
+    }
+    setBiWeeklySelectedDays(newSelectedDays);
+    setValue("biWeeklySelectedDays", Array.from(newSelectedDays));
   };
 
   const formatDateForInput = (date: Date) => {
@@ -265,14 +498,33 @@ export function ScheduledCourseModal({
         [key: string]: { startTime: string; endTime: string };
       } = {};
 
+      if (data.recurrence === "weekly" && data.weeklyStartTime && data.weeklyEndTime) {
+        // For weekly, apply the same start/end time to all 7 days
+        DAYS_OF_WEEK.forEach((day) => {
+          daySchedules[day.key] = {
+            startTime: data.weeklyStartTime!,
+            endTime: data.weeklyEndTime!,
+          };
+        });
+      } else if (data.recurrence === "custom" && data.daySchedules) {
       Object.entries(data.daySchedules).forEach(([day, schedule]) => {
         if (schedule && selectedDays.has(day)) {
+            // Time input already returns 24-hour format (HH:MM)
+            daySchedules[day] = {
+              startTime: schedule.startTime,
+              endTime: schedule.endTime,
+            };
+          }
+        });
+      } else if (data.recurrence === "bi-weekly" && data.biWeeklySelectedDays && data.biWeeklyStartTime && data.biWeeklyEndTime) {
+        // For bi-weekly, apply the same start/end time to all selected days
+        data.biWeeklySelectedDays.forEach((day) => {
           daySchedules[day] = {
-            startTime: parseTimeFromInput(schedule.startTime),
-            endTime: parseTimeFromInput(schedule.endTime),
+            startTime: data.biWeeklyStartTime!,
+            endTime: data.biWeeklyEndTime!,
           };
+        });
         }
-      });
 
       // Always POST to /scheduled-courses API with courseId in payload
       const payload = {
@@ -283,9 +535,15 @@ export function ScheduledCourseModal({
         endDate: data.endDate,
         recurrence: data.recurrence,
         daySchedules,
+        ...(data.registrationStartDate && data.registrationStartDate.trim() && {
         registrationStartDate: data.registrationStartDate,
+        }),
+        ...(data.registrationEndDate && data.registrationEndDate.trim() && {
         registrationEndDate: data.registrationEndDate,
+        }),
+        ...(data.totalCourseDurationWeeks !== undefined && {
         totalCourseDurationWeeks: data.totalCourseDurationWeeks,
+        }),
         ...(data.recurrence === "custom" &&
           data.customInterval && {
             customRecurrenceConfig: {
@@ -295,37 +553,53 @@ export function ScheduledCourseModal({
           }),
       };
 
+      if (isEditMode && existingScheduledCourse) {
+        // Update existing scheduled course
+        console.log("🔵 PUT /scheduled-courses");
+        console.log("🔵 Payload:", payload);
+        
+        await updateScheduledCourseMutation.mutateAsync({
+          scheduledCourseId: existingScheduledCourse.scheduledCourseId,
+          courseId: courseId || existingScheduledCourse.courseId,
+          ...payload,
+        });
+      } else {
+        // Create new scheduled course
       console.log("🔵 POST /scheduled-courses");
       console.log("🔵 Payload:", payload);
 
       await createScheduledCourseMutation.mutateAsync(payload);
+      }
 
       // Reset form and close modal
       reset();
       setSelectedDays(new Set());
+      setBiWeeklySelectedDays(new Set());
       onOpenChange(false);
 
       if (onSuccess) {
         onSuccess();
       }
-    } catch (error) {
-      console.error("Error saving scheduled course:", error);
-      toast.error("Failed to save scheduled course. Please try again.");
+    } catch (error: any) {
+      // Error is already handled by the mutation's onError handler
+      // This catch block is just to prevent unhandled promise rejection
+      console.error("Error in onSubmit:", error);
     }
   };
 
   const handleCancel = () => {
     reset();
     setSelectedDays(new Set());
+    setBiWeeklySelectedDays(new Set());
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-semibold">
-            Scheduled Instructor-Led Course
+            {isEditMode ? "Edit Scheduled Course" : "Scheduled Instructor-Led Course"}
           </DialogTitle>
           <p className="text-sm text-gray-500 mt-1">
             Easily configure recurring classes with flexible dates, times, and
@@ -344,7 +618,7 @@ export function ScheduledCourseModal({
                 name="courseName"
                 control={control}
                 render={({ field }) => (
-                  <Input {...field} placeholder="Enter" className="mt-1" />
+                  <Input {...field} value={field.value || ""} placeholder="Enter" className="mt-1" />
                 )}
               />
               {errors.courseName && (
@@ -362,7 +636,7 @@ export function ScheduledCourseModal({
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="mt-1">
+                    <SelectTrigger className="mt-1 w-full">
                       <SelectValue placeholder="Enter Instructor Name" />
                     </SelectTrigger>
                     <SelectContent>
@@ -397,7 +671,7 @@ export function ScheduledCourseModal({
                 control={control}
                 render={({ field }) => (
                   <div className="relative mt-1">
-                    <Input {...field} type="date" className="pl-10" />
+                    <Input {...field} type="date" value={field.value || ""} className="pl-10" />
                     <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   </div>
                 )}
@@ -417,7 +691,7 @@ export function ScheduledCourseModal({
                 control={control}
                 render={({ field }) => (
                   <div className="relative mt-1">
-                    <Input {...field} type="date" className="pl-10" />
+                    <Input {...field} type="date" value={field.value || ""} className="pl-10" />
                     <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   </div>
                 )}
@@ -487,7 +761,149 @@ export function ScheduledCourseModal({
             )}
           </div>
 
-          {/* Days of the Week */}
+          {/* Weekly Duration - Show only when Weekly is selected */}
+          {watch("recurrence") === "weekly" && (
+            <div>
+              <Label className="text-sm font-medium">Weekly Duration</Label>
+              <div className="grid grid-cols-2 gap-6 mt-3">
+                <div>
+                  <Label
+                    htmlFor="weeklyDurationStartDate"
+                    className="text-sm font-medium"
+                  >
+                    Start Date
+                  </Label>
+                  <Controller
+                    name="weeklyDurationStartDate"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="relative mt-1">
+                        <Input {...field} type="date" value={field.value || ""} className="pl-10" />
+                        <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      </div>
+                    )}
+                  />
+                </div>
+                <div>
+                  <Label
+                    htmlFor="weeklyDurationEndDate"
+                    className="text-sm font-medium"
+                  >
+                    End Date
+                  </Label>
+                  <Controller
+                    name="weeklyDurationEndDate"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="relative mt-1">
+                        <Input {...field} type="date" value={field.value || ""} className="pl-10" />
+                        <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      </div>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Time Fields - Show only when Weekly is selected */}
+          {watch("recurrence") === "weekly" && (
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <Label htmlFor="weeklyStartTime" className="text-sm font-medium">
+                  Start Time
+                </Label>
+                <Controller
+                  name="weeklyStartTime"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="relative mt-1">
+                      <Input {...field} type="time" value={field.value || ""} className="pl-8" />
+                      <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    </div>
+                  )}
+                />
+              </div>
+              <div>
+                <Label htmlFor="weeklyEndTime" className="text-sm font-medium">
+                  End Time
+                </Label>
+                <Controller
+                  name="weeklyEndTime"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="relative mt-1">
+                      <Input {...field} type="time" value={field.value || ""} className="pl-8" />
+                      <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    </div>
+                  )}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Bi-Weekly On - Show only when Bi-Weekly is selected */}
+          {watch("recurrence") === "bi-weekly" && (
+            <div>
+              <Label className="text-sm font-medium">Bi-Weekly On</Label>
+              <div className="flex gap-4 mt-3">
+                {DAYS_OF_WEEK.map((day) => (
+                  <div key={day.key} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`bi-weekly-${day.key}`}
+                      checked={biWeeklySelectedDays.has(day.key)}
+                      onCheckedChange={() => handleBiWeeklyDayToggle(day.key)}
+                    />
+                    <Label
+                      htmlFor={`bi-weekly-${day.key}`}
+                      className="text-sm font-medium"
+                    >
+                      {day.short}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Time Fields - Show only when Bi-Weekly is selected */}
+          {watch("recurrence") === "bi-weekly" && (
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <Label htmlFor="biWeeklyStartTime" className="text-sm font-medium">
+                  Start Time
+                </Label>
+                <Controller
+                  name="biWeeklyStartTime"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="relative mt-1">
+                      <Input {...field} type="time" value={field.value || ""} className="pl-8" />
+                      <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    </div>
+                  )}
+                />
+              </div>
+              <div>
+                <Label htmlFor="biWeeklyEndTime" className="text-sm font-medium">
+                  End Time
+                </Label>
+                <Controller
+                  name="biWeeklyEndTime"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="relative mt-1">
+                      <Input {...field} type="time" value={field.value || ""} className="pl-8" />
+                      <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    </div>
+                  )}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Days of the Week - Show only when Custom is selected */}
+          {watch("recurrence") === "custom" && (
           <div>
             <Label className="text-sm font-medium">Days of the Week</Label>
             <div className="space-y-3 mt-3">
@@ -518,7 +934,7 @@ export function ScheduledCourseModal({
                           control={control}
                           render={({ field }) => (
                             <div className="relative">
-                              <Input {...field} type="time" className="pl-8" />
+                                <Input {...field} type="time" value={field.value || ""} className="pl-8" />
                               <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                             </div>
                           )}
@@ -533,7 +949,7 @@ export function ScheduledCourseModal({
                           control={control}
                           render={({ field }) => (
                             <div className="relative">
-                              <Input {...field} type="time" className="pl-8" />
+                                <Input {...field} type="time" value={field.value || ""} className="pl-8" />
                               <ClockIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                             </div>
                           )}
@@ -550,6 +966,7 @@ export function ScheduledCourseModal({
               </p>
             )}
           </div>
+          )}
 
           {/* Registration Dates */}
           <div className="grid grid-cols-2 gap-6">
@@ -564,7 +981,7 @@ export function ScheduledCourseModal({
                 name="registrationStartDate"
                 control={control}
                 render={({ field }) => (
-                  <Input {...field} type="datetime-local" className="mt-1" />
+                  <Input {...field} type="datetime-local" value={field.value || ""} className="mt-1" />
                 )}
               />
             </div>
@@ -579,7 +996,7 @@ export function ScheduledCourseModal({
                 name="registrationEndDate"
                 control={control}
                 render={({ field }) => (
-                  <Input {...field} type="datetime-local" className="mt-1" />
+                  <Input {...field} type="datetime-local" value={field.value || ""} className="mt-1" />
                 )}
               />
             </div>
@@ -613,27 +1030,34 @@ export function ScheduledCourseModal({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-6 border-t">
+          <div className="flex justify-end gap-3 pt-6">
             <Button
               type="button"
               variant="outline"
               onClick={handleCancel}
-              disabled={createScheduledCourseMutation.isPending}
+              disabled={
+                createScheduledCourseMutation.isPending ||
+                updateScheduledCourseMutation.isPending
+              }
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              disabled={createScheduledCourseMutation.isPending}
+              disabled={
+                createScheduledCourseMutation.isPending ||
+                updateScheduledCourseMutation.isPending
+              }
               className="bg-blue-600 hover:bg-blue-700"
             >
-              {createScheduledCourseMutation.isPending ? (
+              {(createScheduledCourseMutation.isPending ||
+                updateScheduledCourseMutation.isPending) ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                  Saving...
+                  {isEditMode ? "Updating..." : "Saving..."}
                 </>
               ) : (
-                "Save Scheduled"
+                isEditMode ? "Update Scheduled" : "Save Scheduled"
               )}
             </Button>
           </div>
