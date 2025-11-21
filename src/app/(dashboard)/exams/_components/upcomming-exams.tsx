@@ -168,36 +168,47 @@ export function UpcomingExams() {
             courseId={examBooking.course.courseId}
             examTitle={examBooking.exam.title}
             examId={examBooking.exam.examId}
-            date={new Date(examBooking.timeslot.date).toLocaleDateString(
-              "en-US",
-              {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              }
-            )}
-            time={new Date(
-              `2000-01-01T${examBooking.timeslot.startTime}`
-            ).toLocaleTimeString("en-US", {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: true,
-            })}
-            questions={examBooking.computed.questionCount}
+            date={
+              examBooking.timeslot
+                ? new Date(examBooking.timeslot.date).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })
+                : new Date(examBooking.bookingDate).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })
+            }
+            time={
+              examBooking.timeslot
+                ? new Date(
+                    `2000-01-01T${examBooking.timeslot.startTime}`
+                  ).toLocaleTimeString("en-US", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true,
+                  })
+                : "N/A"
+            }
+            questions={examBooking.questionCount}
             duration={examBooking.exam.duration}
             examType={examBooking.exam.examType}
             instructions={
-              typeof examBooking.exam.instructions === "string"
-                ? examBooking.exam.instructions
-                : typeof examBooking.exam.instructions === "object"
-                ? JSON.stringify(examBooking.exam.instructions)
+              examBooking.exam.instructions
+                ? typeof examBooking.exam.instructions === "string"
+                  ? examBooking.exam.instructions
+                  : typeof examBooking.exam.instructions === "object"
+                  ? JSON.stringify(examBooking.exam.instructions)
+                  : "No instructions available"
                 : "No instructions available"
             }
-            canStart={examBooking.computed.canStart}
-            canCancel={examBooking.computed.canCancel}
-            canReschedule={examBooking.computed.canReschedule}
-            daysUntilExam={examBooking.computed.daysUntilExam}
-            requiresOnlinePresence={examBooking.computed.requiresOnlinePresence}
+            canStart={examBooking.canStart}
+            canCancel={examBooking.canCancel}
+            canReschedule={examBooking.canReschedule}
+            daysUntilExam={examBooking.daysUntilExam}
+            requiresOnlinePresence={examBooking.requiresOnlinePresence}
           />
         ))}
       </div>

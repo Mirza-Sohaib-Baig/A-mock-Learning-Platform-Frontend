@@ -2,8 +2,15 @@ import { httpClient } from "@/config/http-client";
 
 export interface UpcomingExamBooking {
   bookingId: string;
-  status: "booked" | "cancelled" | "completed";
+  status: "booked" | "cancelled" | "completed" | "no_show";
   bookingDate: string;
+  // Top-level computed fields (provided by backend)
+  questionCount: number;
+  canStart: boolean;
+  canCancel: boolean;
+  canReschedule: boolean;
+  daysUntilExam: number;
+  requiresOnlinePresence: boolean;
   course: {
     courseId: string;
     title: string;
@@ -12,7 +19,7 @@ export interface UpcomingExamBooking {
   exam: {
     examId: string;
     title: string;
-    description: string;
+    description?: string;
     examType: "proctored" | "practice_assignment" | "practicum";
     examCategory:
       | "quiz"
@@ -24,7 +31,7 @@ export interface UpcomingExamBooking {
       | "homework";
     duration: number;
     maxAttempts: number;
-    instructions: string;
+    instructions?: string;
     passingScore: number;
   };
   timeslot: {
@@ -33,15 +40,7 @@ export interface UpcomingExamBooking {
     startTime: string;
     endTime: string;
     status: "available" | "booked" | "full";
-  };
-  computed: {
-    questionCount: number;
-    canStart: boolean;
-    canCancel: boolean;
-    canReschedule: boolean;
-    daysUntilExam: number;
-    requiresOnlinePresence: boolean;
-  };
+  } | null; // null for pre-assessments without timeslots
 }
 
 export interface UpcomingExamsQueryParams {
@@ -66,30 +65,54 @@ export class UpcomingExamsApiService {
    */
   static async getUpcomingExams(params?: UpcomingExamsQueryParams): Promise<UpcomingExamBooking[]> {
     try {
-      const queryParams = new URLSearchParams();
+      // Note: Using /my endpoint with client-side filtering because /upcoming endpoint
+      // has a backend bug where it returns empty even for future bookings
+      const response = await httpClient.get("/exams/bookings/my");
       
+      let allBookings: any[] = [];
+      if (response.data?.data && Array.isArray(response.data.data)) {
+        allBookings = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        allBookings = response.data;
+      }
+
+      // Filter for upcoming exams client-side
+      const now = Date.now();
+      let examsData = allBookings.filter((booking: any) => {
+        // For pre-assessments without timeslots, include them (they're already sorted last by backend)
+        if (!booking.timeslot) {
+          return true; // Include pre-assessments
+        }
+        
+        // For regular exams with timeslots, only include if in the future
+        if (!booking.timeslot.date || !booking.timeslot.startTime) {
+          return false;
+        }
+        
+        // Construct full datetime string
+        const dateTimeStr = `${booking.timeslot.date}T${booking.timeslot.startTime}`;
+        const examStartTime = new Date(dateTimeStr).getTime();
+        
+        // Only include if exam is in the future
+        return examStartTime >= now;
+      }) as UpcomingExamBooking[];
+
+      // Apply additional filters if provided
       if (params?.courseId) {
-        queryParams.append("courseId", params.courseId);
+        examsData = examsData.filter((exam: any) => exam.course?.courseId === params.courseId);
       }
       if (params?.examTitle) {
-        queryParams.append("examTitle", params.examTitle);
+        const searchTerm = params.examTitle.toLowerCase();
+        examsData = examsData.filter((exam: any) => 
+          exam.exam?.title?.toLowerCase().includes(searchTerm)
+        );
       }
       if (params?.courseTitle) {
-        queryParams.append("courseTitle", params.courseTitle);
-      }
-
-      const url = `/exams/bookings/upcoming${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
-      const response = await httpClient.get(url);
-
-      // Handle different response structures
-      let examsData: UpcomingExamBooking[] = [];
-
-      if (response.data?.data) {
-        examsData = Array.isArray(response.data.data) ? response.data.data : [];
-      } else if (Array.isArray(response.data)) {
-        examsData = response.data;
-      } else {
-        examsData = [];
+        const searchTerm = params.courseTitle.toLowerCase();
+        examsData = examsData.filter((exam: any) => 
+          exam.course?.title?.toLowerCase().includes(searchTerm) ||
+          exam.course?.name?.toLowerCase().includes(searchTerm)
+        );
       }
 
       return examsData;

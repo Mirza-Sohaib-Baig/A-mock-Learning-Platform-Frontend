@@ -176,7 +176,9 @@ function mapToEventCard(e: EventDto): EventCard {
 
 export async function getEvents(params: EventsQuery = {}): Promise<EventsResponse> {
   try {
+    console.log("getEvents - Request params:", params);
     const res = await httpClient.get<EventDto[] | { data: EventDto[]; total?: number }>("/events", { params });
+    console.log("getEvents - Raw response:", res.data);
     let data: EventDto[] = [];
     let total: number | undefined;
     
