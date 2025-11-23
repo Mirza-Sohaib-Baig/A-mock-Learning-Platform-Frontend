@@ -1,10 +1,13 @@
-// API Response Types (matching the backend)
+// API Response Types (matching the new backend structure)
+export type ExamCategory = "practicum" | "proctored" | "practice_assignment" | "pre_assessment" | "post_assessment";
+export type ExamSubtype = "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+
 export interface ExamApiResponse {
   examId: string;
   title: string;
   description: string;
-  examType: "practicum" | "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
+  examCategory: ExamCategory;
+  examSubtype: ExamSubtype | null; // null for pre_assessment and post_assessment
   duration: number; // in minutes
   examScore: number; // total marks
   passingScore: number;
@@ -16,9 +19,11 @@ export interface ExamApiResponse {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  instructions?: string;
+  canGeneratePostAssessment?: boolean; // true if NO Post-Assessment exists for this course (only for Pre-Assessments)
 }
 
-// Frontend Exam interface (for backward compatibility)
+// Frontend Exam interface
 export interface Exam {
   id: string;
   title: string;
@@ -44,7 +49,9 @@ export interface Exam {
   status: 'Draft' | 'Published' | 'Active' | 'Completed' | 'Cancelled';
   createdAt: Date;
   updatedAt: Date;
-  examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
+  examCategory: ExamCategory;
+  examSubtype: ExamSubtype | null;
+  canGeneratePostAssessment?: boolean; // true if NO Post-Assessment exists for this course (only for Pre-Assessments)
 }
 
 export interface ExamFormData {
@@ -61,15 +68,16 @@ export interface ExamFormData {
 
 // Helper function to convert API response to frontend format
 export function convertApiExamToFrontend(apiExam: any): Exam {
-  // Map course code to examCategory
-  let examCategory: Exam['examCategory'];
-  if (apiExam.course?.code === 'POST_ASSESSMENT') {
-    examCategory = 'post_assessment';
-  } else if (apiExam.course?.code === 'PRE_ASSESSMENT') {
-    examCategory = 'pre_assessment';
-  } else {
-    examCategory = apiExam.examCategory || apiExam.course?.code?.toLowerCase();
-  }
+  // Use new structure: examCategory and examSubtype
+  const examCategory: ExamCategory = apiExam.examCategory || 
+    (apiExam.course?.code === 'POST_ASSESSMENT' ? 'post_assessment' : 
+     apiExam.course?.code === 'PRE_ASSESSMENT' ? 'pre_assessment' : 
+     'practicum'); // Default fallback
+  
+  const examSubtype: ExamSubtype | null = apiExam.examSubtype || null;
+
+  // Map category to frontend type for backward compatibility
+  const type = mapCategoryToFrontendType(examCategory);
 
   return {
     id: apiExam.id || apiExam.examId,
@@ -86,35 +94,40 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     totalMarks: apiExam.totalMarks || apiExam.examScore,
     passingMarks: typeof apiExam.passingMarks === 'string' ? parseFloat(apiExam.passingMarks) : apiExam.passingMarks || apiExam.passingScore,
     questions: apiExam.questions || 0,
-    type: apiExam.type || mapExamTypeToFrontend(apiExam.examType),
+    type: type,
     duration: apiExam.duration,
     scheduledAt: new Date(apiExam.scheduledAt || apiExam.examDate),
     submissions: apiExam.submissions || {
       submitted: 0,
       total: 0,
     },
-    status: apiExam.status || mapStatusToFrontend(apiExam.status),
+    status: apiExam.status ? mapStatusToFrontend(apiExam.status) : 'Draft',
     createdAt: new Date(apiExam.createdAt),
     updatedAt: new Date(apiExam.updatedAt),
     examCategory: examCategory,
+    examSubtype: examSubtype,
+    canGeneratePostAssessment: apiExam.canGeneratePostAssessment || false,
   };
 }
 
-function mapExamTypeToFrontend(examType: ExamApiResponse['examType']): Exam['type'] {
-  switch (examType) {
+function mapCategoryToFrontendType(category: ExamCategory): Exam['type'] {
+  switch (category) {
     case 'practicum':
       return 'Practical';
     case 'proctored':
       return 'Written';
     case 'practice_assignment':
       return 'Mixed';
+    case 'pre_assessment':
+    case 'post_assessment':
+      return 'Written'; // Assessments are typically written
     default:
       return 'Written';
   }
 }
 
-// Helper function to get API exam type from frontend exam type
-export function getApiExamType(frontendType: Exam['type']): ExamApiResponse['examType'] {
+// Helper function to get API exam category from frontend exam type (for backward compatibility)
+export function getApiExamCategory(frontendType: Exam['type']): ExamCategory {
   switch (frontendType) {
     case 'Practical':
       return 'practicum';
@@ -176,13 +189,16 @@ export interface ExamWithTimeslotsApiResponse {
 
 // Helper function to convert ExamWithTimeslots API response to frontend format
 export function convertExamWithTimeslotsToFrontend(apiExam: ExamWithTimeslotsApiResponse): Exam {
+  const examCategory: ExamCategory = apiExam.examCategory as ExamCategory || 'practicum';
+  const examSubtype: ExamSubtype | null = apiExam.examSubtype as ExamSubtype | null || null;
+  
   return {
     id: apiExam.examId,
     title: apiExam.title,
     course: {
       id: apiExam.courseId,
       name: apiExam.description, // Using description as course name for now
-      code: apiExam.examCategory.toUpperCase(), // Using examCategory as course code
+      code: apiExam.courseId, // Use courseId as code
     },
     instructor: {
       id: apiExam.instructorId,
@@ -191,7 +207,7 @@ export function convertExamWithTimeslotsToFrontend(apiExam: ExamWithTimeslotsApi
     totalMarks: parseInt(apiExam.passingScore) || 0, // Convert string to number
     passingMarks: parseInt(apiExam.passingScore) || 0,
     questions: 0, // Not provided in API response
-    type: mapExamTypeToFrontend(apiExam.examType as ExamApiResponse['examType']),
+    type: mapCategoryToFrontendType(examCategory),
     duration: apiExam.duration,
     scheduledAt: new Date(apiExam.examDate),
     submissions: {
@@ -201,6 +217,9 @@ export function convertExamWithTimeslotsToFrontend(apiExam: ExamWithTimeslotsApi
     status: mapStatusToFrontend(apiExam.status as ExamApiResponse['status']),
     createdAt: new Date(apiExam.createdAt),
     updatedAt: new Date(apiExam.updatedAt),
+    examCategory: examCategory,
+    examSubtype: examSubtype,
+    canGeneratePostAssessment: (apiExam as any).canGeneratePostAssessment || false,
   };
 }
 

@@ -14,6 +14,8 @@ import { ExamQuestionsSection } from "../../exams/_components/exam-questions-sec
 import Preview from "../../exams/_components/preview";
 import { QuestionLibraryBrowser } from "../../exams/_components/question-library-browser";
 import { QuestionsHeader } from "../../exams/_components/questions-header";
+import { CreatePostAssessmentDialog } from "../../exams/_components/create-post-assessment-dialog";
+import { useDuplicateAsPostAssessment } from "@/hooks/use-exams";
 
 export default function CreateAssessmentPage() {
   const router = useRouter();
@@ -34,6 +36,7 @@ export default function CreateAssessmentPage() {
     id: string;
   } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
+  const [showPostAssessmentDialog, setShowPostAssessmentDialog] = useState(false);
 
   // Use proctored exam hooks since assessments are proctored type
   const {
@@ -61,6 +64,9 @@ export default function CreateAssessmentPage() {
 
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
+  
+  // Hook for creating post-assessment
+  const duplicateAsPostAssessmentMutation = useDuplicateAsPostAssessment();
 
   // Clear localStorage when creating a new assessment (not editing)
   React.useEffect(() => {
@@ -149,8 +155,8 @@ export default function CreateAssessmentPage() {
       const assessmentData = {
         title: data.examTitle,
         description: data.description || "",
-        examType: "assessment",
-        examCategory: selectedAssessmentType,
+        examCategory: selectedAssessmentType, // pre_assessment or post_assessment
+        // examSubtype is not included for pre/post assessments (will be null)
         duration: parseInt(data.duration),
         courseId: data.course,
         instructions: data.examInstructions || "",
@@ -193,7 +199,7 @@ export default function CreateAssessmentPage() {
       const assessmentData = {
         title: data.examTitle,
         description: data.description || "",
-        examType: "assessment",
+        // examCategory and examSubtype are not updated (they remain the same)
         duration: parseInt(data.duration),
         instructions: data.examInstructions || "",
       };
@@ -221,6 +227,21 @@ export default function CreateAssessmentPage() {
       return;
     }
 
+    // If it's a pre-assessment, show dialog to ask if user wants to create post-assessment
+    if (selectedAssessmentType === "pre_assessment") {
+      setShowPostAssessmentDialog(true);
+      return;
+    }
+
+    // For post-assessments, just publish
+    await publishAssessmentOnly();
+  };
+
+  const publishAssessmentOnly = async () => {
+    if (!examId) {
+      return;
+    }
+
     try {
       await publishExam.mutateAsync({
         examId,
@@ -236,6 +257,41 @@ export default function CreateAssessmentPage() {
       console.error("Failed to publish assessment:", error);
       toast.error("Failed to publish assessment");
     }
+  };
+
+  const handleCreatePostAssessment = async () => {
+    if (!examId) {
+      return;
+    }
+
+    try {
+      // First publish the pre-assessment
+      await publishExam.mutateAsync({
+        examId,
+        data: {
+          status: "published",
+          isActive: true,
+        },
+      });
+
+      // Then create the post-assessment
+      await duplicateAsPostAssessmentMutation.mutateAsync(examId);
+      
+      localStorage.removeItem("proctored-exam-form-data");
+      toast.success("Pre-Assessment published and Post-Assessment created successfully!");
+      router.push("/admin/exams");
+    } catch (error: any) {
+      console.error("Failed to publish assessment or create post-assessment:", error);
+      // Error is already handled by the mutation hooks
+    } finally {
+      setShowPostAssessmentDialog(false);
+    }
+  };
+
+  const handleCancelPostAssessment = async () => {
+    setShowPostAssessmentDialog(false);
+    // Just publish the pre-assessment
+    await publishAssessmentOnly();
   };
 
   return (
@@ -436,6 +492,15 @@ export default function CreateAssessmentPage() {
           )}
         </div>
       </div>
+
+      {/* Create Post-Assessment Dialog */}
+      <CreatePostAssessmentDialog
+        open={showPostAssessmentDialog}
+        onOpenChange={setShowPostAssessmentDialog}
+        onConfirm={handleCreatePostAssessment}
+        onCancel={handleCancelPostAssessment}
+        isLoading={isPublishing || duplicateAsPostAssessmentMutation.isPending}
+      />
     </div>
   );
 }

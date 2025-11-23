@@ -11,18 +11,22 @@ interface ExamCardProps {
   exam: Exam;
   onEdit?: (exam: Exam) => void;
   onDuplicate?: (exam: Exam) => void;
+  onCreatePostAssessment?: (exam: Exam) => void;
   onDelete?: (exam: Exam) => void;
   isDeleting?: boolean;
   isDuplicating?: boolean;
+  isCreatingPostAssessment?: boolean;
 }
 
 export function ExamCard({
   exam,
   onEdit,
   onDuplicate,
+  onCreatePostAssessment,
   onDelete,
   isDeleting = false,
   isDuplicating = false,
+  isCreatingPostAssessment = false,
 }: ExamCardProps) {
   const formatDuration = (minutes: number) => {
     if (minutes < 60) {
@@ -45,7 +49,32 @@ export function ExamCard({
       .join(' ');
   };
 
-  const isAnyActionLoading = isDeleting || isDuplicating;
+  const formatExamSubtype = (subtype?: string | null): string => {
+    if (!subtype) return "";
+    
+    // Convert snake_case to Title Case
+    return subtype
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+
+
+  const isAnyActionLoading = isDeleting || isDuplicating || isCreatingPostAssessment;
+  
+  // Rely on backend API response: canGeneratePostAssessment flag
+  // - true: Pre-assessment that can generate post-assessment (show "Create Post Assessment")
+  // - false: Pre-assessment that already has a post-assessment OR post-assessments (hide duplicate button)
+  // - undefined: Other exams (show "Duplicate")
+  const canCreatePostAssessment = exam.canGeneratePostAssessment === true;
+  
+  // Hide duplicate/create post assessment button if:
+  // 1. It's a post-assessment, OR
+  // 2. It's a pre-assessment with canGeneratePostAssessment === false (post-assessment already exists)
+  const shouldHideDuplicateButton = 
+    exam.examCategory === "post_assessment" || 
+    (exam.examCategory === "pre_assessment" && exam.canGeneratePostAssessment === false);
 
   return (
     <Card className="w-full border border-gray-200 rounded-lg bg-white shadow-none py-0">
@@ -95,6 +124,29 @@ export function ExamCard({
           <div className="flex-1 p-6 border-r border-gray-200 flex items-center">
             <div className="grid grid-cols-2 gap-x-2 gap-y-3 text-xs w-full">
               <div>
+                <span className="text-gray-500">
+                  Assessment Category:
+                </span>{" "}
+                <span className="font-medium text-gray-900">
+                  {formatExamCategory(exam.examCategory)}
+                </span>
+              </div>
+              
+              {/* Show Assessment Type (Subtype) only if it exists and is not pre/post assessment */}
+              {exam.examSubtype && 
+               exam.examCategory !== "pre_assessment" && 
+               exam.examCategory !== "post_assessment" && (
+                <div>
+                  <span className="text-gray-500">
+                    Assessment Type:
+                  </span>{" "}
+                  <span className="font-medium text-gray-900">
+                    {formatExamSubtype(exam.examSubtype)}
+                  </span>
+                </div>
+              )}
+
+              <div>
                 <span className="text-gray-500">Total marks:</span>{" "}
                 <span className="font-medium text-gray-900">
                   {exam.totalMarks}
@@ -104,16 +156,6 @@ export function ExamCard({
                 <span className="text-gray-500">Passing Marks:</span>{" "}
                 <span className="font-medium text-gray-900">
                   {exam.passingMarks}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-500">
-                  {exam.examCategory === "pre_assessment" || exam.examCategory === "post_assessment"
-                    ? "Assessment Type:"
-                    : "Type:"}
-                </span>{" "}
-                <span className="font-medium text-gray-900">
-                  {formatExamCategory(exam.examCategory)}
                 </span>
               </div>
               <div>
@@ -141,27 +183,51 @@ export function ExamCard({
             </div>
 
             <div className="flex gap-2 mt-4 lg:mt-0">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onDuplicate?.(exam)}
-                className="px-4 flex-1"
-                disabled={isAnyActionLoading}
-              >
-                {isDuplicating ? (
-                  <>
-                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    <span className="text-xs">Duplicating...</span>
-                  </>
-                ) : (
-                  <span className="text-xs">Duplicate</span>
-                )}
-              </Button>
+              {/* Hide duplicate/create post assessment button based on backend flag */}
+              {!shouldHideDuplicateButton && (
+                <>
+                  {canCreatePostAssessment ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onCreatePostAssessment?.(exam)}
+                      className="px-4 flex-1"
+                      disabled={isAnyActionLoading}
+                    >
+                      {isCreatingPostAssessment ? (
+                        <>
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          <span className="text-xs">Creating...</span>
+                        </>
+                      ) : (
+                        <span className="text-xs">Create Post Assessment</span>
+                      )}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onDuplicate?.(exam)}
+                      className="px-4 flex-1"
+                      disabled={isAnyActionLoading}
+                    >
+                      {isDuplicating ? (
+                        <>
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          <span className="text-xs">Duplicating...</span>
+                        </>
+                      ) : (
+                        <span className="text-xs">Duplicate</span>
+                      )}
+                    </Button>
+                  )}
+                </>
+              )}
 
               <Button
                 size="sm"
                 onClick={() => onDelete?.(exam)}
-                className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex-1"
+                className={`bg-red-50 text-red-600 hover:bg-red-100 border-red-200 ${shouldHideDuplicateButton ? 'w-full' : 'flex-1'}`}
                 disabled={isAnyActionLoading}
               >
                 {isDeleting ? (

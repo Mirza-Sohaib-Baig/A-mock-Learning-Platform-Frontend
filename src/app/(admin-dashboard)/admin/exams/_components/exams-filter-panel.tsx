@@ -20,13 +20,13 @@ interface ExamsFilterPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   filters: {
-    examType?: string;
-    assessmentType?: string;
+    examCategory?: string;
+    examSubtype?: string;
     status?: string;
   };
   onFiltersChange: (filters: {
-    examType?: string;
-    assessmentType?: string;
+    examCategory?: string;
+    examSubtype?: string;
     status?: string;
   }) => void;
   onClearFilters: () => void;
@@ -39,34 +39,38 @@ export function ExamsFilterPanel({
   onFiltersChange,
   onClearFilters,
 }: ExamsFilterPanelProps) {
-  const hasActiveFilters = filters.examType || filters.assessmentType || filters.status;
+  const hasActiveFilters = filters.examCategory || filters.examSubtype || filters.status;
+  
+  // Check if selected category requires subtypes (Practicum, Proctored, Practice Assignment)
+  const requiresSubtype = filters.examCategory && 
+    ['practicum', 'proctored', 'practice_assignment'].includes(filters.examCategory);
 
-  const handleExamTypeChange = (value: string) => {
+  const handleCategoryChange = (value: string) => {
     if (value === "all") {
       onFiltersChange({
         ...filters,
-        examType: undefined,
+        examCategory: undefined,
+        examSubtype: undefined, // Clear subtype when category is cleared
       });
     } else {
       onFiltersChange({
         ...filters,
-        examType: value,
-        assessmentType: undefined, // Clear assessment type when exam type is selected
+        examCategory: value,
+        examSubtype: undefined, // Reset subtype when category changes
       });
     }
   };
 
-  const handleAssessmentTypeChange = (value: string) => {
+  const handleSubtypeChange = (value: string) => {
     if (value === "all") {
       onFiltersChange({
         ...filters,
-        assessmentType: undefined,
+        examSubtype: undefined,
       });
     } else {
       onFiltersChange({
         ...filters,
-        assessmentType: value,
-        examType: undefined, // Clear exam type when assessment type is selected
+        examSubtype: value,
       });
     }
   };
@@ -98,66 +102,61 @@ export function ExamsFilterPanel({
 
           {/* Filters Content */}
           <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-            {/* Exam Type Filter */}
+            {/* Assessment Category Filter (merged Exam Category and Assessment Type) */}
             <div className="space-y-3">
-              <Label htmlFor="exam-type" className="text-sm font-semibold text-gray-900">
-                Exam Type
+              <Label htmlFor="assessment-category" className="text-sm font-semibold text-gray-900">
+                Assessment Category
               </Label>
               <Select
-                value={filters.examType || "all"}
-                onValueChange={handleExamTypeChange}
-                disabled={!!filters.assessmentType}
+                value={filters.examCategory || "all"}
+                onValueChange={handleCategoryChange}
               >
                 <SelectTrigger 
-                  id="exam-type" 
+                  id="assessment-category" 
                   className="w-full h-10"
-                  disabled={!!filters.assessmentType}
                 >
-                  <SelectValue placeholder="Select exam type" />
+                  <SelectValue placeholder="Select assessment category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Exam Types</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="practicum">Practicum</SelectItem>
                   <SelectItem value="proctored">Proctored</SelectItem>
                   <SelectItem value="practice_assignment">Practice Assignment</SelectItem>
-                </SelectContent>
-              </Select>
-              {filters.assessmentType && (
-                <p className="text-xs text-gray-400 mt-1.5">
-                  Disabled when Assessment Type is selected
-                </p>
-              )}
-            </div>
-
-            {/* Assessment Type Filter */}
-            <div className="space-y-3">
-              <Label htmlFor="assessment-type" className="text-sm font-semibold text-gray-900">
-                Assessment Type
-              </Label>
-              <Select
-                value={filters.assessmentType || "all"}
-                onValueChange={handleAssessmentTypeChange}
-                disabled={!!filters.examType}
-              >
-                <SelectTrigger 
-                  id="assessment-type" 
-                  className="w-full h-10"
-                  disabled={!!filters.examType}
-                >
-                  <SelectValue placeholder="Select assessment type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Assessment Types</SelectItem>
                   <SelectItem value="pre_assessment">Pre Assessment</SelectItem>
                   <SelectItem value="post_assessment">Post Assessment</SelectItem>
                 </SelectContent>
               </Select>
-              {filters.examType && (
-                <p className="text-xs text-gray-400 mt-1.5">
-                  Disabled when Exam Type is selected
-                </p>
-              )}
             </div>
+
+            {/* Assessment Type Filter (only shown when Practicum, Proctored, or Practice Assignment is selected) */}
+            {requiresSubtype && (
+              <div className="space-y-3">
+                <Label htmlFor="assessment-type" className="text-sm font-semibold text-gray-900">
+                  Assessment Type
+                </Label>
+                <Select
+                  value={filters.examSubtype || "all"}
+                  onValueChange={handleSubtypeChange}
+                >
+                  <SelectTrigger 
+                    id="assessment-type" 
+                    className="w-full h-10"
+                  >
+                    <SelectValue placeholder="Select assessment type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="final">Final</SelectItem>
+                    <SelectItem value="midterm">Midterm</SelectItem>
+                    <SelectItem value="quiz">Quiz</SelectItem>
+                    <SelectItem value="assignment">Assignment</SelectItem>
+                    <SelectItem value="practical">Practical</SelectItem>
+                    <SelectItem value="project">Project</SelectItem>
+                    <SelectItem value="homework">Homework</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {/* Status Filter */}
             <div className="space-y-3">

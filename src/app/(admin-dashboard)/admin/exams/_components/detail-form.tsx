@@ -56,7 +56,10 @@ const fullExamDetailSchema = baseExamDetailSchema.extend({
   passingScore: z.string().min(1, "Passing score is required"),
   examScore: z.string().min(1, "Exam score is required"),
   examInstructions: z.string().min(1, "Exam instructions are required"),
-  date: z.date().min(1, "Date is required"),
+  date: z.date({
+    required_error: "Date is required",
+    invalid_type_error: "Please select a valid date",
+  }),
   description: z.string().min(1, "Description is required"),
 });
 
@@ -418,11 +421,24 @@ export function DetailForm({
     }
   };
 
+  const handleSubmitError = (errors: any) => {
+    console.error("Form validation errors:", errors);
+    // Log all validation errors to help debug
+    Object.keys(errors).forEach((key) => {
+      if (errors[key]) {
+        console.error(`Field ${key} has error:`, errors[key]);
+      }
+    });
+  };
+
   const submitHandler = onSubmit || handleSubmit;
 
   // Expose submit method via ref
   React.useImperativeHandle(formRef, () => ({
-    submit: () => form.handleSubmit(submitHandler)(),
+    submit: () => {
+      // Trigger validation and show errors if any
+      form.handleSubmit(submitHandler, handleSubmitError)();
+    },
   }));
 
   return (

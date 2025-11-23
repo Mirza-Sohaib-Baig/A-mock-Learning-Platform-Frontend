@@ -1,40 +1,43 @@
 import { httpClient } from "@/config/http-client";
 
-// Types for Proctored Exam and Practice Assignment
+// Types for Proctored Exam and Practice Assignment (updated to new structure)
+export type ExamCategory = "practicum" | "proctored" | "practice_assignment" | "pre_assessment" | "post_assessment";
+export type ExamSubtype = "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+
 export interface CreateProctoredExamRequest {
   title: string;
-  description: string;
-  examType: "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
+  description?: string;
+  examCategory: ExamCategory; // proctored, practice_assignment, pre_assessment, post_assessment
+  examSubtype?: ExamSubtype; // Required for proctored/practice_assignment, null/omitted for pre/post assessments
   courseId: string;
   duration: number;
-  examDate?: string; // Optional for assessments (backend sets default)
-  maxAttempts?: number; // Optional for assessments (backend sets default)
-  passingScore?: number; // Optional for assessments (backend sets default)
-  instructions?: string; // Optional for assessments
-  examScore?: number; // Optional for assessments (backend sets default)
+  examDate?: string;
+  maxAttempts?: number;
+  passingScore?: number;
+  instructions?: string;
+  examScore?: number;
 }
 
 export interface UpdateProctoredExamDetailsRequest {
   title: string;
-  description: string;
-  examType: "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
-  courseId: string;
-  duration: number;
-  examDate?: string; // Optional for assessments (backend sets default)
-  maxAttempts?: number; // Optional for assessments (backend sets default)
-  passingScore?: number; // Optional for assessments (backend sets default)
-  instructions?: string; // Optional for assessments
-  examScore?: number; // Optional for assessments (backend sets default)
+  description?: string;
+  examCategory?: ExamCategory; // Optional on update
+  examSubtype?: ExamSubtype | null; // Optional on update
+  courseId?: string;
+  duration?: number;
+  examDate?: string;
+  maxAttempts?: number;
+  passingScore?: number;
+  instructions?: string;
+  examScore?: number;
 }
 
 export interface ProctoredExam {
   examId: string;
   title: string;
   description: string;
-  examType: "proctored" | "practice_assignment";
-  examCategory: string;
+  examCategory: ExamCategory;
+  examSubtype: ExamSubtype | null;
   courseId: string;
   duration: number;
   examDate: string;

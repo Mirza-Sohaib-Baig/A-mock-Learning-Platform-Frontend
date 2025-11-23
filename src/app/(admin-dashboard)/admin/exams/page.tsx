@@ -4,9 +4,9 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
-import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
+import { useDeleteExam, useDuplicateExam, useDuplicateAsPostAssessment, useExams } from "@/hooks/use-exams";
 import { ExamsQueryParams } from "@/services/exams-api";
-import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
+import { Exam, convertApiExamToFrontend } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -25,8 +25,8 @@ export default function ExamsPage() {
   });
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<{
-    examType?: string;
-    assessmentType?: string;
+    examCategory?: string;
+    examSubtype?: string;
     status?: string;
   }>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -42,6 +42,7 @@ export default function ExamsPage() {
   const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
+  const duplicateAsPostAssessmentMutation = useDuplicateAsPostAssessment();
 
   // Update filters when debounced search, page, or applied filters change
   useEffect(() => {
@@ -55,11 +56,11 @@ export default function ExamsPage() {
     }
 
     // Add filter parameters
-    if (appliedFilters.examType) {
-      newFilters.examType = appliedFilters.examType as "practicum" | "proctored" | "practice_assignment";
+    if (appliedFilters.examCategory) {
+      newFilters.examCategory = appliedFilters.examCategory;
     }
-    if (appliedFilters.assessmentType) {
-      newFilters.examCategory = appliedFilters.assessmentType;
+    if (appliedFilters.examSubtype) {
+      newFilters.examSubtype = appliedFilters.examSubtype;
     }
     if (appliedFilters.status) {
       newFilters.status = appliedFilters.status as "draft" | "published" | "scheduled" | "archived";
@@ -85,21 +86,31 @@ export default function ExamsPage() {
       return;
     }
     
-    // For regular exams, navigate using the helper function to get the correct API exam type
-    const examType = getApiExamType(exam.type);
-    
-    if (examType === 'proctored') {
+    // For regular exams, navigate based on examCategory
+    if (exam.examCategory === 'proctored') {
       router.push(`/admin/exams/proctored/${exam.id}`);
-    } else if (examType === 'practice_assignment') {
+    } else if (exam.examCategory === 'practice_assignment') {
       router.push(`/admin/exams/practice-assignment/${exam.id}`);
+    } else if (exam.examCategory === 'practicum') {
+      router.push(`/admin/exams/practicum/${exam.id}`);
     } else {
-      router.push(`/admin/exams/${examType}/${exam.id}`);
+      // Fallback
+      router.push(`/admin/exams/${exam.examCategory}/${exam.id}`);
     }
   };
 
   const handleDuplicate = (exam: Exam) => {
     setExamToDuplicate(exam);
     setDuplicateDialogOpen(true);
+  };
+
+  const handleCreatePostAssessment = async (exam: Exam) => {
+    try {
+      await duplicateAsPostAssessmentMutation.mutateAsync(exam.id);
+    } catch (error) {
+      console.error("Failed to create post-assessment:", error);
+      // Error is already handled by the mutation hook
+    }
   };
 
   const handleDuplicateConfirm = async () => {
@@ -158,8 +169,8 @@ export default function ExamsPage() {
   };
 
   const handleFiltersChange = (newFilters: {
-    examType?: string;
-    assessmentType?: string;
+    examCategory?: string;
+    examSubtype?: string;
     status?: string;
   }) => {
     setAppliedFilters(newFilters);
@@ -169,7 +180,7 @@ export default function ExamsPage() {
     setAppliedFilters({});
   };
 
-  const hasActiveFilters = !!(appliedFilters.examType || appliedFilters.assessmentType || appliedFilters.status);
+  const hasActiveFilters = !!(appliedFilters.examCategory || appliedFilters.examSubtype || appliedFilters.status);
 
   // Convert API data to frontend format
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
@@ -256,9 +267,11 @@ export default function ExamsPage() {
                       exam={exam}
                       onEdit={handleEdit}
                       onDuplicate={handleDuplicate}
+                      onCreatePostAssessment={handleCreatePostAssessment}
                       onDelete={handleDelete}
                       isDeleting={deleteExamMutation.isPending}
                       isDuplicating={duplicateExamMutation.isPending}
+                      isCreatingPostAssessment={duplicateAsPostAssessmentMutation.isPending}
                     />
                   ))}
 

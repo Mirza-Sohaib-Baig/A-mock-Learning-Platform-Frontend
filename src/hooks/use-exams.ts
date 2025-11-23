@@ -71,4 +71,37 @@ export function useDuplicateExam() {
       }
     },
   });
+}
+
+export function useDuplicateAsPostAssessment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (examId: string) => ExamsApiService.duplicateAsPostAssessment(examId),
+    onSuccess: (data) => {
+      toast.success("Post-Assessment created successfully");
+      // Invalidate all exam-related queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ["exams"] });
+      
+      if (data?.data?.examId) {
+        console.log("Created post-assessment ID:", data.data.examId);
+      }
+    },
+    onError: (error: any) => {
+      console.error("Failed to create post-assessment:", error);
+      
+      // Handle authentication errors specifically
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        toast.error("Authentication failed. Please sign in again.");
+      } else if (error?.response?.status === 400) {
+        toast.error(error?.response?.data?.message || "Only Pre-Assessment exams can be duplicated as Post-Assessments");
+      } else if (error?.response?.status === 404) {
+        toast.error("Pre-Assessment not found. It may have been deleted.");
+      } else if (error?.response?.status === 409) {
+        toast.error(error?.response?.data?.message || "A Post-Assessment already exists for this course");
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to create post-assessment. Please try again.");
+      }
+    },
+  });
 } 
