@@ -45,6 +45,7 @@ export interface Exam {
   createdAt: Date;
   updatedAt: Date;
   examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework" | "pre_assessment" | "post_assessment";
+  studentsTaken?: number;
 }
 
 export interface ExamFormData {
@@ -85,7 +86,7 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     },
     totalMarks: apiExam.totalMarks || apiExam.examScore,
     passingMarks: typeof apiExam.passingMarks === 'string' ? parseFloat(apiExam.passingMarks) : apiExam.passingMarks || apiExam.passingScore,
-    questions: apiExam.questions || 0,
+    questions: apiExam.questions || apiExam.questionCount || 0,
     type: apiExam.type || mapExamTypeToFrontend(apiExam.examType),
     duration: apiExam.duration,
     scheduledAt: new Date(apiExam.scheduledAt || apiExam.examDate),
@@ -97,6 +98,7 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     createdAt: new Date(apiExam.createdAt),
     updatedAt: new Date(apiExam.updatedAt),
     examCategory: examCategory,
+    studentsTaken: apiExam.studentsTaken || 0,
   };
 }
 

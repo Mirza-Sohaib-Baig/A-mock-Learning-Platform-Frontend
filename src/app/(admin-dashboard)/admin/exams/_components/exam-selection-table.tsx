@@ -9,6 +9,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Exam } from "@/types/exam";
+import { format } from "date-fns";
 
 interface ExamSelectionTableProps {
   exams: Exam[];
@@ -72,6 +73,15 @@ export function ExamSelectionTable({
               Questions
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
+              Exam Date
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium">
+              Exam Time
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium">
+              Students Taken
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium">
               Status
             </TableHead>
           </TableRow>
@@ -101,6 +111,15 @@ export function ExamSelectionTable({
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {exam.questions || 0}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {exam.scheduledAt ? format(new Date(exam.scheduledAt), "MMM dd, yyyy") : 'N/A'}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {exam.scheduledAt ? format(new Date(exam.scheduledAt), "h:mm a") : 'N/A'}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {exam.studentsTaken || 0}
               </TableCell>
               <TableCell>
                 <Badge 
