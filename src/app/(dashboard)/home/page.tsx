@@ -18,6 +18,7 @@ import { ResumeCourseBanner } from "./_components/resume-course-banner";
 import { Upcoming } from "./_components/upcoming";
 import { useUpcomingExams } from "@/hooks/use-upcoming-exams";
 import { useEvents } from "@/hooks/use-events";
+import { TimezoneInitializer } from "@/components/timezone-initializer";
 
 export default function Home() {
   const router = useRouter();
@@ -131,6 +132,7 @@ export default function Home() {
 
   return (
     <>
+      <TimezoneInitializer />
       <Header>
         <div>
           <h5 className="font-semibold text-lg">Welcome William</h5>

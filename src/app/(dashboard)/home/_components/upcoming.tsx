@@ -5,6 +5,7 @@ import { Calendar } from "lucide-react";
 import { UpcomingExamBooking } from "@/services/upcoming-exams-api";
 import { EventCard } from "@/services/events-api";
 import { format } from "date-fns";
+import { parseBackendDate } from "@/lib/timezone-utils";
 
 interface UpcomingItem {
   id: string;
@@ -16,6 +17,9 @@ interface UpcomingItem {
   // For navigation
   examId?: string;
   eventId?: string;
+  // Original date strings from backend (for timezone-preserving formatting)
+  startTimeString?: string;
+  endTimeString?: string;
 }
 
 interface UpcomingProps {
@@ -43,7 +47,31 @@ function formatDuration(hours: number): string {
 }
 
 // Format date and time for display (e.g., "Dec 1, 1:05 PM - 2:05 PM")
-function formatDateTime(startTime: Date, endTime: Date): string {
+// Backend sends dates in user's profile timezone, so we extract components directly
+function formatDateTime(startTime: Date, endTime: Date, startTimeString?: string, endTimeString?: string): string {
+  // Try to extract from original ISO strings to avoid browser timezone conversion
+  if (startTimeString && endTimeString) {
+    const startMatch = startTimeString.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    const endMatch = endTimeString.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    
+    if (startMatch && endMatch) {
+      const [, , startMonth, startDay, startHour, startMinute] = startMatch;
+      const [, , , , endHour, endMinute] = endMatch;
+      
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const monthName = monthNames[parseInt(startMonth) - 1];
+      const dayNum = parseInt(startDay);
+      
+      const startHour12 = parseInt(startHour) % 12 || 12;
+      const startAmpm = parseInt(startHour) >= 12 ? "PM" : "AM";
+      const endHour12 = parseInt(endHour) % 12 || 12;
+      const endAmpm = parseInt(endHour) >= 12 ? "PM" : "AM";
+      
+      return `${monthName} ${dayNum}, ${startHour12}:${startMinute} ${startAmpm} - ${endHour12}:${endMinute} ${endAmpm}`;
+    }
+  }
+  
+  // Fallback: use date-fns format (will convert to browser timezone)
   const dateStr = format(startTime, "MMM d");
   const startTimeStr = format(startTime, "h:mm a");
   const endTimeStr = format(endTime, "h:mm a");
@@ -63,12 +91,20 @@ export function Upcoming({ exams, events }: UpcomingProps) {
         return;
       }
 
-      const dateTimeStr = `${exam.timeslot.date}T${exam.timeslot.startTime}`;
-      const startTime = new Date(dateTimeStr);
-      const endTimeStr = `${exam.timeslot.date}T${exam.timeslot.endTime}`;
-      const endTime = new Date(endTimeStr);
+      // Backend already converts dates to user's timezone
+      // For exams, we need to construct from date/time strings if not already in ISO format
+      // If timeslot has full ISO datetime, use it; otherwise construct it
+      const startTimeStr = exam.timeslot.startTime?.includes("T") 
+        ? exam.timeslot.startTime 
+        : `${exam.timeslot.date}T${exam.timeslot.startTime}`;
+      const endTimeStr = exam.timeslot.endTime?.includes("T")
+        ? exam.timeslot.endTime
+        : `${exam.timeslot.date}T${exam.timeslot.endTime}`;
+      
+      const startTime = parseBackendDate(startTimeStr);
+      const endTime = parseBackendDate(endTimeStr);
 
-      if (!isNaN(startTime.getTime()) && !isNaN(endTime.getTime())) {
+      if (startTime && endTime && !isNaN(startTime.getTime()) && !isNaN(endTime.getTime())) {
         upcomingItems.push({
           id: exam.bookingId,
           title: exam.exam.title,
@@ -77,6 +113,9 @@ export function Upcoming({ exams, events }: UpcomingProps) {
           type: "exam",
           durationHours: calculateDurationHours(startTime, endTime),
           examId: exam.exam.examId,
+          // Store original date strings for formatting
+          startTimeString: startTimeStr,
+          endTimeString: endTimeStr,
         });
       }
     } catch (error) {
@@ -87,10 +126,11 @@ export function Upcoming({ exams, events }: UpcomingProps) {
   // Add events
   events.forEach((event) => {
     try {
-      const startTime = new Date(event.startTime);
-      const endTime = new Date(event.endTime);
+      // Backend already converts dates to user's timezone - parse as-is
+      const startTime = parseBackendDate(event.startTime);
+      const endTime = parseBackendDate(event.endTime);
 
-      if (!isNaN(startTime.getTime()) && !isNaN(endTime.getTime())) {
+      if (startTime && endTime && !isNaN(startTime.getTime()) && !isNaN(endTime.getTime())) {
         upcomingItems.push({
           id: event.id,
           title: event.title,
@@ -99,7 +139,10 @@ export function Upcoming({ exams, events }: UpcomingProps) {
           type: "event",
           durationHours: calculateDurationHours(startTime, endTime),
           eventId: event.id,
-        });
+          // Store original date strings for formatting
+          startTimeString: event.startTime,
+          endTimeString: event.endTime,
+        } as any);
       }
     } catch (error) {
       console.error("Error processing event:", error);
@@ -150,7 +193,12 @@ export function Upcoming({ exams, events }: UpcomingProps) {
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-gray-500">
                   <Calendar className="h-3 w-3" />
-                  <span>{formatDateTime(item.startTime, item.endTime)}</span>
+                  <span>{formatDateTime(
+                    item.startTime, 
+                    item.endTime,
+                    item.startTimeString,
+                    item.endTimeString
+                  )}</span>
                 </div>
               </div>
             </div>

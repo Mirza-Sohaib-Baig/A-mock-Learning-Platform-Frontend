@@ -63,6 +63,7 @@ export interface UserProfile {
   portfolioUrl?: string;
   phone?: string;
   username?: string; // Keep for backwards compatibility
+  timezone?: string;
   resumePath?: string | null;
   skillsAndInterests: string[];
   careerStage?: string;
@@ -148,6 +149,7 @@ export interface UpdateProfileRequest {
   phone?: string;
   username?: string;
   email?: string;
+  timezone?: string;
   skillsAndInterests?: string[];
   careerStage?: string;
   // Profile visibility settings

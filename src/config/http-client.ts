@@ -1,8 +1,26 @@
 import axios from "axios";
+import { detectBrowserTimezone } from "@/lib/timezone-utils";
 
 export const httpClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api",
 });
+
+/**
+ * Get the current timezone to use for API requests
+ * - First tries to get from localStorage (user's saved preference)
+ * - Falls back to browser timezone detection
+ */
+function getCurrentTimezone(): string {
+  if (typeof window !== "undefined") {
+    // Try to get from localStorage (saved user preference)
+    const savedTimezone = localStorage.getItem("user_timezone");
+    if (savedTimezone) {
+      return savedTimezone;
+    }
+  }
+  // Fall back to browser timezone
+  return detectBrowserTimezone();
+}
 
 // Debug logging for API calls
 console.log(
@@ -29,6 +47,12 @@ httpClient.interceptors.request.use(
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      
+      // Add timezone header for backend conversion
+      // NOTE: Backend primarily uses timezone from user profile (database)
+      // X-Timezone header is only used as fallback if profile timezone doesn't exist
+      const timezone = getCurrentTimezone();
+      config.headers["X-Timezone"] = timezone;
     }
 
     console.log("🌐 HTTP Request:", {
@@ -53,6 +77,7 @@ httpClient.interceptors.request.use(
 // Response interceptor to handle auth errors
 httpClient.interceptors.response.use(
   (response) => {
+    
     console.log("🌐 HTTP Response:", {
       status: response.status,
       url: response.config?.url,

@@ -190,7 +190,7 @@ export default function EventsPage() {
 function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
   const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
   const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, hostRole: mappedCoach as any, search: search || undefined });
   
   // Safely extract events array from response
   let eventsList: EventCardType[] = [];
@@ -522,6 +522,23 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
   
   const { date, time } = useMemo(() => {
     try {
+      // Backend sends dates in user's profile timezone (e.g., "2025-11-01T03:05:25+09:00")
+      // Extract date/time directly from the ISO string to avoid browser timezone conversion
+      const isoMatch = event.startTime.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+      if (isoMatch) {
+        const [, year, month, day, hour, minute] = isoMatch;
+        const monthIndex = parseInt(month) - 1;
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const hour12 = parseInt(hour) % 12 || 12;
+        const ampm = parseInt(hour) >= 12 ? "PM" : "AM";
+        
+        return {
+          date: `${monthNames[monthIndex]} ${parseInt(day)}, ${year}`,
+          time: `${hour12}:${minute} ${ampm}`,
+        };
+      }
+      
+      // Fallback: use Date parsing (will convert to browser timezone)
       const d = new Date(event.startTime);
       return {
         date: d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),

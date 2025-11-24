@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -22,6 +23,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
 import { useAuth } from "@/hooks/use-auth";
 import { UpdateProfileRequest } from "@/types/profile";
+import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -29,8 +31,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-// Base schema without timezone
-const baseUserInfoSchema = z.object({
+// User info schema with timezone for all users
+const userInfoSchema = z.object({
   email: z
     .string()
     .min(1, "Email is required")
@@ -44,30 +46,47 @@ const baseUserInfoSchema = z.object({
       "Username can only contain letters, numbers, and underscores"
     ),
   phoneNumber: z.string().min(1, "Phone number is required"),
-});
-
-// Schema with timezone for admin users
-const adminUserInfoSchema = baseUserInfoSchema.extend({
   timezone: z.string().min(1, "Timezone is required"),
 });
 
-type BaseUserInfoFormData = z.infer<typeof baseUserInfoSchema>;
-type AdminUserInfoFormData = z.infer<typeof adminUserInfoSchema>;
-type UserInfoFormData = BaseUserInfoFormData | AdminUserInfoFormData;
+type UserInfoFormData = z.infer<typeof userInfoSchema>;
 
-// Popular timezone options
+// Comprehensive timezone options
 const timezoneOptions = [
   { value: "America/New_York", label: "Eastern Time (ET)" },
   { value: "America/Chicago", label: "Central Time (CT)" },
+  { value: "America/Denver", label: "Mountain Time (MT)" },
+  { value: "America/Phoenix", label: "Mountain Time - Arizona (MST)" },
   { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
+  { value: "America/Anchorage", label: "Alaska Time (AKT)" },
+  { value: "Pacific/Honolulu", label: "Hawaii Time (HST)" },
+  { value: "America/Toronto", label: "Eastern Time - Canada (ET)" },
+  { value: "America/Vancouver", label: "Pacific Time - Canada (PT)" },
+  { value: "Europe/London", label: "Greenwich Mean Time (GMT)" },
+  { value: "Europe/Paris", label: "Central European Time (CET)" },
+  { value: "Europe/Berlin", label: "Central European Time - Germany (CET)" },
+  { value: "Europe/Madrid", label: "Central European Time - Spain (CET)" },
+  { value: "Europe/Rome", label: "Central European Time - Italy (CET)" },
+  { value: "Europe/Amsterdam", label: "Central European Time - Netherlands (CET)" },
+  { value: "Asia/Tokyo", label: "Japan Standard Time (JST)" },
+  { value: "Asia/Shanghai", label: "China Standard Time (CST)" },
+  { value: "Asia/Hong_Kong", label: "Hong Kong Time (HKT)" },
+  { value: "Asia/Singapore", label: "Singapore Time (SGT)" },
+  { value: "Asia/Dubai", label: "Gulf Standard Time (GST)" },
+  { value: "Asia/Kolkata", label: "India Standard Time (IST)" },
+  { value: "Australia/Sydney", label: "Australian Eastern Time (AET)" },
+  { value: "Australia/Melbourne", label: "Australian Eastern Time - Melbourne (AET)" },
+  { value: "America/Sao_Paulo", label: "Brasilia Time (BRT)" },
+  { value: "America/Mexico_City", label: "Central Time - Mexico (CST)" },
 ];
 
 export function AccountInfoModal() {
   const [open, setOpen] = useState(false);
   const user = useUser((state) => state.user);
   const { fetchUser } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Check if user is admin
+  // Check if user is admin (for display purposes only)
   const learnerRoles = ["Learner", "Student", "learner", "student"];
   const isAdmin = user ? !learnerRoles.some(role => user.roles.includes(role)) : false;
 
@@ -80,12 +99,12 @@ export function AccountInfoModal() {
   const updateProfileMutation = useUpdateProfile();
 
   const form = useForm<UserInfoFormData>({
-    resolver: zodResolver(isAdmin ? adminUserInfoSchema : baseUserInfoSchema),
+    resolver: zodResolver(userInfoSchema),
     defaultValues: {
       email: "",
       username: "",
       phoneNumber: "",
-      ...(isAdmin && { timezone: "America/New_York" }),
+      timezone: "America/New_York", // Default timezone for all users
     },
   });
 
@@ -104,34 +123,54 @@ export function AccountInfoModal() {
         email: profile.user.email || "",
         username: derivedUsername,
         phoneNumber: profile.phone || "",
-        ...(isAdmin && { timezone: (profile as any).timezone || "America/New_York" }),
+        timezone: profile.timezone || "America/New_York",
       });
     }
   }, [profile, form, isAdmin, open]);
 
   const onSubmit = async (data: UserInfoFormData) => {
     try {
+      // Check if timezone actually changed
+      const currentProfileTimezone = profile?.timezone || null;
+      const newTimezone = data.timezone;
+      const timezoneChanged = currentProfileTimezone !== newTimezone;
+      
       const updateData: UpdateProfileRequest = {
         username: data.username,
         phone: data.phoneNumber,
+        timezone: data.timezone,
         // Email is disabled - not included in update
-        ...(isAdmin && { timezone: (data as AdminUserInfoFormData).timezone }),
       };
 
       const updatedProfile = await updateProfileMutation.mutateAsync(updateData);
       
-      // Debug logging
-      console.log("Account Info Modal - Profile updated:", {
-        requestData: updateData,
-        responseData: updatedProfile,
-        usernameInUser: updatedProfile?.user?.username,
-        usernameInProfile: updatedProfile?.username,
-      });
+      // Sync timezone to localStorage if it was updated
+      if (updateData.timezone && typeof window !== "undefined") {
+        localStorage.setItem("user_timezone", updateData.timezone);
+      }
       
       // Refetch user data to update username in the user state
       const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
       if (token) {
         await fetchUser(token);
+      }
+      
+      // If timezone was updated, invalidate all queries to refetch with new timezone
+      if (timezoneChanged && updateData.timezone) {
+        // Ensure localStorage is updated immediately
+        if (typeof window !== "undefined") {
+          localStorage.setItem("user_timezone", updateData.timezone);
+        }
+        
+        // Invalidate date-related queries (non-blocking - they'll refetch when components mount)
+        // Backend reads timezone from profile immediately, so no need to wait
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
+        queryClient.invalidateQueries({ queryKey: ["exams"] });
+        queryClient.invalidateQueries({ queryKey: ["bookings"] });
+        
+        // Profile query is already refetched above, so no need to invalidate it again
+        // If times don't update, user can manually refresh
       }
       
       toast.success("Account information updated successfully!");
@@ -210,6 +249,9 @@ export function AccountInfoModal() {
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Edit Account Information</DialogTitle>
+          <DialogDescription>
+            Update your account details including username, phone number, and timezone preference.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -272,33 +314,33 @@ export function AccountInfoModal() {
               )}
             />
 
-            {/* Timezone field - Only show for admin users */}
-            {isAdmin && (
-              <FormField
-                control={form.control}
-                name="timezone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Timezone</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select your timezone" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {timezoneOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name="timezone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Preferred Timezone</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select your timezone" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {timezoneOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    All dates and times will be displayed in your preferred timezone.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="flex justify-end space-x-2">
               <Button

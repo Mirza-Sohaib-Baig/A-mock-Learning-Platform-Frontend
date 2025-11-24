@@ -140,15 +140,13 @@ export default function UserInformationPage() {
             </p>
           </InfoCardContent>
           
-          {/* Timezone - Only show for admin users */}
-          {isAdmin && (
-            <InfoCardContent className="space-y-1">
-              <p className="text-sm font-medium">Timezone</p>
-              <p className="text-sm text-muted-foreground">
-                {formatTimezone((profile as any)?.timezone)}
-              </p>
-            </InfoCardContent>
-          )}
+          {/* Timezone - Show for all users */}
+          <InfoCardContent className="space-y-1">
+            <p className="text-sm font-medium">Preferred Timezone</p>
+            <p className="text-sm text-muted-foreground">
+              {formatTimezone(profile?.timezone)}
+            </p>
+          </InfoCardContent>
         </InfoCard>
       )}
 
