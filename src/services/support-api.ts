@@ -101,8 +101,11 @@ export const supportApi = {
   // List support tickets
   getTickets: async (params?: {
     status?: string;
+    priority?: string;
+    search?: string;
     limit?: number;
     offset?: number;
+    all?: boolean; // If true, get all tickets (superadmin only)
   }): Promise<SupportTicketListResponse> => {
     const response = await httpClient.get("/support/tickets", { params });
     return response.data;
@@ -125,13 +128,31 @@ export const supportApi = {
       assignedTo?: string;
     }
   ): Promise<SupportTicket> => {
-    const response = await httpClient.patch(`/support/tickets/${id}`, data);
+    const response = await httpClient.put(`/support/tickets/${id}`, data);
     return response.data;
   },
 
   // Delete ticket
   deleteTicket: async (id: string): Promise<void> => {
     await httpClient.delete(`/support/tickets/${id}`);
+  },
+
+  // Get attachments for a ticket
+  getAttachments: async (ticketId: string): Promise<{ attachments: Attachment[] }> => {
+    const response = await httpClient.get(`/support/tickets/${ticketId}/attachments`);
+    // Handle nested response structure: response.data.data.attachments
+    if (response.data?.data?.attachments) {
+      return { attachments: response.data.data.attachments };
+    }
+    // Fallback for direct attachments array
+    if (response.data?.attachments) {
+      return { attachments: response.data.attachments };
+    }
+    // Fallback for array response
+    if (Array.isArray(response.data)) {
+      return { attachments: response.data };
+    }
+    return { attachments: [] };
   },
 
   // Upload attachments to ticket

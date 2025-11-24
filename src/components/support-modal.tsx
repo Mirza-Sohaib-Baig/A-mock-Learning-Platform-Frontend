@@ -14,6 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { supportApi, SupportTicket } from "@/services/support-api";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminRole } from "@/lib/role-utils";
 
 interface SupportModalProps {
   open: boolean;
@@ -22,6 +25,14 @@ interface SupportModalProps {
 
 export function SupportModal({ open, onOpenChange }: SupportModalProps) {
   const [activeTab, setActiveTab] = useState("support-ticket");
+  const router = useRouter();
+  const { user } = useAuth();
+  const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
+
+  const handleViewAllTickets = () => {
+    onOpenChange(false);
+    router.push("/support/tickets");
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -33,16 +44,15 @@ export function SupportModal({ open, onOpenChange }: SupportModalProps) {
           <div className="flex items-center justify-between">
             <SheetTitle className="text-xl font-semibold">Support</SheetTitle>
             <div className="flex items-center gap-3">
-              <Button
-                size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-                onClick={() => {
-                  // TODO: Navigate to all tickets page
-                  console.log("View all tickets");
-                }}
-              >
-                View All Tickets
-              </Button>
+              {isSuperAdmin && (
+                <Button
+                  size="sm"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  onClick={handleViewAllTickets}
+                >
+                  View All Tickets
+                </Button>
+              )}
               <button
                 onClick={() => onOpenChange(false)}
                 className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
@@ -99,6 +109,7 @@ export function SupportModal({ open, onOpenChange }: SupportModalProps) {
 }
 
 function SupportTicketTab() {
+  const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
@@ -109,16 +120,25 @@ function SupportTicketTab() {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
 
   // Fetch tickets on component mount and when form is closed
+  // Only fetch tickets created by the current user
   useEffect(() => {
-    if (!showForm) {
+    if (!showForm && user) {
       fetchTickets();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showForm]);
+  }, [showForm, user]);
 
   const fetchTickets = async () => {
+    if (!user?.userId) {
+      setIsLoadingTickets(false);
+      setTickets([]);
+      return;
+    }
+
     setIsLoadingTickets(true);
     try {
+      // Fetch tickets - backend should return only current user's tickets when all is not set
+      // We explicitly don't pass all: true to ensure we only get user's own tickets
       const response = await supportApi.getTickets();
       console.log("Tickets API response:", response);
       
@@ -144,15 +164,29 @@ function SupportTicketTab() {
         ticketsList = responseAny.items;
       }
       
-      console.log("Parsed tickets list:", ticketsList);
-      setTickets(ticketsList);
+      // Filter to only show tickets created by the current user (client-side safety check)
+      const userTickets = ticketsList.filter(
+        (ticket) => ticket.userId === user.userId
+      );
+      
+      console.log("Parsed tickets list (filtered by user):", userTickets);
+      setTickets(userTickets);
       setHasLoadedOnce(true);
     } catch (error: any) {
       console.error("Error fetching tickets:", error);
       console.error("Error response:", error.response?.data);
-      // Only show error toast if we've loaded tickets before (refresh scenario)
-      if (hasLoadedOnce) {
-        toast.error("Failed to refresh tickets");
+      
+      // Handle 403 Forbidden - user is not a superadmin
+      if (error.response?.status === 403) {
+        // Non-superadmins cannot view tickets - show empty state
+        setTickets([]);
+        setHasLoadedOnce(true);
+        // Don't show error toast for 403 - it's expected for non-superadmins
+      } else {
+        // Other errors - show toast only if we've loaded tickets before
+        if (hasLoadedOnce) {
+          toast.error("Failed to refresh tickets");
+        }
       }
     } finally {
       setIsLoadingTickets(false);

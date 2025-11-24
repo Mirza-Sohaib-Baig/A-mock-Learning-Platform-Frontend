@@ -18,6 +18,19 @@ console.log("🌐 Environment variables:", {
 // Request interceptor to add auth token
 httpClient.interceptors.request.use(
   (config) => {
+    // Ensure headers object exists
+    if (!config.headers) {
+      config.headers = {} as any;
+    }
+
+    // Add authorization token if available
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("access_token");
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
     console.log("🌐 HTTP Request:", {
       method: config.method?.toUpperCase(),
       url: config.url || "undefined",
@@ -26,15 +39,10 @@ httpClient.interceptors.request.use(
         config.baseURL && config.url
           ? config.baseURL + config.url
           : "undefined",
+      hasAuth: !!config.headers.Authorization,
       headers: config.headers,
     });
 
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("access_token");
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
     return config;
   },
   (error) => {

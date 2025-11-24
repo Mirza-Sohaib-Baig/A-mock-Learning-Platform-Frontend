@@ -1,7 +1,14 @@
 export interface UpcomingExam {
   bookingId: string;
-  status: "booked" | "cancelled" | "completed";
+  status: "booked" | "cancelled" | "completed" | "no_show";
   bookingDate: string;
+  // Top-level computed fields (provided by backend)
+  questionCount: number;
+  canStart: boolean;
+  canCancel: boolean;
+  canReschedule: boolean;
+  daysUntilExam: number;
+  requiresOnlinePresence: boolean;
   course: {
     courseId: string;
     title: string;
@@ -10,7 +17,7 @@ export interface UpcomingExam {
   exam: {
     examId: string;
     title: string;
-    description: string;
+    description?: string;
     examType: "proctored" | "practice_assignment" | "practicum";
     examCategory:
       | "quiz"
@@ -22,7 +29,7 @@ export interface UpcomingExam {
       | "homework";
     duration: number;
     maxAttempts: number;
-    instructions: string;
+    instructions?: string;
     passingScore: number;
   };
   timeslot: {
@@ -31,13 +38,5 @@ export interface UpcomingExam {
     startTime: string;
     endTime: string;
     status: "available" | "booked" | "full";
-  };
-  computed: {
-    questionCount: number;
-    canStart: boolean;
-    canCancel: boolean;
-    canReschedule: boolean;
-    daysUntilExam: number;
-    requiresOnlinePresence: boolean;
-  };
+  } | null; // null for pre-assessments without timeslots
 }

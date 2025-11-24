@@ -17,17 +17,37 @@ export function useCreateScheduledCourse() {
 
   return useMutation({
     mutationFn: createScheduledCourse,
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["scheduled-courses"] });
+      // Invalidate the specific course's scheduled course query if courseId is present
+      if (data?.data?.courseId) {
+        queryClient.invalidateQueries({
+          queryKey: ["scheduled-course", "course", data.data.courseId],
+        });
+      }
       toast.success("Instructor-led course scheduled successfully.");
     },
     onError: (error: any) => {
       console.error("Error creating scheduled course:", error);
-      toast.error(
-        `Failed to create scheduled course: ${
-          error.response?.data?.message || error.message || "Please try again."
-        }`
-      );
+      
+      // Extract error message from API response
+      let errorMessage = "Failed to create scheduled course. Please try again.";
+      
+      if (error?.response?.data) {
+        const apiError = error.response.data;
+        if (apiError.message) {
+          // Handle array of messages
+          if (Array.isArray(apiError.message)) {
+            errorMessage = apiError.message.join(", ");
+          } else if (typeof apiError.message === "string") {
+            errorMessage = apiError.message;
+          }
+        }
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
     },
   });
 }
@@ -87,11 +107,18 @@ export function useUpdateScheduledCourse() {
       ...payload
     }: UpdateScheduledCourseRequest) =>
       updateScheduledCourse(scheduledCourseId, payload),
-    onSuccess: (_, variables) => {
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["scheduled-courses"] });
       queryClient.invalidateQueries({
         queryKey: ["scheduled-course", variables.scheduledCourseId],
       });
+      // Invalidate the course-specific scheduled course query if courseId is present
+      const courseId = data?.data?.courseId || variables.courseId;
+      if (courseId) {
+        queryClient.invalidateQueries({
+          queryKey: ["scheduled-course", "course", courseId],
+        });
+      }
       toast.success("Scheduled course updated successfully!");
     },
     onError: (error: any) => {
