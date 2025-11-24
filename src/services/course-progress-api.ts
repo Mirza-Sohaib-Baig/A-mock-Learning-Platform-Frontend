@@ -164,6 +164,10 @@ export interface HierarchicalCourseProgress {
   lastAccessed?: string;
   completedAt?: string;
   modules: HierarchicalModuleProgress[];
+  // Position restoration fields (NEW)
+  currentLessonSlug?: string;
+  currentModuleSlug?: string;
+  currentFilePath?: string | null;
   // Pre-assessment fields
   preAssessmentRequired?: boolean;
   preAssessmentCompleted?: boolean;
@@ -306,27 +310,69 @@ export class CourseProgressAPI {
     console.log('🔍 Fetching hierarchical progress for course:', courseId);
     
     const response = await httpClient.get<any>(
-      `/courses/${courseId}/progress`
+      `/courses/${courseId}/progress`,
+      {
+        // Handle 304 responses properly - axios will use cache if available
+        headers: {
+          'Cache-Control': 'no-cache', // Force fresh request on initial load
+        },
+        validateStatus: (status) => {
+          // Accept both 200 (OK) and 304 (Not Modified) responses
+          return status === 200 || status === 304;
+        },
+      }
     );
     
-    console.log('✅ Hierarchical progress API response:', response.data);
+    console.log('✅ Hierarchical progress API response:', {
+      status: response.status,
+      hasData: !!response.data,
+      dataKeys: response.data ? Object.keys(response.data) : [],
+      fullData: JSON.stringify(response.data, null, 2),
+    });
     
-    // Extract the data from response
-    const data = response.data.data || response.data;
+    // Backend returns: { success: true, message: "...", data: {...} }
+    // httpClient wraps it, so we need to access response.data.data
+    // If response.data.data exists, use it; otherwise fall back to response.data
+    let data = response.data;
+    
+    // Handle the backend response structure: { code, status, message, data: {...} }
+    if (response.data?.data) {
+      console.log('📦 Found nested data.data, using it');
+      console.log('📦 data.data structure:', {
+        hasData: !!response.data.data,
+        dataKeys: response.data.data ? Object.keys(response.data.data) : [],
+        dataType: typeof response.data.data,
+        isArray: Array.isArray(response.data.data),
+        sample: JSON.stringify(response.data.data, null, 2).substring(0, 500),
+      });
+      data = response.data.data;
+    } else if (response.data) {
+      console.log('📦 Using response.data directly');
+      data = response.data;
+    }
     
     if (!data) {
       console.error('❌ No data received from hierarchical progress API');
       throw new Error('No progress data received');
     }
     
-    console.log('📊 Hierarchical progress data:', {
+    // Log the actual structure of data before accessing properties
+    console.log('📊 Hierarchical progress data (parsed):', {
       courseId: data.courseId,
       totalModules: data.totalModules,
       totalLessons: data.totalLessons,
       completedModules: data.completedModules,
       completedLessons: data.completedLessons,
       modulesCount: data.modules?.length,
-      overallStatus: data.overallCompletionStatus
+      modulesKeys: data.modules ? Object.keys(data.modules[0] || {}) : [],
+      overallStatus: data.overallCompletionStatus,
+      currentLessonSlug: data.currentLessonSlug,
+      currentModuleSlug: data.currentModuleSlug,
+      currentFilePath: data.currentFilePath,
+      fullDataKeys: Object.keys(data),
+      firstModule: data.modules?.[0],
+      // Add raw data inspection
+      rawDataSample: JSON.stringify(data, null, 2).substring(0, 1000),
     });
     
     return data as HierarchicalCourseProgress;

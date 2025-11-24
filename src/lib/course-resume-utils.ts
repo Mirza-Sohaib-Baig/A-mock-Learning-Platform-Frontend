@@ -12,14 +12,17 @@ export interface CourseManifest {
   modules: Array<{
     slug: string;
     title: string;
+    isLocked?: boolean;
     lessons: Array<{
       slug: string;
       title: string;
+      isLocked?: boolean;
       files: Array<{
         path: string;
         title: string;
         type: string;
         id?: string;
+        isLocked?: boolean;
       }>;
     }>;
   }>;
@@ -27,7 +30,7 @@ export interface CourseManifest {
 
 /**
  * Determines the best resume point for a course based on progress data
- * Priority: Next incomplete file > Last accessed file > First available file
+ * Priority: Saved position (currentLessonSlug/currentModuleSlug/currentFilePath) > Next incomplete file > Last accessed file > First available file
  */
 export function getResumeTarget(
   progress: HierarchicalCourseProgress | null,
@@ -43,9 +46,136 @@ export function getResumeTarget(
     totalLessons: progress.totalLessons,
     completedLessons: progress.completedLessons,
     lastAccessed: progress.lastAccessed,
+    currentLessonSlug: progress.currentLessonSlug,
+    currentModuleSlug: progress.currentModuleSlug,
+    currentFilePath: progress.currentFilePath,
   });
 
-  // 1. Try to find the next incomplete file (highest priority)
+  // 0. HIGHEST PRIORITY: Use saved position from backend (currentLessonSlug, currentModuleSlug, currentFilePath)
+  if (progress.currentLessonSlug && progress.currentModuleSlug) {
+    console.log("🎯 Attempting to restore saved position:", {
+      moduleSlug: progress.currentModuleSlug,
+      lessonSlug: progress.currentLessonSlug,
+      filePath: progress.currentFilePath,
+    });
+
+    // Find the module and lesson in the manifest
+    const targetModule = manifest.modules.find(
+      (m) => m.slug === progress.currentModuleSlug
+    );
+    const targetLesson = targetModule?.lessons.find(
+      (l) => l.slug === progress.currentLessonSlug
+    );
+
+    if (targetModule && targetLesson) {
+      // 🔒 SECURITY CHECK: Verify the saved position is unlocked before using it
+      const isModuleLocked = targetModule.isLocked || false;
+      const isLessonLocked = targetLesson.isLocked || false;
+      
+      // Check if lesson is unlocked using progress data
+      const progressModule = progress.modules?.find(m => m.moduleSlug === progress.currentModuleSlug);
+      const progressLesson = progressModule?.lessons?.find(l => l.lessonSlug === progress.currentLessonSlug);
+      
+      // Check if previous lessons/modules are completed (unlock check)
+      const isUnlocked = isLessonUnlocked(progressLesson, progressModule, progress);
+      
+      console.log("🔍 Saved position lock check:", {
+        moduleSlug: progress.currentModuleSlug,
+        lessonSlug: progress.currentLessonSlug,
+        isModuleLocked,
+        isLessonLocked,
+        isUnlocked,
+        hasProgressModule: !!progressModule,
+        hasProgressLesson: !!progressLesson,
+      });
+
+      // If the saved position is locked, skip it and fall through to other methods
+      if (isModuleLocked || isLessonLocked || !isUnlocked) {
+        console.warn("⚠️ Saved position is locked, skipping and finding next unlocked content:", {
+          moduleSlug: progress.currentModuleSlug,
+          lessonSlug: progress.currentLessonSlug,
+          isModuleLocked,
+          isLessonLocked,
+          isUnlocked,
+        });
+        // Don't return - fall through to find next unlocked content
+      } else {
+        // Saved position is unlocked, use it
+        let targetFile = targetLesson.files[0]; // Default to first file
+
+        // If currentFilePath is provided, try to find that specific file
+        if (progress.currentFilePath) {
+          const filePath = progress.currentFilePath;
+          const foundFile = targetLesson.files.find(
+            (f) => f.path === filePath || f.path.endsWith(filePath)
+          );
+          if (foundFile && !foundFile.isLocked) {
+            targetFile = foundFile;
+          } else {
+            // Try to extract filename from path and match
+            const fileName = filePath.split("/").pop()?.replace(/\.(html|pdf|mp4)$/, "") || "";
+            const foundFileByName = targetLesson.files.find(
+              (f) => !f.isLocked && (
+                f.title.toLowerCase().includes(fileName.toLowerCase()) ||
+                f.path.toLowerCase().includes(fileName.toLowerCase())
+              )
+            );
+            if (foundFileByName) {
+              targetFile = foundFileByName;
+            }
+          }
+        }
+
+        // Make sure the target file itself is not locked
+        if (targetFile.isLocked) {
+          console.warn("⚠️ Target file is locked, using first unlocked file in lesson");
+          const unlockedFile = targetLesson.files.find(f => !f.isLocked);
+          if (unlockedFile) {
+            targetFile = unlockedFile;
+          } else {
+            console.warn("⚠️ No unlocked files in saved lesson, falling back to other methods");
+            // Fall through to other methods
+          }
+        }
+
+        // Calculate file index
+        let fileIndex = 0;
+        let currentIndex = 0;
+        for (const module of manifest.modules) {
+          for (const lesson of module.lessons) {
+            for (const file of lesson.files) {
+              if (
+                module.slug === progress.currentModuleSlug &&
+                lesson.slug === progress.currentLessonSlug &&
+                file.path === targetFile.path
+              ) {
+                fileIndex = currentIndex;
+                break;
+              }
+              currentIndex++;
+            }
+            if (fileIndex > 0) break;
+          }
+          if (fileIndex > 0) break;
+        }
+
+        const savedPositionTarget: ResumeTarget = {
+          moduleSlug: progress.currentModuleSlug,
+          lessonSlug: progress.currentLessonSlug,
+          filePath: targetFile.path,
+          fileIndex: fileIndex,
+          reason: 'last_accessed', // Using saved position
+        };
+
+        console.log("✅ Resume target: Saved position from backend (unlocked)", savedPositionTarget);
+        return savedPositionTarget;
+      }
+    } else {
+      console.warn("⚠️ Saved position not found in manifest, falling back to other methods");
+    }
+  }
+
+  // 1. Try to find the next incomplete file
   const nextIncompleteTarget = getNextIncompleteFileTarget(progress, manifest);
   if (nextIncompleteTarget) {
     console.log("✅ Resume target: Next incomplete file", nextIncompleteTarget);
@@ -74,10 +204,26 @@ function getLastAccessedFileTarget(progress: HierarchicalCourseProgress): Resume
   let latestModuleSlug = '';
 
   // Find the most recently accessed file across all modules and lessons
+  // BUT: Only consider unlocked files
   for (const module of progress.modules || []) {
+    // Skip locked modules
+    if (module.isLocked) {
+      continue;
+    }
+    
     for (const lesson of module.lessons || []) {
+      // Skip locked lessons
+      if (lesson.isLocked) {
+        continue;
+      }
+      
       if (lesson.files && lesson.files.length > 0) {
         for (const file of lesson.files) {
+          // Skip locked files
+          if (file.isLocked) {
+            continue;
+          }
+          
           if (file.lastAccessed) {
             const fileTime = new Date(file.lastAccessed).getTime();
             const latestTime = latestFile ? new Date(latestFile.lastAccessed!).getTime() : 0;

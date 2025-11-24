@@ -19,6 +19,9 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useUnifiedProgress } from "../_contexts/unified-progress-context";
+import { httpClient } from "@/config/http-client";
+import { unifiedProgressAPI } from "@/services/unified-progress-api";
+import { toast } from "sonner";
 
 export interface ContentItem {
   id: string;
@@ -89,26 +92,19 @@ export function CourseContentSidebar({
   // Use progress data from props if available, otherwise use unified context
   const detailedProgress =
     propDetailedProgress || unifiedProgress?.detailedProgress;
-  const hierarchicalProgress = unifiedProgress?.hierarchicalProgress;
+  const hierarchicalProgressRaw = unifiedProgress?.hierarchicalProgress;
+  // Handle nested data structure: hierarchicalProgress.data.modules or hierarchicalProgress.modules
+  // The API returns { data: { modules: [...] } } but we need to access modules directly
+  const hierarchicalProgress = hierarchicalProgressRaw?.data || hierarchicalProgressRaw;
+  // Extract modules array for easier access
+  const hierarchicalModules = hierarchicalProgress?.modules || [];
+  const progress = unifiedProgress?.progress; // Unified progress for fallback locking
   const isLessonUnlocked =
     propIsLessonUnlocked || unifiedProgress?.isLessonUnlocked || (() => true);
 
-  // Debug: Log progress data (hierarchical API only)
-  console.log("🔍 Sidebar - Progress Data Check (hierarchical API only):", {
-    hasHierarchicalProgress: !!hierarchicalProgress,
-    hierarchicalModulesCount: hierarchicalProgress?.modules?.length,
-    hasIsLessonUnlocked: typeof isLessonUnlocked === "function",
-    timestamp: new Date().toISOString(),
-  });
+  // Removed verbose progress check logging
 
-  // Add debugging for progress changes
-  useEffect(() => {
-    console.log("Sidebar - hierarchicalProgress changed:", {
-      hasProgress: !!hierarchicalProgress,
-      modulesCount: hierarchicalProgress?.modules?.length,
-      timestamp: new Date().toISOString(),
-    });
-  }, [hierarchicalProgress]);
+  // Removed verbose logging
 
   // Convert raw manifest to processed modules for display
   const processedModules = useMemo(() => {
@@ -118,12 +114,7 @@ export function CourseContentSidebar({
     const allItems = getAllContentItems(courseContent);
     const activeItem = allItems[activeFileIndex];
 
-    // Only log when there are significant changes to avoid spam
-    if (activeFileIndex !== -1) {
-      console.log(
-        "🔄 Sidebar - Re-computing processedModules (hierarchical API only)"
-      );
-    }
+    // Removed verbose logging
 
     return courseContent.modules.map((module: any, moduleIndex: number) => {
       // Check if this module contains the active lesson
@@ -139,11 +130,11 @@ export function CourseContentSidebar({
 
       // STRICT: Check if all previous modules are completed first
       let allPreviousModulesCompleted = true;
-      if (moduleIndex > 0 && hierarchicalProgress?.modules) {
+      if (moduleIndex > 0 && hierarchicalModules.length > 0) {
         // Check all previous modules
         for (let i = 0; i < moduleIndex; i++) {
           const prevModuleInManifest = courseContent.modules[i];
-          const prevModuleProgress = hierarchicalProgress.modules.find(
+          const prevModuleProgress = hierarchicalModules.find(
             (m: any) => m.moduleSlug === prevModuleInManifest.slug
           );
 
@@ -164,9 +155,9 @@ export function CourseContentSidebar({
         }
       }
 
-      if (hierarchicalProgress?.modules) {
+      if (hierarchicalModules.length > 0) {
         // BEST: Use hierarchical progress API (has explicit module completion status)
-        const moduleProgress = hierarchicalProgress.modules.find(
+        const moduleProgress = hierarchicalModules.find(
           (m: any) => m.moduleSlug === module.slug
         );
         if (moduleProgress) {
@@ -203,12 +194,12 @@ export function CourseContentSidebar({
         const previousModule = courseContent.modules[moduleIndex - 1];
         let previousModuleAllLessonsCompleted = true;
 
-        // Check if ALL lessons in previous module are completed using hierarchical progress API only
+        // Check if ALL lessons in previous module are completed using hierarchical progress API first
         let completedCount = 0;
         let totalLessonsInPreviousModule = 0;
 
-        if (hierarchicalProgress?.modules) {
-          const previousModuleProgress = hierarchicalProgress.modules.find(
+        if (hierarchicalModules && hierarchicalModules.length > 0) {
+          const previousModuleProgress = hierarchicalModules.find(
             (m: any) => m.moduleSlug === previousModule.slug
           );
           if (previousModuleProgress) {
@@ -217,40 +208,76 @@ export function CourseContentSidebar({
             previousModuleAllLessonsCompleted =
               completedCount === totalLessonsInPreviousModule;
           } else {
-            // Module not found in progress - not completed
-            previousModuleAllLessonsCompleted = false;
+            // Module not found in hierarchical progress - try fallback to unified progress
+            const previousModuleLessons = previousModule.lessons || [];
+            if (progress?.unifiedLessons && previousModuleLessons.length > 0) {
+              // Use unified progress as fallback (same logic as main page)
+              const allPreviousLessonsCompleted = previousModuleLessons.every((lesson: any) => {
+                const lessonProgress = progress.unifiedLessons.find(
+                  (l: any) => {
+                    const manifestSlug = lesson.slug?.toLowerCase();
+                    const progressSlug = l.lessonSlug?.toLowerCase();
+                    if (manifestSlug === progressSlug) return true;
+                    if (manifestSlug && progressSlug) {
+                      return progressSlug.includes(manifestSlug) || manifestSlug.includes(progressSlug);
+                    }
+                    return false;
+                  }
+                );
+                return lessonProgress?.completionStatus === 'completed';
+              });
+              previousModuleAllLessonsCompleted = allPreviousLessonsCompleted && previousModuleLessons.length > 0;
+            } else {
+              // No progress data at all - lock by default
+              previousModuleAllLessonsCompleted = false;
+            }
           }
         } else {
-          // No hierarchical progress - lock by default
-          previousModuleAllLessonsCompleted = false;
+          // No hierarchical progress modules - use unified progress as fallback
+          const previousModuleLessons = previousModule.lessons || [];
+          if (progress?.unifiedLessons && previousModuleLessons.length > 0) {
+            // Use unified progress as fallback (same logic as main page)
+            const allPreviousLessonsCompleted = previousModuleLessons.every((lesson: any) => {
+              const lessonProgress = progress.unifiedLessons.find(
+                (l: any) => {
+                  const manifestSlug = lesson.slug?.toLowerCase();
+                  const progressSlug = l.lessonSlug?.toLowerCase();
+                  if (manifestSlug === progressSlug) return true;
+                  if (manifestSlug && progressSlug) {
+                    return progressSlug.includes(manifestSlug) || manifestSlug.includes(progressSlug);
+                  }
+                  return false;
+                }
+              );
+              return lessonProgress?.completionStatus === 'completed';
+            });
+            previousModuleAllLessonsCompleted = allPreviousLessonsCompleted && previousModuleLessons.length > 0;
+          } else {
+            // No progress data at all - lock by default
+            previousModuleAllLessonsCompleted = false;
+          }
         }
+
+        moduleLocked = !previousModuleAllLessonsCompleted;
 
         // Only log module locking for debugging when needed
         if (moduleLocked) {
           console.log(
-            "🔒 Sidebar - STRICT Module locking check (hierarchical API only):",
+            "🔒 Sidebar - Module locking check:",
             {
               moduleSlug: module.slug,
               moduleIndex,
               previousModuleSlug: previousModule.slug,
-              previousModuleTotalLessons: totalLessonsInPreviousModule,
+              previousModuleTotalLessons: totalLessonsInPreviousModule || previousModule.lessons?.length || 0,
               previousModuleCompletedLessons: completedCount,
-              moduleLocked: !previousModuleAllLessonsCompleted,
+              moduleLocked,
+              usingFallback: hierarchicalModules.length === 0,
             }
           );
         }
-
-        moduleLocked = !previousModuleAllLessonsCompleted;
       }
 
-      // Only log module status for debugging when needed
-      if (moduleLocked || moduleCompleted) {
-        console.log(`🔍 Module ${module.slug} final status:`, {
-          locked: moduleLocked,
-          completed: moduleCompleted,
-          moduleIndex,
-        });
-      }
+      // Removed verbose logging
 
       return {
         id: module.slug,
@@ -281,8 +308,8 @@ export function CourseContentSidebar({
             let previousLessonCompleted = false;
 
             // Check hierarchical progress API for previous lesson completion
-            if (hierarchicalProgress?.modules) {
-              const moduleProgress = hierarchicalProgress.modules.find(
+            if (hierarchicalModules.length > 0) {
+              const moduleProgress = hierarchicalModules.find(
                 (m: any) => m.moduleSlug === module.slug
               );
               if (moduleProgress && moduleProgress.lessons) {
@@ -328,9 +355,9 @@ export function CourseContentSidebar({
               // Priority: hierarchicalProgress > detailedProgress.unifiedLessons > summary API
               let isCompleted = false;
 
-              if (hierarchicalProgress?.modules) {
+              if (hierarchicalModules.length > 0) {
                 // BEST: Use hierarchical progress API
-                const moduleProgress = hierarchicalProgress.modules.find(
+                const moduleProgress = hierarchicalModules.find(
                   (m: any) => m.moduleSlug === module.slug
                 );
                 if (moduleProgress) {
@@ -391,7 +418,7 @@ export function CourseContentSidebar({
     hierarchicalProgress,
     // Use a more stable dependency for hierarchical progress changes
     // Only re-compute when the actual progress data changes, not on every render
-    hierarchicalProgress?.modules?.length,
+    hierarchicalModules.length,
     hierarchicalProgress?.overallCompletionStatus,
     hierarchicalProgress?.completedLessons,
     // Remove isLessonUnlocked dependency as it's causing unnecessary re-renders
@@ -423,7 +450,7 @@ export function CourseContentSidebar({
   useEffect(() => {
     if (!hasInitialized || activeFileIndex === -1) return;
 
-    console.log("📂 Auto-expanding for activeFileIndex:", activeFileIndex);
+    // Removed verbose logging
 
     // Find which module and lesson contain the active file
     processedModules.forEach((module: any) => {
@@ -432,7 +459,7 @@ export function CourseContentSidebar({
       );
 
       if (hasActiveLesson) {
-        console.log("✅ Expanding module:", module.id, module.title);
+        // Removed verbose logging
         
         // Expand this module
         setExpandedState((prev) => ({
@@ -445,12 +472,7 @@ export function CourseContentSidebar({
           const hasActiveItem = lesson.items.some((item: any) => item.active);
           if (hasActiveItem) {
             const lessonKey = `lesson-${module.id}-${lesson.id}`;
-            console.log("✅ Expanding lesson:", {
-              moduleId: module.id,
-              lessonId: lesson.id,
-              lessonTitle: lesson.title,
-              key: lessonKey,
-            });
+            // Removed verbose logging
             
             setExpandedState((prev) => ({
               ...prev,
@@ -475,15 +497,7 @@ export function CourseContentSidebar({
 
   // Debug: Log progress-related changes
   useEffect(() => {
-    console.log(
-      "CourseContentSidebar - modules updated (hierarchical API only):",
-      {
-        moduleCount: modules.length,
-        hierarchicalProgressExists: !!hierarchicalProgress,
-        hierarchicalModulesCount: hierarchicalProgress?.modules?.length,
-        timestamp: new Date().toISOString(),
-      }
-    );
+    // Removed verbose logging
   }, [modules.length, hierarchicalProgress?.modules?.length]);
 
   const toggleModule = (moduleId: string) => {
@@ -895,6 +909,343 @@ export function CourseContentSidebar({
           </button>
         </div>
       )}
+
+      {/* TEST RESET BUTTON - TEMPORARY */}
+      <div className="p-6 flex-shrink-0 border-t border-gray-300">
+        <Button
+          variant="destructive"
+          className="w-full justify-start text-xs font-medium p-2 mb-2"
+          onClick={async () => {
+            if (!confirm("⚠️ TESTING ONLY: This will reset all course progress. Are you sure?")) {
+              return;
+            }
+
+            try {
+              console.log("🔄 Resetting course progress for course:", courseId);
+              console.log("📡 Expected endpoint: DELETE /api/unified-progress/courses/:courseId/reset");
+              console.log("📡 Full URL will be:", `http://localhost:3002/api/unified-progress/courses/${courseId}/reset`);
+              
+              // Use the unified progress API method
+              const response = await unifiedProgressAPI.resetCourseProgress(courseId);
+
+              console.log("📥 Response received:", response);
+
+              // Check if response indicates success
+              if (response?.success) {
+                const resetData = response.data;
+                const lessonsReset = resetData?.lessonsReset || 0;
+                
+                console.log("✅ Course progress reset successfully:", {
+                  courseId: resetData?.courseId,
+                  lessonsReset,
+                  resetAt: resetData?.resetAt,
+                });
+
+                toast.success(
+                  `Course progress reset successfully${lessonsReset > 0 ? ` (${lessonsReset} lessons reset)` : ""}`
+                );
+
+                // Refresh all progress data to reflect the reset
+                console.log("🔄 Refreshing progress data after reset...");
+                if (unifiedProgress?.refreshHierarchicalProgress) {
+                  await unifiedProgress.refreshHierarchicalProgress();
+                }
+                if (unifiedProgress?.refreshAllProgress) {
+                  await unifiedProgress.refreshAllProgress();
+                }
+                if (unifiedProgress?.refreshDetailedProgress) {
+                  await unifiedProgress.refreshDetailedProgress();
+                }
+
+                // Reload the page to see the reset
+                setTimeout(() => {
+                  window.location.reload();
+                }, 1000);
+              } else {
+                // Unexpected response format
+                console.warn("⚠️ Unexpected response format:", response);
+                toast.warning("Progress reset completed, but response format was unexpected");
+              }
+            } catch (error: any) {
+              console.error("❌ Error resetting course progress:", error);
+              console.error("❌ Full error details:", {
+                message: error.message,
+                response: error.response,
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                data: error.response?.data,
+                config: {
+                  url: error.config?.url,
+                  method: error.config?.method,
+                  baseURL: error.config?.baseURL,
+                },
+              });
+
+              // Handle specific error cases
+              if (error.response?.status === 404) {
+                // 404 could mean:
+                // 1. No progress record exists (user hasn't started course)
+                // 2. Endpoint doesn't exist (backend not implemented) - "Cannot DELETE" message
+                // 3. Course not found
+                const errorMessage = error.response?.data?.message || error.message || "Not found";
+                const errorData = error.response?.data || {};
+                
+                console.warn("⚠️ 404 Error details:", {
+                  message: errorMessage,
+                  courseId,
+                  fullError: errorData,
+                  responseData: error.response?.data,
+                  note: "This could mean: (1) No progress exists, (2) Endpoint not implemented, or (3) Course not found",
+                });
+                
+                // Check if it's a routing error (endpoint doesn't exist)
+                // Express.js returns "Cannot DELETE /path" when route doesn't exist
+                // Check both error.message and errorMessage for the pattern
+                const isRoutingError = 
+                  errorMessage.includes("Cannot DELETE") || 
+                  errorMessage.includes("Cannot") && errorMessage.includes("DELETE") ||
+                  error.message?.includes("Cannot DELETE") ||
+                  (error.message?.includes("Cannot") && error.message?.includes("DELETE"));
+                
+                if (isRoutingError) {
+                  toast.error(
+                    "❌ Reset endpoint not found. The backend server may need to be restarted, or the route may not be registered."
+                  );
+                  console.error("❌ Endpoint routing error - the DELETE endpoint is not registered on the backend");
+                  console.error("   Expected: DELETE /api/unified-progress/courses/:courseId/reset");
+                  console.error("   Full URL: http://localhost:3002/api/unified-progress/courses/:courseId/reset");
+                  console.error("   Error message:", errorMessage);
+                  console.error("   Error.message:", error.message);
+                  console.error("   📋 Backend Checklist:");
+                  console.error("      1. Is the route registered in the unified-progress controller?");
+                  console.error("      2. Is the route placed BEFORE more specific routes (like /courses/:courseId/lessons/:lessonSlug)?");
+                  console.error("      3. Has the backend server been restarted after adding the route?");
+                  console.error("      4. Is the unified-progress module properly imported in the main app module?");
+                  console.error("      5. Try testing with curl: curl -X DELETE http://localhost:3002/api/unified-progress/courses/YOUR_COURSE_ID/reset -H 'Authorization: Bearer YOUR_TOKEN'");
+                } 
+                // Check if it's a "course not found" error
+                else if (errorMessage.toLowerCase().includes("course not found")) {
+                  toast.error("Course not found. Please check the course ID.");
+                } 
+                // Check if it's a "progress not found" error
+                else if (errorMessage.toLowerCase().includes("progress not found") || 
+                           errorMessage.toLowerCase().includes("course progress not found")) {
+                  toast.info("No progress found to reset. You may not have started this course yet.");
+                } 
+                // Generic 404
+                else {
+                  toast.warning(
+                    `Reset endpoint returned 404: ${errorMessage}. Check console for details.`
+                  );
+                }
+                
+                // Still refresh progress data in case there's stale data
+                if (unifiedProgress?.refreshHierarchicalProgress) {
+                  await unifiedProgress.refreshHierarchicalProgress();
+                }
+                if (unifiedProgress?.refreshAllProgress) {
+                  await unifiedProgress.refreshAllProgress();
+                }
+              } else if (error.response?.status === 401) {
+                // User not authenticated
+                console.error("❌ Not authenticated (401)");
+                toast.error("You must be logged in to reset course progress");
+              } else {
+                // Other error
+                const errorMessage = 
+                  error.response?.data?.message ||
+                  error.message ||
+                  "Failed to reset course progress. Check console for details.";
+                
+                toast.error(errorMessage);
+              }
+            }
+          }}
+        >
+          🔄 RESET COURSE PROGRESS (TEST)
+        </Button>
+      </div>
+
+      {/* DEBUG BUTTON - TEMPORARY */}
+      <div className="p-6 flex-shrink-0 border-t border-gray-300">
+        <Button
+          variant="outline"
+          className="w-full justify-start text-xs font-medium text-red-600 p-2 mb-2"
+          onClick={() => {
+            console.group("🔍 SIDEBAR DEBUG - Lock Status Analysis");
+            
+            // 1. Check hierarchicalProgress structure
+            console.log("1️⃣ hierarchicalProgress:", {
+              exists: !!hierarchicalProgress,
+              hasModules: hierarchicalModules.length > 0,
+              modulesCount: hierarchicalModules.length,
+              modules: hierarchicalModules.map((m: any) => ({
+                moduleSlug: m.moduleSlug,
+                totalLessons: m.totalLessons,
+                completedLessons: m.completedLessons,
+                completionStatus: m.completionStatus,
+                lessons: m.lessons?.map((l: any) => ({
+                  lessonSlug: l.lessonSlug,
+                  completionStatus: l.completionStatus,
+                })),
+              })),
+              fullObject: hierarchicalProgress,
+            });
+
+            // 2. Check progress (unifiedLessons)
+            console.log("2️⃣ progress (unifiedLessons):", {
+              exists: !!progress,
+              hasUnifiedLessons: !!progress?.unifiedLessons,
+              unifiedLessonsCount: progress?.unifiedLessons?.length || 0,
+              unifiedLessons: progress?.unifiedLessons?.map((l: any) => ({
+                lessonSlug: l.lessonSlug,
+                completionStatus: l.completionStatus,
+                moduleSlug: l.moduleSlug,
+              })),
+              fullObject: progress,
+            });
+
+            // 3. Check courseContent structure
+            console.log("3️⃣ courseContent (manifest):", {
+              exists: !!courseContent,
+              hasModules: !!courseContent?.modules,
+              modulesCount: courseContent?.modules?.length || 0,
+              modules: courseContent?.modules?.map((m: any, idx: number) => ({
+                index: idx,
+                slug: m.slug,
+                title: m.title,
+                lessonsCount: m.lessons?.length || 0,
+                lessons: m.lessons?.map((l: any) => ({
+                  slug: l.slug,
+                  title: l.title,
+                  isLocked: l.isLocked,
+                })),
+              })),
+            });
+
+            // 4. Specific check for module-1 in hierarchicalProgress
+            if (courseContent?.modules?.[0]) {
+              const module1 = courseContent.modules[0];
+              const module1Progress = hierarchicalModules.find(
+                (m: any) => m.moduleSlug === module1.slug
+              );
+              console.log("4️⃣ Module-1 Specific Check:", {
+                manifestSlug: module1.slug,
+                manifestTitle: module1.title,
+                foundInHierarchical: !!module1Progress,
+                hierarchicalSlug: module1Progress?.moduleSlug,
+                hierarchicalTotalLessons: module1Progress?.totalLessons,
+                hierarchicalCompletedLessons: module1Progress?.completedLessons,
+                hierarchicalStatus: module1Progress?.completionStatus,
+                hierarchicalLessons: module1Progress?.lessons?.map((l: any) => ({
+                  lessonSlug: l.lessonSlug,
+                  completionStatus: l.completionStatus,
+                })),
+                // Check in unifiedLessons
+                unifiedLessonsForModule1: progress?.unifiedLessons?.filter(
+                  (l: any) => {
+                    const manifestSlug = module1.slug?.toLowerCase();
+                    const progressModuleSlug = l.moduleSlug?.toLowerCase();
+                    return progressModuleSlug === manifestSlug || 
+                           (manifestSlug && progressModuleSlug?.includes(manifestSlug)) ||
+                           (progressModuleSlug && manifestSlug?.includes(progressModuleSlug));
+                  }
+                ),
+              });
+            }
+
+            // 5. Check for module-2 locking decision
+            if (courseContent?.modules?.[1]) {
+              const module2 = courseContent.modules[1];
+              const module1 = courseContent.modules[0];
+              const module1Progress = hierarchicalModules.find(
+                (m: any) => m.moduleSlug === module1.slug
+              );
+              
+              console.log("5️⃣ Module-2 Locking Decision:", {
+                module2Slug: module2.slug,
+                module2Title: module2.title,
+                previousModuleSlug: module1.slug,
+                previousModuleTitle: module1.title,
+                // Hierarchical check
+                hierarchicalCheck: {
+                  found: !!module1Progress,
+                  totalLessons: module1Progress?.totalLessons,
+                  completedLessons: module1Progress?.completedLessons,
+                  allCompleted: module1Progress?.totalLessons === module1Progress?.completedLessons,
+                },
+                // Unified progress fallback check
+                unifiedProgressCheck: (() => {
+                  const module1Lessons = module1.lessons || [];
+                  const allCompleted = module1Lessons.every((lesson: any) => {
+                    const lessonProgress = progress?.unifiedLessons?.find(
+                      (l: any) => {
+                        const manifestSlug = lesson.slug?.toLowerCase();
+                        const progressSlug = l.lessonSlug?.toLowerCase();
+                        if (manifestSlug === progressSlug) return true;
+                        if (manifestSlug && progressSlug) {
+                          return progressSlug.includes(manifestSlug) || manifestSlug.includes(progressSlug);
+                        }
+                        return false;
+                      }
+                    );
+                    return lessonProgress?.completionStatus === 'completed';
+                  });
+                  return {
+                    module1LessonsCount: module1Lessons.length,
+                    allLessonsCompleted: allCompleted,
+                    lessonDetails: module1Lessons.map((lesson: any) => {
+                      const lessonProgress = progress?.unifiedLessons?.find(
+                        (l: any) => {
+                          const manifestSlug = lesson.slug?.toLowerCase();
+                          const progressSlug = l.lessonSlug?.toLowerCase();
+                          if (manifestSlug === progressSlug) return true;
+                          if (manifestSlug && progressSlug) {
+                            return progressSlug.includes(manifestSlug) || manifestSlug.includes(progressSlug);
+                          }
+                          return false;
+                        }
+                      );
+                      return {
+                        manifestSlug: lesson.slug,
+                        foundInProgress: !!lessonProgress,
+                        progressSlug: lessonProgress?.lessonSlug,
+                        completionStatus: lessonProgress?.completionStatus,
+                        isCompleted: lessonProgress?.completionStatus === 'completed',
+                      };
+                    }),
+                  };
+                })(),
+                // Final decision
+                shouldBeLocked: !(
+                  (module1Progress?.totalLessons === module1Progress?.completedLessons) ||
+                  (progress?.unifiedLessons && (() => {
+                    const module1Lessons = module1.lessons || [];
+                    return module1Lessons.every((lesson: any) => {
+                      const lessonProgress = progress.unifiedLessons.find(
+                        (l: any) => {
+                          const manifestSlug = lesson.slug?.toLowerCase();
+                          const progressSlug = l.lessonSlug?.toLowerCase();
+                          if (manifestSlug === progressSlug) return true;
+                          if (manifestSlug && progressSlug) {
+                            return progressSlug.includes(manifestSlug) || manifestSlug.includes(progressSlug);
+                          }
+                          return false;
+                        }
+                      );
+                      return lessonProgress?.completionStatus === 'completed';
+                    });
+                  })())
+                ),
+              });
+            }
+
+            console.groupEnd();
+          }}
+        >
+          🔍 DEBUG LOCK STATUS
+        </Button>
+      </div>
 
       {/* Logout */}
       <div className="p-6 flex-shrink-0">

@@ -285,10 +285,13 @@ export function UnifiedProgressProvider({
   // Lesson management functions
   const isLessonUnlocked = useCallback(
     (lessonSlug: string, manifest?: any): boolean => {
+      // Handle nested data structure: hierarchicalProgress.data.modules or hierarchicalProgress.modules
+      const hierarchicalModules = hierarchicalProgress?.data?.modules || hierarchicalProgress?.modules || [];
+      
       // Use hierarchical progress data if available (preferred)
-      if (hierarchicalProgress?.modules) {
+      if (hierarchicalModules.length > 0) {
         // Find the lesson in the hierarchical progress data
-        for (const module of hierarchicalProgress.modules) {
+        for (const module of hierarchicalModules) {
           const lesson = module.lessons?.find(
             (l: any) => l.lessonSlug === lessonSlug
           );
@@ -296,7 +299,7 @@ export function UnifiedProgressProvider({
             // Check if this is the first lesson in the first module (always unlocked)
             if (
               module.moduleSlug ===
-                hierarchicalProgress.modules[0]?.moduleSlug &&
+                hierarchicalModules[0]?.moduleSlug &&
               module.lessons[0]?.lessonSlug === lessonSlug
             ) {
               return true;
@@ -331,16 +334,14 @@ export function UnifiedProgressProvider({
             // First lesson of any module (but not first module) - check if previous module is completed
             if (
               lessonIndex === 0 &&
-              module.moduleSlug !== hierarchicalProgress.modules[0]?.moduleSlug
+              module.moduleSlug !== hierarchicalModules[0]?.moduleSlug
             ) {
-              const previousModule = hierarchicalProgress.modules.find(
-                (m: any, index: number) =>
-                  index ===
-                  hierarchicalProgress.modules.findIndex(
-                    (mod: any) => mod.moduleSlug === module.moduleSlug
-                  ) -
-                    1
+              const currentModuleIndex = hierarchicalModules.findIndex(
+                (mod: any) => mod.moduleSlug === module.moduleSlug
               );
+              const previousModule = currentModuleIndex > 0 
+                ? hierarchicalModules[currentModuleIndex - 1]
+                : null;
 
               if (previousModule) {
                 const isPreviousModuleCompleted =
@@ -360,6 +361,13 @@ export function UnifiedProgressProvider({
       if (!detailedProgress) {
         // When no progress data, check manifest if provided to determine if it's the first lesson
         if (manifest) {
+          // Check if this is the first lesson of the first module (always unlocked)
+          const firstModule = manifest.modules?.[0];
+          const firstLesson = firstModule?.lessons?.[0];
+          if (firstLesson?.slug === lessonSlug) {
+            return true; // First lesson is always unlocked
+          }
+          
           // Use courseProgressAPI with null progress (it handles this case)
           return courseProgressAPI.isLessonUnlocked(
             null as any,
@@ -367,7 +375,9 @@ export function UnifiedProgressProvider({
             manifest
           );
         }
-        return false; // Default to locked if no progress data and no manifest
+        // If no manifest, assume first lesson is unlocked (safer default for new courses)
+        // This prevents locking the first lesson when progress data hasn't loaded yet
+        return true;
       }
       return courseProgressAPI.isLessonUnlocked(
         detailedProgress,
@@ -766,7 +776,21 @@ export function UnifiedProgressProvider({
         await fetchCourseProgress(); // Also refresh summary
         console.log("✅ Course summary refreshed");
 
-        toast.success("Progress updated successfully");
+        // Only show toast for meaningful updates (completion or significant progress milestones)
+        // Don't show for initial "in_progress" 1% updates to prevent spam when switching courses
+        const isCompletion = payload.completionStatus === "completed";
+        const isSignificantProgress = payload.progressPercentage && 
+          payload.progressPercentage >= 50 && 
+          payload.progressPercentage < 100 &&
+          payload.progressPercentage > (existingPct || 0);
+        
+        if (isCompletion) {
+          toast.success("Lesson completed!");
+        } else if (isSignificantProgress) {
+          // Only show for progress milestones, not every update
+          toast.success(`Progress: ${Math.round(payload.progressPercentage || 0)}%`);
+        }
+        // Silently handle initial "mark as started" (1% in_progress) updates
       } catch (err: any) {
         console.error("❌ Error updating lesson progress:", err);
         toast.error("Failed to update progress");

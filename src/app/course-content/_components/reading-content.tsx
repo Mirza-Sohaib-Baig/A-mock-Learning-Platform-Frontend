@@ -76,75 +76,100 @@ export function ReadingContent({
       .replace(/\s+/g, "_")
       .toLowerCase()}`;
 
+  // Track if we've already initialized this lesson to prevent infinite loops
+  const initializedLessonsRef = useRef<Set<string>>(new Set());
+
   // Initialize lesson tracking when component mounts
   useEffect(() => {
-    if (courseId && lessonSlug) {
-      console.log(
-        "Lesson navigation detected, initializing progress tracking for:",
-        lessonSlug
-      );
-      setCurrentLesson(lessonSlug);
-      progressTrackingRef.current.sessionStarted = true;
-      progressTrackingRef.current.startTime = Date.now();
+    if (!courseId || !lessonSlug) return;
 
-      // Check completion status from summary API (courseProgress) first, as it's the source of truth
-      let completionStatus:
-        | "not_started"
-        | "in_progress"
-        | "completed"
-        | undefined = undefined;
+    // Create a unique key for this course+lesson combination
+    const lessonKey = `${courseId}:${lessonSlug}`;
+    
+    // Skip if we've already initialized this lesson
+    if (initializedLessonsRef.current.has(lessonKey)) {
+      console.log("⏭️ Already initialized lesson:", lessonSlug, "- skipping");
+      return;
+    }
 
-      if (courseProgress?.lessonProgress?.[lessonSlug]) {
-        completionStatus =
-          courseProgress.lessonProgress[lessonSlug].completionStatus;
-        console.log("📊 Lesson status from summary API:", {
-          lessonSlug,
-          completionStatus,
-          lastAccessed: courseProgress.lessonProgress[lessonSlug].lastAccessed,
-          progressPercentage:
-            courseProgress.lessonProgress[lessonSlug].progressPercentage,
-        });
-      } else {
-        console.log(
-          "📊 Lesson not found in summary API, checking detailed progress"
-        );
-        // Fallback to detailed progress if not in summary
-        const lessonProgress = detailedProgress?.unifiedLessons?.find(
-          (l: any) => l.lessonSlug === lessonSlug
-        );
-        completionStatus = lessonProgress?.completionStatus;
-      }
+    console.log(
+      "Lesson navigation detected, initializing progress tracking for:",
+      lessonSlug
+    );
+    
+    // Mark as initialized immediately to prevent re-runs
+    initializedLessonsRef.current.add(lessonKey);
+    
+    setCurrentLesson(lessonSlug);
+    progressTrackingRef.current.sessionStarted = true;
+    progressTrackingRef.current.startTime = Date.now();
 
-      const shouldMarkAsStarted =
-        !completionStatus || completionStatus === "not_started";
+    // Check completion status from summary API (courseProgress) first, as it's the source of truth
+    let completionStatus:
+      | "not_started"
+      | "in_progress"
+      | "completed"
+      | undefined = undefined;
 
-      console.log("📊 Final lesson status check:", {
+    if (courseProgress?.lessonProgress?.[lessonSlug]) {
+      completionStatus =
+        courseProgress.lessonProgress[lessonSlug].completionStatus;
+      console.log("📊 Lesson status from summary API:", {
         lessonSlug,
         completionStatus,
-        shouldMarkAsStarted,
+        lastAccessed: courseProgress.lessonProgress[lessonSlug].lastAccessed,
+        progressPercentage:
+          courseProgress.lessonProgress[lessonSlug].progressPercentage,
       });
+    } else {
+      console.log(
+        "📊 Lesson not found in summary API, checking detailed progress"
+      );
+      // Fallback to detailed progress if not in summary
+      const lessonProgress = detailedProgress?.unifiedLessons?.find(
+        (l: any) => l.lessonSlug === lessonSlug
+      );
+      completionStatus = lessonProgress?.completionStatus;
+    }
 
-      // Only call update API if lesson hasn't been started yet
-      // Never send a downgrade: if already completed/in_progress, do not send 'in_progress' 1%
-      if (shouldMarkAsStarted) {
-        console.log("📤 Marking lesson as started:", lessonSlug);
-        markAsStarted();
-      } else {
-        console.log(
-          "⏭️  Lesson already " +
-            completionStatus +
-            ", skipping update API call"
-        );
-      }
+    const shouldMarkAsStarted =
+      !completionStatus || completionStatus === "not_started";
+
+    console.log("📊 Final lesson status check:", {
+      lessonSlug,
+      completionStatus,
+      shouldMarkAsStarted,
+    });
+
+    // Only call update API if lesson hasn't been started yet
+    // Never send a downgrade: if already completed/in_progress, do not send 'in_progress' 1%
+    if (shouldMarkAsStarted) {
+      console.log("📤 Marking lesson as started:", lessonSlug);
+      markAsStarted().catch((error) => {
+        // If update fails, remove from initialized set so we can retry
+        console.error("Failed to mark lesson as started:", error);
+        initializedLessonsRef.current.delete(lessonKey);
+      });
+    } else {
+      console.log(
+        "⏭️  Lesson already " +
+          completionStatus +
+          ", skipping update API call"
+      );
     }
   }, [
     courseId,
     lessonSlug,
     setCurrentLesson,
     markAsStarted,
-    courseProgress,
-    detailedProgress,
+    // Remove courseProgress and detailedProgress from dependencies to prevent infinite loops
+    // They're only used for checking status, not for triggering the effect
   ]);
+
+  // Clear initialized lessons when courseId changes (switching courses)
+  useEffect(() => {
+    initializedLessonsRef.current.clear();
+  }, [courseId]);
 
   // Handle Next button click - delegate to parent (parent will handle file completion tracking)
   const handleNext = () => {

@@ -175,20 +175,6 @@ Python interpreters are available for many operating systems. A global community
     content?.file?.type === "scorm" ||
     (content?.file?.scorm && content?.file?.scorm?.sco_id);
 
-  // Debug: Log detection results
-  console.log("🔍 SCORM Detection Check:", {
-    isScormContent,
-    contentType: content?.type,
-    fileType: content?.file?.type,
-    filePath: content?.file?.path,
-    hasScoId: !!content?.file?.scorm?.sco_id,
-    scoId: content?.file?.scorm?.sco_id,
-    contentId: content?.id,
-    contentPath: content?.path,
-    fullContent: content,
-    contentData: contentData,
-  });
-
   // Show error state if contentData is null/undefined/empty and we're not in Why Python content
   // BUT: Allow null contentData for SCORM (it will be handled by ScormPlayer)
   const hasContent =
@@ -200,6 +186,30 @@ Python interpreters are available for many operating systems. A global community
       : contentData !== null && contentData !== undefined);
 
   if (!hasContent && !isWhyPythonContent && !isScormContent) {
+    // Show loading state if content is being fetched
+    if (loading) {
+      return (
+        <div className="flex-1 bg-white flex flex-col h-full">
+          <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
+            <h2 className="text-xs font-semibold text-black">
+              {activeFile?.title || "Content"}
+            </h2>
+          </div>
+          <div className="flex-1 overflow-y-auto px-6">
+            <div className="space-y-6 py-6">
+              <div className="bg-white border border-[#E4E4E4] rounded-[10px] p-5">
+                <div className="text-center text-gray-500">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-2"></div>
+                  <p>Loading content...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
+    // Show error state only if not loading
     return (
       <div className="flex-1 bg-white flex flex-col h-full">
         <div className="flex justify-between items-center p-6 pb-0 flex-shrink-0">
@@ -251,13 +261,7 @@ Python interpreters are available for many operating systems. A global community
   const displayTitle = content?.title || "Content";
 
   // Debug: Log content to check type
-  console.log("🔍 CourseContentMain - Content type check:", {
-    type: content?.type,
-    path: content?.path,
-    file: content?.file,
-    fullContent: content,
-    isScormContent: isScormContent,
-  });
+  // Removed verbose logging
 
   // Render SCORM player if this is SCORM content
   if (isScormContent) {
@@ -566,12 +570,7 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Debug: Log what's happening
-  console.log(
-    "CourseContentMain - No specific type detected, showing default content"
-  );
-  console.log("CourseContentMain - content type:", content?.type);
-  console.log("CourseContentMain - contentData type:", contentData?.type);
-  console.log("CourseContentMain - contentData:", contentData);
+  // Removed verbose logging
 
   // FINAL SAFEGUARD: If this is SCORM content, show the message instead of rendering HTML
   if (isScormContent) {

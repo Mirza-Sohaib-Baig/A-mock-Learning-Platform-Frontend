@@ -52,32 +52,12 @@ function CourseContentPageContentInner({
     isLessonUnlocked,
   } = unifiedProgressData;
 
-  // Debug log to ensure we have the right data
-  console.log("📦 Wrapper - Unified progress data:", {
-    hasSummary: !!summary,
-    hasProgress: !!progress,
-    isLoading: progressLoading,
-    unifiedLessonsCount: progress?.unifiedLessons?.length,
-    unifiedLessons: progress?.unifiedLessons?.map((l) => ({
-      slug: l.lessonSlug,
-      status: l.completionStatus,
-      progress: l.progressPercentage,
-    })),
-    timestamp: new Date().toISOString(),
-  });
+  // Removed verbose progress logging
 
   // Log when progress changes
   useEffect(() => {
     if (progress) {
-      console.log("✅ Wrapper - Progress data updated with valid data:", {
-        hasProgress: true,
-        lessonsCount: progress.unifiedLessons?.length,
-        lessons: progress.unifiedLessons?.map((l) => ({
-          slug: l.lessonSlug,
-          status: l.completionStatus,
-        })),
-        timestamp: new Date().toISOString(),
-      });
+      // Removed verbose logging
     } else {
       console.warn("⚠️ Wrapper - Progress became undefined!", {
         hasProgress: false,
@@ -135,13 +115,7 @@ function CourseContentPageContentInner({
     const resumeTarget = getResumeTarget(hierarchicalProgress, courseData.data.manifest);
     
     if (resumeTarget) {
-      console.log("🎯 RESUME TARGET CALCULATED:", {
-        moduleSlug: resumeTarget.moduleSlug,
-        lessonSlug: resumeTarget.lessonSlug,
-        filePath: resumeTarget.filePath,
-        fileIndex: resumeTarget.fileIndex,
-        reason: resumeTarget.reason,
-      });
+      // Removed verbose logging
 
       // Validate the resume target
       const validation = validateResumeTarget(resumeTarget, courseData.data.manifest, hierarchicalProgress);
@@ -173,17 +147,12 @@ function CourseContentPageContentInner({
 
   // Initialize content based on progress APIs
   useEffect(() => {
-    console.log("🔍 WRAPPER - Initialize effect triggered:", {
-      hasCourseData: !!courseData,
-      hasManifest: !!courseData?.data?.manifest,
-      hasHierarchicalProgress: !!hierarchicalProgress,
-      hasInitialized: hasInitialized,
-      timestamp: new Date().toISOString(),
-    });
+    // Removed verbose logging
 
     // Don't require summary since it's disabled - we use hierarchical progress now
-    // Wait for hierarchical progress data to be loaded before calculating resume target
-    if (courseData && courseData.data.manifest && hierarchicalProgress && !hasInitialized) {
+    // Allow content to load even if progress isn't ready yet (prevents flickering)
+    // If progress isn't ready, we'll use first item and update when progress arrives
+    if (courseData && courseData.data.manifest && !hasInitialized) {
       const allItems = getAllContentItems(courseData.data.manifest);
       if (allItems.length === 0) {
         console.warn("No content items found in manifest");
@@ -191,23 +160,14 @@ function CourseContentPageContentInner({
       }
 
       // Get the resume target using the new resume utilities
-      const resumeTarget = calculateResumeTarget();
-      console.log("🎯 WRAPPER - RESUME TARGET RESULT:", {
-        resumeTarget,
-        allItemsCount: allItems.length,
-        allItems: allItems.map((item: any, index: number) => ({
-          index,
-          id: item.id,
-          title: item.title,
-          lessonSlug: item.lesson?.slug,
-          filePath: item.file?.path,
-        })),
-      });
+      // Only use resume target if we have hierarchical progress, otherwise use first item
+      const resumeTarget = hierarchicalProgress ? calculateResumeTarget() : null;
+      // Removed verbose logging
 
       let targetIndex = 0;
       let targetItem = allItems[0];
 
-      if (resumeTarget) {
+      if (resumeTarget && hierarchicalProgress) {
         // Find the global index of the resume target file
         const globalIndex = findFileGlobalIndex(resumeTarget, courseData.data.manifest);
         
@@ -226,7 +186,7 @@ function CourseContentPageContentInner({
           console.warn("⚠️ Resume target file not found in allItems, using first item");
         }
       } else {
-        console.log("No resume target found, using first available item");
+        // Removed verbose logging
       }
 
       // Set the active file and index - DISABLED to let main page handle lesson selection
@@ -244,13 +204,7 @@ function CourseContentPageContentInner({
       // });
 
       setHasInitialized(true);
-      console.log("Content initialized with resume-based selection:", {
-        targetIndex,
-        targetItem: targetItem.title,
-        lessonSlug: targetItem.lesson?.slug,
-        filePath: targetItem.file?.path,
-        resumeReason: resumeTarget?.reason || 'first_available',
-      });
+      // Removed verbose logging
 
       // Mark sidebar as ready after initialization
       setIsSidebarReady(true);
@@ -267,12 +221,7 @@ function CourseContentPageContentInner({
 
   useEffect(() => {
     if (isSuccess && courseData?.data) {
-      console.log("========================================");
-      console.log(
-        "📦 RAW COURSE MANIFEST:",
-        JSON.stringify(courseData.data.manifest, null, 2)
-      );
-      console.log("========================================");
+      // Removed verbose manifest logging
 
       const manifestStructure = {
         modulesCount: courseData.data.manifest?.modules?.length,
@@ -296,7 +245,7 @@ function CourseContentPageContentInner({
         })),
       };
 
-      console.log("📦 MANIFEST STRUCTURE:", manifestStructure);
+      // Removed verbose logging
 
       // Check for duplicate file IDs within each lesson
       courseData.data.manifest?.modules?.forEach((mod: any) => {
@@ -370,48 +319,19 @@ function CourseContentPageContentInner({
         })),
       };
 
-      console.log("🔧 Setting course content in Zustand store:", {
-        hasCleanedManifest: !!cleanedManifest,
-        cleanedManifestKeys: cleanedManifest ? Object.keys(cleanedManifest) : [],
-        hasModules: !!cleanedManifest?.modules,
-        modulesCount: cleanedManifest?.modules?.length || 0,
-        modules: cleanedManifest?.modules?.map((m: any) => ({
-          slug: m.slug,
-          title: m.title,
-          lessonsCount: m.lessons?.length || 0,
-          lessons: m.lessons?.map((l: any) => ({
-            slug: l.slug,
-            title: l.title,
-            filesCount: l.files?.length || 0,
-            files: l.files?.map((f: any) => ({
-              path: f.path,
-              title: f.title,
-              type: f.type
-            })) || []
-          })) || []
-        })) || []
-      });
+      // Removed verbose logging
       
       setCourseContent(cleanedManifest);
       setCourseId(courseData.data.courseId);
       
-      console.log("✅ Course content set in Zustand store");
+      // Removed verbose logging
     }
   }, [isSuccess, courseData, setCourseContent, setCourseId, courseId]);
 
   const courseContent = useMemo(() => {
     if (!courseData || !courseData.data || !courseData.data.manifest) return [];
 
-    // Add safety check for unified progress context
-    console.log(
-      "Wrapper - courseContent useMemo - Summary:",
-      !!summary,
-      "Progress:",
-      !!progress
-    );
-
-    // Force rebuild by adding timestamp
-    console.log("Wrapper rebuild timestamp:", new Date().toISOString());
+    // Removed verbose logging
 
     // Use the utility function to get all content items
     const allItems = getAllContentItems(courseData.data.manifest);
@@ -436,13 +356,7 @@ function CourseContentPageContentInner({
       }
     }
 
-    console.log("Active lesson ID:", activeLessonId);
-    console.log("Active module ID:", activeModuleId);
-    console.log("Current activeFileIndex:", activeFileIndex);
-    console.log(
-      "All items:",
-      allItems.map((item: any, index: number) => ({ index, id: item.id, title: item.title }))
-    );
+    // Removed verbose logging
 
     return (courseData.data.manifest.modules || []).map(
       (module, moduleIndex) => ({
@@ -462,12 +376,6 @@ function CourseContentPageContentInner({
 
             // Check completion status from hierarchical progress data
             let isCompleted = false;
-            console.log(
-              "Wrapper - Checking completion for lesson:",
-              lesson.slug,
-              "HierarchicalProgress:",
-              !!hierarchicalProgress
-            );
             if (hierarchicalProgress?.modules && lesson.slug) {
               for (const progressModule of hierarchicalProgress.modules) {
                 const lessonProgress = progressModule.lessons?.find(
@@ -545,9 +453,7 @@ function CourseContentPageContentInner({
                 )
               : false;
 
-            console.log(
-              `File ${file.title} (${file.path}) - Global index: ${globalIndex}, activeFileIndex: ${activeFileIndex}, isActive: ${isActive}, completed: ${isCompleted}, locked: ${isLocked}`
-            );
+            // Removed verbose file logging
 
             return {
               id: file.path,

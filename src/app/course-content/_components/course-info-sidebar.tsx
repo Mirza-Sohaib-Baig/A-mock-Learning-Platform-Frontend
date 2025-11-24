@@ -41,9 +41,7 @@ export function CourseInfoSidebar({ currentContent }: CourseInfoSidebarProps) {
   // Get real progress data from unified progress context
   const { detailedProgress, courseProgress, isLoading } = useUnifiedProgress();
   
-  // Debug: Log the actual data structure
-  console.log('🔍 CourseInfoSidebar - Raw detailedProgress:', detailedProgress);
-  console.log('🔍 CourseInfoSidebar - Raw courseProgress:', courseProgress);
+  // Removed verbose logging
   
   // Calculate actual progress percentage with fallbacks
   let progressPercentage = 0;
@@ -74,18 +72,7 @@ export function CourseInfoSidebar({ currentContent }: CourseInfoSidebarProps) {
   // Calculate progress bar width (max width is ~280px for 100%)
   const progressBarWidth = Math.max(0, Math.min(280, (progressPercentage / 100) * 280));
   
-  console.log('📊 CourseInfoSidebar - Calculated values:', {
-    progressPercentage,
-    completedLessons,
-    totalLessons,
-    progressBarWidth,
-    hasDetailedProgress: !!detailedProgress,
-    hasCourseProgress: !!courseProgress,
-    detailedProgressKeys: detailedProgress ? Object.keys(detailedProgress) : [],
-    overallProgressPercentage: detailedProgress?.overallProgressPercentage,
-    calculatedFromLessons: totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0,
-    dataSource: detailedProgress ? 'detailedProgress' : courseProgress ? 'courseProgress' : 'none'
-  });
+  // Removed verbose logging
   const learningGoals: LearningGoalOption[] = [
     {
       id: "casual",
