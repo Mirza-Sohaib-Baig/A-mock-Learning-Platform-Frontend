@@ -6,6 +6,33 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Format duration in seconds to human readable format
+// Construct profile image URL from imageUrl field
+export function getProfileImageUrl(imageUrl: string | null | undefined, cacheBust?: boolean): string | undefined {
+  if (!imageUrl) return undefined;
+  
+  let finalUrl: string;
+  
+  // If already a full URL, return as is
+  if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+    finalUrl = imageUrl;
+  } else if (imageUrl.startsWith("/")) {
+    // If starts with /, just prepend API URL
+    finalUrl = `${process.env.NEXT_PUBLIC_API_URL || ""}${imageUrl}`;
+  } else {
+    // Otherwise, add / between API URL and imageUrl
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+    finalUrl = `${apiUrl}/${imageUrl}`;
+  }
+  
+  // Add cache-busting query parameter if requested
+  if (cacheBust) {
+    const separator = finalUrl.includes("?") ? "&" : "?";
+    finalUrl = `${finalUrl}${separator}t=${Date.now()}`;
+  }
+  
+  return finalUrl;
+}
+
 export function formatDuration(seconds: number): string {
   if (seconds < 60) {
     return `${Math.round(seconds)}s`;

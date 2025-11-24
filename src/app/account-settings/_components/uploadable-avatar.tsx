@@ -12,6 +12,7 @@ import {
     useDeleteProfileImage,
     useUploadProfileImage,
 } from "@/hooks/use-profile";
+import { getProfileImageUrl } from "@/lib/utils";
 import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -118,28 +119,8 @@ export function UploadableAvatar({
 
   const isLoading = uploadMutation.isPending || deleteMutation.isPending;
 
-  // Helper function to get the full image URL
-  const getImageUrl = (imageUrl?: string | null) => {
-    if (!imageUrl) return null;
-
-    // If imageUrl is already a full URL (starts with http/https), return as is
-    if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
-      return imageUrl;
-    }
-
-    // For API paths like "/api/uploads/user/...", append to base URL
-    if (imageUrl.startsWith("/api/")) {
-      const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-      return `${cleanBaseUrl}${imageUrl}`;
-    }
-
-    // For relative paths like "uploads/user/...", construct the full API URL
-    const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-    const cleanImageUrl = imageUrl.replace(/^\//, "");
-    return `${cleanBaseUrl}/api/${cleanImageUrl}`;
-  };
-
-  const fullImageUrl = getImageUrl(imageUrl);
+  // Use the utility function to get the full image URL
+  const fullImageUrl = getProfileImageUrl(imageUrl || null);
   console.log("Image URL processing:", {
     original: imageUrl,
     baseUrl,
@@ -161,7 +142,11 @@ export function UploadableAvatar({
         onClick={() => setShowDialog(true)}
       >
         <Avatar className={sizeClasses[size]}>
-          <AvatarImage src={fullImageUrl || undefined} className="object-cover" />
+          <AvatarImage 
+            key={imageUrl || "no-image"}
+            src={fullImageUrl || undefined} 
+            className="object-cover" 
+          />
           <AvatarFallback>
             {firstName?.[0]?.toUpperCase() || ""}
             {lastName?.[0]?.toUpperCase() || ""}

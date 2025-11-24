@@ -55,13 +55,14 @@ export interface UserProfile {
     lastName: string;
     imageUrl: string | null;
     email: string;
+    username?: string; // Username is in the user object from the backend
   };
   bio?: string;
   linkedinUrl?: string;
   websiteUrl?: string;
   portfolioUrl?: string;
   phone?: string;
-  username?: string;
+  username?: string; // Keep for backwards compatibility
   resumePath?: string | null;
   skillsAndInterests: string[];
   careerStage?: string;

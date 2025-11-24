@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile } from "@/hooks/use-profile";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
-import { cn } from "@/lib/utils";
+import { cn, getProfileImageUrl } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
@@ -33,8 +33,8 @@ export function ProfileButton() {
 
   // Get profile image from profile data or fallback to user data
   const profileImage = profile?.user?.imageUrl
-    ? `${process.env.NEXT_PUBLIC_API_URL || ""}/${profile.user.imageUrl}`
-    : user?.image || undefined;
+    ? getProfileImageUrl(profile.user.imageUrl)
+    : user?.image ? getProfileImageUrl(user.image) : undefined;
 
   // Get initials from profile name or fallback to email
   const initials =
@@ -49,7 +49,11 @@ export function ProfileButton() {
         "cursor-default": !isLearner,
       })}
     >
-      <AvatarImage src={profileImage} alt="Profile" />
+      <AvatarImage 
+        key={profile?.user?.imageUrl || user?.image || "no-image"}
+        src={profileImage} 
+        alt="Profile" 
+      />
       <AvatarFallback className="bg-primary text-primary-foreground font-medium">
         {initials}
       </AvatarFallback>

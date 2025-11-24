@@ -36,13 +36,31 @@ export default function UserInformationPage() {
   const learnerRoles = ["Learner", "Student", "learner", "student"];
   const isAdmin = user ? !learnerRoles.some(role => user.roles.includes(role)) : false;
   
-  // Derive username for display
-  const displayUsername =
-    profile?.username ||
-    `${profile?.user.firstName?.toLowerCase() || ""}${
+  // Derive username for display - check user.username first (from backend), then profile.username (backwards compat)
+  const displayUsername = (() => {
+    // Check user.username first (backend returns it here)
+    if (profile?.user?.username && profile.user.username.trim() !== "") {
+      return profile.user.username;
+    }
+    // Fallback to top-level username (for backwards compatibility)
+    if (profile?.username && profile.username.trim() !== "") {
+      return profile.username;
+    }
+    // Fallback to firstName+lastName only if username is truly missing
+    const derived = `${profile?.user.firstName?.toLowerCase() || ""}${
       profile?.user.lastName?.toLowerCase() || ""
-    }`.replace(/\s+/g, "") ||
-    "Not set";
+    }`.replace(/\s+/g, "");
+    return derived || "Not set";
+  })();
+  
+  // Debug logging
+  console.log("User Information Page - Username display:", {
+    userUsername: profile?.user?.username,
+    profileUsername: profile?.username,
+    displayUsername,
+    firstName: profile?.user.firstName,
+    lastName: profile?.user.lastName,
+  });
 
   // Format phone number for display
   const formatPhoneNumber = (phone?: string) => {
@@ -127,7 +145,7 @@ export default function UserInformationPage() {
             <InfoCardContent className="space-y-1">
               <p className="text-sm font-medium">Timezone</p>
               <p className="text-sm text-muted-foreground">
-                {formatTimezone(profile?.timezone)}
+                {formatTimezone((profile as any)?.timezone)}
               </p>
             </InfoCardContent>
           )}

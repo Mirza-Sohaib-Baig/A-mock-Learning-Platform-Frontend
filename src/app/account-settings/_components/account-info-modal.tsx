@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
+import { useAuth } from "@/hooks/use-auth";
 import { UpdateProfileRequest } from "@/types/profile";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
@@ -64,6 +65,7 @@ const timezoneOptions = [
 export function AccountInfoModal() {
   const [open, setOpen] = useState(false);
   const user = useUser((state) => state.user);
+  const { fetchUser } = useAuth();
 
   // Check if user is admin
   const learnerRoles = ["Learner", "Student", "learner", "student"];
@@ -87,11 +89,12 @@ export function AccountInfoModal() {
     },
   });
 
-  // Update form when profile data loads
+  // Update form when profile data loads or modal opens
   useEffect(() => {
-    if (profile) {
-      // Derive username from firstName + lastName if username doesn't exist
+    if (profile && open) {
+      // Derive username - check user.username first (backend returns it here), then profile.username (backwards compat)
       const derivedUsername =
+        profile.user.username ||
         profile.username ||
         `${profile.user.firstName?.toLowerCase() || ""}${
           profile.user.lastName?.toLowerCase() || ""
@@ -101,34 +104,60 @@ export function AccountInfoModal() {
         email: profile.user.email || "",
         username: derivedUsername,
         phoneNumber: profile.phone || "",
-        ...(isAdmin && { timezone: profile.timezone || "America/New_York" }),
+        ...(isAdmin && { timezone: (profile as any).timezone || "America/New_York" }),
       });
     }
-  }, [profile, form]);
+  }, [profile, form, isAdmin, open]);
 
   const onSubmit = async (data: UserInfoFormData) => {
     try {
       const updateData: UpdateProfileRequest = {
         username: data.username,
         phone: data.phoneNumber,
-        email: data.email,
-        ...(isAdmin && { timezone: data.timezone }),
+        // Email is disabled - not included in update
+        ...(isAdmin && { timezone: (data as AdminUserInfoFormData).timezone }),
       };
 
-      await updateProfileMutation.mutateAsync(updateData);
+      const updatedProfile = await updateProfileMutation.mutateAsync(updateData);
+      
+      // Debug logging
+      console.log("Account Info Modal - Profile updated:", {
+        requestData: updateData,
+        responseData: updatedProfile,
+        usernameInUser: updatedProfile?.user?.username,
+        usernameInProfile: updatedProfile?.username,
+      });
+      
+      // Refetch user data to update username in the user state
+      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+      if (token) {
+        await fetchUser(token);
+      }
+      
       toast.success("Account information updated successfully!");
       setOpen(false);
     } catch (error: any) {
       console.error("Error updating account info:", error);
 
       // Handle specific error cases
-      if (error?.response?.data?.message?.includes("username")) {
-        form.setError("username", {
-          type: "server",
-          message: "Username is already taken. Please choose a different one.",
-        });
+      const errorMessage = error?.response?.data?.message || error?.message || "";
+      
+      if (error?.response?.status === 409) {
+        // Conflict - username already in use
+        if (errorMessage.toLowerCase().includes("username")) {
+          form.setError("username", {
+            type: "server",
+            message: "Username already taken. Please choose a different one.",
+          });
+          toast.error("Username already taken");
+        } else {
+          toast.error(errorMessage || "Username already in use");
+        }
+      } else if (error?.response?.status === 400) {
+        // Bad request - validation error
+        toast.error(errorMessage || "Invalid input. Please check your username.");
       } else {
-        toast.error("Failed to update account information. Please try again.");
+        toast.error(errorMessage || "Failed to update account information. Please try again.");
       }
     }
   };
@@ -163,7 +192,16 @@ export function AccountInfoModal() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog 
+      open={open} 
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (!newOpen) {
+          // Reset form when closing
+          form.reset();
+        }
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="ghost">
           <Pencil /> Edit
@@ -185,9 +223,15 @@ export function AccountInfoModal() {
                     <Input
                       placeholder="Enter your email address"
                       type="email"
+                      disabled
+                      readOnly
                       {...field}
+                      className="bg-muted cursor-not-allowed"
                     />
                   </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Email cannot be changed at this time.
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -236,13 +280,13 @@ export function AccountInfoModal() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Timezone</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select your timezone" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="w-full">
+                      <SelectContent>
                         {timezoneOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}

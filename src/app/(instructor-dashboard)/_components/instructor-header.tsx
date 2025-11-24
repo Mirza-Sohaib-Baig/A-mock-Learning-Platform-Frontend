@@ -3,6 +3,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useUser } from "@/hooks/use-user";
+import { getProfileImageUrl } from "@/lib/utils";
 import { SupportButton } from "@/components/support-button";
 
 export function InstructorHeader({ children }: { children: React.ReactNode }) {
@@ -10,13 +11,9 @@ export function InstructorHeader({ children }: { children: React.ReactNode }) {
 
   // Get profile image URL - use image property from AuthUser or construct from imageUrl if available
   const profileImageUrl = user?.image 
-    ? user.image.startsWith('http')
-      ? user.image
-      : `${process.env.NEXT_PUBLIC_API_URL || ""}${user.image.startsWith('/') ? '' : '/'}${user.image}`
+    ? getProfileImageUrl(user.image)
     : (user as any)?.imageUrl
-      ? (user as any).imageUrl.startsWith('http')
-        ? (user as any).imageUrl
-        : `${process.env.NEXT_PUBLIC_API_URL || ""}${(user as any).imageUrl.startsWith('/') ? '' : '/'}${(user as any).imageUrl}`
+      ? getProfileImageUrl((user as any).imageUrl)
       : undefined;
 
   // Get initials from username or email
@@ -61,7 +58,11 @@ export function InstructorHeader({ children }: { children: React.ReactNode }) {
 
         {/* Profile Avatar */}
         <Avatar className="w-8 h-8 sm:w-10 sm:h-10">
-          <AvatarImage src={profileImageUrl} alt={user?.username || user?.email || "Profile"} />
+          <AvatarImage 
+            key={user?.image || (user as any)?.imageUrl || "no-image"}
+            src={profileImageUrl} 
+            alt={user?.username || user?.email || "Profile"} 
+          />
           <AvatarFallback className="bg-primary text-primary-foreground font-medium text-xs sm:text-sm">
             {initials}
           </AvatarFallback>

@@ -17,6 +17,7 @@ import {
     useUpdateProfile,
     useUploadProfileImage,
 } from "@/hooks/use-profile";
+import { getProfileImageUrl } from "@/lib/utils";
 import { Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -131,11 +132,8 @@ export function ProfileEditModal({
             <div className="flex items-center gap-4">
               <Avatar className="size-20 border-2 border-gray-200">
                 <AvatarImage
-                  src={
-                    profile?.user?.imageUrl
-                      ? `${process.env.NEXT_PUBLIC_API_URL || ""}/${profile.user.imageUrl}`
-                      : undefined
-                  }
+                  key={profile?.user?.imageUrl || "no-image"}
+                  src={getProfileImageUrl(profile?.user?.imageUrl || null, true)}
                   className="bg-gray-300"
                 />
                 <AvatarFallback className="bg-gray-300 text-gray-600 text-lg font-semibold">

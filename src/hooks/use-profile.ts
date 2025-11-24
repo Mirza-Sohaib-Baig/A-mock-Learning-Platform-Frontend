@@ -49,11 +49,13 @@ export function useUpdateProfile() {
       const response = await ProfileAPI.updateProfile(data);
       return response.data;
     },
-    onSuccess: () => {
-      // Invalidate and refetch profile data
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.complete() });
+    onSuccess: async () => {
+      // Invalidate and refetch profile data immediately
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.completion() });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.complete() });
+      // Refetch immediately to ensure UI updates
+      await queryClient.refetchQueries({ queryKey: profileQueryKeys.profile() });
     },
   });
 }
@@ -494,13 +496,16 @@ export function useUploadProfileImage() {
       const response = await ProfileAPI.uploadProfileImage(file);
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       // Invalidate profile queries to refetch updated data
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
       
       // Also invalidate all profile-related queries to ensure fresh data
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.all });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.all });
+      
+      // Refetch immediately to ensure UI updates
+      await queryClient.refetchQueries({ queryKey: profileQueryKeys.profile() });
       
       // Force refetch of profile data immediately
       queryClient.refetchQueries({ queryKey: profileQueryKeys.profile() });
@@ -530,9 +535,11 @@ export function useDeleteProfileImage() {
 
   return useMutation({
     mutationFn: ProfileAPI.deleteProfileImage,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.profile() });
+      await queryClient.invalidateQueries({ queryKey: profileQueryKeys.profileImage() });
+      // Refetch immediately to ensure UI updates
+      await queryClient.refetchQueries({ queryKey: profileQueryKeys.profile() });
     },
   });
 }
