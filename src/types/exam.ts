@@ -21,6 +21,7 @@ export interface ExamApiResponse {
   updatedAt: string;
   instructions?: string;
   canGeneratePostAssessment?: boolean; // true if NO Post-Assessment exists for this course (only for Pre-Assessments)
+  questionCount?: number; // number of questions in the assessment
 }
 
 // Frontend Exam interface
@@ -93,7 +94,7 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     },
     totalMarks: apiExam.totalMarks || apiExam.examScore,
     passingMarks: typeof apiExam.passingMarks === 'string' ? parseFloat(apiExam.passingMarks) : apiExam.passingMarks || apiExam.passingScore,
-    questions: apiExam.questions || 0,
+    questions: apiExam.questionCount || apiExam.questions || 0,
     type: type,
     duration: apiExam.duration,
     scheduledAt: new Date(apiExam.scheduledAt || apiExam.examDate),

@@ -23,6 +23,7 @@ export interface ExamApiResponse {
   updatedAt: string;
   instructions?: string;
   canGeneratePostAssessment?: boolean; // true if NO Post-Assessment exists for this course (only for Pre-Assessments)
+  questionCount?: number; // number of questions in the assessment
 }
 
 export interface ExamsListResponse {
