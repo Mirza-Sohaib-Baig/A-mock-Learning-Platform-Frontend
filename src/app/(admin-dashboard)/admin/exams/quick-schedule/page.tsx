@@ -6,7 +6,7 @@ import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useExams } from "@/hooks/use-exams";
 import { convertApiExamToFrontend } from "@/types/exam";
 import { PaginationInfo } from "@/types/user";
-import { ArrowLeft, Calendar } from "lucide-react";
+import { CircleChevronLeft, Calendar } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExamSelectionTable } from "../_components/exam-selection-table";
@@ -122,19 +122,16 @@ export default function QuickSchedulePage() {
     return (
       <>
         <Header>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleBackToExams}
-              className="flex items-center gap-2"
+              className="h-8 w-8 p-0"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Exams
+              <CircleChevronLeft className="h-4 w-4" />
             </Button>
-            <div>
-              <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
-            </div>
+            <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
           </div>
         </Header>
         <div className="p-6 bg-gray-50">
@@ -149,19 +146,16 @@ export default function QuickSchedulePage() {
   return (
     <>
       <Header>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleBackToExams}
-            className="flex items-center gap-2"
+            className="h-8 w-8 p-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Exams
+            <CircleChevronLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
-          </div>
+          <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
         </div>
       </Header>
       
