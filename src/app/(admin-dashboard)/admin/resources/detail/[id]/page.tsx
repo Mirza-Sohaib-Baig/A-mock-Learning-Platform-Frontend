@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { 
@@ -16,8 +16,29 @@ import {
   Clock,
   BookOpen,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Play,
+  Music,
+  Video as VideoIcon,
+  ArrowLeft
 } from "lucide-react";
+
+// TypeScript declaration for mux-video custom element
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      "mux-video": {
+        "playback-id"?: string;
+        controls?: boolean;
+        autoplay?: boolean;
+        muted?: boolean;
+        className?: string;
+        title?: string;
+        style?: React.CSSProperties;
+      };
+    }
+  }
+}
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -32,6 +53,174 @@ interface ResourceDetailPageProps {
     id: string;
   }>;
 }
+
+// Helper function to get attachment URL (shared between components)
+const getAttachmentUrl = (attachment: any, resourceId: string): string => {
+  // First, try to use directUrl or staticUrl if they exist
+  if (attachment.directUrl) {
+    // If it's already a full URL, return it as-is
+    if (attachment.directUrl.startsWith('http://') || attachment.directUrl.startsWith('https://')) {
+      return attachment.directUrl;
+    }
+    // If it's a relative URL, prepend the base URL
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    return `${cleanBaseUrl}${attachment.directUrl.startsWith('/') ? '' : '/'}${attachment.directUrl}`;
+  }
+  
+  if (attachment.staticUrl) {
+    if (attachment.staticUrl.startsWith('http://') || attachment.staticUrl.startsWith('https://')) {
+      return attachment.staticUrl;
+    }
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    return `${cleanBaseUrl}${attachment.staticUrl.startsWith('/') ? '' : '/'}${attachment.staticUrl}`;
+  }
+  
+  // Fallback: construct the resource attachment endpoint
+  // NEXT_PUBLIC_API_URL already includes /api, so we don't add it again
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+  const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+  return `${cleanBaseUrl}/resources/${resourceId}/attachments/${attachment.attachmentId}`;
+};
+
+// MuxVideoPlayer component for Digital Ocean + MUX videos
+function MuxVideoPlayer({ 
+  resource, 
+  onDownload 
+}: { 
+  resource: any; 
+  onDownload: () => void;
+}) {
+  const [videoMetadata, setVideoMetadata] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const muxVideoRef = useRef<any>(null);
+
+  useEffect(() => {
+    const loadVideoMetadata = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        console.log('MuxVideoPlayer - Loading metadata from:', resource.directUrl);
+        
+        // Fetch MUX metadata from JSON file
+        const response = await fetch(resource.directUrl);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to load video metadata: ${response.status} ${response.statusText}`);
+        }
+
+        const metadata = await response.json();
+        console.log('MuxVideoPlayer - Metadata loaded:', metadata);
+        
+        setVideoMetadata(metadata);
+      } catch (err: any) {
+        console.error('MuxVideoPlayer - Error loading metadata:', err);
+        setError(err.message || 'Failed to load video metadata');
+        toast.error('Failed to load video. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (resource.directUrl) {
+      loadVideoMetadata();
+    }
+  }, [resource.directUrl]);
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+        <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-gray-400 mx-auto mb-2" />
+            <p className="text-sm text-gray-600">Loading video...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !videoMetadata) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+        <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
+          <div className="text-center">
+            <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-2" />
+            <p className="text-sm text-gray-600">{error || 'Failed to load video'}</p>
+            <p className="text-xs text-gray-500 mt-1">Video metadata could not be loaded</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if video is ready for playback
+  const isVideoReady = videoMetadata.status === 'ready' && videoMetadata.playbackId;
+
+  if (!isVideoReady) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+        <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-2" />
+            <p className="text-sm text-gray-600">Video is being processed...</p>
+            <p className="text-xs text-gray-500 mt-1">
+              Status: {videoMetadata.status || 'Processing'}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+      <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
+        {/* Use Mux player with playback ID */}
+        {React.createElement("mux-video", {
+          "playback-id": videoMetadata.playbackId,
+          controls: true,
+          className: "w-full h-full rounded-lg",
+          title: resource.title,
+          style: { width: "100%", height: "100%" },
+          ref: muxVideoRef,
+        })}
+      </div>
+      
+      {/* Video metadata info */}
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center gap-4 text-sm text-gray-600">
+          {videoMetadata.duration && (
+            <div className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              <span>Duration: {Math.round(videoMetadata.duration)}s</span>
+            </div>
+          )}
+          {videoMetadata.aspectRatio && (
+            <div className="flex items-center gap-1">
+              <VideoIcon className="h-4 w-4" />
+              <span>Aspect Ratio: {videoMetadata.aspectRatio}</span>
+            </div>
+          )}
+        </div>
+        
+        {videoMetadata.fileName && (
+          <p className="text-xs text-gray-500">
+            Original file: {videoMetadata.fileName}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 
 export default function ResourceDetailPage({ params }: ResourceDetailPageProps) {
   const router = useRouter();
@@ -52,9 +241,806 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
     });
   };
 
-  const handleAttachmentDownload = (attachment: any) => {
-    if (attachment.url) {
-      window.open(attachment.url, '_blank');
+  // Enhanced download function that forces direct download to downloads folder
+  const handleDirectDownload = async (url: string, filename: string) => {
+    try {
+      // Fetch the file as blob to ensure we can control the download
+      const response = await fetch(url, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit', // Don't send credentials to avoid CORS issues
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch file: ${response.status}`);
+      }
+      
+      // Get the blob data with correct MIME type
+      const blob = await response.blob();
+      
+      // Create blob URL
+      const blobUrl = URL.createObjectURL(blob);
+      
+      // Create download link with specific attributes to force download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      link.setAttribute('download', filename); // Explicitly set download attribute
+      
+      // Add to DOM temporarily
+      document.body.appendChild(link);
+      
+      // Force click event
+      link.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window
+      }));
+      
+      // Clean up immediately
+      document.body.removeChild(link);
+      
+      // Clean up blob URL after a short delay to ensure download starts
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 100);
+      
+      // Increment download count
+      handleDownload();
+      
+      // Show success message
+      toast.success("File downloaded to your downloads folder!");
+      
+    } catch (error) {
+      console.error('Download failed:', error);
+      
+      // Fallback: Use browser's built-in download with proper headers
+      try {
+        // Create a form to POST the download request
+        const form = document.createElement('form');
+        form.method = 'GET';
+        form.action = url;
+        form.style.display = 'none';
+        
+        // Add download attribute via hidden input
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'download';
+        input.value = filename;
+        form.appendChild(input);
+        
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+        
+        handleDownload();
+        toast.success("Download started!");
+        
+      } catch (fallbackError) {
+        console.error('All download methods failed:', fallbackError);
+        
+        // Last resort: open in new tab with download hint
+        window.open(url + '?download=' + encodeURIComponent(filename), '_blank');
+        handleDownload();
+        toast.info("File opened in new tab. Use browser's download option if needed.");
+      }
+    }
+  };
+
+  const handleAttachmentDownload = async (attachment: any) => {
+    if (!resource) return;
+    try {
+      const url = getAttachmentUrl(attachment, resource.resourceId);
+      
+      // Fetch the file with authentication using httpClient
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (!response.ok) throw new Error('Download failed');
+      
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = attachment.originalName || 'download';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      handleDownload(); // Increment download count
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error("Failed to download file");
+    }
+  };
+
+  const getAttachmentViewUrl = (attachment: any, resourceId: string): string => {
+    // For viewing, add token as query parameter for authentication
+    const baseUrl = getAttachmentUrl(attachment, resourceId);
+    const token = localStorage.getItem('access_token');
+    return token ? `${baseUrl}?token=${encodeURIComponent(token)}` : baseUrl;
+  };
+
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="relative mx-auto mb-4">
+            <div className="w-8 h-8 rounded-full border-2 border-gray-300"></div>
+            <div className="absolute inset-0 w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></div>
+          </div>
+          <p className="text-gray-600">Loading resource details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !resource) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 mx-auto mb-4 text-red-500" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Resource</h3>
+          <p className="text-gray-600 mb-4">
+            {error ? "Failed to load resource details. Please try again." : "Resource not found."}
+          </p>
+          <Button onClick={() => router.push("/admin/resources")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Resources
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const renderFormatContent = () => {
+    const format = resource.format.toLowerCase();
+    
+    switch (format) {
+      case 'article':
+        return resource.content ? (
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <h4 className="text-lg font-semibold text-gray-900 mb-4">Article Content</h4>
+            <div 
+              className="prose prose-sm max-w-none"
+              dangerouslySetInnerHTML={{ __html: resource.content }}
+            />
+          </div>
+        ) : (
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <p className="text-gray-500">No content available</p>
+          </div>
+        );
+
+      case 'link':
+        return resource.content ? (
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <h4 className="text-lg font-semibold text-gray-900 mb-4">External Link</h4>
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <ExternalLink className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-500 mb-1">URL</p>
+                  <p className="text-sm font-mono text-gray-900 truncate">{resource.content}</p>
+                </div>
+              </div>
+              <Button
+                onClick={() => window.open(resource.content!, '_blank')}
+                className="w-full"
+                size="lg"
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Open Link
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <p className="text-gray-500">No link URL available</p>
+          </div>
+        );
+
+      case 'video':
+        // All videos go through MUX - directUrl contains JSON metadata
+        if (resource.directUrl) {
+          return <MuxVideoPlayer resource={resource} onDownload={handleDownload} />;
+        } else {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <p className="text-gray-500">No video available</p>
+            </div>
+          );
+        }
+
+      case 'pdf':
+        // Debug PDF resource data (temporary)
+        console.log('📄 PDF Resource Debug:', {
+          resourceId: resource.resourceId,
+          directUrl: resource.directUrl,
+          bucketUrl: resource.bucketUrl,
+          fileKey: resource.fileKey,
+          attachments: resource.attachments?.length || 0
+        });
+        
+        // Check for Digital Ocean file first
+        if (resource.directUrl) {
+          console.log('📄 Using directUrl for PDF:', resource.directUrl);
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">PDF Document</h4>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <FileText className="h-5 w-5 text-red-600 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{resource.title}</p>
+                    <p className="text-xs text-gray-500">PDF Document</p>
+                  </div>
+                </div>
+                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                  <iframe
+                    src={resource.directUrl}
+                    className="w-full h-full"
+                    title={resource.title}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open(resource.directUrl!, '_blank')}
+                    className="flex-1"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open in New Tab
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDirectDownload(resource.directUrl!, `${resource.title}.pdf`)}
+                    className="flex-1"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+        
+        // Fallback to attachments for legacy resources
+        const pdfAttachments = resource.attachments?.filter(a => 
+          a.mimeType === 'application/pdf' || a.type === 'pdf' || a.originalName?.toLowerCase().endsWith('.pdf')
+        ) || [];
+        
+        if (pdfAttachments.length > 0) {
+          const pdfAttachment = pdfAttachments[0];
+          const pdfUrlWithAuth = getAttachmentViewUrl(pdfAttachment, resource.resourceId);
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">PDF Document</h4>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <FileText className="h-5 w-5 text-red-600 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{pdfAttachment.originalName}</p>
+                    <p className="text-xs text-gray-500">{formatFileSize(pdfAttachment.fileSize)}</p>
+                  </div>
+                </div>
+                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                  <iframe
+                    src={pdfUrlWithAuth}
+                    className="w-full h-full"
+                    title={pdfAttachment.originalName}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open(pdfUrlWithAuth, '_blank')}
+                    className="flex-1"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open in New Tab
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleAttachmentDownload(pdfAttachment)}
+                    className="flex-1"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        } else {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <p className="text-gray-500">No PDF available</p>
+            </div>
+          );
+        }
+
+      case 'audio':
+        // Check for Digital Ocean file first
+        if (resource.directUrl) {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Audio</h4>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <Music className="h-5 w-5 text-purple-600 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{resource.title}</p>
+                    <p className="text-xs text-gray-500">Audio File</p>
+                  </div>
+                </div>
+                <div className="w-full">
+                  <audio
+                    src={resource.directUrl}
+                    controls
+                    className="w-full"
+                  >
+                    Your browser does not support the audio tag.
+                  </audio>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    // Get file extension from URL or default to mp3
+                    const fileExtension = resource.directUrl?.split('.').pop()?.toLowerCase() || 'mp3';
+                    handleDirectDownload(resource.directUrl!, `${resource.title}.${fileExtension}`);
+                  }}
+                  className="w-full"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Audio
+                </Button>
+              </div>
+            </div>
+          );
+        }
+        
+        // Fallback to attachments for legacy resources
+        const audioAttachments = resource.attachments?.filter(a => 
+          a.mimeType?.startsWith('audio/') || a.type === 'audio'
+        ) || [];
+        
+        if (audioAttachments.length > 0) {
+          const audioAttachment = audioAttachments[0];
+          const audioSrc = getAttachmentViewUrl(audioAttachment, resource.resourceId);
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Audio</h4>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <Music className="h-5 w-5 text-purple-600 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{audioAttachment.originalName}</p>
+                    <p className="text-xs text-gray-500">{formatFileSize(audioAttachment.fileSize)}</p>
+                  </div>
+                </div>
+                <div className="w-full">
+                  <audio
+                    src={audioSrc}
+                    controls
+                    className="w-full"
+                  >
+                    Your browser does not support the audio tag.
+                  </audio>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => handleAttachmentDownload(audioAttachment)}
+                  className="w-full"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Audio
+                </Button>
+              </div>
+            </div>
+          );
+        } else {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <p className="text-gray-500">No audio available</p>
+            </div>
+          );
+        }
+
+      case 'image':
+        // Debug image resource data
+        console.log('🖼️ Image Resource Debug:', {
+          resourceId: resource.resourceId,
+          directUrl: resource.directUrl,
+          bucketUrl: resource.bucketUrl,
+          fileKey: resource.fileKey,
+          attachments: resource.attachments?.length || 0
+        });
+        
+        // Check for Digital Ocean file first (single image resource)
+        if (resource.directUrl) {
+          // Get file extension to determine image type
+          const fileExtension = resource.directUrl.split('.').pop()?.toLowerCase() || '';
+          
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Image</h4>
+              <div className="space-y-4">
+                <div className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                  <div className="aspect-video w-full bg-gray-100 overflow-hidden">
+                    <img
+                      src={resource.directUrl}
+                      alt={resource.title}
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        console.error('🖼️ Image failed to load:', resource.directUrl);
+                        const target = e.currentTarget;
+                        target.style.display = 'none';
+                      }}
+                      onLoad={() => console.log('🖼️ Image loaded successfully:', resource.directUrl)}
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="text-sm font-medium text-gray-900 mb-1">
+                      {resource.title}
+                    </p>
+                    <p className="text-xs text-gray-500 mb-3">
+                      {fileExtension.toUpperCase()} Image
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => window.open(resource.directUrl!, '_blank')}
+                        className="flex-1"
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Full Size
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => handleDirectDownload(resource.directUrl!, `${resource.title}.${fileExtension}`)}
+                        className="flex-1"
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+        
+        // Fallback to attachments for legacy image resources
+        const imageAttachments = resource.attachments?.filter(a => 
+          a.mimeType?.startsWith('image/') || a.type === 'image'
+        ) || [];
+        
+        if (imageAttachments.length > 0) {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">
+                Images ({imageAttachments.length})
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {imageAttachments.map((attachment) => {
+                  const imageUrlWithAuth = getAttachmentViewUrl(attachment, resource.resourceId);
+                  return (
+                    <div
+                      key={attachment.attachmentId}
+                      className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                    >
+                      <div className="aspect-video w-full bg-gray-100 overflow-hidden">
+                        <img
+                          src={imageUrlWithAuth}
+                          alt={attachment.originalName}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            target.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                      <div className="p-3">
+                        <p className="text-sm font-medium text-gray-900 truncate mb-1">
+                          {attachment.originalName}
+                        </p>
+                        <p className="text-xs text-gray-500 mb-3">
+                          {formatFileSize(attachment.fileSize)}
+                        </p>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(imageUrlWithAuth, '_blank')}
+                            className="flex-1"
+                          >
+                            <Eye className="h-3 w-3 mr-1" />
+                            View
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleAttachmentDownload(attachment)}
+                            className="flex-1"
+                          >
+                            <Download className="h-3 w-3 mr-1" />
+                            Download
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        } else {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <p className="text-gray-500">No images available</p>
+            </div>
+          );
+        }
+
+      case 'document':
+        // Debug document resource data
+        console.log('📄 Document Resource Debug:', {
+          resourceId: resource.resourceId,
+          directUrl: resource.directUrl,
+          bucketUrl: resource.bucketUrl,
+          fileKey: resource.fileKey,
+          attachments: resource.attachments?.length || 0
+        });
+        
+        // Check for Digital Ocean file first
+        if (resource.directUrl) {
+          // Get file extension to determine document type
+          const fileExtension = resource.directUrl.split('.').pop()?.toLowerCase() || '';
+          const getDocumentIcon = () => {
+            switch (fileExtension) {
+              case 'docx':
+              case 'doc':
+                return '📄';
+              case 'xlsx':
+              case 'xls':
+                return '📊';
+              case 'pptx':
+              case 'ppt':
+                return '📋';
+              case 'txt':
+                return '📝';
+              default:
+                return '📄';
+            }
+          };
+          
+          const getDocumentType = () => {
+            switch (fileExtension) {
+              case 'docx':
+              case 'doc':
+                return 'Word Document';
+              case 'xlsx':
+              case 'xls':
+                return 'Excel Spreadsheet';
+              case 'pptx':
+              case 'ppt':
+                return 'PowerPoint Presentation';
+              case 'txt':
+                return 'Text Document';
+              default:
+                return 'Document File';
+            }
+          };
+          
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Document</h4>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <div className="text-2xl">{getDocumentIcon()}</div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{resource.title}</p>
+                    <p className="text-xs text-gray-500">{getDocumentType()}</p>
+                  </div>
+                </div>
+                
+                {/* Document preview */}
+                {['docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'].includes(fileExtension) ? (
+                  <div className="space-y-4">
+                    <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                      <iframe
+                        src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(resource.directUrl)}`}
+                        className="w-full h-full"
+                        title={resource.title}
+                        onError={() => {
+                          console.error('Office Online viewer failed to load document');
+                        }}
+                      />
+                    </div>
+                    <div className="text-xs text-gray-500 text-center">
+                      Document preview powered by Microsoft Office Online
+                    </div>
+                  </div>
+                ) : fileExtension === 'txt' ? (
+                  // For text files, we can try to display them directly
+                  <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                    <iframe
+                      src={resource.directUrl}
+                      className="w-full h-full"
+                      title={resource.title}
+                    />
+                  </div>
+                ) : (
+                  // For other document types, show the message
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div className="flex items-start gap-3">
+                      <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h5 className="text-sm font-medium text-blue-900 mb-1">Document Preview</h5>
+                        <p className="text-sm text-blue-700">
+                          This document cannot be previewed directly in the browser. 
+                          Please download it to view the content, or open it in a new tab to let your browser handle it.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open(resource.directUrl!, '_blank')}
+                    className="flex-1"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open in New Tab
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDirectDownload(resource.directUrl!, `${resource.title}.${fileExtension}`)}
+                    className="flex-1"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+        
+        // Fallback to attachments for legacy resources
+        const docAttachments = resource.attachments?.filter(a => 
+          !a.mimeType?.startsWith('image/') && 
+          !a.mimeType?.startsWith('video/') && 
+          !a.mimeType?.startsWith('audio/') &&
+          a.mimeType !== 'application/pdf'
+        ) || [];
+        
+        if (docAttachments.length > 0) {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Documents</h4>
+              <div className="space-y-3">
+                {docAttachments.map((attachment) => {
+                  const docUrl = getAttachmentViewUrl(attachment, resource.resourceId);
+                  return (
+                    <div
+                      key={attachment.attachmentId}
+                      className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
+                    >
+                      <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <FileText className="h-6 w-6 text-blue-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {attachment.originalName}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {formatFileSize(attachment.fileSize)} • {attachment.downloadCount} downloads
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => window.open(docUrl, '_blank')}
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          View
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAttachmentDownload(attachment)}
+                        >
+                          <Download className="h-3 w-3 mr-1" />
+                          Download
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        } else {
+          return (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <p className="text-gray-500">No documents available</p>
+            </div>
+          );
+        }
+
+      default:
+        // Fallback: show content if available, otherwise show attachments
+        return (
+          <>
+            {resource.content && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Content</h4>
+                <div 
+                  className="prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: resource.content }}
+                />
+              </div>
+            )}
+            {resource.attachments && resource.attachments.length > 0 && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Attachments</h4>
+                <div className="space-y-3">
+                  {resource.attachments.map((attachment) => {
+                    const attachmentUrlWithAuth = getAttachmentViewUrl(attachment, resource.resourceId);
+                    return (
+                      <div
+                        key={attachment.attachmentId}
+                        className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg"
+                      >
+                        <FileText className="h-5 w-5 text-gray-500" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-900 truncate">
+                            {attachment.originalName}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {formatFileSize(attachment.fileSize)}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(attachmentUrlWithAuth, '_blank')}
+                          >
+                            <ExternalLink className="h-3 w-3 mr-1" />
+                            View
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleAttachmentDownload(attachment)}
+                          >
+                            <Download className="h-3 w-3 mr-1" />
+                            Download
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        );
     }
   };
 
@@ -203,93 +1189,8 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
               </div>
             </div>
 
-            {/* Content Section */}
-            {resource.content && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Content</h4>
-                <div 
-                  className="prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: resource.content }}
-                />
-              </div>
-            )}
-
-            {/* Attachments Section */}
-            {resource.attachments && resource.attachments.length > 0 && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Attachments</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {resource.attachments.map((attachment) => (
-                    <div
-                      key={attachment.attachmentId}
-                      className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                    >
-                                           <div className="flex items-start gap-3">
-                       <div className="flex-shrink-0">
-                                                   {attachment.type === 'image' ? (
-                            <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden">
-                              <img 
-                                src={attachment.directUrl || attachment.staticUrl || attachment.url} 
-                                alt={attachment.originalName}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  const target = e.currentTarget as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  const fallback = target.nextElementSibling as HTMLElement;
-                                  if (fallback) {
-                                    fallback.style.display = 'flex';
-                                  }
-                                }}
-                              />
-                              <div className="w-full h-full bg-gray-100 rounded-lg flex items-center justify-center" style={{ display: 'none' }}>
-                                <ImageIcon className="h-6 w-6 text-gray-600" />
-                              </div>
-                            </div>
-                          ) : (
-                           <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                             <FileText className="h-6 w-6 text-blue-600" />
-                           </div>
-                         )}
-                       </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-gray-900 truncate">
-                            {attachment.originalName}
-                          </div>
-                          <div className="text-xs text-gray-500 mt-1">
-                            {formatFileSize(attachment.fileSize)}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            Downloads: {attachment.downloadCount}
-                          </div>
-                        </div>
-                      </div>
-                      {attachment.url && (
-                        <div className="mt-3 flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => window.open(attachment.url, '_blank')}
-                          >
-                            <ExternalLink className="h-3 w-3 mr-1" />
-                            View
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => handleAttachmentDownload(attachment)}
-                          >
-                            <Download className="h-3 w-3 mr-1" />
-                            Download
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Format-Specific Content */}
+            {renderFormatContent()}
           </div>
 
           {/* Sidebar */}

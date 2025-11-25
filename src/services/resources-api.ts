@@ -30,6 +30,10 @@ export interface Resource {
   viewCount: number;
   createdAt: string;
   updatedAt: string;
+  // NEW DIGITAL OCEAN FIELDS
+  bucketUrl?: string | null;        // Full DO URL
+  fileKey?: string | null;          // DO file path
+  directUrl?: string | null;        // Direct access URL
   category: Category;
   course?: {
     courseId: string;
@@ -71,6 +75,7 @@ export interface CreateResourceRequest {
   courseId?: string;
   content?: string;
   images?: File[];
+  fileKey?: string;  // NEW: For Digital Ocean file uploads
 }
 
 export interface UpdateResourceRequest {
@@ -109,35 +114,66 @@ export interface ResourcesResponse {
 export const resourcesApi = {
   // Create a new resource
   createResource: async (data: CreateResourceRequest): Promise<Resource> => {
-    const formData = new FormData();
-    
-    // Add text fields
-    formData.append('title', data.title);
-    if (data.categoryId) {
-      formData.append('categoryId', data.categoryId);
-    }
-    formData.append('format', data.format);
-    if (data.courseId) {
-      formData.append('courseId', data.courseId);
-    }
-    if (data.content) {
-      formData.append('content', data.content);
-    }
-    
-    // Add image files
-    if (data.images && data.images.length > 0) {
-      data.images.forEach((image, index) => {
-        formData.append(`images`, image);
+    // Check if this is a video resource - videos use a separate endpoint
+    if (data.format === 'video') {
+      // VIDEOS: Use dedicated video endpoint with JSON only
+      if (!data.fileKey) {
+        throw new Error('Video resources require fileKey from multipart upload');
+      }
+      
+      const response = await httpClient.post('/resources/video', {
+        title: data.title,
+        categoryId: data.categoryId,
+        format: data.format, // Must be "video"
+        courseId: data.courseId,
+        fileKey: data.fileKey, // Required from multipart upload
       });
+      return response.data.data || response.data;
     }
     
-    const response = await httpClient.post('/resources', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    // Extract the data from the wrapped response
-    return response.data.data || response.data;
+    // NON-VIDEOS: Use regular endpoint
+    if (data.fileKey) {
+      // Digital Ocean flow for non-video files - send JSON with fileKey
+      const response = await httpClient.post('/resources', {
+        title: data.title,
+        categoryId: data.categoryId,
+        format: data.format,
+        courseId: data.courseId,
+        content: data.content,
+        fileKey: data.fileKey,
+      });
+      return response.data.data || response.data;
+    } else {
+      // FormData flow for files/attachments
+      const formData = new FormData();
+      
+      // Add text fields
+      formData.append('title', data.title);
+      if (data.categoryId) {
+        formData.append('categoryId', data.categoryId);
+      }
+      formData.append('format', data.format);
+      if (data.courseId) {
+        formData.append('courseId', data.courseId);
+      }
+      if (data.content) {
+        formData.append('content', data.content);
+      }
+      
+      // Add image files
+      if (data.images && data.images.length > 0) {
+        data.images.forEach((image, index) => {
+          formData.append(`images`, image);
+        });
+      }
+      
+      const response = await httpClient.post('/resources', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data.data || response.data;
+    }
   },
 
   // Get all resources with filtering

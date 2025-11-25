@@ -5,14 +5,103 @@ export const createResourceSchema = z.object({
   tagCategory: z.string().optional().or(z.undefined()),
   formatType: z.string().min(1, "Format type is required"),
   relatedCourse: z.string().min(1, "Related course is required"),
-  content: z.string()
-    .min(1, "Resource content is required")
-    .refine((val) => {
-      // Remove HTML tags and check if there's actual text content
-      const textContent = val.replace(/<[^>]*>/g, '').trim();
-      return textContent.length > 0;
-    }, "Resource content must contain actual text"),
+  content: z.string().optional(),
+  // Format-specific fields
+  linkUrl: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
+  // File attachments
   imageAttachments: z.array(z.instanceof(File)).optional(),
+  pdfFile: z.instanceof(File).optional(),
+  audioFile: z.instanceof(File).optional(),
+  documentFile: z.instanceof(File).optional(),
+  videoFile: z.instanceof(File).optional(),
+}).superRefine((data, ctx) => {
+  // Content is required for article format
+  if (data.formatType === "article") {
+    if (!data.content || data.content.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Article format requires content",
+        path: ["content"],
+      });
+      return;
+    }
+    // Remove HTML tags and check if there's actual text content
+    const textContent = data.content.replace(/<[^>]*>/g, '').trim();
+    if (textContent.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Article content must contain actual text",
+        path: ["content"],
+      });
+    }
+    return;
+  }
+  // Link format requires URL
+  if (data.formatType === "link") {
+    if (!data.linkUrl || data.linkUrl.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please enter a valid URL",
+        path: ["linkUrl"],
+      });
+    }
+    return;
+  }
+  // Video format requires file upload (all videos go through MUX)
+  if (data.formatType === "video") {
+    if (!data.videoFile) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please upload a video file",
+        path: ["videoFile"],
+      });
+    }
+    return;
+  }
+  // PDF format requires file
+  if (data.formatType === "pdf") {
+    if (!data.pdfFile) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please upload a PDF file",
+        path: ["pdfFile"],
+      });
+    }
+    return;
+  }
+  // Audio format requires file
+  if (data.formatType === "audio") {
+    if (!data.audioFile) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please upload an audio file",
+        path: ["audioFile"],
+      });
+    }
+    return;
+  }
+  // Document format requires file
+  if (data.formatType === "document") {
+    if (!data.documentFile) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please upload a document file",
+        path: ["documentFile"],
+      });
+    }
+    return;
+  }
+  // Image format requires images
+  if (data.formatType === "image") {
+    if (!data.imageAttachments || data.imageAttachments.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please upload at least one image",
+        path: ["imageAttachments"],
+      });
+    }
+    return;
+  }
 });
 
 export type CreateResourceFormData = z.infer<typeof createResourceSchema>;
