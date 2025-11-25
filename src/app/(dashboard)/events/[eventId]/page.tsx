@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { useEvent } from "@/hooks/use-events";
@@ -9,9 +9,12 @@ import { BookingPreviewModal } from "../_components/booking-preview-modal";
 import { registerUserForEvent } from "@/services/events-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { toast } from "sonner";
+import { CircleChevronLeft } from "lucide-react";
 
 export default function EventDetailsPage() {
     const params = useParams<{ eventId: string }>();
+    const router = useRouter();
     const eventId = params?.eventId as string;
     const { data: event, isLoading, error, refetch } = useEvent(eventId);
     const queryClient = useQueryClient();
@@ -74,10 +77,16 @@ export default function EventDetailsPage() {
             setIsModalOpen(false);
             
             // Show success message
-            alert("Successfully registered for the event!");
+            toast.success("Successfully registered for the event!", {
+                description: "You have been registered for this event.",
+                duration: 4000,
+            });
         } catch (error: any) {
             console.error("Registration error:", error);
-            alert(error?.message || "Failed to register for event. Please try again.");
+            toast.error("Registration failed", {
+                description: error?.message || "Failed to register for event. Please try again.",
+                duration: 5000,
+            });
             setIsProcessingCheckout(false);
         }
 
@@ -171,7 +180,17 @@ export default function EventDetailsPage() {
     return (
         <>
             <Header>
-                <HeaderTitle>Events and Sessions</HeaderTitle>
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => router.push("/events")}
+                        className="text-gray-600 hover:text-gray-900"
+                    >
+                        <CircleChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <HeaderTitle>Events and Sessions</HeaderTitle>
+                </div>
             </Header>
 
 
@@ -201,6 +220,16 @@ export default function EventDetailsPage() {
                                 )}
                                 <div className="text-xs text-[#333333] mt-1">Limited Capacity</div>
                             </div>
+
+                            {/* Access Type */}
+                            {event?.accessType && (
+                                <div className="mt-3 text-sm">
+                                    <div className="text-xs text-gray-500">Access Type</div>
+                                    <div className="font-medium text-gray-900 capitalize">
+                                        {event.accessType}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="space-y-2">
@@ -211,6 +240,21 @@ export default function EventDetailsPage() {
                                 <div className="font-medium">{eventFormat}</div>
                                 <div className="text-xs text-gray-500">Link provided upon booking</div>
                             </div>
+
+                            {/* Price and Currency */}
+                            {(event as any)?.price != null && (
+                                <div className="mt-3 text-sm">
+                                    <div className="text-xs text-gray-500">Price</div>
+                                    <div className="font-medium text-gray-900">
+                                        {(() => {
+                                            const price = (event as any)?.price;
+                                            const currency = (event as any)?.currency || "USD";
+                                            const currencySymbol = currency === "USD" ? "$" : currency === "EUR" ? "€" : currency === "GBP" ? "£" : currency;
+                                            return `${currencySymbol}${price?.toFixed(2)}`;
+                                        })()}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -222,7 +266,7 @@ export default function EventDetailsPage() {
                         disabled={isRegistered}
                         onClick={() => !isRegistered && setIsModalOpen(true)}
                     >
-                        {isRegistered ? "Registered" : "Book Now"}
+                        {isRegistered ? "Registered" : "Register Now"}
                     </Button>
                     <Button
                         size="default"

@@ -6,18 +6,23 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useEvents } from "@/hooks/use-events";
 import { registerUserForEvent, type EventCard as EventCardType } from "@/services/events-api";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { BookingPreviewModal } from "./_components/booking-preview-modal";
 import ScheduledConfirmationModal from "@/app/(dashboard)/events/_components/scheduled-confirmation-modal";
 import { useEvent } from "@/hooks/use-events";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Filter } from "lucide-react";
 
 type EventTypeFilter = "all" | "coach" | "webinar" | "group coaching";
 type CoachFilter = "all" | "learner" | "instructor" | "company admin";
+type AccessTypeFilter = "all" | "free" | "paid";
 
 export default function EventsPage() {
   const router = useRouter();
@@ -27,11 +32,57 @@ export default function EventsPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<EventTypeFilter>("all");
   const [coachFilter, setCoachFilter] = useState<CoachFilter>("all");
+  
+  // Initialize access type filter from query params on mount
+  const accessTypeFromQuery = searchParams.get("accessType") as AccessTypeFilter | null;
+  const initialAccessType = (accessTypeFromQuery && ["all", "free", "paid"].includes(accessTypeFromQuery)) 
+    ? accessTypeFromQuery 
+    : "all";
+  const [accessTypeFilter, setAccessTypeFilter] = useState<AccessTypeFilter>(initialAccessType);
+  const [isFilterPaneOpen, setIsFilterPaneOpen] = useState(false);
+  const isUpdatingFromUser = useRef(false);
+
+  // Update query params when access type filter changes (only when user changes it)
+  const updateAccessTypeFilter = (value: AccessTypeFilter) => {
+    isUpdatingFromUser.current = true;
+    setAccessTypeFilter(value);
+    
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "all") {
+      params.delete("accessType");
+    } else {
+      params.set("accessType", value);
+    }
+    const query = params.toString();
+    router.replace(`/events${query ? `?${query}` : ""}`, { scroll: false });
+  };
+
+  // Sync with URL params when they change externally (e.g., browser back/forward)
+  useEffect(() => {
+    if (isUpdatingFromUser.current) {
+      isUpdatingFromUser.current = false;
+      return;
+    }
+    
+    const accessTypeFromQuery = searchParams.get("accessType") as AccessTypeFilter | null;
+    const newAccessType = (accessTypeFromQuery && ["all", "free", "paid"].includes(accessTypeFromQuery)) 
+      ? accessTypeFromQuery 
+      : "all";
+    
+    setAccessTypeFilter((current) => {
+      if (current !== newAccessType) {
+        return newAccessType;
+      }
+      return current;
+    });
+  }, [searchParams]);
+
   useEffect(() => {
     if (activeTab !== "Upcoming") {
       setSearch("");
       setTypeFilter("all");
       setCoachFilter("all");
+      setAccessTypeFilter("all");
     }
   }, [activeTab]);
 
@@ -121,7 +172,7 @@ export default function EventsPage() {
             </TabsList>
             {activeTab === "Upcoming" && (
               <>
-                {/* Search + Filters */}
+                {/* Search + Filter Button */}
                 <div className="mt-4 mb-4 flex flex-col md:flex-row md:items-center md:gap-3 justify-between">
                   <Input
                     value={search}
@@ -130,44 +181,28 @@ export default function EventsPage() {
                     className="md:w-72"
                   />
                   <div className="mt-3 md:mt-0 md:ml-6 flex gap-2 md:justify-end">
-                    <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
-                      <SelectTrigger className="h-10 w-36 text-sm">
-                        <SelectValue placeholder="Type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Types</SelectItem>
-                        <SelectItem value="coach">Coach</SelectItem>
-                        <SelectItem value="webinar">Webinar</SelectItem>
-                        <SelectItem value="group coaching">Group Coaching</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {/* Coach filter temporarily disabled until requirements are clarified */}
-                    {/*
-                    <Select value={coachFilter} onValueChange={(v) => setCoachFilter(v as CoachFilter)}>
-                      <SelectTrigger className="h-10 w-36 text-sm">
-                        <SelectValue placeholder="Coach" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Coaches</SelectItem>
-                        <SelectItem value="learner">Learner</SelectItem>
-                        <SelectItem value="instructor">Instructor</SelectItem>
-                        <SelectItem value="company admin">Company Admin</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    */}
+                    <Button
+                      variant="outline"
+                      size="default"
+                      onClick={() => setIsFilterPaneOpen(true)}
+                      className="h-10 gap-2"
+                    >
+                      <Filter className="h-4 w-4" />
+                      Filters
+                    </Button>
                   </div>
                 </div>
                 <h3 className="text-base font-semibold mb-2">Upcoming Events & Sessions</h3>
               </>
             )}
             <TabsContent value="Upcoming">
-              <UpcomingEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
+              <UpcomingEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} accessTypeFilter={accessTypeFilter} />
             </TabsContent>
             <TabsContent value="Registered">
-              <RegisteredEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
+              <RegisteredEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} accessTypeFilter={accessTypeFilter} />
             </TabsContent>
             <TabsContent value="Completed">
-              <CompletedEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} />
+              <CompletedEvents search={search} typeFilter={typeFilter} coachFilter={coachFilter} accessTypeFilter={accessTypeFilter} />
             </TabsContent>
           </Tabs>
         </div>
@@ -178,6 +213,68 @@ export default function EventsPage() {
         </div>
       </div>
 
+      {/* Filter Pane */}
+      <Sheet open={isFilterPaneOpen} onOpenChange={setIsFilterPaneOpen}>
+        <SheetContent side="right" className="w-[400px] sm:max-w-[400px] flex flex-col p-0">
+          <SheetHeader className="px-6 pt-6 pb-4 border-b">
+            <SheetTitle>Filters</SheetTitle>
+            <SheetDescription>
+              Filter events by type and access type
+            </SheetDescription>
+          </SheetHeader>
+          
+          {/* Scrollable Content Area */}
+          <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="space-y-6">
+              {/* Type Filter */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Type</Label>
+                <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as EventTypeFilter)}>
+                  <SelectTrigger className="h-10 w-full">
+                    <SelectValue placeholder="Select Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="coach">Coach</SelectItem>
+                    <SelectItem value="webinar">Webinar</SelectItem>
+                    <SelectItem value="group coaching">Group Coaching</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Access Type Filter */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Access Type</Label>
+                <Select value={accessTypeFilter} onValueChange={(v) => updateAccessTypeFilter(v as AccessTypeFilter)}>
+                  <SelectTrigger className="h-10 w-full">
+                    <SelectValue placeholder="Select Access Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="free">Free</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Clear Filters Button - Fixed at Bottom */}
+          <div className="px-6 py-4 border-t bg-background">
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setTypeFilter("all");
+                  updateAccessTypeFilter("all");
+                }}
+              >
+                Clear Filters
+              </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
       <ScheduledConfirmationModal
         event={modalEvent}
         open={showScheduledModal && !!modalEvent}
@@ -187,10 +284,17 @@ export default function EventsPage() {
   );
 }
 
-function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
+function UpcomingEvents({ search, typeFilter, coachFilter, accessTypeFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; accessTypeFilter: AccessTypeFilter }) {
   const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
   const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: true, type: mappedType as any, coach: mappedCoach as any, search: search || undefined });
+  const mappedAccessType = accessTypeFilter === "all" ? undefined : (accessTypeFilter as "free" | "paid");
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ 
+    upcoming: true, 
+    type: mappedType as any, 
+    coach: mappedCoach as any, 
+    search: search || undefined,
+    accessType: mappedAccessType
+  });
   
   // Safely extract events array from response
   let eventsList: EventCardType[] = [];
@@ -202,7 +306,7 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
     }
   }
   
-  const events = useFilteredEvents(eventsList, { search, typeFilter, coachFilter, mode: 'upcoming' });
+  const events = useFilteredEvents(eventsList, { search, coachFilter, mode: 'upcoming' });
 
   if (error) {
     return (
@@ -244,13 +348,20 @@ function UpcomingEvents({ search, typeFilter, coachFilter }: { search: string; t
     );
   }
 
-  return <EventList events={events} ctaLabel="Book Now" isCompleted={false} />;
+  return <EventList events={events} ctaLabel="Register Now" isCompleted={false} />;
 }
 
-function RegisteredEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
+function RegisteredEvents({ search, typeFilter, coachFilter, accessTypeFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; accessTypeFilter: AccessTypeFilter }) {
   const mappedType = typeFilter === "group coaching" ? "group_coaching" : (typeFilter === "all" ? undefined : typeFilter);
   const mappedCoach = coachFilter === "company admin" ? "company admin" : (coachFilter === "all" ? undefined : coachFilter);
-  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ userStatus: 'registered', type: mappedType as any, coach: mappedCoach as any, search: search || undefined } as any);
+  const mappedAccessType = accessTypeFilter === "all" ? undefined : (accessTypeFilter as "free" | "paid");
+  const { data: eventsResponse, isLoading, error, refetch } = useEvents({ 
+    userStatus: 'registered', 
+    type: mappedType as any, 
+    coach: mappedCoach as any, 
+    search: search || undefined,
+    accessType: mappedAccessType
+  } as any);
   
   // Safely extract events array from response
   let eventsList: EventCardType[] = [];
@@ -262,7 +373,7 @@ function RegisteredEvents({ search, typeFilter, coachFilter }: { search: string;
     }
   }
   
-  const events = useFilteredEvents(eventsList, { search, typeFilter, coachFilter, mode: 'registered' });
+  const events = useFilteredEvents(eventsList, { search, coachFilter, mode: 'registered' });
 
   if (error) {
     return (
@@ -304,10 +415,10 @@ function RegisteredEvents({ search, typeFilter, coachFilter }: { search: string;
     );
   }
 
-  return <EventList events={events} ctaLabel="Book Now" isCompleted={false} />;
+  return <EventList events={events} ctaLabel="Register Now" isCompleted={false} />;
 }
 
-function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter }) {
+function CompletedEvents({ search, typeFilter, coachFilter, accessTypeFilter }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; accessTypeFilter: AccessTypeFilter }) {
   // Completed tab only shows attended events - no search/filter needed
   const { data: eventsResponse, isLoading, error, refetch } = useEvents({ upcoming: false, userStatus: 'attended' } as any);
   
@@ -321,7 +432,7 @@ function CompletedEvents({ search, typeFilter, coachFilter }: { search: string; 
     }
   }
   
-  const events = useFilteredEvents(eventsList, { search: "", typeFilter: "all", coachFilter: "all", mode: 'completed' });
+  const events = useFilteredEvents(eventsList, { search: "", coachFilter: "all", mode: 'completed' });
 
   if (error) {
     return (
@@ -397,10 +508,16 @@ function EventList({ events, ctaLabel, isCompleted }: { events: EventCardType[];
       setSelectedEvent(null);
       
       // Show success message
-      alert("Successfully registered for the event!");
+      toast.success("Successfully registered for the event!", {
+        description: "You have been registered for this event.",
+        duration: 4000,
+      });
     } catch (error: any) {
       console.error("Registration error:", error);
-      alert(error?.message || "Failed to register for event. Please try again.");
+      toast.error("Registration failed", {
+        description: error?.message || "Failed to register for event. Please try again.",
+        duration: 5000,
+      });
       setIsProcessingCheckout(false);
     }
 
@@ -652,7 +769,7 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
 
 function useFilteredEvents(
   list: EventCardType[],
-  { search, typeFilter, coachFilter, mode }: { search: string; typeFilter: EventTypeFilter; coachFilter: CoachFilter; mode: 'upcoming' | 'registered' | 'completed' }
+  { search, coachFilter, mode }: { search: string; coachFilter: CoachFilter; mode: 'upcoming' | 'registered' | 'completed' }
 ) {
   return useMemo(() => {
     // Ensure list is always an array
@@ -662,6 +779,7 @@ function useFilteredEvents(
     let items: EventCardType[] = Array.isArray(list) ? [...list] : [];
     const now = Date.now();
     
+    // Client-side search filtering (if backend doesn't handle it)
     if (search.trim()) {
       const q = search.toLowerCase();
       items = Array.isArray(items) ? items.filter((e) =>
@@ -670,13 +788,7 @@ function useFilteredEvents(
         (e.instructor || "").toLowerCase().includes(q)
       ) : [];
     }
-    if (typeFilter !== "all") {
-      const t = typeFilter.toLowerCase().replace(/_/g, " ");
-      items = Array.isArray(items) ? items.filter((e) => {
-        const et = (e.type || "").toLowerCase().replace(/_/g, " ");
-        return et === t || (e.title + " " + (e.description || "")).toLowerCase().includes(t);
-      }) : [];
-    }
+    // Note: type and accessType filtering are done on the backend via API call, not here
     if (coachFilter !== "all") {
       const c = coachFilter.toLowerCase().replace(/\s+/g, "");
       items = Array.isArray(items) ? items.filter((e) => (e.hostRole || "").toLowerCase().replace(/_/g, "").includes(c)) : [];
@@ -713,7 +825,7 @@ function useFilteredEvents(
     }) : [];
     
     return Array.isArray(items) ? items : [];
-  }, [list, search, typeFilter, coachFilter, mode]);
+  }, [list, search, coachFilter, mode]);
 }
 
 

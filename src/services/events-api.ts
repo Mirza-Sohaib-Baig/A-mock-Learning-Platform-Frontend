@@ -12,6 +12,7 @@ export type EventsQuery = {
   startDate?: string;
   endDate?: string;
   userStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
+  accessType?: "free" | "paid"; // Filter by access type (free or paid events)
   limit?: number;
   offset?: number;
 };
@@ -99,6 +100,7 @@ export type EventCard = {
   isRegistered: boolean;
   price?: number;
   currency?: string;
+  accessType?: "free" | "paid";
   status?: string;
   registrationStatus?: 'registered' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
   attendeesCount?: number;
@@ -148,12 +150,15 @@ function mapToEventCard(e: EventDto): EventCard {
     type: normalizeType(e.type) as any,
     registrationRequired: (e.registration_required ?? e.registrationRequired) ?? true,
     isRegistered: (e as any).isRegistered ?? (e as any).is_registered ?? false,
-    price: typeof e.price_cents === "number"
-      ? Math.round(e.price_cents) / 100
-      : typeof e.priceCents === "number"
-        ? Math.round(e.priceCents) / 100
-        : undefined,
+    price: typeof (e as any).price === "number"
+      ? (e as any).price
+      : typeof e.price_cents === "number"
+        ? Math.round(e.price_cents) / 100
+        : typeof e.priceCents === "number"
+          ? Math.round(e.priceCents) / 100
+          : undefined,
     currency: e.currency ?? "USD",
+    accessType: (e as any).accessType as "free" | "paid" | undefined,
     status: (e as any).status ? String((e as any).status).toLowerCase() : undefined,
     registrationStatus: (e as any).registrationStatus
       ? String((e as any).registrationStatus).toLowerCase() as any
@@ -298,9 +303,11 @@ export type CreateEventDto = {
   priceCents?: number;
   currency?: string;
   registrationRequired?: boolean;
-  visibility?: "public" | "org" | "private";
+  visibility?: "public" | "private";
   status?: "published" | "scheduled" | "completed" | "cancelled";
   format?: "online" | "in_person" | "hybrid";
+  organizationId?: string;
+  accessType?: "free" | "paid"; // Access type: free or paid event
 };
 
 export async function createEvent(data: CreateEventDto, imageFile?: File): Promise<EventCard> {
@@ -328,6 +335,8 @@ export async function createEvent(data: CreateEventDto, imageFile?: File): Promi
     if (data.visibility) formData.append('visibility', data.visibility);
     if (data.status) formData.append('status', data.status);
     if (data.format) formData.append('format', data.format);
+    if (data.organizationId) formData.append('organizationId', data.organizationId);
+    if (data.accessType) formData.append('accessType', data.accessType);
     
     // Append image file
     formData.append('image', imageFile);
@@ -383,6 +392,8 @@ export async function updateEvent(id: string, data: UpdateEventDto, imageFile?: 
     if (data.visibility) formData.append('visibility', data.visibility);
     if (data.status) formData.append('status', data.status);
     if (data.format) formData.append('format', data.format);
+    if (data.organizationId) formData.append('organizationId', data.organizationId);
+    if (data.accessType) formData.append('accessType', data.accessType);
     
     // Append image file
     formData.append('image', imageFile);
