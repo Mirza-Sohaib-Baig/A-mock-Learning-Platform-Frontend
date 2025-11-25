@@ -102,6 +102,7 @@ interface DetailFormProps {
     maxAttempts?: number;
     instructions?: string;
     examCategory?: string;
+    examSubtype?: string;
     examType?: string;
   };
   assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only when provided
@@ -157,7 +158,7 @@ export function DetailForm({
       // If allowAssessmentTypeSelection is true, default to pre_assessment
       const defaultExamType = allowAssessmentTypeSelection 
         ? "pre_assessment" 
-        : (savedExamData?.examCategory || assessmentType || "final");
+        : (savedExamData?.examSubtype || savedExamData?.examCategory || assessmentType || "final");
       
       return {
         examTitle: savedExamData?.title || "",
@@ -196,6 +197,7 @@ export function DetailForm({
         const defaultExamType = allowAssessmentTypeSelection
           ? (parsed.examType || "pre_assessment")
           : (parsed.examType ||
+            savedExamData?.examSubtype ||
             savedExamData?.examCategory ||
             assessmentType ||
             "final");
@@ -241,7 +243,7 @@ export function DetailForm({
     // If allowAssessmentTypeSelection is true, default to pre_assessment
     const defaultExamType = allowAssessmentTypeSelection
       ? "pre_assessment"
-      : (savedExamData?.examCategory || assessmentType || "final");
+      : (savedExamData?.examSubtype || savedExamData?.examCategory || assessmentType || "final");
     
     return {
       examTitle: savedExamData?.title || "",
@@ -309,7 +311,7 @@ export function DetailForm({
 
       const formData = {
         examTitle: savedExamData.title || "",
-        examType: (savedExamData.examCategory || assessmentType || "final") as
+        examType: (savedExamData.examSubtype || savedExamData.examCategory || assessmentType || "final") as
           | "final"
           | "midterm"
           | "quiz"
@@ -482,7 +484,7 @@ export function DetailForm({
                       <FormLabel className="text-xs">Exam Type</FormLabel>
                       <Select
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
+                        value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">

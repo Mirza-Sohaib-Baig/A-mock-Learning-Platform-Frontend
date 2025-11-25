@@ -99,6 +99,7 @@ interface DetailFormProps {
     maxAttempts?: number;
     instructions?: string;
     examCategory?: string;
+    examSubtype?: string;
     examType?: string;
   };
   assessmentType?: "pre_assessment" | "post_assessment"; // For assessments - makes field read-only
@@ -147,6 +148,7 @@ export function DetailForm({
         return {
           examTitle: parsed.examTitle || savedExamData?.title || "",
           examType: (parsed.examType ||
+            savedExamData?.examSubtype ||
             savedExamData?.examCategory ||
             assessmentType ||
             "final") as
@@ -187,7 +189,7 @@ export function DetailForm({
     // Fallback to saved exam data
     return {
       examTitle: savedExamData?.title || "",
-      examType: (savedExamData?.examCategory || assessmentType || "final") as
+      examType: (savedExamData?.examSubtype || savedExamData?.examCategory || assessmentType || "final") as
         | "final"
         | "midterm"
         | "quiz"
@@ -251,7 +253,7 @@ export function DetailForm({
 
       const formData = {
         examTitle: savedExamData.title || "",
-        examType: (savedExamData.examCategory || assessmentType || "final") as
+        examType: (savedExamData.examSubtype || savedExamData.examCategory || assessmentType || "final") as
           | "final"
           | "midterm"
           | "quiz"
@@ -411,7 +413,7 @@ export function DetailForm({
                       <FormLabel className="text-xs">Exam Type</FormLabel>
                       <Select
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
+                        value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
