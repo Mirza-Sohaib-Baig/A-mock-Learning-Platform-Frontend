@@ -53,6 +53,7 @@ export interface Exam {
   examCategory: ExamCategory;
   examSubtype: ExamSubtype | null;
   canGeneratePostAssessment?: boolean; // true if NO Post-Assessment exists for this course (only for Pre-Assessments)
+  studentsTaken?: number;
 }
 
 export interface ExamFormData {
@@ -94,7 +95,7 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     },
     totalMarks: apiExam.totalMarks || apiExam.examScore,
     passingMarks: typeof apiExam.passingMarks === 'string' ? parseFloat(apiExam.passingMarks) : apiExam.passingMarks || apiExam.passingScore,
-    questions: apiExam.questionCount || apiExam.questions || 0,
+    questions: apiExam.questions || apiExam.questionCount || 0,
     type: type,
     duration: apiExam.duration,
     scheduledAt: new Date(apiExam.scheduledAt || apiExam.examDate),
@@ -108,6 +109,7 @@ export function convertApiExamToFrontend(apiExam: any): Exam {
     examCategory: examCategory,
     examSubtype: examSubtype,
     canGeneratePostAssessment: apiExam.canGeneratePostAssessment || false,
+    studentsTaken: apiExam.studentsTaken || 0,
   };
 }
 
@@ -191,7 +193,7 @@ export interface ExamWithTimeslotsApiResponse {
 // Helper function to convert ExamWithTimeslots API response to frontend format
 export function convertExamWithTimeslotsToFrontend(apiExam: ExamWithTimeslotsApiResponse): Exam {
   const examCategory: ExamCategory = apiExam.examCategory as ExamCategory || 'practicum';
-  const examSubtype: ExamSubtype | null = apiExam.examSubtype as ExamSubtype | null || null;
+  const examSubtype: ExamSubtype | null = (apiExam as any).examSubtype as ExamSubtype | null || null;
   
   return {
     id: apiExam.examId,
