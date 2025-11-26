@@ -236,15 +236,15 @@ export default function PracticumExamPage() {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
-        examType: type as "practicum",
-        examCategory: formData.examType as
+        examCategory: "practicum", // Category is always practicum
+        examSubtype: formData.examType as
           | "final"
           | "midterm"
           | "quiz"
           | "assignment"
           | "practical"
           | "project"
-          | "homework",
+          | "homework", // Subtype is what was previously called examCategory
         examScore: parseInt(formData.examScore) || 100,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
@@ -284,15 +284,15 @@ export default function PracticumExamPage() {
             title: formData.examTitle || "",
             courseId: formData.course || "",
             duration: parseInt(formData.duration) || 30,
-            examType: type as "practicum",
-            examCategory: formData.examType as
+            examCategory: "practicum", // Category is always practicum
+            examSubtype: formData.examType as
               | "final"
               | "midterm"
               | "quiz"
               | "assignment"
               | "practical"
               | "project"
-              | "homework",
+              | "homework", // Subtype is what was previously called examCategory
             examScore: parseInt(formData.examScore) || 100,
             passingScore: parseInt(formData.passingScore) || 70,
             examDate: formData.date?.toISOString() || new Date().toISOString(),

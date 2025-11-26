@@ -4,9 +4,9 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
-import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
+import { useDeleteExam, useDuplicateExam, useDuplicateAsPostAssessment, useExams } from "@/hooks/use-exams";
 import { ExamsQueryParams } from "@/services/exams-api";
-import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
+import { Exam, convertApiExamToFrontend } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { DeleteExamDialog } from "./_components/delete-exam-dialog";
 import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
 import { ExamCard } from "./_components/exam-card";
 import { ExamsHeader } from "./_components/exams-header";
+import { ExamsFilterPanel } from "./_components/exams-filter-panel";
 
 export default function ExamsPage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -22,6 +23,12 @@ export default function ExamsPage() {
     page: 1,
     limit: 10,
   });
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<{
+    examCategory?: string;
+    examSubtype?: string;
+    status?: string;
+  }>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
@@ -35,8 +42,9 @@ export default function ExamsPage() {
   const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
+  const duplicateAsPostAssessmentMutation = useDuplicateAsPostAssessment();
 
-  // Update filters when debounced search or page changes
+  // Update filters when debounced search, page, or applied filters change
   useEffect(() => {
     const newFilters: ExamsQueryParams = {
       page: currentPage,
@@ -47,13 +55,24 @@ export default function ExamsPage() {
       newFilters.search = debouncedValue.trim();
     }
 
-    setFilters(newFilters);
-  }, [debouncedValue, currentPage]);
+    // Add filter parameters
+    if (appliedFilters.examCategory) {
+      newFilters.examCategory = appliedFilters.examCategory;
+    }
+    if (appliedFilters.examSubtype) {
+      newFilters.examSubtype = appliedFilters.examSubtype;
+    }
+    if (appliedFilters.status) {
+      newFilters.status = appliedFilters.status as "draft" | "published" | "scheduled" | "archived";
+    }
 
-  // Reset to first page when search changes
+    setFilters(newFilters);
+  }, [debouncedValue, currentPage, appliedFilters]);
+
+  // Reset to first page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedValue]);
+  }, [debouncedValue, appliedFilters]);
 
   const handleEdit = (exam: Exam) => {
     console.log("Edit exam:", exam);
@@ -67,21 +86,31 @@ export default function ExamsPage() {
       return;
     }
     
-    // For regular exams, navigate using the helper function to get the correct API exam type
-    const examType = getApiExamType(exam.type);
-    
-    if (examType === 'proctored') {
+    // For regular exams, navigate based on examCategory
+    if (exam.examCategory === 'proctored') {
       router.push(`/admin/exams/proctored/${exam.id}`);
-    } else if (examType === 'practice_assignment') {
+    } else if (exam.examCategory === 'practice_assignment') {
       router.push(`/admin/exams/practice-assignment/${exam.id}`);
+    } else if (exam.examCategory === 'practicum') {
+      router.push(`/admin/exams/practicum/${exam.id}`);
     } else {
-      router.push(`/admin/exams/${examType}/${exam.id}`);
+      // Fallback
+      router.push(`/admin/exams/${exam.examCategory}/${exam.id}`);
     }
   };
 
   const handleDuplicate = (exam: Exam) => {
     setExamToDuplicate(exam);
     setDuplicateDialogOpen(true);
+  };
+
+  const handleCreatePostAssessment = async (exam: Exam) => {
+    try {
+      await duplicateAsPostAssessmentMutation.mutateAsync(exam.id);
+    } catch (error) {
+      console.error("Failed to create post-assessment:", error);
+      // Error is already handled by the mutation hook
+    }
   };
 
   const handleDuplicateConfirm = async () => {
@@ -120,6 +149,8 @@ export default function ExamsPage() {
       router.push(`/admin/exams/proctored`);
     } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
       router.push(`/admin/exams/practice-assignment`);
+    } else if (type === ExamType.PRE_POST_ASSESSMENT) {
+      router.push(`/admin/assessments/create`);
     } else if (type === ExamType.PRE_ASSESSMENT) {
       router.push(`/admin/assessments/pre_assessment`);
     } else if (type === ExamType.POST_ASSESSMENT) {
@@ -137,6 +168,20 @@ export default function ExamsPage() {
     setCurrentPage(newPage);
   };
 
+  const handleFiltersChange = (newFilters: {
+    examCategory?: string;
+    examSubtype?: string;
+    status?: string;
+  }) => {
+    setAppliedFilters(newFilters);
+  };
+
+  const handleClearFilters = () => {
+    setAppliedFilters({});
+  };
+
+  const hasActiveFilters = !!(appliedFilters.examCategory || appliedFilters.examSubtype || appliedFilters.status);
+
   // Convert API data to frontend format
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
   const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
@@ -145,7 +190,7 @@ export default function ExamsPage() {
     return (
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Assessments</HeaderTitle>
+          <HeaderTitle>All Assessments</HeaderTitle>
         </Header>
         <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
           <div className="text-center max-w-md">
@@ -165,7 +210,7 @@ export default function ExamsPage() {
     <>
       <div className="flex flex-col h-full">
         <Header>
-          <HeaderTitle>Assessments</HeaderTitle>
+          <HeaderTitle>All Assessments</HeaderTitle>
         </Header>
 
         <div className="flex-1 p-4 sm:p-6 overflow-auto">
@@ -175,6 +220,8 @@ export default function ExamsPage() {
             onSearchChange={setSearchValue}
             onCreateExam={handleCreateExam}
             onQuickSchedule={handleQuickSchedule}
+            onFilterClick={() => setFilterPanelOpen(true)}
+            hasActiveFilters={hasActiveFilters}
           />
 
           {/* Loading State */}
@@ -220,9 +267,11 @@ export default function ExamsPage() {
                       exam={exam}
                       onEdit={handleEdit}
                       onDuplicate={handleDuplicate}
+                      onCreatePostAssessment={handleCreatePostAssessment}
                       onDelete={handleDelete}
                       isDeleting={deleteExamMutation.isPending}
                       isDuplicating={duplicateExamMutation.isPending}
+                      isCreatingPostAssessment={duplicateAsPostAssessmentMutation.isPending}
                     />
                   ))}
 
@@ -289,6 +338,15 @@ export default function ExamsPage() {
         onOpenChange={setDuplicateDialogOpen}
         onConfirm={handleDuplicateConfirm}
         isLoading={duplicateExamMutation.isPending}
+      />
+
+      {/* Filter Panel */}
+      <ExamsFilterPanel
+        open={filterPanelOpen}
+        onOpenChange={setFilterPanelOpen}
+        filters={appliedFilters}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
       />
     </>
   );

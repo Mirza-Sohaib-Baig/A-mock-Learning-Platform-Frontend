@@ -96,4 +96,11 @@ export const organizationsApi = {
   async deleteOrganization(organizationId: string): Promise<void> {
     await httpClient.delete(`/organizations/${organizationId}`);
   },
+
+  // Get all organizations (simple list for dropdowns)
+  async getAllOrganizations(): Promise<Array<{ organizationId: string; name: string }>> {
+    const response = await httpClient.get("/organizations/all");
+    // Handle both direct array response and nested data response
+    return Array.isArray(response.data) ? response.data : (response.data?.data || []);
+  },
 };

@@ -23,10 +23,19 @@ import { createEvent, type CreateEventDto } from "@/services/events-api";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useInstructors } from "@/hooks/use-users";
+import { useUser } from "@/hooks/use-user";
+import { isSuperadminRole } from "@/lib/role-utils";
+import { useAllOrganizations } from "@/hooks/use-organizations";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function NewSchedulePage() {
   const router = useRouter();
   const { instructors, loading: instructorsLoading } = useInstructors();
+  const { user } = useUser();
+  const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
+  
+  // Fetch organizations only if user is super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations();
   
   const [formData, setFormData] = useState({
     title: "",
@@ -41,6 +50,10 @@ export default function NewSchedulePage() {
     maxAttendees: "",
     meetingPlatform: "" as "" | "google_meet" | "microsoft_teams" | "zoom" | "custom",
     customMeetingLink: "",
+    pricingType: "free" as "free" | "paid",
+    price: "",
+    visibility: "public" as "public" | "private",
+    organizationId: "",
   });
 
   const {
@@ -108,6 +121,10 @@ export default function NewSchedulePage() {
       toast.error("Instructor/Coach is required");
       return;
     }
+    if (formData.pricingType === "paid" && (!formData.price || parseFloat(formData.price) <= 0)) {
+      toast.error("Please enter a valid price for paid events");
+      return;
+    }
     
     // Validate meeting link/platform
     if (!formData.meetingPlatform) {
@@ -159,8 +176,19 @@ export default function NewSchedulePage() {
       // Only include capacity if provided
       ...(formData.maxAttendees && { capacity: parseInt(formData.maxAttendees, 10) }),
       registrationRequired: true,
-      visibility: "public",
+      visibility: formData.visibility,
       status: "scheduled",
+      // Include accessType based on pricing selection
+      accessType: formData.pricingType as "free" | "paid",
+      // Include pricing if paid
+      ...(formData.pricingType === "paid" && formData.price && {
+        priceCents: Math.round(parseFloat(formData.price) * 100),
+        currency: "USD",
+      }),
+      // Include organizationId if super admin selected one
+      ...(isSuperAdmin && formData.organizationId && {
+        organizationId: formData.organizationId,
+      }),
       // Set meeting platform and link based on selection
       // Only include meetingPlatform if a platform is selected
       ...(formData.meetingPlatform && {
@@ -186,7 +214,7 @@ export default function NewSchedulePage() {
   };
 
   return (
-    <>
+    <div className="flex flex-col">
       <Header>
         <div className="flex items-center gap-2">
           <Button
@@ -201,12 +229,19 @@ export default function NewSchedulePage() {
         </div>
       </Header>
 
-      <div className="px-8 py-5 min-h-[calc(100vh-3.4rem)]">
+      <div className="px-8 py-5">
+        <div className="max-w-4xl mx-auto mb-6">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Schedule New Session</h2>
+          <p className="text-sm text-gray-600">
+            Fill in the detail to create a new session or event.
+          </p>
+        </div>
+
         <form onSubmit={handleSubmit} className="max-w-4xl mx-auto space-y-6">
           {/* Event Title and Type */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Name</Label>
+              <Label className="text-sm font-medium">Title</Label>
               <Input
                 placeholder="Enter here"
                 value={formData.title}
@@ -248,6 +283,135 @@ export default function NewSchedulePage() {
               className="min-h-[120px] resize-none"
             />
           </div>
+
+          {/* Event Pricing */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium">Event Pricing</Label>
+            <div className="flex items-center gap-3">
+              {/* Segmented Control */}
+              <div className="inline-flex rounded-lg border border-gray-300 bg-gray-100 p-1 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      pricingType: "free",
+                      price: "",
+                    })
+                  }
+                  className={`
+                    px-6 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap
+                    ${
+                      formData.pricingType === "free"
+                        ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-sm"
+                        : "text-gray-700 hover:text-gray-900 bg-transparent"
+                    }
+                  `}
+                >
+                  Free
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      pricingType: "paid",
+                    })
+                  }
+                  className={`
+                    px-6 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap
+                    ${
+                      formData.pricingType === "paid"
+                        ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-sm"
+                        : "text-gray-700 hover:text-gray-900 bg-transparent"
+                    }
+                  `}
+                >
+                  Paid
+                </button>
+              </div>
+              {/* Price Input */}
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Enter Event Pricing"
+                value={formData.price}
+                onChange={(e) =>
+                  setFormData({ ...formData, price: e.target.value })
+                }
+                disabled={formData.pricingType === "free"}
+                className={`h-10 w-64 ${
+                  formData.pricingType === "free"
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-white"
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* Visibility */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Visibility</Label>
+            <Select
+              value={formData.visibility}
+              onValueChange={(value) =>
+                setFormData({
+                  ...formData,
+                  visibility: value as "public" | "private",
+                })
+              }
+            >
+              <SelectTrigger className="h-10">
+                <SelectValue placeholder="Select Visibility" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">Public</SelectItem>
+                <SelectItem value="private">Private</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-gray-500">
+              Visibility settings will apply based on your account type
+            </p>
+          </div>
+
+          {/* Organization Selection - Only for Super Admin */}
+          {isSuperAdmin && (
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Organization</Label>
+              <Select
+                value={formData.organizationId}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, organizationId: value })
+                }
+                disabled={organizationsLoading}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {organizationsLoading ? (
+                    <SelectItem value="loading" disabled>
+                      Loading organizations...
+                    </SelectItem>
+                  ) : !organizationsList || organizationsList.length === 0 ? (
+                    <SelectItem value="no-orgs" disabled>
+                      No organizations available
+                    </SelectItem>
+                  ) : (
+                    organizationsList.map((org) => (
+                      <SelectItem key={org.organizationId} value={org.organizationId}>
+                        {org.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-gray-500">
+                Select the organization this event will be scheduled for
+              </p>
+            </div>
+          )}
 
           {/* Details - Two Column Layout */}
           <div className="grid grid-cols-2 gap-6">
@@ -349,6 +513,9 @@ export default function NewSchedulePage() {
                     />
                     <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                   </div>
+                  <p className="text-xs text-gray-500">
+                    Event time shown in your time zone
+                  </p>
                 </div>
               </div>
 
@@ -553,7 +720,7 @@ export default function NewSchedulePage() {
       <div className="fixed bottom-6 right-6 w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow cursor-pointer z-50">
         <MessageCircle className="w-6 h-6 text-white" />
       </div>
-    </>
+    </div>
   );
 }
 

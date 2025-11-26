@@ -1,39 +1,42 @@
 import { httpClient } from "@/config/http-client";
 
+export type ExamCategory = "practicum" | "proctored" | "practice_assignment" | "pre_assessment" | "post_assessment";
+export type ExamSubtype = "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+
 export interface CreatePracticeAssignmentRequest {
   title: string;
-  description: string;
-  examType: "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  description?: string;
+  examCategory: "practice_assignment"; // Category is always practice_assignment
+  examSubtype: ExamSubtype; // Required subtype
   courseId: string;
   duration: number;
-  examDate: string;
-  maxAttempts: number;
-  passingScore: number;
-  instructions: string;
-  examScore: number;
+  examDate?: string;
+  maxAttempts?: number;
+  passingScore?: number;
+  instructions?: string;
+  examScore?: number;
 }
 
 export interface UpdatePracticeAssignmentDetailsRequest {
-  title: string;
-  description: string;
-  examType: "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
-  courseId: string;
-  duration: number;
-  examDate: string;
-  maxAttempts: number;
-  passingScore: number;
-  instructions: string;
-  examScore: number;
+  title?: string;
+  description?: string;
+  examCategory?: ExamCategory;
+  examSubtype?: ExamSubtype | null;
+  courseId?: string;
+  duration?: number;
+  examDate?: string;
+  maxAttempts?: number;
+  passingScore?: number;
+  instructions?: string;
+  examScore?: number;
 }
 
 export interface PracticeAssignment {
   examId: string;
   title: string;
   description: string;
-  examType: "practice_assignment";
-  examCategory: string;
+  examCategory: ExamCategory;
+  examSubtype: ExamSubtype | null;
   courseId: string;
   duration: number;
   examDate: string;

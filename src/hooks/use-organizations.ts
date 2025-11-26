@@ -20,3 +20,12 @@ export function useOrganization(organizationId: string) {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
+
+// Hook to get all organizations for dropdowns (simple list)
+export function useAllOrganizations() {
+  return useQuery({
+    queryKey: ["organizations", "all"],
+    queryFn: () => organizationsApi.getAllOrganizations(),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}

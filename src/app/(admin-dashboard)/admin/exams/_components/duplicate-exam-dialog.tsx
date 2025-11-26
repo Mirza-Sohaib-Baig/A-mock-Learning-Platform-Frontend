@@ -30,6 +30,10 @@ export function DuplicateExamDialog({
 }: DuplicateExamDialogProps) {
   if (!exam) return null;
 
+  const isAssessment = exam.examCategory === "pre_assessment" || exam.examCategory === "post_assessment";
+  const dialogTitle = isAssessment ? "Duplicate Assessment" : "Duplicate Exam";
+  const buttonText = isAssessment ? "Duplicate Assessment" : "Duplicate Exam";
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="sm:max-w-[425px]">
@@ -42,12 +46,12 @@ export function DuplicateExamDialog({
             </div>
             <div>
               <AlertDialogTitle className="text-lg font-semibold text-gray-900">
-                Duplicate Exam
+                {dialogTitle}
               </AlertDialogTitle>
               <AlertDialogDescription className="text-gray-600">
                 Are you sure you want to duplicate <span className="font-medium text-gray-900">
                   {exam.title}
-                </span>? This will create a copy of the exam with all its settings, questions, and configurations.
+                </span>? This will create a copy of the {isAssessment ? "assessment" : "exam"} with all its settings, questions, and configurations.
               </AlertDialogDescription>
             </div>
           </div>
@@ -70,7 +74,7 @@ export function DuplicateExamDialog({
                 Duplicating...
               </>
             ) : (
-              "Duplicate Exam"
+              buttonText
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

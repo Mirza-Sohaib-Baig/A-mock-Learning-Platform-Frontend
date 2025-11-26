@@ -37,7 +37,7 @@ export function EventsTable({
               <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
-              Title
+              Session Name
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
               Type

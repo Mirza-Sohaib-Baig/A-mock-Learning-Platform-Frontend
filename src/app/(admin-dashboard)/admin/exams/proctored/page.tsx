@@ -193,15 +193,15 @@ export default function ProctoredExamPage() {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
-        examType: type as "proctored" | "practice_assignment",
-        examCategory: formData.examType as
+        examCategory: type as "proctored" | "practice_assignment", // Category is proctored or practice_assignment
+        examSubtype: formData.examType as
           | "final"
           | "midterm"
           | "quiz"
           | "assignment"
           | "practical"
           | "project"
-          | "homework",
+          | "homework", // Subtype is what was previously called examCategory
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
         maxAttempts: parseInt(formData.noOfAttempt) || -1,

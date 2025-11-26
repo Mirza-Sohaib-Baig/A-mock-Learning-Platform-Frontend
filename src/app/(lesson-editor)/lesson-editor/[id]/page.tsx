@@ -1821,7 +1821,7 @@ export default function CourseContentPage() {
   }
 
   return (
-    <div className="flex bg-gray-50 min-h-svh relative">
+    <div className="flex bg-gray-50 h-screen relative overflow-hidden">
       <CourseContentSidebar
         courseId={courseId}
         onAddModule={addModule}
@@ -1886,9 +1886,9 @@ export default function CourseContentPage() {
           </div>
         </Header>
 
-        <div className="flex-1 p-6">
+        <div className="flex-1 p-6 overflow-hidden flex flex-col">
           <Tabs className="flex flex-col h-full" defaultValue="lesson">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-6 flex-shrink-0">
               <TabsList className="rounded-lg bg-gray-100 p-1 h-12">
                 {showScheduleTab && (
                   <TabsTrigger
@@ -1995,14 +1995,14 @@ export default function CourseContentPage() {
               )}
             </TabsContent>
 
-            <TabsContent value="schedule" className="flex-1">
+            <TabsContent value="schedule" className="flex-1 overflow-auto">
               <ScheduleDetailsTab
                 courseId={courseId}
                 onEdit={() => setScheduledCourseModalOpen(true)}
               />
             </TabsContent>
 
-            <TabsContent value="exam" className="flex-1">
+            <TabsContent value="exam" className="flex-1 overflow-auto">
               <ExamContent />
             </TabsContent>
           </Tabs>

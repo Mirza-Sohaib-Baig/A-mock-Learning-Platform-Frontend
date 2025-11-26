@@ -30,6 +30,11 @@ export function DeleteExamDialog({
 }: DeleteExamDialogProps) {
   if (!exam) return null;
 
+  const isAssessment = exam.examCategory === "pre_assessment" || exam.examCategory === "post_assessment";
+  const deleteMessage = isAssessment
+    ? "assessment details and questions from the system."
+    : "exam from the system.";
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="sm:max-w-[425px]">
@@ -47,8 +52,8 @@ export function DeleteExamDialog({
               <AlertDialogDescription className="text-gray-600">
                 Are you sure you want to delete{" "}
                 <span className="font-medium text-gray-900">{exam.title}</span>?
-                This action cannot be undone and will permanently remove the
-                exam from the system.
+                This action cannot be undone and will permanently remove the{" "}
+                {deleteMessage}
               </AlertDialogDescription>
             </div>
           </div>

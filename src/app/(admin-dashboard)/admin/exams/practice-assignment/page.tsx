@@ -183,15 +183,15 @@ export default function PracticeAssignmentPage() {
         title: formData.examTitle || "",
         courseId: formData.course || "",
         duration: parseInt(formData.duration) || 30,
-        examType: type as "practice_assignment",
-        examCategory: formData.examType as
+        examCategory: "practice_assignment", // Category is always practice_assignment
+        examSubtype: formData.examType as
           | "final"
           | "midterm"
           | "quiz"
           | "assignment"
           | "practical"
           | "project"
-          | "homework",
+          | "homework", // Subtype is what was previously called examCategory
         examScore: parseInt(formData.examScore) || 100,
         passingScore: parseInt(formData.passingScore) || 70,
         examDate: formData.date?.toISOString() || new Date().toISOString(),
