@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useDislikeResource, useDownloadPackage, useFavoriteResource, useLearnerResource, useLikeResource } from "@/hooks/use-learner-resources";
 import { format } from "date-fns";
-import { ArrowLeft, BookOpen, Calendar, Download, Eye, File, FileText, Heart, Image, ThumbsDown, ThumbsUp, User, Video } from "lucide-react";
+import { ArrowLeft, BookOpen, Calendar, Crown, Download, Eye, File, FileText, Heart, Image, ThumbsDown, ThumbsUp, User, Video } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 
 export default function ResourceDetailPage() {
@@ -112,226 +112,184 @@ export default function ResourceDetailPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Back Button */}
-      <Button 
-        variant="ghost" 
-        onClick={() => router.back()}
-        className="mb-6"
-      >
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        Back to Resources
-      </Button>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content */}
-        <div className="lg:col-span-2">
-          {/* Header */}
-          <div className="mb-6">
-            <div className="flex items-start gap-4 mb-4">
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
-                {getFormatIcon(resource.format)}
-              </div>
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  {resource.title}
-                </h1>
-                <div className="flex items-center gap-4 text-sm text-gray-600">
-                  <div className="flex items-center gap-2">
-                    {getFormatIcon(resource.format)}
-                    <span className="capitalize">{resource.format}</span>
+    <div className="min-h-screen bg-white flex">
+      {/* Left Side - Hero + Content (3/4 width) */}
+      <div className="flex-1 w-3/4">
+        {/* Header Section - Image and Content Side by Side */}
+        <div className="relative bg-white px-8 py-12">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
+              <div className="flex">
+                {/* Left: Image Area */}
+                <div className="w-1/2 relative">
+                  <div className="h-80 bg-gradient-to-br from-orange-100 via-yellow-50 to-red-50 flex items-center justify-center relative">
+                    {/* Books and educational items like in Figma */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-8xl">📚</div>
+                    </div>
+                    
+                    {/* Crown icon - top left */}
+                    <div className="absolute top-4 left-4 w-8 h-8 bg-black rounded-full flex items-center justify-center">
+                      <Crown className="h-4 w-4 text-yellow-400 fill-current" />
+                    </div>
+                    
+                    {/* Heart Button - bottom right overlapping */}
+                    <button
+                      className={`absolute bottom-4 right-4 w-12 h-12 rounded-full bg-white shadow-lg border border-gray-200 flex items-center justify-center transition-colors ${
+                        resource.userInteractions.isFavorited 
+                          ? 'text-red-500' 
+                          : 'text-gray-600 hover:text-red-400'
+                      }`}
+                      onClick={handleFavorite}
+                      disabled={favoriteResource.isPending}
+                    >
+                      <Heart className={`h-5 w-5 ${resource.userInteractions.isFavorited ? 'fill-current' : ''}`} />
+                    </button>
                   </div>
-                  {resource.category && (
-                    <Badge variant="secondary" className="bg-purple-100 text-purple-800">
-                      {resource.category.name}
+                </div>
+                
+                {/* Right: Content Area */}
+                <div className="w-1/2 p-8 flex flex-col justify-center">
+                  <p className="text-gray-500 text-sm mb-2">External Reading</p>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-6">
+                    {resource.title}
+                  </h1>
+                  <div className="flex items-center gap-2 mb-6">
+                    <Badge className="bg-blue-100 text-blue-700 text-sm px-3 py-1">
+                      Article
                     </Badge>
-                  )}
+                    <Badge className="bg-blue-100 text-blue-700 text-sm px-3 py-1">
+                      For Business
+                    </Badge>
+                  </div>
+                  <p className="text-gray-600 leading-relaxed">
+                    {resource.content ? (
+                      <div dangerouslySetInnerHTML={{ __html: resource.content.substring(0, 200) + '...' }} />
+                    ) : (
+                      "The SQL Murder Mystery is an interactive and gamified experience designed to teach SQL in a realistic context..."
+                    )}
+                  </p>
                 </div>
-              </div>
-            </div>
-
-            {/* Course Info */}
-            {resource.course && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                <div className="flex items-center gap-2 text-blue-800">
-                  <BookOpen className="h-4 w-4" />
-                  <span className="font-medium">Part of Course:</span>
-                  <span>{resource.course.title}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Uploader Info */}
-            <div className="flex items-center gap-4 text-sm text-gray-600">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                <span>
-                  {resource.uploadedBy.firstName} {resource.uploadedBy.lastName}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                <span>
-                  {format(new Date(resource.createdAt), 'MMM dd, yyyy')}
-                </span>
               </div>
             </div>
           </div>
-
-          <Separator className="my-6" />
-
-                     {/* Content */}
-           {resource.content && (
-             <div className="mb-8">
-               <h2 className="text-xl font-semibold text-gray-900 mb-4">Content</h2>
-               <div 
-                 className="prose prose-lg max-w-none text-gray-700"
-                 dangerouslySetInnerHTML={{ __html: resource.content }}
-               />
-             </div>
-           )}
-
-           {/* Attachments */}
-           {resource.attachments && resource.attachments.length > 0 && (
-             <div className="mb-8">
-               <h2 className="text-xl font-semibold text-gray-900 mb-4">Attachments</h2>
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 {resource.attachments.map((attachment) => (
-                   <div key={attachment.attachmentId} className="border border-gray-200 rounded-lg p-4">
-                     <div className="flex items-center gap-3">
-                       {attachment.type === 'image' && (
-                         <img 
-                           src={attachment.directUrl || attachment.staticUrl || ''}
-                           alt={attachment.originalName}
-                           className="w-16 h-16 object-cover rounded"
-                           onError={(e) => {
-                             e.currentTarget.style.display = 'none';
-                           }}
-                         />
-                       )}
-                       <div className="flex-1">
-                         <h4 className="font-medium text-gray-900 text-sm">
-                           {attachment.originalName}
-                         </h4>
-                         <p className="text-xs text-gray-500 mt-1">
-                           {attachment.fileSize} • {attachment.mimeType}
-                         </p>
-                         <p className="text-xs text-gray-500">
-                           Downloads: {attachment.downloadCount}
-                         </p>
-                       </div>
-                       <Button
-                         variant="outline"
-                         size="sm"
-                         onClick={() => {
-                           const link = document.createElement('a');
-                           link.href = attachment.downloadUrl;
-                           link.download = attachment.originalName;
-                           link.click();
-                         }}
-                       >
-                         Download
-                       </Button>
-                     </div>
-                   </div>
-                 ))}
-               </div>
-             </div>
-           )}
         </div>
 
-        {/* Sidebar */}
-        <div className="lg:col-span-1">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Resource Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Statistics */}
-              <div className="space-y-3">
-                <h3 className="font-medium text-gray-900">Statistics</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-2 text-gray-600">
-                      <Eye className="h-4 w-4" />
-                      <span className="text-sm">{resource.viewCount}</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">Views</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-2 text-gray-600">
-                      <Download className="h-4 w-4" />
-                      <span className="text-sm">{resource.downloadCount}</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">Downloads</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-2 text-gray-600">
-                      <ThumbsUp className="h-4 w-4" />
-                      <span className="text-sm">{resource.statistics.totalLikes}</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">Likes</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-2 text-gray-600">
-                      <Heart className="h-4 w-4" />
-                      <span className="text-sm">{resource.statistics.totalFavorites}</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">Favorites</p>
-                  </div>
-                </div>
+        {/* Main Content */}
+        <div className="max-w-4xl mx-auto px-8 py-8 space-y-8">
+            {/* Introduction Section */}
+            <section>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Introduction</h2>
+              <div className="prose prose-lg max-w-none text-gray-700">
+                {resource.content ? (
+                  <div dangerouslySetInnerHTML={{ __html: resource.content }} />
+                ) : (
+                  <p>
+                    The SQL Murder Mystery is an interactive and gamified experience designed to teach SQL in a realistic context. Instead of
+                    dry queries, you're presented with a case — a crime — and you must navigate a city's crime records, phone logs,
+                    interviews, and courthouse entries using SQL queries. This transforms passive learning into active investigation, where
+                    each table is a clue, and each query brings you closer to the truth.
+                  </p>
+                )}
               </div>
+            </section>
 
-              <Separator />
-
-              {/* Actions */}
-              <div className="space-y-3">
-                <h3 className="font-medium text-gray-900">Actions</h3>
-                <div className="space-y-2">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    onClick={handleLike}
-                    disabled={likeResource.isPending}
-                  >
-                    <ThumbsUp className={`h-4 w-4 mr-2 ${resource.userInteractions.isLiked ? 'text-blue-600 fill-current' : ''}`} />
-                    {resource.userInteractions.isLiked ? 'Liked' : 'Like'}
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    onClick={handleDislike}
-                    disabled={dislikeResource.isPending}
-                  >
-                    <ThumbsDown className={`h-4 w-4 mr-2 ${resource.userInteractions.isDisliked ? 'text-red-600 fill-current' : ''}`} />
-                    {resource.userInteractions.isDisliked ? 'Disliked' : 'Dislike'}
-                  </Button>
-                  
-                                     <Button 
-                     variant="outline" 
-                     className="w-full justify-start"
-                     onClick={handleFavorite}
-                     disabled={favoriteResource.isPending}
-                   >
-                     <Heart className={`h-4 w-4 mr-2 ${resource.userInteractions.isFavorited ? 'text-red-600 fill-current' : ''}`} />
-                     {resource.userInteractions.isFavorited ? 'Favorited' : 'Favorite'}
-                   </Button>
-                  
-                  <Button 
-                    className="w-full"
-                    onClick={handleDownload}
-                    disabled={downloadPackage.isPending}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Download Package
-                  </Button>
-                </div>
+            {/* Technical Resources Section */}
+            <section>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Technical Resources</h2>
+              <div className="prose prose-lg max-w-none text-gray-700">
+                <p>
+                  Tables as Knowledge Assets. From a resource theory standpoint, every table — be it crime_scene_reports, interviews, or
+                  person — is a data resource that holds potential value. However, the key lies in how efficiently you extract and link these
+                  resources. SQL operations like JOIN, WHERE, and GROUP BY become resource-access tools, enabling knowledge
+                  construction through precise filtering and contextual cross-referencing.
+                </p>
               </div>
-            </CardContent>
-          </Card>
+            </section>
+
+            {/* Cognitive Resource Use Section */}
+            <section>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Cognitive Resource Use</h2>
+              <div className="prose prose-lg max-w-none text-gray-700">
+                <p>
+                  Queries as Cognitive Strategy Players must strategically manage cognitive resources by forming hypotheses and testing
+                  them through iterative querying. This is where the theory applies at a cognitive level: attention, memory, and logical
+                </p>
+              </div>
+            </section>
         </div>
       </div>
-    </div>
+
+      {/* Right Sidebar - 1/4 width, Full Height */}
+      <div className="w-1/4 bg-gray-50 border-l border-gray-200 min-h-screen p-6 space-y-6">
+            {/* Related Resources */}
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Related Resources</h3>
+              <div className="space-y-3">
+                {/* Mock Related Resources */}
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">Computer Vision Tutorial..</h4>
+                    <p className="text-xs text-gray-500">This Scikit-learn projects tutorial introduces the basics of computer..</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">Networking Tips to Expand..</h4>
+                    <p className="text-xs text-gray-500">Nine practical tips to create a network that supports your career..</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">HTML Responsive Web Design</h4>
+                    <p className="text-xs text-gray-500">An introductory tutorial on creating web pages that look good..</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">Goal Setting Templates..</h4>
+                    <p className="text-xs text-gray-500">Templates and worksheets to facilitate structured goal-setting..</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+              </div>
+            </div>
+
+            {/* Related Courses */}
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Related Courses</h3>
+              <div className="space-y-3">
+                {/* Mock Related Courses */}
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">Test Curriculum</h4>
+                    <p className="text-xs text-gray-500">This is a test curriculum course for demonstration purposes.</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
+                  <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-sm text-gray-900 truncate">Software Engineering</h4>
+                    <p className="text-xs text-gray-500">Full Stack Software Engineering Course</p>
+                  </div>
+                  <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                </div>
+              </div>
+            </div>
+        </div>
+      </div>
   );
 } 
