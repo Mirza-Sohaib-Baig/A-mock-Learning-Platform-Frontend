@@ -14,6 +14,8 @@ import { ExamQuestionsSection } from "../../../exams/_components/exam-questions-
 import Preview from "../../../exams/_components/preview";
 import { QuestionLibraryBrowser } from "../../../exams/_components/question-library-browser";
 import { QuestionsHeader } from "../../../exams/_components/questions-header";
+import { CreatePostAssessmentDialog } from "../../../exams/_components/create-post-assessment-dialog";
+import { useDuplicateAsPostAssessment } from "@/hooks/use-exams";
 
 export default function EditPreAssessmentPage({
   params,
@@ -29,6 +31,7 @@ export default function EditPreAssessmentPage({
     id: string;
   } | null>(null);
   const formRef = React.useRef<{ submit: () => void } | null>(null);
+  const [showPostAssessmentDialog, setShowPostAssessmentDialog] = useState(false);
 
   // Use proctored exam hooks since assessments are proctored type
   const {
@@ -54,6 +57,9 @@ export default function EditPreAssessmentPage({
 
   // Question library hook for refetching
   const { refetchQuestions } = useQuestionLibrary();
+  
+  // Hook for creating post-assessment
+  const duplicateAsPostAssessmentMutation = useDuplicateAsPostAssessment();
 
   const tabs = [
     { value: "assessment-details", label: "Assessment Details" },
@@ -156,6 +162,15 @@ export default function EditPreAssessmentPage({
       return;
     }
 
+    // Show dialog to ask if user wants to create post-assessment
+    setShowPostAssessmentDialog(true);
+  };
+
+  const publishPreAssessmentOnly = async () => {
+    if (!examId) {
+      return;
+    }
+
     try {
       await publishExam.mutateAsync({
         examId: examId,
@@ -167,6 +182,37 @@ export default function EditPreAssessmentPage({
       console.error("Failed to publish pre-assessment:", error);
       toast.error("Failed to publish assessment");
     }
+  };
+
+  const handleCreatePostAssessment = async () => {
+    if (!examId) {
+      return;
+    }
+
+    try {
+      // First publish the pre-assessment
+      await publishExam.mutateAsync({
+        examId: examId,
+        data: { status: "published", isActive: true },
+      });
+
+      // Then create the post-assessment
+      await duplicateAsPostAssessmentMutation.mutateAsync(examId);
+      
+      toast.success("Pre-Assessment published and Post-Assessment created successfully!");
+      router.push("/admin/exams");
+    } catch (error: any) {
+      console.error("Failed to publish assessment or create post-assessment:", error);
+      // Error is already handled by the mutation hooks
+    } finally {
+      setShowPostAssessmentDialog(false);
+    }
+  };
+
+  const handleCancelPostAssessment = async () => {
+    setShowPostAssessmentDialog(false);
+    // Just publish the pre-assessment
+    await publishPreAssessmentOnly();
   };
 
   return (
@@ -349,6 +395,15 @@ export default function EditPreAssessmentPage({
           )}
         </div>
       </div>
+
+      {/* Create Post-Assessment Dialog */}
+      <CreatePostAssessmentDialog
+        open={showPostAssessmentDialog}
+        onOpenChange={setShowPostAssessmentDialog}
+        onConfirm={handleCreatePostAssessment}
+        onCancel={handleCancelPostAssessment}
+        isLoading={isPublishing || duplicateAsPostAssessmentMutation.isPending}
+      />
     </div>
   );
 }

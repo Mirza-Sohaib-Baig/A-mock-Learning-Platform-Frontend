@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -63,11 +64,19 @@ const createQuestionSchema = z
   .refine(
     (data) => {
       // Conditional validation based on question type
+      if (data.questionType === "true_false") {
+        // For true/false, only require choiceA, choiceB, and correctAnswer
+        return (
+          data.choiceA &&
+          data.choiceB &&
+          data.correctAnswer
+        );
+      }
       if (
         data.questionType === "multiple_choice" ||
-        data.questionType === "single_choice" ||
-        data.questionType === "true_false"
+        data.questionType === "single_choice"
       ) {
+        // For multiple choice and single choice, require all four choices
         return (
           data.choiceA &&
           data.choiceB &&
@@ -170,7 +179,7 @@ export function CreateQuestionDialog({
   const form = useForm<CreateQuestionForm>({
     resolver: zodResolver(createQuestionSchema),
     defaultValues: {
-      questionType: "",
+      questionType: "multiple_choice",
       difficulty: "",
       // category: "",
       question: "",
@@ -188,6 +197,28 @@ export function CreateQuestionDialog({
     },
   });
 
+  // Reset form with default values when dialog opens
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        questionType: "multiple_choice",
+        difficulty: "",
+        question: "",
+        choiceA: "",
+        choiceB: "",
+        choiceC: "",
+        choiceD: "",
+        correctAnswer: [],
+        rankingOptions: ["", "", "", ""],
+        ratingLabels: {
+          min: "",
+          mid: "",
+          max: "",
+        },
+      });
+    }
+  }, [open, form]);
+
   // Watch for loading state changes to close dialog when API succeeds
   useEffect(() => {
     if (isSubmitting && !isLoading) {
@@ -202,6 +233,16 @@ export function CreateQuestionDialog({
   }, [isLoading, isSubmitting, onSuccess, form]);
 
   const questionType = form.watch("questionType");
+
+  // Auto-populate True/False options when question type is true_false
+  useEffect(() => {
+    if (questionType === "true_false") {
+      form.setValue("choiceA", "True");
+      form.setValue("choiceB", "False");
+      form.setValue("choiceC", "");
+      form.setValue("choiceD", "");
+    }
+  }, [questionType, form]);
 
   const onSubmit = (data: CreateQuestionForm) => {
     if (!examId) {
@@ -408,7 +449,7 @@ export function CreateQuestionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
-        className="w-full max-w-[510px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
+        className="w-full max-w-[800px] sm:max-w-[800px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
       >
         <VisuallyHidden>
@@ -476,17 +517,11 @@ export function CreateQuestionDialog({
                             <SelectItem value="true_false">
                               True/False
                             </SelectItem>
-                            <SelectItem value="essay">Essay</SelectItem>
                             {examCategory !== "quiz" && (
                               <SelectItem value="short_answer">
                                 Short Answer
                               </SelectItem>
                             )}
-                            <SelectItem value="matching">Matching</SelectItem>
-                            <SelectItem value="fill_in_the_blank">
-                              Fill in the Blank
-                            </SelectItem>
-                            <SelectItem value="numerical">Numerical</SelectItem>
                             <SelectItem value="likert_scale">
                               Likert Scale
                             </SelectItem>
@@ -804,9 +839,31 @@ export function CreateQuestionDialog({
                   </div>
                 )}
 
-                {/* Answer Options - Only show for multiple choice, true/false, etc. */}
+                {/* True/False Answer Options */}
+                {form.watch("questionType") === "true_false" && (
+                  <div className="space-y-4">
+                    <label className="block text-[#333] text-[14px] font-medium">
+                      Answer Options
+                    </label>
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white">
+                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 bg-white" />
+                        <label className="text-[14px] font-medium text-[#333] flex-1">
+                          True
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white">
+                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 bg-white" />
+                        <label className="text-[14px] font-medium text-[#333] flex-1">
+                          False
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Answer Options - Only show for multiple choice and single choice */}
                 {(form.watch("questionType") === "multiple_choice" ||
-                  form.watch("questionType") === "true_false" ||
                   form.watch("questionType") === "single_choice") && (
                   <div className="space-y-2">
                     <label className="block text-[#333] text-[14px] font-medium">
@@ -957,6 +1014,40 @@ export function CreateQuestionDialog({
                               </div>
                             ))}
                           </div>
+                        ) : questionType === "true_false" ? (
+                          <RadioGroup
+                            onValueChange={(value) => {
+                              // Map True/False to A/B for backend compatibility
+                              field.onChange(value === "True" ? "A" : "B");
+                            }}
+                            value={
+                              field.value === "A" || field.value === "True"
+                                ? "True"
+                                : field.value === "B" || field.value === "False"
+                                ? "False"
+                                : ""
+                            }
+                            className="space-y-3"
+                          >
+                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white hover:bg-gray-50 transition-colors">
+                              <RadioGroupItem value="True" id="correct-true" />
+                              <label
+                                htmlFor="correct-true"
+                                className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
+                              >
+                                True
+                              </label>
+                            </div>
+                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white hover:bg-gray-50 transition-colors">
+                              <RadioGroupItem value="False" id="correct-false" />
+                              <label
+                                htmlFor="correct-false"
+                                className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
+                              >
+                                False
+                              </label>
+                            </div>
+                          </RadioGroup>
                         ) : (
                           <Select
                             onValueChange={(value) => field.onChange(value)}

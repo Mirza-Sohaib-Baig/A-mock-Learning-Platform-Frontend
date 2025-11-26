@@ -54,12 +54,15 @@ export interface PracticumRubric {
   updatedAt: string;
 }
 
+export type ExamCategory = "practicum" | "proctored" | "practice_assignment" | "pre_assessment" | "post_assessment";
+export type ExamSubtype = "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+
 export interface CreatePracticumExamRequest {
   title: string;
   courseId: string;
   duration: number;
-  examType: "practicum" | "proctored" | "practice_assignment";
-  examCategory: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
+  examCategory: "practicum"; // Category is always practicum for practicum exams
+  examSubtype: ExamSubtype; // Required subtype
   examScore: number;
   passingScore: number;
   examDate: string;
@@ -69,15 +72,15 @@ export interface CreatePracticumExamRequest {
 }
 
 export interface UpdateExamDetailsRequest {
-  title: string;
-  courseId: string;
-  duration: number;
-  examType?: "practicum" | "proctored" | "practice_assignment";
-  examCategory?: "final" | "midterm" | "quiz" | "assignment" | "practical" | "project" | "homework";
-  examScore: number;
-  passingScore: number;
-  examDate: string;
-  maxAttempts: number;
+  title?: string;
+  courseId?: string;
+  duration?: number;
+  examCategory?: ExamCategory;
+  examSubtype?: ExamSubtype | null;
+  examScore?: number;
+  passingScore?: number;
+  examDate?: string;
+  maxAttempts?: number;
   instructions?: string;
   description?: string;
 }
