@@ -115,42 +115,18 @@ export default function ResourceDetailPage() {
     <div className="min-h-screen bg-white flex">
       {/* Left Side - Hero + Content (3/4 width) */}
       <div className="flex-1 w-3/4">
-        {/* Header Section - Image and Content Side by Side */}
-        <div className="relative bg-white px-8 py-12">
-          <div className="max-w-4xl mx-auto">
+        {/* Header Section - Dark container with white content card */}
+        <div className="relative px-4 py-6" style={{ backgroundColor: '#333333' }}>
+          <div className="max-w-6xl mx-auto">
             <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
               <div className="flex">
-                {/* Left: Image Area */}
-                <div className="w-1/2 relative">
-                  <div className="h-80 bg-gradient-to-br from-orange-100 via-yellow-50 to-red-50 flex items-center justify-center relative">
-                    {/* Books and educational items like in Figma */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="text-8xl">📚</div>
-                    </div>
-                    
-                    {/* Crown icon - top left */}
-                    <div className="absolute top-4 left-4 w-8 h-8 bg-black rounded-full flex items-center justify-center">
-                      <Crown className="h-4 w-4 text-yellow-400 fill-current" />
-                    </div>
-                    
-                    {/* Heart Button - bottom right overlapping */}
-                    <button
-                      className={`absolute bottom-4 right-4 w-12 h-12 rounded-full bg-white shadow-lg border border-gray-200 flex items-center justify-center transition-colors ${
-                        resource.userInteractions.isFavorited 
-                          ? 'text-red-500' 
-                          : 'text-gray-600 hover:text-red-400'
-                      }`}
-                      onClick={handleFavorite}
-                      disabled={favoriteResource.isPending}
-                    >
-                      <Heart className={`h-5 w-5 ${resource.userInteractions.isFavorited ? 'fill-current' : ''}`} />
-                    </button>
+                {/* Left: Content Area */}
+                <div className="w-1/2 p-8 flex flex-col justify-center relative">
+                  {/* Crown icon - top left of content area */}
+                  <div className="absolute top-4 left-8 w-8 h-8 bg-black rounded-full flex items-center justify-center">
+                    <Crown className="h-4 w-4 text-yellow-400 fill-current" />
                   </div>
-                </div>
-                
-                {/* Right: Content Area */}
-                <div className="w-1/2 p-8 flex flex-col justify-center">
-                  <p className="text-gray-500 text-sm mb-2">External Reading</p>
+                  
                   <h1 className="text-3xl font-bold text-gray-900 mb-6">
                     {resource.title}
                   </h1>
@@ -169,11 +145,36 @@ export default function ResourceDetailPage() {
                       "The SQL Murder Mystery is an interactive and gamified experience designed to teach SQL in a realistic context..."
                     )}
                   </p>
+                  
+                  {/* Heart Button - bottom left of content area */}
+                  <button
+                    className={`absolute bottom-4 left-8 w-12 h-12 rounded-full bg-white shadow-lg border border-gray-200 flex items-center justify-center transition-colors ${
+                      resource.userInteractions.isFavorited 
+                        ? 'text-red-500' 
+                        : 'text-gray-600 hover:text-red-400'
+                    }`}
+                    onClick={handleFavorite}
+                    disabled={favoriteResource.isPending}
+                  >
+                    <Heart className={`h-5 w-5 ${resource.userInteractions.isFavorited ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+                
+                  {/* Right: Image Area */}
+                  <div className="w-1/2 relative p-6">
+                    <div className="h-64 bg-gradient-to-br from-orange-100 via-yellow-50 to-red-50 flex items-center justify-center relative rounded-lg">
+                    {/* Books and educational items like in Figma */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-8xl">📚</div>
+                    </div>
+                    
+                    
+                  </div>
+                </div>
+              </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
         {/* Main Content */}
         <div className="max-w-4xl mx-auto px-8 py-8 space-y-8">
@@ -204,7 +205,7 @@ export default function ResourceDetailPage() {
                   resources. SQL operations like JOIN, WHERE, and GROUP BY become resource-access tools, enabling knowledge
                   construction through precise filtering and contextual cross-referencing.
                 </p>
-              </div>
+             </div>
             </section>
 
             {/* Cognitive Resource Use Section */}
@@ -214,11 +215,11 @@ export default function ResourceDetailPage() {
                 <p>
                   Queries as Cognitive Strategy Players must strategically manage cognitive resources by forming hypotheses and testing
                   them through iterative querying. This is where the theory applies at a cognitive level: attention, memory, and logical
-                </p>
-              </div>
+                         </p>
+                       </div>
             </section>
-        </div>
-      </div>
+                     </div>
+                   </div>
 
       {/* Right Sidebar - 1/4 width, Full Height */}
       <div className="w-1/4 bg-gray-50 border-l border-gray-200 min-h-screen p-6 space-y-6">
@@ -232,38 +233,38 @@ export default function ResourceDetailPage() {
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-gray-900 truncate">Computer Vision Tutorial..</h4>
                     <p className="text-xs text-gray-500">This Scikit-learn projects tutorial introduces the basics of computer..</p>
-                  </div>
+               </div>
                   <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
-                </div>
+        </div>
 
                 <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
                   <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-gray-900 truncate">Networking Tips to Expand..</h4>
                     <p className="text-xs text-gray-500">Nine practical tips to create a network that supports your career..</p>
-                  </div>
+                    </div>
                   <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
-                </div>
+                  </div>
 
                 <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
                   <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-gray-900 truncate">HTML Responsive Web Design</h4>
                     <p className="text-xs text-gray-500">An introductory tutorial on creating web pages that look good..</p>
-                  </div>
+                    </div>
                   <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
-                </div>
+                  </div>
 
                 <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow cursor-pointer">
                   <img src="/api/placeholder/48/48" alt="" className="w-12 h-12 rounded object-cover" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-gray-900 truncate">Goal Setting Templates..</h4>
                     <p className="text-xs text-gray-500">Templates and worksheets to facilitate structured goal-setting..</p>
-                  </div>
+                    </div>
                   <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
+                  </div>
                 </div>
               </div>
-            </div>
 
             {/* Related Courses */}
             <div>
@@ -288,8 +289,8 @@ export default function ResourceDetailPage() {
                   <ArrowLeft className="h-4 w-4 text-gray-400 rotate-180" />
                 </div>
               </div>
-            </div>
         </div>
       </div>
+    </div>
   );
 } 
