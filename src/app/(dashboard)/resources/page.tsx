@@ -18,7 +18,7 @@ export default function ResourcesPage() {
   const [activeTab, setActiveTab] = useState("all");
   
   // Use debounced search hook
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
   
   // New filter states
   const [typeFilter, setTypeFilter] = useState<string>("");
@@ -43,7 +43,8 @@ export default function ResourcesPage() {
   } = useLearnerResources({ 
     ...filters, 
     search: debouncedValue || undefined,
-    format: typeFilter || undefined
+    format: typeFilter || undefined,
+    accessLevel: accessLevelFilter || undefined
   });
 
   const {
@@ -53,7 +54,8 @@ export default function ResourcesPage() {
   } = useLearnerFavorites({
     page: filters.page,
     limit: filters.limit,
-    format: typeFilter || undefined
+    format: typeFilter || undefined,
+    accessLevel: accessLevelFilter || undefined
   });
 
   // Handle filter changes
@@ -154,7 +156,7 @@ export default function ResourcesPage() {
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
               searchValue={searchValue}
-              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
+              onSearchChange={setSearchValue}
               selectedType={typeFilter}
               onTypeChange={setTypeFilter}
               selectedAccessLevel={accessLevelFilter}
@@ -188,7 +190,7 @@ export default function ResourcesPage() {
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
               searchValue={searchValue}
-              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
+              onSearchChange={setSearchValue}
               selectedType={typeFilter}
               onTypeChange={setTypeFilter}
               selectedAccessLevel={accessLevelFilter}
