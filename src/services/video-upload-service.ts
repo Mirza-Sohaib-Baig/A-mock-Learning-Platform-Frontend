@@ -37,10 +37,6 @@ export const videoUploadService = {
   ): Promise<string> => {
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     
-    console.log(`🎬 Starting video upload for: ${file.name}`);
-    console.log(`📊 File size: ${file.size} bytes (${(file.size / (1024 * 1024)).toFixed(2)} MB)`);
-    console.log(`📦 Total chunks: ${totalChunks}`);
-    console.log(`🪣 Target bucket: ${bucketName}`);
     
     // Initialize upload with the actual bucket name
     const response = await uploadApi.initUpload({
@@ -50,14 +46,10 @@ export const videoUploadService = {
       bucketName: bucketName
     });
 
-    console.log(`🚀 Upload initialized:`, response);
 
     // Remove .data since uploadApi.initUpload now returns the correct structure
     const { uploadId, fileKey, chunkUrls = [] } = response || {};
 
-    console.log(`🆔 Upload ID: ${uploadId}`);
-    console.log(`🔑 File Key: ${fileKey}`);
-    console.log(`🔗 Chunk URLs count: ${chunkUrls?.length}`);
 
     // Add validation
     if (!uploadId) {
@@ -104,15 +96,12 @@ export const videoUploadService = {
     const parts: { PartNumber: number; ETag: string }[] = [];
     const concurrencyLimit = 3;
 
-    console.log(`📤 Starting chunk uploads with concurrency limit: ${concurrencyLimit}`);
 
     for (let i = 0; i < chunks.length; i += concurrencyLimit) {
       const batch = chunks.slice(i, i + concurrencyLimit);
-      console.log(`📦 Processing batch ${Math.floor(i / concurrencyLimit) + 1}/${Math.ceil(chunks.length / concurrencyLimit)} - Chunks: ${batch.map(c => c.partNumber).join(', ')}`);
       
       // Enhanced chunk upload with comprehensive debugging
       const uploadChunk = async (chunk: UploadChunk): Promise<string> => {
-        console.log(`🚀 Starting chunk ${chunk.partNumber} upload - Size: ${chunk.data.size} bytes`);
         
         const formData = new FormData();
         formData.append('chunk', chunk.data);
@@ -144,8 +133,6 @@ export const videoUploadService = {
           });
 
           // Comprehensive response debugging
-          console.log(`✅ Chunk ${chunk.partNumber} - Status: ${response.status} ${response.status === 201 ? '(Created)' : '(OK)'}`);
-          console.log(`📦 Chunk ${chunk.partNumber} - Response:`, response.data);
           
           // Check if response indicates an error (accept both 200 OK and 201 Created)
           if (response.status !== 200 && response.status !== 201) {
@@ -155,7 +142,6 @@ export const videoUploadService = {
           
           // Extract ETag from the response with detailed debugging
           const etag = response.data.ETag || response.data.etag || response.data.data?.ETag;
-          console.log(`🏷️ Chunk ${chunk.partNumber} - ETag: ${etag}`);
           
           if (!etag) {
             console.error(`❌ Chunk ${chunk.partNumber} - No ETag in response:`, response.data);
@@ -167,7 +153,6 @@ export const videoUploadService = {
             console.warn(`⚠️ Chunk ${chunk.partNumber} - Unusual ETag format: ${etag}`);
           }
           
-          console.log(`✅ Chunk ${chunk.partNumber} completed successfully with ETag: ${etag}`);
           return etag;
           
         } catch (error: any) {
@@ -197,13 +182,10 @@ export const videoUploadService = {
       });
 
       const batchResults = await Promise.all(batchPromises);
-      console.log(`✅ Batch completed - Parts: ${batchResults.map(r => `${r.PartNumber}:${r.ETag}`).join(', ')}`);
       parts.push(...batchResults); // This now includes ETags
     }
 
     // Complete upload with debugging
-    console.log(`🏁 Completing multipart upload with ${parts.length} parts`);
-    console.log(`📋 Parts summary:`, parts.map(p => ({ part: p.PartNumber, etag: p.ETag })));
     
     // Validate all parts have ETags
     const invalidParts = parts.filter(p => !p.ETag);
@@ -214,7 +196,6 @@ export const videoUploadService = {
     
     // Ensure parts are sorted by part number
     const sortedParts = parts.sort((a, b) => a.PartNumber - b.PartNumber);
-    console.log(`📊 Sorted parts:`, sortedParts.map(p => ({ part: p.PartNumber, etag: p.ETag })));
     
     try {
       await uploadApi.completeUpload({
@@ -224,9 +205,6 @@ export const videoUploadService = {
         bucketName,
       });
       
-      console.log(`✅ Multipart upload completed successfully for fileKey: ${fileKey}`);
-      console.log(`🎉 Video upload process completed successfully!`);
-      console.log(`📊 Final stats - File: ${file.name}, Size: ${(file.size / (1024 * 1024)).toFixed(2)} MB, Chunks: ${parts.length}`);
       
     } catch (error: any) {
       console.error(`❌ Complete upload failed:`, error);

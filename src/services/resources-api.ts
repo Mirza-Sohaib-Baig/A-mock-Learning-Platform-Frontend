@@ -84,8 +84,10 @@ export interface UpdateResourceRequest {
   format?: string;
   courseId?: string;
   content?: string;
+  linkUrl?: string;  // For link format resources
   isActive?: boolean;
   images?: File[];
+  fileKey?: string;  // For Digital Ocean file uploads
 }
 
 // Query Parameters
@@ -221,7 +223,7 @@ export const resourcesApi = {
       });
     }
     
-    const response = await httpClient.patch(`/resources/${id}`, formData, {
+    const response = await httpClient.put(`/resources/${id}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

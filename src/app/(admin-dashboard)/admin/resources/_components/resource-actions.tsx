@@ -9,31 +9,26 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, Download, Eye } from "lucide-react";
-import { useDeleteResource, useIncrementDownload, useDownloadPackage } from "@/hooks/use-resources";
+import { MoreHorizontal, Trash2, Download, Eye } from "lucide-react";
+import { useDeleteResource, useIncrementDownload } from "@/hooks/use-resources";
 import { toast } from "sonner";
 import { Resource } from "@/services/resources-api";
 import { DeleteResourceDialog } from "./delete-resource-dialog";
 
 interface ResourceActionsProps {
   resource: Resource;
-  onEdit?: () => void;
 }
 
-export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
+export function ResourceActions({ resource }: ResourceActionsProps) {
   const router = useRouter();
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
+  const [isDownloading, setIsDownloading] = React.useState(false);
   
   const deleteResource = useDeleteResource();
   const incrementDownload = useIncrementDownload();
-  const downloadPackage = useDownloadPackage();
 
   const handleView = () => {
     router.push(`/admin/resources/detail/${resource.resourceId}`);
-  };
-
-  const handleEdit = () => {
-    router.push(`/admin/resources/${resource.resourceId}`);
   };
 
   const handleDelete = () => {
@@ -44,8 +39,93 @@ export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
     });
   };
 
-  const handleDownload = () => {
-    downloadPackage.mutate(resource.resourceId);
+  // Enhanced download function that forces direct download to downloads folder
+  const handleDirectDownload = async () => {
+    if (!resource.directUrl) {
+      toast.error("Download URL not available for this resource");
+      return;
+    }
+
+    setIsDownloading(true);
+    
+    try {
+      // Fetch the file as blob to ensure we can control the download
+      const response = await fetch(resource.directUrl, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit', // Don't send credentials to avoid CORS issues
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch file: ${response.status}`);
+      }
+      
+      // Get the blob data with correct MIME type
+      const blob = await response.blob();
+      
+      // Create blob URL
+      const blobUrl = URL.createObjectURL(blob);
+      
+      // Get file extension from URL or default based on format
+      const getFileExtension = () => {
+        if (resource.directUrl) {
+          const urlExtension = resource.directUrl.split('.').pop()?.toLowerCase();
+          if (urlExtension) return urlExtension;
+        }
+        
+        // Fallback based on format
+        switch (resource.format) {
+          case 'pdf': return 'pdf';
+          case 'audio': return 'mp3';
+          case 'video': return 'mp4';
+          case 'image': return 'png';
+          case 'document': return 'docx';
+          default: return 'file';
+        }
+      };
+      
+      const fileExtension = getFileExtension();
+      const filename = `${resource.title}.${fileExtension}`;
+      
+      // Create download link with specific attributes to force download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      link.setAttribute('download', filename); // Explicitly set download attribute
+      
+      // Add to DOM temporarily
+      document.body.appendChild(link);
+      
+      // Force click event
+      link.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window
+      }));
+      
+      // Clean up
+      document.body.removeChild(link);
+      
+      // Clean up blob URL after a short delay
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 100);
+      
+      // Increment download count
+      incrementDownload.mutate(resource.resourceId);
+      
+      toast.success("File downloaded to your downloads folder!");
+      
+    } catch (error: any) {
+      console.error('Direct download failed:', error);
+      toast.error("Download failed. Please try opening the resource detail page.");
+      
+      // Fallback: open resource detail page
+      router.push(`/admin/resources/detail/${resource.resourceId}`);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -65,16 +145,12 @@ export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
             <Eye className="h-4 w-4 mr-2" />
             View
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
-            <Edit className="h-4 w-4 mr-2" />
-            Edit
-          </DropdownMenuItem>
           <DropdownMenuItem 
-            onClick={handleDownload} 
+            onClick={handleDirectDownload} 
             className="cursor-pointer"
-            disabled={downloadPackage.isPending}
+            disabled={isDownloading}
           >
-            {downloadPackage.isPending ? (
+            {isDownloading ? (
               <div className="flex items-center justify-center mr-2">
                 <div className="w-4 h-4 relative">
                   <div className="absolute inset-0 rounded-full border-2 border-gray-300"></div>
@@ -84,7 +160,7 @@ export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
             ) : (
               <Download className="h-4 w-4 mr-2" />
             )}
-            {downloadPackage.isPending ? "Downloading..." : "Download"}
+            {isDownloading ? "Downloading..." : "Download"}
           </DropdownMenuItem>
           <DropdownMenuItem 
             onClick={() => setShowDeleteDialog(true)} 

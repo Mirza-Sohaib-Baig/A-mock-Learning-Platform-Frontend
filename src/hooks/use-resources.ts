@@ -96,10 +96,20 @@ export function useUpdateResource() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateResourceRequest }) => 
       resourcesApi.updateResource(id, data),
-    onSuccess: (updatedResource) => {
+    onSuccess: (updatedResource, variables) => {
+      const resourceId = variables.id; // Use the ID from the mutation variables
       toast.success("Resource updated successfully!");
+      
+      // Invalidate the resource lists to refresh any list views
       queryClient.invalidateQueries({ queryKey: resourceKeys.lists() });
-      queryClient.setQueryData(resourceKeys.detail(updatedResource.resourceId), updatedResource);
+      
+      // Invalidate the specific resource detail to force a fresh fetch
+      queryClient.invalidateQueries({ queryKey: resourceKeys.detail(resourceId) });
+      
+      // Also update the cache with the new data if available
+      if (updatedResource && updatedResource.resourceId) {
+        queryClient.setQueryData(resourceKeys.detail(updatedResource.resourceId), updatedResource);
+      }
     },
     onError: (error: any) => {
       console.error("Failed to update resource:", error);

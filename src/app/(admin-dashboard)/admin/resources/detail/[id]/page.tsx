@@ -103,8 +103,6 @@ function MuxVideoPlayer({
         setIsLoading(true);
         setError(null);
 
-        console.log('MuxVideoPlayer - Loading metadata from:', resource.directUrl);
-        
         // Fetch MUX metadata from JSON file
         const response = await fetch(resource.directUrl);
         
@@ -113,8 +111,6 @@ function MuxVideoPlayer({
         }
 
         const metadata = await response.json();
-        console.log('MuxVideoPlayer - Metadata loaded:', metadata);
-        
         setVideoMetadata(metadata);
       } catch (err: any) {
         console.error('MuxVideoPlayer - Error loading metadata:', err);
@@ -232,7 +228,6 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
   const handleDownload = () => {
     incrementDownload.mutate(id, {
       onSuccess: () => {
-        toast.success("Download count incremented!");
       },
       onError: (error) => {
         toast.error("Failed to increment download count");
@@ -460,18 +455,8 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         }
 
       case 'pdf':
-        // Debug PDF resource data (temporary)
-        console.log('📄 PDF Resource Debug:', {
-          resourceId: resource.resourceId,
-          directUrl: resource.directUrl,
-          bucketUrl: resource.bucketUrl,
-          fileKey: resource.fileKey,
-          attachments: resource.attachments?.length || 0
-        });
-        
         // Check for Digital Ocean file first
         if (resource.directUrl) {
-          console.log('📄 Using directUrl for PDF:', resource.directUrl);
           return (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h4 className="text-lg font-semibold text-gray-900 mb-4">PDF Document</h4>
@@ -493,7 +478,17 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => window.open(resource.directUrl!, '_blank')}
+                    onClick={() => {
+                      // Create a temporary anchor element to bypass pop-up blockers
+                      const link = document.createElement('a');
+                      link.href = resource.directUrl!;
+                      link.target = '_blank';
+                      link.rel = 'noopener noreferrer';
+                      link.style.display = 'none';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    }}
                     className="flex-1"
                   >
                     <ExternalLink className="h-4 w-4 mr-2" />
@@ -656,15 +651,6 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         }
 
       case 'image':
-        // Debug image resource data
-        console.log('🖼️ Image Resource Debug:', {
-          resourceId: resource.resourceId,
-          directUrl: resource.directUrl,
-          bucketUrl: resource.bucketUrl,
-          fileKey: resource.fileKey,
-          attachments: resource.attachments?.length || 0
-        });
-        
         // Check for Digital Ocean file first (single image resource)
         if (resource.directUrl) {
           // Get file extension to determine image type
@@ -685,7 +671,6 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                         const target = e.currentTarget;
                         target.style.display = 'none';
                       }}
-                      onLoad={() => console.log('🖼️ Image loaded successfully:', resource.directUrl)}
                     />
                   </div>
                   <div className="p-4">
@@ -698,7 +683,17 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
-                        onClick={() => window.open(resource.directUrl!, '_blank')}
+                        onClick={() => {
+                          // Create a temporary anchor element to bypass pop-up blockers
+                          const link = document.createElement('a');
+                          link.href = resource.directUrl!;
+                          link.target = '_blank';
+                          link.rel = 'noopener noreferrer';
+                          link.style.display = 'none';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                        }}
                         className="flex-1"
                       >
                         <Eye className="h-4 w-4 mr-2" />
@@ -793,14 +788,6 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         }
 
       case 'document':
-        // Debug document resource data
-        console.log('📄 Document Resource Debug:', {
-          resourceId: resource.resourceId,
-          directUrl: resource.directUrl,
-          bucketUrl: resource.bucketUrl,
-          fileKey: resource.fileKey,
-          attachments: resource.attachments?.length || 0
-        });
         
         // Check for Digital Ocean file first
         if (resource.directUrl) {
@@ -899,7 +886,17 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => window.open(resource.directUrl!, '_blank')}
+                    onClick={() => {
+                      // Create a temporary anchor element to bypass pop-up blockers
+                      const link = document.createElement('a');
+                      link.href = resource.directUrl!;
+                      link.target = '_blank';
+                      link.rel = 'noopener noreferrer';
+                      link.style.display = 'none';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    }}
                     className="flex-1"
                   >
                     <ExternalLink className="h-4 w-4 mr-2" />

@@ -43,7 +43,6 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
   const handleDownload = () => {
     incrementDownload.mutate(id, {
       onSuccess: () => {
-        toast.success("Download count incremented!");
       },
       onError: (error) => {
         toast.error("Failed to increment download count");
