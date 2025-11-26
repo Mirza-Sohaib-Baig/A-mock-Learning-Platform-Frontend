@@ -311,6 +311,10 @@ export function useFavoriteResource() {
           return oldData;
         }
       );
+      
+      // Invalidate favorites queries to refresh the favorites tab immediately
+      queryClient.invalidateQueries({ queryKey: learnerResourceKeys.favorites() });
+      queryClient.invalidateQueries({ queryKey: learnerResourceKeys.lists() });
     },
     onError: (error: any) => {
       console.error("Failed to favorite resource:", error);
