@@ -122,10 +122,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+  
+  html {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
     font-size: 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 
