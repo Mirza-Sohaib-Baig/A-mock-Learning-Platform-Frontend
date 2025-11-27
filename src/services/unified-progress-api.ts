@@ -294,6 +294,20 @@ export class UnifiedProgressAPI {
     const response = await httpClient.get(`${this.baseUrl}/courses/${courseId}/export`);
     return response.data;
   }
+
+  // Reset Course Progress
+  async resetCourseProgress(courseId: string): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      courseId: string;
+      lessonsReset: number;
+      resetAt: string;
+    };
+  }> {
+    const response = await httpClient.delete(`${this.baseUrl}/courses/${courseId}/reset`);
+    return response.data;
+  }
 }
 
 // Export singleton instance

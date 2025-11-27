@@ -185,56 +185,18 @@ export function isDraftPlaceholder(file: any): boolean {
  * @returns Array of content items with all files from each lesson
  */
 export function getAllContentItems(courseContent: any): any[] {
-  console.log("🔍 getAllContentItems - Input:", {
-    hasCourseContent: !!courseContent,
-    courseContentType: typeof courseContent,
-    courseContentKeys: courseContent ? Object.keys(courseContent) : [],
-    hasModules: !!courseContent?.modules,
-    modulesCount: courseContent?.modules?.length || 0,
-  });
-
   if (!courseContent || !courseContent.modules) {
-    console.log("❌ getAllContentItems - No courseContent or modules, returning empty array");
     return [];
   }
 
   const items: any[] = [];
 
   courseContent.modules.forEach((module: any, moduleIndex: number) => {
-    console.log(`🔍 Processing module ${moduleIndex}:`, {
-      slug: module.slug,
-      title: module.title,
-      lessonsCount: module.lessons?.length || 0,
-    });
-
     module.lessons?.forEach((lesson: any, lessonIndex: number) => {
-      console.log(`🔍 Processing lesson ${lessonIndex}:`, {
-        slug: lesson.slug,
-        title: lesson.title,
-        filesCount: lesson.files?.length || 0,
-        files: lesson.files?.map((f: any) => ({
-          path: f.path,
-          title: f.title,
-          type: f.type,
-          hasTitle: !!f.title,
-          titleLength: f.title?.length || 0,
-        })) || []
-      });
-
       // Include ALL files from each lesson, not just the best one
       lesson.files?.forEach((file: any, fileIndex: number) => {
-        console.log(`🔍 Processing file ${fileIndex}:`, {
-          path: file.path,
-          title: file.title,
-          type: file.type,
-          hasTitle: !!file.title,
-          titleLength: file.title?.length || 0,
-          isEmpty: !file || !file.title || file.title === "",
-        });
-
         // Skip empty or invalid files
         if (!file || !file.title || file.title === "") {
-          console.log(`⚠️ Skipping invalid file:`, file);
           return;
         }
 
@@ -244,43 +206,35 @@ export function getAllContentItems(courseContent: any): any[] {
           moduleSlug: module.slug,
         };
 
+        // Check if this item is locked from API response
+        // Priority: file.isLocked > lesson.isLocked > module.isLocked
+        const isLocked = file.isLocked || lesson.isLocked || module.isLocked || false;
+
         const item = {
           id: file.path || `lesson-${lesson.slug}-${file.type}`,
           title: file.title,
           type: file.type,
           duration: file.meta?.duration_sec?.toString(),
           completed: false,
-          locked: false,
+          locked: isLocked, // Use lock status from API
           active: false,
           lesson: lessonWithModule, // Keep reference to lesson with moduleSlug for content loading
-          file: file, // Keep reference to the specific file
+          file: {
+            ...file,
+            isLocked: isLocked, // Ensure file reference also has isLocked
+          }, // Keep reference to the specific file
         };
-
-        console.log(`✅ Adding item:`, {
-          id: item.id,
-          title: item.title,
-          type: item.type,
-          lessonSlug: item.lesson.slug,
-          moduleSlug: item.lesson.moduleSlug,
-        });
 
         items.push(item);
       });
     });
   });
-
-  console.log(`🎯 getAllContentItems - Final result:`, {
-    totalItems: items.length,
-    items: items.map((item, index) => ({
-      index,
-      id: item.id,
-      title: item.title,
-      type: item.type,
-      lessonSlug: item.lesson?.slug,
-      moduleSlug: item.lesson?.moduleSlug,
-    }))
-  });
-
+  
+  // Removed verbose logging - only log if there's an issue
+  if (items.length === 0) {
+    console.warn("⚠️ getAllContentItems - No items found");
+  }
+  
   return items;
 }
 
@@ -360,6 +314,9 @@ export function getNextContentItem(
     moduleSlug: nextItem?.lesson?.moduleSlug,
     hasModuleSlug: !!nextItem?.lesson?.moduleSlug,
     lessonObject: nextItem?.lesson,
+    locked: nextItem?.locked, // ← CHECK LOCK STATUS
+    fileIsLocked: nextItem?.file?.isLocked, // ← CHECK FILE LOCK STATUS
+    fullItem: nextItem, // ← FULL ITEM FOR DEBUGGING
   });
 
   return nextItem;
