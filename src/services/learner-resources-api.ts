@@ -82,6 +82,7 @@ export interface LearnerResourcesQueryParams {
   search?: string;
   categoryId?: string;
   format?: string;
+  accessLevel?: string;
   courseId?: string;
   showFavoritesOnly?: boolean;
   sortBy?: string;

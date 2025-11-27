@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search } from "lucide-react";
 
 interface TabContentWrapperProps {
   children: React.ReactNode;
@@ -8,6 +9,11 @@ interface TabContentWrapperProps {
   onCategoryChange?: (categoryId: string) => void;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
+  // New props for additional filters
+  selectedType?: string;
+  onTypeChange?: (type: string) => void;
+  selectedAccessLevel?: string;
+  onAccessLevelChange?: (level: string) => void;
 }
 
 export function TabContentWrapper({
@@ -17,33 +23,80 @@ export function TabContentWrapper({
   onCategoryChange,
   searchValue = "",
   onSearchChange,
+  selectedType,
+  onTypeChange,
+  selectedAccessLevel,
+  onAccessLevelChange,
 }: TabContentWrapperProps) {
   return (
-    <div className="flex flex-col gap-3 mt-3">
-      <div className="flex items-center justify-between">
-        <Input 
-          type="text" 
-          placeholder="Search resources..." 
-          className="w-full max-w-xs"
-          value={searchValue}
-          onChange={(e) => onSearchChange?.(e.target.value)}
-        />
+    <div className="flex flex-col gap-4 mt-4">
+      <div className="flex items-center gap-4">
+        {/* Search Input with Icon */}
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Input 
+            type="text" 
+            placeholder="Search Resources..." 
+            className="pl-10 h-10"
+            value={searchValue}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+          />
+        </div>
 
-        <div className="flex items-center gap-2">
+        {/* Filter Dropdowns */}
+        <div className="flex items-center gap-3">
+          {/* Topics (Categories) */}
           <Select
             value={selectedCategory || "all"}
             onValueChange={(value) => onCategoryChange?.(value === "all" ? "" : value)}
           >
-            <SelectTrigger>
-              <SelectValue placeholder="Categories" />
+            <SelectTrigger className="w-[140px] h-10">
+              <SelectValue placeholder="Topics" />
             </SelectTrigger>
             <SelectContent className="max-h-[300px]">
-              <SelectItem value="all">All Categories</SelectItem>
+              <SelectItem value="all">All Topics</SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category.categoryId} value={category.categoryId}>
                   {category.name}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+
+          {/* Types */}
+          <Select
+            value={selectedType || "all"}
+            onValueChange={(value) => onTypeChange?.(value === "all" ? "" : value)}
+          >
+            <SelectTrigger className="w-[120px] h-10">
+              <SelectValue placeholder="Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="article">Article</SelectItem>
+              <SelectItem value="video">Video</SelectItem>
+              <SelectItem value="document">Document</SelectItem>
+              <SelectItem value="link">Link</SelectItem>
+              <SelectItem value="pdf">PDF</SelectItem>
+              <SelectItem value="image">Image</SelectItem>
+              <SelectItem value="audio">Audio</SelectItem>
+              <SelectItem value="other">Other</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Access Level */}
+          <Select
+            value={selectedAccessLevel || "all"}
+            onValueChange={(value) => onAccessLevelChange?.(value === "all" ? "" : value)}
+          >
+            <SelectTrigger className="w-[140px] h-10">
+              <SelectValue placeholder="Access Level" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Levels</SelectItem>
+              <SelectItem value="free">Free</SelectItem>
+              <SelectItem value="premium">Premium</SelectItem>
+              <SelectItem value="business">For Business</SelectItem>
             </SelectContent>
           </Select>
         </div>

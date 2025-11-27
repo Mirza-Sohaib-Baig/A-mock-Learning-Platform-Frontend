@@ -25,27 +25,13 @@ export function LearnerResourceCard({
   // If totalFavorites > 0, consider it favorited regardless of isFavorited flag
   const isActuallyFavorited = resource.userInteractions.isFavorited || resource.statistics.totalFavorites > 0;
 
-  // Debug logging to understand the data mismatch
-  console.log('Resource data for', resource.resourceId, ':', {
-    isFavorited: resource.userInteractions.isFavorited,
-    totalFavorites: resource.statistics.totalFavorites,
-    isActuallyFavorited,
-    userInteractions: resource.userInteractions
-  });
-
   const handleFavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    console.log('🔥 HEART CLICKED! 🔥 Resource:', resource.resourceId);
-    console.log('Current isFavorited state:', resource.userInteractions.isFavorited);
-    console.log('Mutation pending state:', favoriteResource.isPending);
     
     try {
-      console.log('About to call mutateAsync...');
       await favoriteResource.mutateAsync(resource.resourceId);
-      console.log('✅ Favorite mutation completed successfully');
     } catch (error) {
       console.error('❌ Favorite mutation failed:', error);
-      // Error is handled in the mutation
     }
   };
 
@@ -53,81 +39,81 @@ export function LearnerResourceCard({
     router.push(`/resources/${resource.resourceId}`);
   };
 
-     // Get the main image attachment
-   const mainImage = resource.attachments?.find(att => att.field === 'image' && att.type === 'image');
-   const imageUrl = mainImage?.directUrl || mainImage?.staticUrl || null;
+  // Temporarily disable all image loading to prevent 404 errors
+  // TODO: Fix attachment URLs or implement proper resource image handling
+  const imageUrl = null;
 
-  // Check if resource is premium/featured (you can add logic here)
-  const isPremium = false; // This can be determined by resource properties
+  // Check if resource is premium/featured
+  const isPremium = (resource as any)?.accessLevel === 'premium' || (resource as any)?.accessLevel === 'business';
 
   return (
-    <Card 
-      className={`hover:shadow-md transition-shadow cursor-pointer overflow-hidden ${className}`}
+    <div
       onClick={handleView}
+      className={`relative w-full h-full bg-white border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col rounded-xl p-2 cursor-pointer ${className} max-w-[370px]`}
     >
-             {/* Image Section */}
-       <div className="relative h-32 bg-gray-100">
-         {imageUrl ? (
-           <img 
-             src={imageUrl} 
-             alt={resource.title}
-             className="w-full h-full object-cover"
-             onError={(e) => {
-               // Fallback to placeholder if image fails to load
-               e.currentTarget.style.display = 'none';
-               e.currentTarget.nextElementSibling?.classList.remove('hidden');
-             }}
-           />
-         ) : null}
-         <div className={`w-full h-full flex items-center justify-center bg-gray-100 ${imageUrl ? 'hidden' : ''}`}>
-           <div className="text-gray-400 text-sm">No Image</div>
-         </div>
+      {/* Resource Image and overlays */}
+      <div className="relative">
+        <div className="w-full aspect-[16/9] bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center rounded-md mb-1 overflow-hidden">
+          {imageUrl ? (
+            <img 
+              src={imageUrl} 
+              alt={resource.title}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+              }}
+            />
+          ) : null}
+          <div className={`text-4xl ${imageUrl ? 'hidden' : ''}`}>📄</div>
+        </div>
         
-                 {/* Heart Icon - Bottom Right */}
-         <Button
-           variant="ghost"
-           size="sm"
-           className={`absolute bottom-2 right-2 h-8 w-8 p-0 rounded-full bg-gray-800/80 hover:bg-gray-800 ${
-             isActuallyFavorited 
-               ? 'text-red-500' 
-               : 'text-white'
-           }`}
-           onClick={handleFavorite}
-           disabled={favoriteResource.isPending}
-         >
-           <Heart className={`h-4 w-4 ${isActuallyFavorited ? 'fill-current' : ''}`} />
-         </Button>
-
-        {/* Premium/Featured Icon - Top Right (if applicable) */}
+        {/* Crown Icon - Top Right like course cards */}
         {isPremium && (
-          <div className="absolute top-2 left-2 h-6 w-6 bg-gray-800/80 rounded flex items-center justify-center">
-            <Crown className="h-3 w-3 text-yellow-400" />
+          <div className="absolute top-2 right-2 group">
+            <div
+              className="rounded-xl bg-[#333333] w-8 h-8 flex items-center justify-center"
+              style={{ boxShadow: "none" }}
+            >
+              <Crown className="text-[#FEA348] text-xl" />
+            </div>
           </div>
         )}
+
+        {/* Heart Icon - Overlapping like course cards */}
+        <button
+          className={`absolute z-10 shadow-lg bg-white rounded-full p-2 border border-gray-200 transition-colors bottom-[-6px] right-[-5px] flex items-center justify-center ${
+            isActuallyFavorited 
+              ? 'text-red-500' 
+              : 'text-black hover:text-red-400'
+          }`}
+          style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.10)" }}
+          onClick={handleFavorite}
+          disabled={favoriteResource.isPending}
+        >
+          <Heart className={`h-5 w-5 ${isActuallyFavorited ? 'fill-current' : ''}`} />
+        </button>
       </div>
 
-             {/* Content Section */}
-       <CardContent className="p-3">
-         {/* Resource Type */}
-         <div className="text-xs text-gray-500 mb-1">
-           External Reading
-         </div>
+      {/* Resource Type Label */}
+      <div className="text-[11px] text-gray-500 mb-1 mt-1">
+        External Reading
+      </div>
 
-         {/* Title */}
-         <h3 className="font-semibold text-sm text-gray-900 mb-2 line-clamp-2">
-           {resource.title}
-         </h3>
+      {/* Title */}
+      <div className="font-bold text-sm text-gray-900 mb-2 line-clamp-2 leading-tight">
+        {resource.title}
+      </div>
 
-         {/* Badges */}
-         <div className="flex flex-wrap gap-1">
-           <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-800 hover:bg-purple-200">
-             {resource.format}
-           </Badge>
-           <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-800 hover:bg-purple-200">
-             {resource.category.name}
-           </Badge>
-         </div>
-       </CardContent>
-    </Card>
+      {/* Blue badges - Resource type and category */}
+      <div className="flex flex-wrap gap-1 mt-auto">
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          {resource.format}
+        </span>
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          {resource.category.name}
+        </span>
+      </div>
+    </div>
   );
 } 

@@ -18,7 +18,11 @@ export default function ResourcesPage() {
   const [activeTab, setActiveTab] = useState("all");
   
   // Use debounced search hook
-  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
+  const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 500);
+  
+  // New filter states
+  const [typeFilter, setTypeFilter] = useState<string>("");
+  const [accessLevelFilter, setAccessLevelFilter] = useState<string>("");
   
   const [filters, setFilters] = useState<LearnerResourcesQueryParams>({
     page: 1,
@@ -31,12 +35,17 @@ export default function ResourcesPage() {
   const { data: categories, isLoading: isLoadingCategories } =
     useLearnerResourceCategories();
 
-  // Fetch data with debounced search
+  // Fetch data with debounced search and filters
   const {
     data: resourcesData,
     isLoading: isLoadingResources,
     error: resourcesError,
-  } = useLearnerResources({ ...filters, search: debouncedValue || undefined });
+  } = useLearnerResources({ 
+    ...filters, 
+    search: debouncedValue || undefined,
+    format: typeFilter || undefined,
+    accessLevel: accessLevelFilter || undefined
+  });
 
   const {
     data: favoritesData,
@@ -45,6 +54,8 @@ export default function ResourcesPage() {
   } = useLearnerFavorites({
     page: filters.page,
     limit: filters.limit,
+    format: typeFilter || undefined,
+    accessLevel: accessLevelFilter || undefined
   });
 
   // Handle filter changes
@@ -145,7 +156,11 @@ export default function ResourcesPage() {
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
               searchValue={searchValue}
-              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
+              onSearchChange={setSearchValue}
+              selectedType={typeFilter}
+              onTypeChange={setTypeFilter}
+              selectedAccessLevel={accessLevelFilter}
+              onAccessLevelChange={setAccessLevelFilter}
             >
               <div className="space-y-6">
                 {/* Resources List */}
@@ -175,7 +190,11 @@ export default function ResourcesPage() {
               selectedCategory={filters.categoryId}
               onCategoryChange={handleCategoryChange}
               searchValue={searchValue}
-              onSearchChange={(value) => handleFiltersChange({ ...filters, search: value })}
+              onSearchChange={setSearchValue}
+              selectedType={typeFilter}
+              onTypeChange={setTypeFilter}
+              selectedAccessLevel={accessLevelFilter}
+              onAccessLevelChange={setAccessLevelFilter}
             >
               <div className="space-y-6">
                 {/* Favorites List */}

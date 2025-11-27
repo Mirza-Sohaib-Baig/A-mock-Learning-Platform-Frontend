@@ -16,7 +16,7 @@ export const learnerResourceKeys = {
   formats: () => [...learnerResourceKeys.all, 'formats'] as const,
   categories: () => [...learnerResourceKeys.all, 'categories'] as const,
   favorites: () => [...learnerResourceKeys.all, 'favorites'] as const,
-  favoritesList: (params: { page?: number; limit?: number }) => [...learnerResourceKeys.favorites(), params] as const,
+  favoritesList: (params: { page?: number; limit?: number; format?: string; accessLevel?: string }) => [...learnerResourceKeys.favorites(), params] as const,
   courseResources: (courseId: string) => [...learnerResourceKeys.all, 'course', courseId] as const,
   courseResourcesList: (courseId: string, params: LearnerResourcesQueryParams) => [...learnerResourceKeys.courseResources(courseId), params] as const,
 };
@@ -63,7 +63,7 @@ export function useLearnerResourceCategories() {
   });
 }
 
-export function useLearnerFavorites(params: { page?: number; limit?: number } = {}) {
+export function useLearnerFavorites(params: { page?: number; limit?: number; format?: string; accessLevel?: string } = {}) {
   return useQuery({
     queryKey: learnerResourceKeys.favoritesList(params),
     queryFn: () => learnerResourcesApi.getFavorites(params),
@@ -311,6 +311,10 @@ export function useFavoriteResource() {
           return oldData;
         }
       );
+      
+      // Invalidate favorites queries to refresh the favorites tab immediately
+      queryClient.invalidateQueries({ queryKey: learnerResourceKeys.favorites() });
+      queryClient.invalidateQueries({ queryKey: learnerResourceKeys.lists() });
     },
     onError: (error: any) => {
       console.error("Failed to favorite resource:", error);
