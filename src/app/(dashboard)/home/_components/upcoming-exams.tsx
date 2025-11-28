@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChevronRight } from "lucide-react";
 import { UpcomingExamBooking } from "@/services/upcoming-exams-api";
 import { format } from "date-fns";
+import { parseTimeString } from "@/lib/timeslot-utils";
 
 interface UpcomingExamsProps {
   exams: UpcomingExamBooking[];
@@ -21,18 +22,18 @@ function formatExamTime(timeslot: UpcomingExamBooking["timeslot"]): string {
     return "No scheduled time";
   }
   
-  try {
-    const date = new Date(timeslot.date);
-    const startTime = timeslot.startTime;
-    const endTime = timeslot.endTime;
-    
-    // Format date as "MMM d" and time as "h:mm a"
-    const dateStr = format(date, "MMM d");
-    const startTimeStr = format(new Date(`${timeslot.date}T${startTime}`), "h:mm a");
-    const endTimeStr = format(new Date(`${timeslot.date}T${endTime}`), "h:mm a");
-    
-    return `${dateStr} • ${startTimeStr} - ${endTimeStr}`;
-  } catch (error) {
+    try {
+      const baseDate = new Date(timeslot.date);
+      const startDate = parseTimeString(timeslot.startTime, baseDate);
+      const endDate = parseTimeString(timeslot.endTime, baseDate);
+
+      // Format date as "MMM d" and time as "h:mm a"
+      const dateStr = format(baseDate, "MMM d");
+      const startTimeStr = format(startDate, "h:mm a");
+      const endTimeStr = format(endDate, "h:mm a");
+
+      return `${dateStr} • ${startTimeStr} - ${endTimeStr}`;
+    } catch (error) {
     // Fallback to raw values if parsing fails
     return `${timeslot.date} • ${timeslot.startTime} - ${timeslot.endTime}`;
   }

@@ -172,8 +172,8 @@ export default function EditPracticeAssignmentPage({
           data: {
             title: formData.examTitle,
             description: formData.description,
-            examType: "practice_assignment",
-            examCategory: formData.examType as
+            examCategory: "practice_assignment",
+            examSubtype: formData.examType as
               | "final"
               | "midterm"
               | "quiz"

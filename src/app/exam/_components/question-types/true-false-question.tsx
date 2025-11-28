@@ -21,6 +21,19 @@ export const TrueFalseQuestion = memo<TrueFalseQuestionProps>(
     // The answer should now be properly formatted by the ExamPage transformation
     const actualAnswer = question.answer;
 
+    // Normalize options: filter out falsy/empty options that may come from admin UI
+    let optionsToRender: string[] = [];
+    if (Array.isArray(question.options)) {
+      optionsToRender = question.options.filter((o) => !!(o && String(o).trim()));
+    }
+
+    // Ensure true/false always shows exactly two options (fall back to defaults)
+    if (optionsToRender.length < 2) {
+      optionsToRender = ["True", "False"];
+    } else if (optionsToRender.length > 2) {
+      optionsToRender = optionsToRender.slice(0, 2);
+    }
+
     return (
       <div className="space-y-4">
         <RadioGroup
@@ -28,27 +41,14 @@ export const TrueFalseQuestion = memo<TrueFalseQuestionProps>(
           onValueChange={handleAnswerChange}
           className="grid grid-cols-2 gap-3"
         >
-          {question.options?.map((option) => (
+          {optionsToRender.map((option) => (
             <RadioOption
               key={option}
               label={option}
               value={option}
               isSelected={actualAnswer === option}
             />
-          )) || [
-            <RadioOption
-              key="true"
-              label="True"
-              value="True"
-              isSelected={actualAnswer === "True"}
-            />,
-            <RadioOption
-              key="false"
-              label="False"
-              value="False"
-              isSelected={actualAnswer === "False"}
-            />,
-          ]}
+          ))}
         </RadioGroup>
       </div>
     );

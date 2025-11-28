@@ -1,4 +1,5 @@
 import { httpClient } from "@/config/http-client";
+import { parseTimeString } from "@/lib/timeslot-utils";
 
 // Exam timeslot types
 export interface ExamTimeslot {
@@ -183,8 +184,11 @@ export class ExamTimeslotsApiService {
 
     examsWithTimeslots.forEach((exam) => {
       exam.timeslots.forEach((timeslot) => {
-        // Combine date and time for display
-        const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
+        // Combine date and time for display using parseTimeString to avoid
+        // malformed ISO concatenation when `timeslot.date` already contains
+        // a full ISO timestamp.
+        const baseDate = new Date(timeslot.date);
+        const startDateTime = parseTimeString(timeslot.startTime, baseDate);
 
         // Format date as "20 August"
         const formattedDate = startDateTime.toLocaleDateString("en-US", {

@@ -64,15 +64,17 @@ export const MultipleChoiceQuestion = memo<MultipleChoiceQuestionProps>(
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          {question.options?.map((option) => (
-            <CheckboxOption
-              key={`${question.id}-${option}`}
-              label={option}
-              value={option}
-              isSelected={selectedAnswers.includes(option)}
-              onChange={(checked) => handleAnswerChange(option, checked)}
-            />
-          )) || []}
+          {(question.options ?? [])
+            .filter((o) => !!(o && String(o).trim()))
+            .map((option, idx) => (
+              <CheckboxOption
+                key={`${question.id}-${idx}-${option}`}
+                label={option}
+                value={option}
+                isSelected={selectedAnswers.includes(option)}
+                onChange={(checked) => handleAnswerChange(option, checked)}
+              />
+            ))}
         </div>
       </div>
     );

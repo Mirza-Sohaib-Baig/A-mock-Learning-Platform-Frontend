@@ -6,6 +6,7 @@ import { UpcomingExamBooking } from "@/services/upcoming-exams-api";
 import { EventCard } from "@/services/events-api";
 import { format } from "date-fns";
 import { parseBackendDate } from "@/lib/timezone-utils";
+import { parseTimeString } from "@/lib/timeslot-utils";
 
 interface UpcomingItem {
   id: string;
@@ -91,18 +92,12 @@ export function Upcoming({ exams, events }: UpcomingProps) {
         return;
       }
 
-      // Backend already converts dates to user's timezone
-      // For exams, we need to construct from date/time strings if not already in ISO format
-      // If timeslot has full ISO datetime, use it; otherwise construct it
-      const startTimeStr = exam.timeslot.startTime?.includes("T") 
-        ? exam.timeslot.startTime 
-        : `${exam.timeslot.date}T${exam.timeslot.startTime}`;
-      const endTimeStr = exam.timeslot.endTime?.includes("T")
-        ? exam.timeslot.endTime
-        : `${exam.timeslot.date}T${exam.timeslot.endTime}`;
-      
-      const startTime = parseBackendDate(startTimeStr);
-      const endTime = parseBackendDate(endTimeStr);
+      // Use parseTimeString with the backend date as base to construct
+      // start/end Date objects regardless of whether `date` is a plain
+      // date or a full ISO timestamp.
+      const baseDate = new Date(exam.timeslot.date);
+      const startTime = parseTimeString(exam.timeslot.startTime, baseDate);
+      const endTime = parseTimeString(exam.timeslot.endTime, baseDate);
 
       if (startTime && endTime && !isNaN(startTime.getTime()) && !isNaN(endTime.getTime())) {
         upcomingItems.push({
@@ -114,8 +109,8 @@ export function Upcoming({ exams, events }: UpcomingProps) {
           durationHours: calculateDurationHours(startTime, endTime),
           examId: exam.exam.examId,
           // Store original date strings for formatting
-          startTimeString: startTimeStr,
-          endTimeString: endTimeStr,
+          startTimeString: startTime.toISOString(),
+          endTimeString: endTime.toISOString(),
         });
       }
     } catch (error) {

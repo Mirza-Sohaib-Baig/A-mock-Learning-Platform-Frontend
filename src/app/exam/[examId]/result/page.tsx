@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Certificate } from "@/components/ui/certificate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useExamResults } from "@/hooks/use-exam-attempt";
+import { useExamAttemptsSummary } from "@/hooks/use-exam-attempts-summary";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { useStartExamAttempt } from "@/hooks/use-start-exam-attempt";
 
 import { AnimatePresence, motion } from "framer-motion";
 import html2canvas from 'html2canvas';
@@ -16,6 +19,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 interface ExamResultPageProps {
   params: Promise<{
@@ -54,6 +58,13 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     error,
     refetch,
   } = useExamResults(instanceId || "");
+
+  // Hooks for retake controls (move to top-level to preserve hook order)
+  const { start: startAttempt, isLoading: startingAttempt } = useStartExamAttempt();
+  const examIdForSummary = examResults?.exam?.examId || instanceId || null;
+  const { data: attemptsSummary, isLoading: attemptsLoading } = useExamAttemptsSummary(
+    examIdForSummary
+  );
 
   // Set the exam title when data is loaded
   useEffect(() => {
@@ -281,13 +292,73 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
                   View Certificate
                 </Button>
               )}
-              <Button 
-                variant="outline"
-                className="px-4 sm:px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
-                onClick={() => router.push("/exams")}
-              >
-                Retake
-              </Button>
+              {!passed && (
+                (() => {
+                  const disabledDueToNoAttempts =
+                    attemptsSummary?.remainingAttempts !== null &&
+                    attemptsSummary?.remainingAttempts === 0;
+
+                  const disabled = startingAttempt || attemptsLoading || disabledDueToNoAttempts;
+
+                  const handleRetakeClick = () => {
+                    const eid = exam?.examId || examIdForSummary;
+                    if (!eid) return;
+
+                    // Try to locate a bookingId in the exam results payload
+                    const bookingIdCandidate =
+                      (examResults as any)?.nextActions?.bookingId ||
+                      (examResults as any)?.bookingId ||
+                      (examResults as any)?.exam?.bookingId ||
+                      (examResults as any)?.result?.bookingId ||
+                      (examResults as any)?.session?.bookingId ||
+                      (examResults as any)?.data?.bookingId ||
+                      null;
+
+                    if (!bookingIdCandidate) {
+                      // If we don't have a bookingId, inform the user — backend requires bookingId
+                      toast.error("Cannot start retake: bookingId not found. Please re-book or use the Exams page to retake.");
+                      // Optionally navigate to exams page or booking flow
+                      router.push("/exams");
+                      return;
+                    }
+
+                    startAttempt({ examId: eid, bookingId: bookingIdCandidate });
+                  };
+
+                  if (disabledDueToNoAttempts) {
+                    return (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span>
+                            <Button
+                              variant="outline"
+                              className="px-4 sm:px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                              onClick={handleRetakeClick}
+                              disabled={disabled}
+                            >
+                              Retake
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent sideOffset={6}>
+                          <span>No attempts remaining for this exam.</span>
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  }
+
+                  return (
+                    <Button
+                      variant="outline"
+                      className="px-4 sm:px-8 py-2 border-gray-300 text-gray-700 hover:bg-gray-50 bg-white font-medium text-xs rounded-md h-8"
+                      onClick={handleRetakeClick}
+                      disabled={disabled}
+                    >
+                      {disabled ? "Starting..." : "Retake"}
+                    </Button>
+                  );
+                })()
+              )}
               
               <Button 
                 className="px-3 py-2 bg-gray-800 hover:bg-gray-900 text-white font-medium text-xs rounded-md h-8"

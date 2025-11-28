@@ -214,8 +214,8 @@ export default function EditProctoredExamPage({
           data: {
             title: formData.examTitle,
             description: formData.description,
-            examType: "proctored",
-            examCategory: formData.examType as
+            examCategory: "proctored",
+            examSubtype: formData.examType as
               | "final"
               | "midterm"
               | "quiz"
@@ -257,8 +257,8 @@ export default function EditProctoredExamPage({
         title: formData.examTitle,
         courseId: formData.course,
         duration: parseInt(formData.duration),
-        examType: "proctored",
-        examCategory: formData.examType as
+        examCategory: "proctored",
+        examSubtype: formData.examType as
           | "final"
           | "midterm"
           | "quiz"
@@ -279,8 +279,8 @@ export default function EditProctoredExamPage({
           title: formData.examTitle,
           courseId: formData.course,
           duration: parseInt(formData.duration),
-          examType: "proctored",
-          examCategory: formData.examType as
+          examCategory: "proctored",
+          examSubtype: formData.examType as
             | "final"
             | "midterm"
             | "quiz"

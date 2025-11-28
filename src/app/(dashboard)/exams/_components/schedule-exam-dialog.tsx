@@ -29,6 +29,7 @@ import { TimeslotsApiService } from "@/services/timeslots-api";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Calendar, Clock, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
+import { parseTimeString } from "@/lib/timeslot-utils";
 import { toast } from "sonner";
 
 // const timeSlots = [
@@ -175,21 +176,24 @@ export default function ScheduleExamDialog({
         const formattedSlots = response.map((timeslot: any) => {
           console.log("🔍 Processing timeslot:", timeslot);
           
-          // Combine date and time for display
-          const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
+            // Combine date and time for display using parseTimeString to avoid
+            // malformed concatenation when `timeslot.date` already includes
+            // a timestamp.
+            const baseDate = new Date(timeslot.date);
+            const startDateTime = parseTimeString(timeslot.startTime, baseDate);
 
-          // Format date as "20 August"
-          const formattedDate = startDateTime.toLocaleDateString("en-US", {
-            day: "numeric",
-            month: "long",
-          });
+            // Format date as "20 August"
+            const formattedDate = startDateTime.toLocaleDateString("en-US", {
+              day: "numeric",
+              month: "long",
+            });
 
-          // Format time as "09:07 PM"
-          const formattedTime = startDateTime.toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          });
+            // Format time as "09:07 PM"
+            const formattedTime = startDateTime.toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            });
 
           const label = `${formattedDate} | ${formattedTime}`;
           const value = `${timeslot.examId}-${timeslot.timeslotId}`;
@@ -263,8 +267,9 @@ export default function ScheduleExamDialog({
   
   // Format reschedule timeslots to match the expected structure
   const formattedRescheduleTimeslots = rescheduleTimeslots.map((slot: any) => {
-    const startDateTime = new Date(`${slot.date}T${slot.startTime}`);
-    
+    const baseDate = new Date(slot.date);
+    const startDateTime = parseTimeString(slot.startTime, baseDate);
+
     // Format date as "20 August"
     const formattedDate = startDateTime.toLocaleDateString("en-US", {
       day: "numeric",
@@ -799,18 +804,18 @@ export default function ScheduleExamDialog({
               <div className="p-3 bg-gray-50 rounded-md border border-gray-200">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium">
-                    {new Date(`${availableTimeslotsData.currentTimeslot.date}T${availableTimeslotsData.currentTimeslot.startTime}`).toLocaleDateString("en-US", {
+                    {parseTimeString(availableTimeslotsData.currentTimeslot.startTime, new Date(availableTimeslotsData.currentTimeslot.date)).toLocaleDateString("en-US", {
                       day: "numeric",
                       month: "long",
                       year: "numeric",
                     })}
                   </span>
                   <span className="text-gray-600">
-                    {new Date(`2000-01-01T${availableTimeslotsData.currentTimeslot.startTime}`).toLocaleTimeString("en-US", {
+                    {parseTimeString(availableTimeslotsData.currentTimeslot.startTime, new Date("2000-01-01")).toLocaleTimeString("en-US", {
                       hour: "2-digit",
                       minute: "2-digit",
                       hour12: true,
-                    })} - {new Date(`2000-01-01T${availableTimeslotsData.currentTimeslot.endTime}`).toLocaleTimeString("en-US", {
+                    })} - {parseTimeString(availableTimeslotsData.currentTimeslot.endTime, new Date("2000-01-01")).toLocaleTimeString("en-US", {
                       hour: "2-digit",
                       minute: "2-digit",
                       hour12: true,
