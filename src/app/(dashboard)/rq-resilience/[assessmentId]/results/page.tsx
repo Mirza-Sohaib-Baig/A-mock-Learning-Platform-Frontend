@@ -392,6 +392,183 @@ export default function RQResilienceResultsPage() {
     }
   }, [sortedSections, selectedSection]);
 
+  // Downloading state for PDF
+  const [downloading, setDownloading] = useState(false);
+
+  // Handler to download PDF for the current responseId
+  const handleDownload = async () => {
+    if (!responseId) {
+      // quick user feedback
+      window.alert("No responseId available for download");
+      return;
+    }
+
+    try {
+      setDownloading(true);
+
+  const downloadUrl = `http://localhost:4000/api/rq-resilience/learner/responses/${responseId}/pdf`;
+      // Prefer sending Authorization header if a token is available (mirrors other APIs).
+      // Fall back to credentials: 'include' when no token can be read (e.g., HttpOnly cookie flow).
+      const token = typeof window !== "undefined"
+        ? (localStorage.getItem("jwt") || localStorage.getItem("token") || localStorage.getItem("access_token"))
+        : null;
+
+      const fetchOptions: any = {
+        method: "GET",
+        headers: {},
+      };
+
+      if (token) {
+        fetchOptions.headers = { Authorization: `Bearer ${token}` };
+        // don't set credentials when using header-based auth
+        // console.debug to help debugging in dev
+        // eslint-disable-next-line no-console
+        console.debug("Downloading PDF using Authorization header");
+      } else {
+        fetchOptions.credentials = "include";
+        // eslint-disable-next-line no-console
+        console.debug("Downloading PDF using cookie credentials (include)");
+      }
+
+      const res = await fetch(downloadUrl, fetchOptions);
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Download failed: ${res.status} ${res.statusText} ${text}`);
+      }
+
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+
+      // Helper: check PDF signature (%PDF)
+      const isPdfBuffer = async (buf: ArrayBuffer) => {
+        try {
+          const view = new Uint8Array(buf.slice(0, 4));
+          return view[0] === 0x25 && view[1] === 0x50 && view[2] === 0x44 && view[3] === 0x46; // '%PDF'
+        } catch (_) {
+          return false;
+        }
+      };
+
+      // Helper: convert base64 to Blob
+      const base64ToBlob = (b64: string, mime = "application/pdf") => {
+        const byteChars = atob(b64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        return new Blob([byteArray], { type: mime });
+      };
+
+      let blob: Blob | null = null;
+      let filename = "report.pdf";
+
+      // Try to extract filename from headers if present
+      const contentDisposition = res.headers.get("content-disposition") || res.headers.get("Content-Disposition");
+      if (contentDisposition) {
+        const match = /filename\*=UTF-8''([^;\n\r]*)/.exec(contentDisposition) || /filename="?([^";]*)"?/.exec(contentDisposition);
+        if (match && match[1]) {
+          try {
+            filename = decodeURIComponent(match[1]);
+          } catch (e) {
+            filename = match[1];
+          }
+        }
+      }
+
+      if (contentType.includes("application/pdf")) {
+        // Normal case: PDF bytes
+        blob = await res.blob();
+      } else if (contentType.includes("application/json") || contentType.includes("text/plain") || contentType === "") {
+        // Possibly wrapped JSON (ResponseInterceptor) or base64 payload
+        const text = await res.text();
+        // Try parse JSON
+        try {
+          const json = JSON.parse(text);
+          // If backend wrapped binary as base64 in data
+          // Common shapes: { code, status, message, data: '<base64>' } or { data: { file: '<base64>' } }
+          const maybeBase64 = (json && (json.data || json.file || json.payload)) || null;
+          if (typeof maybeBase64 === "string") {
+            // crude base64 check
+            const isBase64 = /^[A-Za-z0-9+/=\n\r]+$/.test(maybeBase64.replace(/\s+/g, ""));
+            if (isBase64) {
+              blob = base64ToBlob(maybeBase64.replace(/\s+/g, ""));
+            } else {
+              // not base64 -> likely an error message
+              // eslint-disable-next-line no-console
+              console.error("JSON response from download endpoint (not base64):", json);
+              window.alert("Download failed: server returned JSON instead of PDF. Check console for details.");
+              return;
+            }
+          } else {
+            // Not base64: probably an error wrapper
+            // eslint-disable-next-line no-console
+            console.error("JSON response from download endpoint:", json);
+            window.alert("Download failed: server returned JSON instead of PDF. Check console for details.");
+            return;
+          }
+        } catch (e) {
+          // Not JSON, try as blob anyway
+          const possibleBlob = new Blob([text], { type: "application/octet-stream" });
+          const buf = await possibleBlob.arrayBuffer();
+          const ok = await isPdfBuffer(buf);
+          if (ok) {
+            blob = possibleBlob;
+          } else {
+            // Dump diagnostics: headers and first bytes
+            const firstBytes = Array.from(new Uint8Array(buf.slice(0, 64))).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+            // eslint-disable-next-line no-console
+            console.error("Download returned non-PDF payload. contentType:", contentType);
+            // eslint-disable-next-line no-console
+            console.error("Response headers:");
+            // print headers
+            res.headers.forEach((v, k) => console.error(k, v));
+            // eslint-disable-next-line no-console
+            console.error("First 64 bytes:", firstBytes);
+            window.alert("Download failed: server returned an unexpected payload. Check console for diagnostics.");
+            return;
+          }
+        }
+      } else {
+        // Unknown content-type: try blob and validate
+        const possible = await res.blob();
+        const buf = await possible.arrayBuffer();
+        if (await isPdfBuffer(buf)) {
+          blob = possible;
+        } else {
+          const firstBytes = Array.from(new Uint8Array(buf.slice(0, 64))).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+          // eslint-disable-next-line no-console
+          console.error("Download returned non-PDF payload. contentType:", contentType);
+          res.headers.forEach((v, k) => console.error(k, v));
+          // eslint-disable-next-line no-console
+          console.error("First 64 bytes:", firstBytes);
+          window.alert("Download failed: server returned an unexpected payload. Check console for diagnostics.");
+          return;
+        }
+      }
+
+      // Finalize and trigger download
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } else {
+        window.alert("Download failed: no valid PDF data received.");
+      }
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("Failed to download PDF:", error);
+      window.alert("Failed to download PDF. See console for details.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <>
@@ -439,9 +616,26 @@ export default function RQResilienceResultsPage() {
       </Header>
 
       <div className="px-8 pt-5 pb-3 min-h-[calc(100vh-3.4rem)]">
-        {/* Page Title */}
-        <div className="mb-4">
+        {/* Page Title + Download */}
+        <div className="mb-4 flex items-center justify-between gap-4">
           <h1 className="text-2xl font-bold text-gray-900">Evaluation Result</h1>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="inline-flex items-center gap-2 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-3 py-2 text-sm font-medium"
+              aria-label="Download PDF"
+            >
+              {downloading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Downloading...</span>
+                </>
+              ) : (
+                <span>Download PDF</span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}
