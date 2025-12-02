@@ -176,6 +176,27 @@ export class ExamAttemptApiService {
   }
 
   /**
+   * Get attempts summary for current user on an exam
+   * GET /api/exams/:examId/attempts/me
+   */
+  static async getAttemptsSummary(examId: string): Promise<{
+    attemptsMade: number;
+    maxAttempts: number | null;
+    remainingAttempts: number | null;
+  }> {
+    try {
+      const response = await httpClient.get(`/exams/${examId}/attempts/me`);
+      return response.data?.data || response.data;
+    } catch (error: any) {
+      // Gracefully handle not-found or other errors by rethrowing for the caller
+      console.error("Error fetching attempts summary:", error);
+      throw new Error(
+        error?.response?.data?.message || "Failed to fetch attempts summary"
+      );
+    }
+  }
+
+  /**
    * Get current exam session
    * GET /api/exams/attempt/:id/session
    */

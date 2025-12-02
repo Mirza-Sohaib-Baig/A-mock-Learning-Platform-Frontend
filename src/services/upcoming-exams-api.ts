@@ -1,5 +1,6 @@
 import { httpClient } from "@/config/http-client";
 import { parseBackendDate } from "@/lib/timezone-utils";
+import { parseTimeString } from "@/lib/timeslot-utils";
 
 export interface UpcomingExamBooking {
   bookingId: string;
@@ -90,12 +91,12 @@ export class UpcomingExamsApiService {
           return false;
         }
         
-        // Construct full datetime string
-        // Backend sends dates in user's timezone, so we need to handle timezone-aware parsing
-        const dateTimeStr = `${booking.timeslot.date}T${booking.timeslot.startTime}`;
-        
-        // Use parseBackendDate to handle timezone-aware parsing
-        const examStartDate = parseBackendDate(dateTimeStr);
+        // Construct the exam start Date by applying the timeslot time to the
+        // provided date. Use parseTimeString with the backend-provided date as
+        // the base to avoid malformed concatenation when `date` already
+        // contains a full ISO timestamp.
+        const baseDate = new Date(booking.timeslot.date);
+        const examStartDate = parseTimeString(booking.timeslot.startTime, baseDate);
         
         if (!examStartDate || isNaN(examStartDate.getTime())) {
           return false; // Skip invalid dates

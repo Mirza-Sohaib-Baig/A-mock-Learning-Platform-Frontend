@@ -12,6 +12,9 @@ import { usePastExams } from "@/hooks/use-past-exams";
 import { PastExamsQueryParams } from "@/services/past-exams-api";
 import { AlertCircle, Eye, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useStartExamAttempt } from "@/hooks/use-start-exam-attempt";
+import { useExamAttemptsSummary } from "@/hooks/use-exam-attempts-summary";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useState } from "react";
 import ScheduleExamDialog from "./schedule-exam-dialog";
 import { TabContentWrapper } from "./tab-content-wrapper";
@@ -45,12 +48,16 @@ export function PastExams() {
 
   const router = useRouter();
 
+  const { start, isLoading } = useStartExamAttempt();
+
   const handleViewResults = (examId: string) => {
     router.push(`/exam/${examId}/results`);
   };
 
-  const handleRetake = (examId: string) => {
-    router.push(`/exam/${examId}/retake`);
+  // Start a new attempt for a past booking
+  const handleRetake = (bookingId: string, examId: string) => {
+    // call start with bookingId and examId; navigation will be handled by mutation onSuccess
+    start({ bookingId, examId });
   };
 
   const formatDate = (dateString: string) => {
@@ -212,14 +219,52 @@ export function PastExams() {
                   <TableCell>
                     <div className="flex gap-2">
                       {examBooking.computed.canRetake && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleRetake(examBooking.exam.examId)}
-                        >
-                          <RefreshCw className="mr-1 h-3 w-3" />
-                          Retake
-                        </Button>
+                        (() => {
+                          const { data: attemptsSummary, isLoading: attemptsLoading } =
+                            useExamAttemptsSummary(examBooking.exam.examId);
+
+                          const disabledDueToNoAttempts =
+                            attemptsSummary?.remainingAttempts !== null &&
+                            attemptsSummary?.remainingAttempts === 0;
+
+                          const disabled = isLoading || attemptsLoading || disabledDueToNoAttempts;
+
+                          if (disabledDueToNoAttempts) {
+                            return (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-block">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleRetake(examBooking.bookingId, examBooking.exam.examId)}
+                                      disabled={disabled}
+                                      className="w-full sm:w-auto"
+                                    >
+                                      <RefreshCw className="mr-1 h-3 w-3" />
+                                      {isLoading || attemptsLoading ? "Starting..." : "Retake"}
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent sideOffset={6}>
+                                  <span>No attempts remaining for this exam.</span>
+                                </TooltipContent>
+                              </Tooltip>
+                            );
+                          }
+
+                          return (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRetake(examBooking.bookingId, examBooking.exam.examId)}
+                              disabled={disabled}
+                            >
+                              <RefreshCw className="mr-1 h-3 w-3" />
+                              {isLoading || attemptsLoading ? "Starting..." : "Retake"}
+                            </Button>
+                          );
+                        })()
                       )}
                       {examBooking.computed.canViewResults && (
                         <Button

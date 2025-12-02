@@ -1,7 +1,7 @@
 "use client";
 
 import { ReviewQuestion } from "@/services/exam-review-api";
-import { Check, X } from "lucide-react";
+// Icons removed by request — feedback now uses color highlights only
 
 interface QuestionReviewProps {
   question: ReviewQuestion;
@@ -20,34 +20,19 @@ export function QuestionReview({
     const isUserAnswer = question.userAnswer === optionKey;
     const isCorrectAnswer = question.correctAnswer.answer === optionKey;
 
-    if (isCorrectAnswer) {
-      // Correct answer - green border and background
+    // Only highlight the user's selected option.
+    if (isUserAnswer && isCorrectAnswer) {
       return "border-green-500 bg-green-50";
     }
-    
+
     if (isUserAnswer && !isCorrectAnswer) {
-      // Wrong answer selected by user - red border and background
       return "border-red-500 bg-red-50";
     }
 
-    // Default - gray border
     return "border-gray-300 hover:bg-gray-50";
   };
 
-  const getOptionIcon = (optionKey: string) => {
-    const isUserAnswer = question.userAnswer === optionKey;
-    const isCorrectAnswer = question.correctAnswer.answer === optionKey;
-
-    if (isCorrectAnswer) {
-      return <Check className="h-4 w-4 text-green-600" />;
-    }
-    
-    if (isUserAnswer && !isCorrectAnswer) {
-      return <X className="h-4 w-4 text-red-600" />;
-    }
-
-    return null;
-  };
+  // Icons intentionally omitted: only color highlights indicate correctness
 
   return (
     <div className="space-y-4">
@@ -96,15 +81,9 @@ export function QuestionReview({
       {(question.questionType === "short_answer" || question.questionType === "text") && (
         <div className="space-y-3">
           {question.userAnswer && (
-            <div className="p-4 border rounded-lg bg-gray-50">
-              <p className="text-sm font-medium text-gray-700 mb-1">Your Answer:</p>
+            <div className={`p-4 border rounded-lg ${question.isCorrect ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}>
+              <p className={`text-sm font-medium ${question.isCorrect ? 'text-green-700' : 'text-red-700'} mb-1`}>Your Answer:</p>
               <p className="text-sm">{question.userAnswer}</p>
-            </div>
-          )}
-          {question.correctAnswer.answer && (
-            <div className="p-4 border-2 border-green-500 rounded-lg bg-green-50">
-              <p className="text-sm font-medium text-green-700 mb-1">Correct Answer:</p>
-              <p className="text-sm">{question.correctAnswer.answer}</p>
             </div>
           )}
         </div>
@@ -117,9 +96,9 @@ export function QuestionReview({
             const optionKey = option.toLowerCase();
             const isUserAnswer = question.userAnswer?.toLowerCase() === optionKey;
             const isCorrectAnswer = question.correctAnswer.answer.toLowerCase() === optionKey;
-            
+
             let style = "border-gray-300 hover:bg-gray-50";
-            if (isCorrectAnswer) {
+            if (isUserAnswer && isCorrectAnswer) {
               style = "border-green-500 bg-green-50";
             } else if (isUserAnswer && !isCorrectAnswer) {
               style = "border-red-500 bg-red-50";
@@ -131,7 +110,7 @@ export function QuestionReview({
                 className={`relative flex items-center justify-between p-4 border-2 rounded-lg transition-colors ${style}`}
               >
                 <span className="text-sm font-medium">{option}</span>
-                {isCorrectAnswer && <Check className="h-4 w-4 text-green-600" />}
+                {isUserAnswer && isCorrectAnswer && <Check className="h-4 w-4 text-green-600" />}
                 {isUserAnswer && !isCorrectAnswer && <X className="h-4 w-4 text-red-600" />}
               </div>
             );

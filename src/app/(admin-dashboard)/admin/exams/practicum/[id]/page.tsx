@@ -99,8 +99,8 @@ export default function EditPracticumExamPage() {
           title: formData.examTitle || "",
           courseId: formData.course || "",
           duration: parseInt(formData.duration) || 30,
-          examType: type as "practicum",
-          examCategory: formData.examType as
+          examCategory: "practicum",
+          examSubtype: formData.examType as
             | "final"
             | "midterm"
             | "quiz"

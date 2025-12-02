@@ -21,6 +21,9 @@ export function InlineQuestionReview({
     options: question.options
   });
 
+  // Guarded correct answer raw value available to helpers and JSX
+  const correctAnswerRaw = (question.correctAnswer && (question.correctAnswer as any).answer) ?? null;
+
   const getOptionLabel = (index: number) => {
     return String.fromCharCode(65 + index); // A, B, C, D, etc.
   };
@@ -36,12 +39,12 @@ export function InlineQuestionReview({
         ? (question.userAnswer as any[]).map(String)
         : question.userAnswer ? [String(question.userAnswer)] : [];
     
-    // Parse correct answer - handle both array and string formats
-    const correctAnswers: string[] = Array.isArray(question.correctAnswer.answer)
-      ? question.correctAnswer.answer.map(String)
-      : typeof question.correctAnswer.answer === 'string'
-        ? question.correctAnswer.answer.split(',').map(a => a.trim())
-        : question.correctAnswer.answer ? [String(question.correctAnswer.answer)] : [];
+    // Parse correct answer - use top-level guarded value
+    const correctAnswers: string[] = Array.isArray(correctAnswerRaw)
+      ? correctAnswerRaw.map(String)
+      : typeof correctAnswerRaw === 'string'
+        ? correctAnswerRaw.split(',').map(a => a.trim())
+        : correctAnswerRaw ? [String(correctAnswerRaw)] : [];
     
     // Check if this option was selected by user
     const isUserAnswer = userAnswers.includes(optionKey) || 
@@ -51,29 +54,29 @@ export function InlineQuestionReview({
     
     // Check if this option is correct
     const isCorrectAnswer = correctAnswers.includes(optionKey) ||
-                           correctAnswers.includes(optionKey.toLowerCase()) ||
-                           correctAnswers.includes(optionKey.toUpperCase()) ||
-                           (optionText && correctAnswers.includes(optionText));
+                 correctAnswers.includes(optionKey.toLowerCase()) ||
+                 correctAnswers.includes(optionKey.toUpperCase()) ||
+                 (optionText && correctAnswers.includes(optionText));
 
+    // Only highlight the user's selected option: green if user's selection is correct, red if incorrect
+    const isUserSelected = userAnswers.includes(optionKey) || userAnswers.includes(optionText);
     console.log(`Option ${optionKey} (${optionText}):`, {
       isUserAnswer,
       isCorrectAnswer,
       userAnswers,
       correctAnswers,
       userAnswer: question.userAnswer,
-      correctAnswer: question.correctAnswer.answer,
+      correctAnswer: correctAnswerRaw,
       optionText
     });
 
-    if (isCorrectAnswer) {
-      // Correct answer - green border and light green background
-      console.log(`Applying GREEN style to option ${optionKey}`);
+    if (isUserSelected && isCorrectAnswer) {
+      console.log(`Applying GREEN style to user-selected option ${optionKey}`);
       return "border-[1.5px] border-green-400 bg-green-50";
     }
-    
-    if (isUserAnswer && !isCorrectAnswer) {
-      // Wrong answer selected by user - red border and light red background
-      console.log(`Applying RED style to option ${optionKey}`);
+
+    if (isUserSelected && !isCorrectAnswer) {
+      console.log(`Applying RED style to user-selected option ${optionKey}`);
       return "border-[1.5px] border-red-400 bg-red-50";
     }
 
@@ -137,10 +140,10 @@ export function InlineQuestionReview({
                   <p className="text-sm">{question.userAnswer}</p>
                 </div>
               )}
-              {!question.isCorrect && question.correctAnswer.answer && (
+              {!question.isCorrect && correctAnswerRaw && (
                 <div className="p-4 border-2 border-green-500 rounded-lg bg-green-50">
                   <p className="text-sm font-medium text-green-700 mb-1">Correct Answer:</p>
-                  <p className="text-sm">{question.correctAnswer.answer}</p>
+                  <p className="text-sm">{String(correctAnswerRaw)}</p>
                 </div>
               )}
             </div>
@@ -152,7 +155,7 @@ export function InlineQuestionReview({
               {['True', 'False'].map((option) => {
                 const optionKey = option.toLowerCase();
                 const isUserAnswer = question.userAnswer?.toLowerCase() === optionKey;
-                const isCorrectAnswer = question.correctAnswer.answer.toLowerCase() === optionKey;
+                const isCorrectAnswer = typeof correctAnswerRaw === 'string' && correctAnswerRaw.toLowerCase() === optionKey;
                 
                 let style = "border border-gray-200 bg-white";
                 if (isCorrectAnswer) {
@@ -172,6 +175,7 @@ export function InlineQuestionReview({
               })}
             </div>
           )}
+            
 
           {/* Explanation */}
           {question.explanation && (

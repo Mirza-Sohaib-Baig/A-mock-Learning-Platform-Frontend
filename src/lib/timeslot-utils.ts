@@ -3,9 +3,14 @@ import { addMinutes, endOfDay, format, isAfter, isBefore, startOfDay } from "dat
 
 // Format timeslot for display
 export function formatTimeslotDisplay(timeslot: Timeslot): TimeslotDisplay {
-  // Parse the date and combine with time for display
-  const startDateTime = new Date(`${timeslot.date}T${timeslot.startTime}`);
-  const endDateTime = new Date(`${timeslot.date}T${timeslot.endTime}`);
+  // Parse the date and combine with time for display.
+  // The API `date` can include a full ISO timestamp (e.g. 2025-12-05T00:00:00.000Z),
+  // so concatenating strings can produce invalid values like
+  // `2025-12-05T00:00:00.000ZT12:45:00`. Use `parseTimeString` with the
+  // timeslot's date as the base to correctly set hours/minutes on that date.
+  const baseDate = new Date(timeslot.date);
+  const startDateTime = parseTimeString(timeslot.startTime, baseDate);
+  const endDateTime = parseTimeString(timeslot.endTime, baseDate);
   
   return {
     id: timeslot.timeslotId,
