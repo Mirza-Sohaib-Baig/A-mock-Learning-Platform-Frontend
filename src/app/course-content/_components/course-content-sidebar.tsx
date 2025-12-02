@@ -910,8 +910,8 @@ export function CourseContentSidebar({
         </div>
       )}
 
-      {/* TEST RESET BUTTON - TEMPORARY */}
-      <div className="p-6 flex-shrink-0 border-t border-gray-300">
+      {/* TEST RESET BUTTON - TEMPORARY - HIDDEN FOR DEMO */}
+      {/* <div className="p-6 flex-shrink-0 border-t border-gray-300">
         <Button
           variant="destructive"
           className="w-full justify-start text-xs font-medium p-2 mb-2"
@@ -1064,10 +1064,10 @@ export function CourseContentSidebar({
         >
           🔄 RESET COURSE PROGRESS (TEST)
         </Button>
-      </div>
+      </div> */}
 
-      {/* DEBUG BUTTON - TEMPORARY */}
-      <div className="p-6 flex-shrink-0 border-t border-gray-300">
+      {/* DEBUG BUTTON - TEMPORARY - HIDDEN FOR DEMO */}
+      {/* <div className="p-6 flex-shrink-0 border-t border-gray-300">
         <Button
           variant="outline"
           className="w-full justify-start text-xs font-medium text-red-600 p-2 mb-2"
@@ -1245,7 +1245,7 @@ export function CourseContentSidebar({
         >
           🔍 DEBUG LOCK STATUS
         </Button>
-      </div>
+      </div> */}
 
       {/* Logout */}
       <div className="p-6 flex-shrink-0">
