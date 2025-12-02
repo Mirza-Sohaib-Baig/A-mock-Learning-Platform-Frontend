@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { httpClient } from "@/config/http-client";
 
 // Section color mapping based on the SVG
 // Map API section names to display names, colors, and icons
@@ -406,7 +407,9 @@ export default function RQResilienceResultsPage() {
     try {
       setDownloading(true);
 
-  const downloadUrl = `http://localhost:4000/api/rq-resilience/learner/responses/${responseId}/pdf`;
+      // Use the configured base URL from httpClient instead of hardcoded localhost
+      const baseURL = httpClient.defaults.baseURL || process.env.NEXT_PUBLIC_API_URL;
+      const downloadUrl = `${baseURL}/rq-resilience/learner/responses/${responseId}/pdf`;
       // Prefer sending Authorization header if a token is available (mirrors other APIs).
       // Fall back to credentials: 'include' when no token can be read (e.g., HttpOnly cookie flow).
       const token = typeof window !== "undefined"
