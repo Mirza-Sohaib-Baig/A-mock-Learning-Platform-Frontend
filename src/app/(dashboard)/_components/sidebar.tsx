@@ -73,7 +73,7 @@ export function Sidebar() {
       <div className="relative h-8">
         <button
           className={cn(
-            "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
+            "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out z-50",
             { "rotate-180": isCollapsed }
           )}
           onClick={toggleSidebar}
