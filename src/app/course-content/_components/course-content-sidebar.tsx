@@ -101,6 +101,42 @@ export function CourseContentSidebar({
   const isLessonUnlocked =
     propIsLessonUnlocked || unifiedProgress?.isLessonUnlocked || (() => true);
 
+  // Only honor pre-assessment-based locking from the backend manifest
+  // when a pre-assessment exists AND it has not been completed yet.
+  // Once the learner finishes the pre-assessment, any manifest-level
+  // `isLocked` flags should no longer block navigation from the sidebar.
+  const shouldApplyPreAssessmentLocks =
+    preAssessmentStatus?.hasPreAssessment &&
+    !preAssessmentStatus.isCompleted;
+
+  // Check if all course lessons are completed (for post-assessment access)
+  const isCourseCompleted = useMemo(() => {
+    if (!courseContent?.modules || hierarchicalModules.length === 0) {
+      return false;
+    }
+    
+    // Check if all modules have all their lessons completed
+    const allModulesCompleted = hierarchicalModules.every((moduleProgress: any) => {
+      return moduleProgress.completedLessons === moduleProgress.totalLessons &&
+             moduleProgress.totalLessons > 0; // Must have at least one lesson
+    });
+    
+    // Also verify against course content structure
+    const allLessonsInManifestCompleted = courseContent.modules.every((module: any) => {
+      const moduleProgress = hierarchicalModules.find(
+        (m: any) => m.moduleSlug === module.slug
+      );
+      if (!moduleProgress) return false;
+      
+      // Check if all lessons in this module are completed
+      const totalLessonsInModule = module.lessons?.length || 0;
+      return moduleProgress.completedLessons === totalLessonsInModule &&
+             totalLessonsInModule > 0;
+    });
+    
+    return allModulesCompleted && allLessonsInManifestCompleted;
+  }, [courseContent, hierarchicalModules]);
+
   // Removed verbose progress check logging
 
   // Removed verbose logging
@@ -571,14 +607,19 @@ export function CourseContentSidebar({
           <div className="mb-2">
             <button
               onClick={() => {
+                // Prevent navigation if pre-assessment is already completed
+                if (preAssessmentStatus.isCompleted) {
+                  return;
+                }
                 if (preAssessmentStatus.examId) {
                   router.push(`/exam/${preAssessmentStatus.examId}`);
                 }
               }}
+              disabled={preAssessmentStatus.isCompleted}
               className={cn(
                 "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium",
                 preAssessmentStatus.isCompleted
-                  ? "bg-[#232731] text-white"
+                  ? "bg-[#232731] text-white cursor-not-allowed opacity-60"
                   : "bg-[#155BE9] text-white hover:bg-[#1247B8] transition-colors"
               )}
             >
@@ -599,7 +640,9 @@ export function CourseContentSidebar({
         
         {modules.map((module: any, moduleIndex: number) => {
           // Check if module is locked from API (pre-assessment requirement)
-          const isModuleLockedFromAPI = module.isLocked || false;
+          // but only apply this when the pre-assessment is not yet completed.
+          const isModuleLockedFromAPI =
+            shouldApplyPreAssessmentLocks && (module.isLocked || false);
           
           return (
             <div key={module.id}>
@@ -651,7 +694,9 @@ export function CourseContentSidebar({
               <div className="ml-3 space-y-1 mt-1">
                 {module.lessons.map((lesson: any, lessonIndex: number) => {
                   // Check if lesson is locked from API (pre-assessment requirement)
-                  const isLessonLockedFromAPI = lesson.isLocked || false;
+                  // but only apply this when the pre-assessment is not yet completed.
+                  const isLessonLockedFromAPI =
+                    shouldApplyPreAssessmentLocks && (lesson.isLocked || false);
                   
                   return (
                   <div key={lesson.id}>
@@ -722,7 +767,10 @@ export function CourseContentSidebar({
                       <div className="ml-4 space-y-1 mt-1">
                         {lesson.items.map((item: any, itemIndex: number) => {
                           // Check if file is locked from API (pre-assessment requirement)
-                          const isFileLockedFromAPI = item.file?.isLocked || false;
+                          // but only apply this when the pre-assessment is not yet completed.
+                          const isFileLockedFromAPI =
+                            shouldApplyPreAssessmentLocks &&
+                            (item.file?.isLocked || false);
                           
                           // Find the global index for this item using the raw manifest
                           const globalIndex = getAllContentItems(
@@ -867,38 +915,58 @@ export function CourseContentSidebar({
       </div>
 
       {/* Post-Assessment Item - Show after all modules if exists */}
-      {postAssessmentStatus?.hasPostAssessment && (
-        <div className="mb-2 mt-4 border-t border-gray-300 pt-2 px-3">
-          <button
-            onClick={() => {
-              if (postAssessmentStatus.examId) {
-                router.push(`/exam/${postAssessmentStatus.examId}`);
-              }
-            }}
-            className={cn(
-              "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium",
-              postAssessmentStatus.isCompleted
-                ? "bg-[#232731] text-white"
-                : "bg-[#155BE9] text-white hover:bg-[#1247B8] transition-colors"
-            )}
-          >
-            <div className="flex items-center gap-2 flex-1 truncate">
-              {postAssessmentStatus.isCompleted ? (
-                <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" fill="#1CD00C" />
-                  <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : (
-                <PenTool className="h-4 w-4 flex-shrink-0" />
+      {postAssessmentStatus?.hasPostAssessment && (() => {
+        const isPostAssessmentLocked = !isCourseCompleted && !postAssessmentStatus.isCompleted;
+        
+        return (
+          <div className="mb-2 mt-4 border-t border-gray-300 pt-2 px-3">
+            <button
+              onClick={() => {
+                // Prevent navigation if post-assessment is already completed
+                if (postAssessmentStatus.isCompleted) {
+                  return;
+                }
+                // Prevent navigation if course is not completed
+                if (!isCourseCompleted) {
+                  toast.info("Course Not Completed", {
+                    description: "Please complete all lessons in the course before taking the post-assessment.",
+                  });
+                  return;
+                }
+                if (postAssessmentStatus.examId) {
+                  router.push(`/exam/${postAssessmentStatus.examId}`);
+                }
+              }}
+              disabled={postAssessmentStatus.isCompleted || isPostAssessmentLocked}
+              className={cn(
+                "w-full h-7 rounded-[5px] flex items-center justify-between px-3 text-xs font-medium",
+                postAssessmentStatus.isCompleted
+                  ? "bg-[#232731] text-white cursor-not-allowed opacity-60"
+                  : isPostAssessmentLocked
+                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  : "bg-[#155BE9] text-white hover:bg-[#1247B8] transition-colors"
               )}
-              <span className="truncate text-left">Post-Assessment</span>
-            </div>
-          </button>
-        </div>
-      )}
+            >
+              <div className="flex items-center gap-2 flex-1 truncate">
+                {postAssessmentStatus.isCompleted ? (
+                  <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#1CD00C" />
+                    <path d="M8 12.5l2.5 2.5 5.5-5.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : isPostAssessmentLocked ? (
+                  <Lock className="h-4 w-4 flex-shrink-0" />
+                ) : (
+                  <PenTool className="h-4 w-4 flex-shrink-0" />
+                )}
+                <span className="truncate text-left">Post-Assessment</span>
+              </div>
+            </button>
+          </div>
+        );
+      })()}
 
-      {/* TEST RESET BUTTON - TEMPORARY - HIDDEN FOR DEMO */}
-      {/* <div className="p-6 flex-shrink-0 border-t border-gray-300">
+      {/* TEST RESET BUTTON - TEMPORARY - FOR TESTING */}
+      <div className="p-6 flex-shrink-0 border-t border-gray-300">
         <Button
           variant="destructive"
           className="w-full justify-start text-xs font-medium p-2 mb-2"
@@ -1051,7 +1119,7 @@ export function CourseContentSidebar({
         >
           🔄 RESET COURSE PROGRESS (TEST)
         </Button>
-      </div> */}
+      </div>
 
       {/* DEBUG BUTTON - TEMPORARY - HIDDEN FOR DEMO */}
       {/* <div className="p-6 flex-shrink-0 border-t border-gray-300">

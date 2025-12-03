@@ -59,6 +59,17 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     refetch,
   } = useExamResults(instanceId || "");
 
+  // Check if this is an assessment as soon as we have results and redirect immediately
+  useEffect(() => {
+    if (examResults?.exam?.examCategory) {
+      const examCategory = examResults.exam.examCategory;
+      if ((examCategory === "pre_assessment" || examCategory === "post_assessment") && instanceId) {
+        console.log("Assessment detected in result page, redirecting immediately");
+        router.replace(`/assessment/${instanceId}/complete`);
+      }
+    }
+  }, [examResults?.exam?.examCategory, instanceId, router]);
+
   // Hooks for retake controls (move to top-level to preserve hook order)
   const { start: startAttempt, isLoading: startingAttempt } = useStartExamAttempt();
   const examIdForSummary = examResults?.exam?.examId || instanceId || null;
@@ -66,7 +77,7 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     examIdForSummary
   );
 
-  // Set the exam title when data is loaded
+  // Set the exam title when data is loaded and check if it's an assessment
   useEffect(() => {
     if (examResults?.exam?.title) {
       setExamTitle(examResults.exam.title);
@@ -230,6 +241,32 @@ export default function ExamResultPage({ params }: ExamResultPageProps) {
     }
     return `${minutes}m`;
   };
+
+  // Get course ID from exam results for assessment return button
+  const courseId = examResults?.course?.courseId;
+
+  // If someone navigates directly to exam result page for an assessment, redirect them immediately
+  const examCategoryFromResults = examResults?.exam?.examCategory;
+  const isActuallyAssessment = 
+    examCategoryFromResults === "pre_assessment" || 
+    examCategoryFromResults === "post_assessment";
+
+  useEffect(() => {
+    if (isActuallyAssessment && instanceId) {
+      // Redirect to assessment completion page immediately
+      console.log("Redirecting assessment from exam result page to assessment completion page");
+      router.replace(`/assessment/${instanceId}/complete`);
+    }
+  }, [isActuallyAssessment, instanceId, router]);
+
+  // Show loading state while redirecting
+  if (isActuallyAssessment && instanceId) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Redirecting to assessment completion page...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white">

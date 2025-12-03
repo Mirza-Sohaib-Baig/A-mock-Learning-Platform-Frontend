@@ -364,10 +364,10 @@ export default function StartExamPage({ params }: ExamPageProps) {
       <div className="flex flex-col items-center justify-center h-64 max-w-md mx-auto text-center">
         <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">
-          Failed to load exam
+          Failed to load {isAssessment ? "assessment" : "exam"}
         </h3>
         <p className="text-sm text-gray-500 mb-4">
-          {sessionError?.message || "Unable to load the exam session"}
+          {sessionError?.message || `Unable to load the ${isAssessment ? "assessment" : "exam"} session`}
         </p>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>
@@ -588,7 +588,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
 
   return (
     <div className="relative">
-      <div className="grid grid-cols-12 gap-4 my-5 items-stretch max-w-8xl mx-auto h-[calc(100vh-120px)]">
+      <div className={`grid grid-cols-12 gap-4 my-5 items-stretch max-w-8xl mx-auto h-[calc(100vh-120px)] ${isAssessment ? 'grid-cols-9' : ''}`}>
         <div className="border p-4 col-span-3 rounded-xl self-start flex items-start gap-2">
           <div className="size-5 text-primary">
             <Info className="size-5 mt-1" />
@@ -637,30 +637,32 @@ export default function StartExamPage({ params }: ExamPageProps) {
           />
         )}
 
-        <div className="col-span-3">
-          <QuestionNavigation
-            questions={formattedQuestions}
-            currentIndex={currentIndex}
-            onQuestionSelect={(index) => {
-              // In review mode, the navigation component only shows marked questions
-              // so the index passed here is already correct for navigation
-              handleNavigation("goto", index);
-            }}
-            timeRemaining={
-              session?.remainingTimeMinutes
-                ? Math.floor(session.remainingTimeMinutes * 60)
-                : undefined
-            }
-            onTimeExpired={() =>
-              submitExamMutation.mutate({
-                confirmed: true,
-                isForceSubmit: true,
-              })
-            }
-            isReviewMode={isReviewMode}
-            hideTimer={isAssessment}
-          />
-        </div>
+        {!isAssessment && (
+          <div className="col-span-3">
+            <QuestionNavigation
+              questions={formattedQuestions}
+              currentIndex={currentIndex}
+              onQuestionSelect={(index) => {
+                // In review mode, the navigation component only shows marked questions
+                // so the index passed here is already correct for navigation
+                handleNavigation("goto", index);
+              }}
+              timeRemaining={
+                session?.remainingTimeMinutes
+                  ? Math.floor(session.remainingTimeMinutes * 60)
+                  : undefined
+              }
+              onTimeExpired={() =>
+                submitExamMutation.mutate({
+                  confirmed: true,
+                  isForceSubmit: true,
+                })
+              }
+              isReviewMode={isReviewMode}
+              hideTimer={isAssessment}
+            />
+          </div>
+        )}
       </div>
 
       {/* Submit Exam Confirmation Dialog */}
@@ -671,6 +673,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
         answeredQuestions={answeredQuestions.size || session?.answeredQuestions || 0}
         totalQuestions={session?.totalQuestions || 0}
         isLoading={submitExamMutation.isPending}
+        isAssessment={isAssessment}
       />
 
       {/* Review Marked Questions Dialog */}
