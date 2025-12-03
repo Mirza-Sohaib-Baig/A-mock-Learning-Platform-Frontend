@@ -114,90 +114,160 @@ export const useSubmitExam = (instanceId: string) => {
         instanceId,
       ]);
       
-      const isPreAssessment =
-        examSession?.exam?.examCategory === "pre_assessment" ||
-        data.exam?.examCategory === "pre_assessment";
+      // Check examCategory from multiple sources
+      const examCategoryFromSession = examSession?.exam?.examCategory;
+      const examCategoryFromData = data.exam?.examCategory;
+      const examCategory = examCategoryFromData || examCategoryFromSession;
       
-      const isPostAssessment =
-        examSession?.exam?.examCategory === "post_assessment" ||
-        data.exam?.examCategory === "post_assessment";
+      // Get examId to fetch exam details if category is missing
+      const examId = data.exam?.examId || examSession?.exam?.examId;
+      
+      // Also check exam title as fallback (assessments often have "Pre-Assessment" or "Post-Assessment" in title)
+      const examTitle = data.exam?.title || examSession?.exam?.title || "";
+      const titleIsPreAssessment = examTitle.toLowerCase().includes("pre-assessment") || 
+                                   examTitle.toLowerCase().includes("pre assessment") ||
+                                   examTitle.toLowerCase().includes("preassessment");
+      const titleIsPostAssessment = examTitle.toLowerCase().includes("post-assessment") || 
+                                    examTitle.toLowerCase().includes("post assessment") ||
+                                    examTitle.toLowerCase().includes("postassessment");
+      
+      // If there's a course object, it's likely an assessment (assessments are always tied to courses)
+      // Regular exams might not always have course objects in the response
+      const hasCourse = !!data.course?.courseId;
+      
+      // If category is missing but we have examId, try to fetch it
+      let finalExamCategory = examCategory;
+      if (!finalExamCategory && examId) {
+        try {
+          const { AvailableExamsApiService } = await import("@/services/available-exams-api");
+          const examDetails = await AvailableExamsApiService.getExamById(examId);
+          finalExamCategory = examDetails.examCategory;
+          console.log("📋 Fetched exam category from API:", finalExamCategory);
+        } catch (error) {
+          console.warn("Could not fetch exam details:", error);
+        }
+      }
+      
+      // Detection logic: 
+      // 1. Check category directly
+      // 2. Check title patterns
+      // 3. If has course but no category, assume it's an assessment (assessments always have courses)
+      //    We'll determine pre/post from the category if available, otherwise treat as assessment
+      const isPreAssessment = finalExamCategory === "pre_assessment" || titleIsPreAssessment;
+      const isPostAssessment = finalExamCategory === "post_assessment" || titleIsPostAssessment;
+      
+      // If we have a course but can't determine pre/post, still treat as assessment
+      // This handles cases where category is missing from API response
+      const isAnyAssessment = isPreAssessment || isPostAssessment || 
+                             (hasCourse && !finalExamCategory && !titleIsPreAssessment && !titleIsPostAssessment);
+      
+      // Debug logging - make it very visible
+      console.log("🔍 Assessment detection in submit:", {
+        examCategoryFromSession,
+        examCategoryFromData,
+        examCategory,
+        finalExamCategory,
+        examTitle,
+        titleIsPreAssessment,
+        titleIsPostAssessment,
+        isPreAssessment,
+        isPostAssessment,
+        hasCourse,
+        examId,
+        instanceId,
+      });
+      
+      // If detection is uncertain but we have a course, log a warning
+      if (!isPreAssessment && !isPostAssessment && hasCourse && !finalExamCategory) {
+        console.warn("⚠️ Assessment might not be detected - has course but no category or title match");
+      }
 
-      if (isPreAssessment) {
+      if (isPreAssessment || isPostAssessment || isAnyAssessment) {
         // Get course ID from exam results (it has course object)
         const courseId = data.course?.courseId;
+        const assessmentType = isPreAssessment ? "Pre-Assessment" : 
+                              isPostAssessment ? "Post-Assessment" : 
+                              "Assessment";
         
-        toast.success("Pre-Assessment Completed!", {
-          description: "Course content is now unlocked. Redirecting to course...",
+        toast.success(`${assessmentType} Completed!`, {
+          description: "Your assessment has been completed.",
         });
 
-        // Invalidate pre-assessment status and course outline
+        // Invalidate assessment status and course outline
         if (courseId) {
-          queryClient.invalidateQueries({
-            queryKey: ["pre-assessment-status", courseId],
-          });
+          if (isPreAssessment) {
+            queryClient.invalidateQueries({
+              queryKey: ["pre-assessment-status", courseId],
+            });
+          } else {
+            queryClient.invalidateQueries({
+              queryKey: ["post-assessment-status", courseId],
+            });
+          }
           queryClient.invalidateQueries({
             queryKey: ["course-outline", courseId],
           });
           queryClient.invalidateQueries({
             queryKey: ["course", courseId],
           });
+          if (isPostAssessment) {
+            queryClient.invalidateQueries({
+              queryKey: ["unified-progress", courseId], // Invalidate progress to update completion status
+            });
+            queryClient.invalidateQueries({
+              queryKey: ["course-progress", courseId],
+            });
+          }
         }
 
-        // Navigate back to course content page
-        if (courseId) {
-          router.push(`/course-content/${courseId}`);
-        } else {
-          router.push("/courses");
-        }
-      } else if (isPostAssessment) {
-        // Get course ID from exam results (it has course object)
-        const courseId = data.course?.courseId;
+        // Invalidate related queries before redirect
+        queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
+        queryClient.invalidateQueries({ queryKey: ["exam-session", instanceId] });
+
+        // Navigate to assessment completion page (not exam result page)
+        // Use replace to prevent back button from going to exam result page
+        console.log("✅ Redirecting to assessment completion page:", `/assessment/${instanceId}/complete`);
         
-        toast.success("Post-Assessment Completed!", {
-          description: "Course completion is now available. Redirecting to course...",
-        });
-
-        // Invalidate post-assessment status, course outline, and progress
-        if (courseId) {
-          queryClient.invalidateQueries({
-            queryKey: ["post-assessment-status", courseId],
-          });
-          queryClient.invalidateQueries({
-            queryKey: ["course-outline", courseId],
-          });
-          queryClient.invalidateQueries({
-            queryKey: ["course", courseId],
-          });
-          queryClient.invalidateQueries({
-            queryKey: ["unified-progress", courseId], // Invalidate progress to update completion status
-          });
-          queryClient.invalidateQueries({
-            queryKey: ["course-progress", courseId],
-          });
-        }
-
-        // Navigate back to course content page
-        if (courseId) {
-          router.push(`/course-content/${courseId}`);
-        } else {
-          router.push("/courses"); // Fallback if courseId is missing
-        }
+        // Use both router and window.location to ensure redirect happens
+        router.replace(`/assessment/${instanceId}/complete`);
+        
+        // Fallback: use window.location if router doesn't work immediately
+        setTimeout(() => {
+          if (window.location.pathname.includes('/exam/') && window.location.pathname.includes('/result')) {
+            console.warn("Router redirect didn't work, using window.location as fallback");
+            window.location.replace(`/assessment/${instanceId}/complete`);
+          }
+        }, 100);
+        
+        return; // Important: return early to prevent code below from executing
       } else {
-        toast.success("Exam submitted successfully!", {
-          description: `You scored ${data.result.percentage}%`,
-        });
+        const isRegularExam = data.exam?.examCategory !== "pre_assessment" && 
+                              data.exam?.examCategory !== "post_assessment";
+        
+        if (isRegularExam) {
+          toast.success("Exam submitted successfully!", {
+            description: `You scored ${data.result.percentage}%`,
+          });
+        } else {
+          toast.success("Assessment submitted successfully!", {
+            description: "Your assessment has been completed.",
+          });
+        }
 
         // Navigate to results page for regular exams
+        console.log("📝 Redirecting to exam result page (regular exam):", `/exam/${instanceId}/result`);
         router.push(`/exam/${instanceId}/result`);
       }
 
-      // Invalidate related queries
+      // Invalidate related queries (only for regular exams, assessments already did this)
       queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
       queryClient.invalidateQueries({ queryKey: ["exam-session", instanceId] });
     },
     onError: (error) => {
       console.error("Failed to submit exam:", error);
-      toast.error("Failed to submit exam", {
+      const isAssessment = (error as any)?.examCategory === "pre_assessment" || 
+                          (error as any)?.examCategory === "post_assessment";
+      toast.error(isAssessment ? "Failed to submit assessment" : "Failed to submit exam", {
         description: error.message || "Please try again.",
       });
     },

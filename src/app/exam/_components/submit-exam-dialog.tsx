@@ -19,6 +19,7 @@ interface SubmitExamDialogProps {
   answeredQuestions: number;
   totalQuestions: number;
   isLoading?: boolean;
+  isAssessment?: boolean;
 }
 
 export function SubmitExamDialog({
@@ -28,6 +29,7 @@ export function SubmitExamDialog({
   answeredQuestions,
   totalQuestions,
   isLoading = false,
+  isAssessment = false,
 }: SubmitExamDialogProps) {
   const hasUnansweredQuestions = answeredQuestions < totalQuestions;
 
@@ -43,7 +45,7 @@ export function SubmitExamDialog({
             </div>
             <div>
               <AlertDialogTitle className="text-lg font-semibold text-gray-900">
-                Submit Exam
+                {isAssessment ? "Submit Assessment" : "Submit Exam"}
               </AlertDialogTitle>
               <AlertDialogDescription className="text-gray-600">
                 {hasUnansweredQuestions ? (
@@ -54,11 +56,11 @@ export function SubmitExamDialog({
                     </span>{" "}
                     questions. You can go back to previous questions using the
                     numbered buttons above, or submit now with unanswered
-                    questions. Are you sure you want to submit the exam?
+                    questions. Are you sure you want to submit the {isAssessment ? "assessment" : "exam"}?
                   </>
                 ) : (
                   <>
-                    Are you sure you want to submit your exam? Once submitted,
+                    Are you sure you want to submit your {isAssessment ? "assessment" : "exam"}? Once submitted,
                     you cannot make any changes to your answers.
                   </>
                 )}
@@ -84,7 +86,7 @@ export function SubmitExamDialog({
                 Submitting...
               </>
             ) : (
-              "Submit Exam"
+              isAssessment ? "Submit Assessment" : "Submit Exam"
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

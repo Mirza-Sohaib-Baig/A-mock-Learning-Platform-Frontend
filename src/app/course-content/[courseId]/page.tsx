@@ -2,6 +2,7 @@
 
 import { useCourseContentState } from "@/hooks/use-course-content-state";
 import { usePostAssessmentStatus } from "@/hooks/use-post-assessment-status";
+import { usePreAssessmentStatus } from "@/hooks/use-pre-assessment-status";
 import {
     getAllContentItems,
     getNextContentItem,
@@ -41,16 +42,29 @@ function CourseContentPageInner({
   const params = useParams();
   const urlCourseId = params.courseId as string;
   
+  // Check pre-assessment status
+  const { 
+    data: preAssessmentStatus, 
+    isLoading: preAssessmentLoading 
+  } = usePreAssessmentStatus(urlCourseId);
+  
   // Check post-assessment status
   const { data: postAssessmentStatus } = usePostAssessmentStatus(urlCourseId);
   const [contentData, setContentData] = useState<any>(null);
   const [loading, setLoading] = useState(true); // Start with loading true
   const [isInitialized, setIsInitialized] = useState(false);
   const [isQuizTaking, setIsQuizTaking] = useState(false);
+  const [retryTrigger, setRetryTrigger] = useState(0); // Trigger to force re-fetch
   const router = useRouter();
   
   // Track if we just completed a file and navigated (to skip lock check in fetchContent)
   const justCompletedFileAndNavigatedRef = useRef(false);
+  
+  // Track the last file we evaluated locks for to prevent infinite loops
+  const lastEvaluatedFileRef = useRef<string | null>(null);
+  
+  // Retry mechanism for locked content - periodically re-check if content is now unlocked
+  const lockRetryIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Use unified progress context instead of separate progress manager
   const unifiedProgress = useUnifiedProgress();
@@ -430,17 +444,132 @@ function CourseContentPageInner({
 
   const canGoPrevious = activeFileIndex > 0;
 
+  // Retry mechanism: periodically re-check if locked content is now unlocked
+  const startLockRetry = useCallback(() => {
+    // Clear any existing retry interval
+    if (lockRetryIntervalRef.current) {
+      clearInterval(lockRetryIntervalRef.current);
+      lockRetryIntervalRef.current = null;
+    }
+
+    let retryCount = 0;
+    const maxRetries = 5; // Retry for ~15 seconds (5 retries × 3 seconds)
+    const retryDelay = 3000; // 3 seconds
+
+    console.log("🔄 Starting lock retry mechanism...");
+
+    lockRetryIntervalRef.current = setInterval(() => {
+      retryCount++;
+      
+      // Stop retrying after max attempts
+      if (retryCount > maxRetries) {
+        console.log("⏹️ Lock retry stopped - max attempts reached");
+        if (lockRetryIntervalRef.current) {
+          clearInterval(lockRetryIntervalRef.current);
+          lockRetryIntervalRef.current = null;
+        }
+        return;
+      }
+
+      // Only retry if content is still loading (not yet loaded successfully)
+      // Since we're not setting error messages anymore, check if content has loaded
+      if (contentData && !contentData.error) {
+        console.log("✅ Lock retry stopped - content has loaded successfully");
+        if (lockRetryIntervalRef.current) {
+          clearInterval(lockRetryIntervalRef.current);
+          lockRetryIntervalRef.current = null;
+        }
+        return;
+      }
+      
+      // Also stop if we're not in a loading state (something else happened)
+      if (!loading) {
+        console.log("⏹️ Lock retry stopped - not in loading state");
+        if (lockRetryIntervalRef.current) {
+          clearInterval(lockRetryIntervalRef.current);
+          lockRetryIntervalRef.current = null;
+        }
+        return;
+      }
+
+      if (!activeFile) {
+        console.log("⏹️ Lock retry stopped - no active file");
+        if (lockRetryIntervalRef.current) {
+          clearInterval(lockRetryIntervalRef.current);
+          lockRetryIntervalRef.current = null;
+        }
+        return;
+      }
+
+      // Check if pre-assessment/progress has finished loading
+      const shouldIgnoreAllLocksNow = preAssessmentLoading && !justCompletedFileAndNavigatedRef.current;
+      const shouldIgnoreManifestLockNow = 
+        preAssessmentLoading ||
+        !preAssessmentStatus?.hasPreAssessment || // No pre-assessment exists, ignore manifest locks
+        (preAssessmentStatus?.hasPreAssessment && preAssessmentStatus.isCompleted);
+      
+      const isManifestLockedNow = 
+        shouldIgnoreManifestLockNow 
+          ? false
+          : (activeFile?.file?.isLocked || false);
+      
+      const isSequentiallyLockedNow = shouldIgnoreAllLocksNow 
+        ? false
+        : (activeFile?.locked || false);
+      
+      const isFirstLessonNow = courseContent?.modules?.[0]?.lessons?.[0]?.slug === activeFile?.lesson?.slug;
+      
+      console.log(`🔄 Lock retry attempt ${retryCount}/${maxRetries}:`, {
+        preAssessmentLoading,
+        preAssessmentCompleted: preAssessmentStatus?.isCompleted,
+        progressLoading,
+        isManifestLockedNow,
+        isSequentiallyLockedNow,
+        shouldIgnoreAllLocksNow,
+        isFirstLessonNow,
+        stillLocked: !shouldIgnoreAllLocksNow && !isFirstLessonNow && (isManifestLockedNow || isSequentiallyLockedNow),
+      });
+
+      // If locks are now cleared (progress/pre-assessment finished loading), retry loading content
+      if (shouldIgnoreAllLocksNow || (!isManifestLockedNow && !isSequentiallyLockedNow)) {
+        console.log("✅ Lock cleared! Retrying content load...");
+        if (lockRetryIntervalRef.current) {
+          clearInterval(lockRetryIntervalRef.current);
+          lockRetryIntervalRef.current = null;
+        }
+        // Clear error and set a flag to skip lock checks on retry
+        justCompletedFileAndNavigatedRef.current = true; // Skip lock checks
+        setContentData(null);
+        setLoading(true);
+        // Increment retryTrigger to force useEffect to re-run and call fetchContent
+        setRetryTrigger((prev) => prev + 1);
+        // Clear the skip flag after a delay to allow content to load
+        setTimeout(() => {
+          justCompletedFileAndNavigatedRef.current = false;
+        }, 2000);
+      }
+    }, retryDelay);
+  }, [activeFile, preAssessmentLoading, preAssessmentStatus, progressLoading, courseContent, loading, contentData]);
+
+  // Cleanup retry interval on unmount or when activeFile changes
+  useEffect(() => {
+    return () => {
+      if (lockRetryIntervalRef.current) {
+        clearInterval(lockRetryIntervalRef.current);
+        lockRetryIntervalRef.current = null;
+      }
+    };
+  }, [activeFile?.id]);
+
   // Fetch content when activeFile changes
   useEffect(() => {
     // Removed verbose logging
 
     const fetchContent = async () => {
       if (!activeFile || !urlCourseId) {
-        // Removed verbose logging
+        console.log("⏭️ fetchContent: Skipping - no activeFile or urlCourseId");
         return;
       }
-
-      // Removed verbose logging
 
       // 🔒 SECURITY CHECK: Verify content is unlocked before loading
       // BUT: Skip lock check for first lesson of first module (always unlocked)
@@ -449,45 +578,108 @@ function CourseContentPageInner({
       const shouldSkipLockCheck = justCompletedFileAndNavigatedRef.current;
       
       if (shouldSkipLockCheck) {
-        console.log("🚀 SKIPPING lock check in fetchContent - user just completed file and navigated");
+        console.log("🚀 SKIPPING lock check - user just completed file and navigated");
         // Clear the flag after a short delay to allow content to load
         setTimeout(() => {
           justCompletedFileAndNavigatedRef.current = false;
         }, 1000);
       }
       
-      if (!shouldSkipLockCheck && !isFirstLesson && (activeFile.file?.isLocked || activeFile.locked)) {
-        console.error("🔒 BLOCKED: Attempted to load locked content:", {
+      // Only honor pre-assessment-based locking from the manifest when pre-assessment exists AND is not completed.
+      // Once pre-assessment is completed, ignore manifest isLocked flags but still respect sequential learning locks.
+      // IMPORTANT: If pre-assessment is still loading, proceed optimistically (don't block) - we'll re-check if needed
+      
+      // If pre-assessment is still loading, skip ALL lock checks optimistically
+      // This prevents false positives where locks block content before we know pre-assessment status
+      // The sequential lock check might be incorrectly blocking content due to stale progress data
+      const shouldIgnoreAllLocksWhileLoading = preAssessmentLoading && !shouldSkipLockCheck;
+      
+      const shouldIgnoreManifestLock = 
+        preAssessmentLoading || // If loading, ignore manifest locks optimistically
+        !preAssessmentStatus?.hasPreAssessment || // No pre-assessment exists, ignore manifest locks
+        (preAssessmentStatus?.hasPreAssessment && preAssessmentStatus.isCompleted);
+      
+      // Check locks: ignore manifest isLocked if pre-assessment is done or loading
+      const isManifestLocked = 
+        shouldIgnoreManifestLock 
+          ? false // Pre-assessment completed or loading, ignore manifest locks
+          : (activeFile.file?.isLocked || false); // Pre-assessment not completed, check manifest locks
+      
+      // For sequential locks: if pre-assessment is loading, ignore them optimistically
+      // This is because sequential lock calculations might be based on stale progress data
+      const isSequentiallyLocked = shouldIgnoreAllLocksWhileLoading 
+        ? false // Pre-assessment loading, ignore sequential locks optimistically
+        : (activeFile.locked || false);
+      
+      // Only check locks if we're not skipping and not first lesson
+      console.log("🔍 Lock evaluation summary:", {
+        title: activeFile.title,
+        shouldIgnoreAllLocksWhileLoading,
+        shouldSkipLockCheck,
+        isFirstLesson,
+        isManifestLocked,
+        isSequentiallyLocked,
+        preAssessmentLoading,
+        preAssessmentCompleted: preAssessmentStatus?.isCompleted,
+        willBlock: !shouldIgnoreAllLocksWhileLoading && !shouldSkipLockCheck && !isFirstLesson && (isManifestLocked || isSequentiallyLocked),
+      });
+
+      if (!shouldIgnoreAllLocksWhileLoading && !shouldSkipLockCheck && !isFirstLesson && (isManifestLocked || isSequentiallyLocked)) {
+        console.log("🔒 Content appears locked, waiting for progress data to load...", {
           title: activeFile.title,
-          filePath: activeFile.file?.path,
-          isLocked: activeFile.file?.isLocked,
-          locked: activeFile.locked,
+          manifestIsLocked: activeFile.file?.isLocked,
+          sequentiallyLocked: activeFile.locked,
+          preAssessmentLoading,
+          preAssessmentCompleted: preAssessmentStatus?.isCompleted,
         });
-        toast.error("This content is locked. Complete all previous lessons to unlock it.");
-        setContentData({ error: "Content is locked" });
-        setLoading(false);
+        // Don't show error - just keep loading state and let retry mechanism handle it
+        // This provides a smoother UX without jarring error messages
+        setLoading(true);
+        
+        // Start retry mechanism - re-check lock status periodically
+        startLockRetry();
         return;
       }
 
-      // Check if lesson is unlocked (skip for first lesson and if we just completed a file)
-      if (!shouldSkipLockCheck && !isFirstLesson && activeFile.lesson?.slug) {
+      // Check if lesson is unlocked (skip for first lesson, if we just completed a file, or if pre-assessment is loading)
+      if (!shouldIgnoreAllLocksWhileLoading && !shouldSkipLockCheck && !isFirstLesson && activeFile.lesson?.slug) {
         const isUnlocked = isLessonUnlocked(
           activeFile.lesson.slug,
           courseContent
         );
-        console.log("🔓 Lesson unlock check:", {
+
+        console.log("🔍 Lesson unlock check:", {
           lessonSlug: activeFile.lesson.slug,
           isUnlocked,
-          isFirstLesson,
+          preAssessmentLoading,
+          preAssessmentCompleted: preAssessmentStatus?.isCompleted,
+          shouldIgnoreAllLocksWhileLoading,
+          willCheck: !shouldIgnoreAllLocksWhileLoading && !shouldSkipLockCheck && !isFirstLesson,
         });
 
         if (!isUnlocked) {
-          console.error("🔒 BLOCKED: Lesson is locked:", activeFile.lesson.slug);
-          toast.error("This content is locked. Complete all previous lessons to unlock it.");
-          setContentData({ error: "Lesson is locked" });
-          setLoading(false);
+          console.log("🔒 Lesson appears locked, waiting for progress data to load...", {
+            lessonSlug: activeFile.lesson.slug,
+            preAssessmentLoading,
+            preAssessmentCompleted: preAssessmentStatus?.isCompleted,
+            activeFileLocked: activeFile.locked,
+            activeFileCompleted: activeFile.completed,
+          });
+          // Don't show error - just keep loading state and let retry mechanism handle it
+          // This provides a smoother UX without jarring error messages
+          setLoading(true);
+          
+          // Start retry mechanism - re-check lock status periodically
+          startLockRetry();
           return;
         }
+      } else {
+        console.log("⏭️ Skipping lesson unlock check:", {
+          shouldIgnoreAllLocksWhileLoading,
+          shouldSkipLockCheck,
+          isFirstLesson,
+          hasLessonSlug: !!activeFile.lesson?.slug,
+        });
       }
 
       setLoading(true);
@@ -773,10 +965,39 @@ function CourseContentPageInner({
       // Don't wait for initialization - fetch immediately
       // The lock checks will prevent loading locked content
       fetchContent();
-    } else {
-      // Removed verbose logging
     }
-  }, [activeFile, urlCourseId, courseContent]);
+    // Only depend on stable values to avoid infinite loops
+    // Don't include preAssessmentStatus in dependencies - use refs or access directly in fetchContent
+    // The function will have access to latest values via closure
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activeFile?.id, // Use specific properties instead of whole object
+    activeFile?.file?.path,
+    urlCourseId, 
+    courseContent,
+    retryTrigger, // Include retryTrigger to force re-fetch when retry mechanism triggers
+    // Note: preAssessmentStatus is accessed via closure, not dependency, to prevent infinite loops
+  ]);
+
+  // Re-evaluate locks when pre-assessment status finishes loading
+  // This ensures we re-check locks after initial load when pre-assessment status becomes available
+  useEffect(() => {
+    // Only re-run if:
+    // 1. Pre-assessment finished loading (was loading, now not loading)
+    // 2. We have an active file
+    // 3. Content has a lock error that might be resolved now
+    if (
+      !preAssessmentLoading && 
+      activeFile && 
+      urlCourseId && 
+      (contentData?.error === "Content is locked" || contentData?.error === "Lesson is locked")
+    ) {
+      // Clear the error and let the main useEffect handle re-fetching
+      // This will re-run fetchContent with the correct pre-assessment status
+      setContentData(null);
+      setLoading(true);
+    }
+  }, [preAssessmentLoading, activeFile?.id, urlCourseId]);
 
   // Find resume point and set initial content
   useEffect(() => {
@@ -806,6 +1027,10 @@ function CourseContentPageInner({
       let resume = null;
       const hasProgressData = hierarchicalProgress || progress || courseProgress;
       
+      // Don't trust lock status if pre-assessment or progress is still loading
+      // Lock calculations might be based on stale/incomplete data
+      const shouldTrustLockStatus = !preAssessmentLoading && !progressLoading;
+      
       if (hasProgressData) {
         const callId = Math.random().toString(36).substr(2, 9);
         // Removed verbose logging
@@ -828,7 +1053,10 @@ function CourseContentPageInner({
         // Removed verbose logging
 
         // 🔒 SECURITY CHECK: Verify resume item is not locked
-        if (resumeItem?.file?.isLocked || resumeItem?.locked) {
+        // BUT: Don't trust lock status if progress/pre-assessment isn't ready
+        const isResumeItemLocked = shouldTrustLockStatus && (resumeItem?.file?.isLocked || resumeItem?.locked);
+        
+        if (isResumeItemLocked) {
           console.error("🔒 BLOCKED: Resume target is locked, finding next unlocked item:", {
             title: resumeItem?.title,
             fileIndex: resume.fileIndex,
@@ -851,13 +1079,16 @@ function CourseContentPageInner({
               ...nextUnlockedItem.lesson,
               moduleSlug: nextUnlockedItem.lesson?.moduleSlug || "default-module",
             };
+            // When using next unlocked item, don't trust locked property if progress isn't ready
+            const nextItemLocked = shouldTrustLockStatus ? (nextUnlockedItem.locked || false) : false;
+            
             setActiveFile({
               id: nextUnlockedItem.id,
               title: nextUnlockedItem.title,
               type: nextUnlockedItem.type as "reading" | "video" | "assignment" | "exam",
               duration: nextUnlockedItem.duration,
-              completed: false,
-              locked: false,
+              completed: nextUnlockedItem.completed || false,
+              locked: nextItemLocked, // Only trust lock status if progress is ready
               active: true,
               file: nextUnlockedItem.file,
               lesson: nextLessonWithModuleSlug,
@@ -896,13 +1127,17 @@ function CourseContentPageInner({
           moduleSlug: resumeItem.lesson?.moduleSlug || "default-module",
         };
 
+        // When resuming, don't trust the locked property if progress/pre-assessment isn't ready
+        // Set locked to false optimistically - we'll check locks properly in fetchContent
+        const resumeLocked = shouldTrustLockStatus ? (resumeItem.locked || false) : false;
+        
         setActiveFile({
           id: resumeItem.id,
           title: resumeItem.title,
           type: resumeItem.type as "reading" | "video" | "assignment" | "exam",
           duration: resumeItem.duration,
-          completed: false,
-          locked: false,
+          completed: resumeItem.completed || false,
+          locked: resumeLocked, // Only trust lock status if progress is ready
           active: true,
           file: resumeItem.file,
           lesson: resumeLessonWithModuleSlug,
@@ -922,13 +1157,16 @@ function CourseContentPageInner({
           moduleSlug: firstItem.lesson?.moduleSlug || "default-module",
         };
 
+        // When using first item, don't trust locked property if progress/pre-assessment isn't ready
+        const firstItemLocked = shouldTrustLockStatus ? (firstItem.locked || false) : false;
+        
         setActiveFile({
           id: firstItem.id,
           title: firstItem.title,
           type: firstItem.type as "reading" | "video" | "assignment" | "exam",
           duration: firstItem.duration,
-          completed: false,
-          locked: false,
+          completed: firstItem.completed || false,
+          locked: firstItemLocked, // Only trust lock status if progress is ready
           active: true,
           file: firstItem.file,
           lesson: firstLessonWithModuleSlug,

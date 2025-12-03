@@ -25,10 +25,21 @@ const importantInstructions = [
   "Read each question carefully before selecting your answer",
   "You can navigate between questions using Previous/Next buttons",
   "Your progress will be saved automatically",
-  "Submit your exam only when you are confident with all answers",
-  "You can not retake the exam immediately after submission",
-  "There is no negative marking & you need to score at least 70 % to pass the exam.",
-  "After completing the exam you will have a Performance Report",
+  "Submit your assessment only when you are confident with all answers",
+  "You can not retake the assessment immediately after submission",
+  "There is no negative marking & you need to score at least 70 % to pass the assessment.",
+  "After completing the assessment you will have a Performance Report",
+];
+
+const assessmentInstructions = [
+  "Ensure you have a stable internet connection before starting",
+  "Read each question carefully before selecting your answer",
+  "You can navigate between questions using Previous/Next buttons",
+  "Your progress will be saved automatically",
+  "Submit your assessment only when you are confident with all answers",
+  "You can not retake the assessment immediately after submission",
+  "Assessments are not graded and are used for learning purposes only.",
+  "After completing the assessment you can return to your course.",
 ];
 
 const examTips = [
@@ -212,16 +223,18 @@ export default function ExamPage({ params }: ExamPageProps) {
         setIsCheckingBooking(false);
       }
     } else {
-      toast.error("Booking ID is required to start this exam.");
+      toast.error(`Booking ID is required to start this ${isAssessment ? "assessment" : "exam"}.`);
     }
   };
+
+  const isAssessment = isPreAssessment || isPostAssessment;
 
   if (error || !examSummary) {
     return (
       <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)] mt-10">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Failed to load exam details</AlertTitle>
+          <AlertTitle>Failed to load {isAssessment ? "assessment" : "exam"} details</AlertTitle>
           <AlertDescription>
             Please try again or contact support if the problem persists.
           </AlertDescription>
@@ -229,8 +242,6 @@ export default function ExamPage({ params }: ExamPageProps) {
       </div>
     );
   }
-
-  const isAssessment = isPreAssessment || isPostAssessment;
 
   return (
     <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
@@ -254,7 +265,7 @@ export default function ExamPage({ params }: ExamPageProps) {
           </h3>
           <div className="bg-white border border-[#E4E4E4] rounded-lg p-8">
             <div className="space-y-4">
-              {importantInstructions.map((instruction, index) => (
+              {(isAssessment ? assessmentInstructions : importantInstructions).map((instruction, index) => (
                 <div key={index} className="flex items-start gap-3">
                   <div className="mt-1">
                     <svg
@@ -293,7 +304,7 @@ export default function ExamPage({ params }: ExamPageProps) {
         {/* General Exam Tips */}
         <div>
           <h3 className="text-sm font-semibold text-black mb-4">
-            General Exam Tips
+            {isAssessment ? "General Assessment Tips" : "General Exam Tips"}
           </h3>
           <div className="bg-white border border-[#E4E4E4] rounded-lg p-8">
             <div className="space-y-6">
@@ -331,7 +342,7 @@ export default function ExamPage({ params }: ExamPageProps) {
             isCheckingBooking
           }
           onClick={handleStartExam}
-          title="Start you exam"
+          title={isAssessment ? "Start your assessment" : "Start your exam"}
         >
           {startExamMutation.isPending 
             ? "Starting..." 
