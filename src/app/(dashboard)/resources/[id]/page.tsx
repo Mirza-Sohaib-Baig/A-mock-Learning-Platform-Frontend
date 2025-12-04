@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Header, HeaderTitle } from "@/components/header";
 import { useDislikeResource, useDownloadPackage, useFavoriteResource, useIncrementDownload, useLearnerResource, useLikeResource } from "@/hooks/use-learner-resources";
 import { format } from "date-fns";
 import { ArrowLeft, BookOpen, Calendar, Crown, Download, Eye, ExternalLink, File, FileText, Heart, Image, Music, Play, ThumbsDown, ThumbsUp, User, Video } from "lucide-react";
@@ -918,11 +919,16 @@ export default function ResourceDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex">
-      {/* Left Side - Hero + Content (3/4 width) */}
-      <div className="flex-1 w-3/4">
-        {/* Header Section - Dark container with white content card */}
-        <div className="relative px-4 py-6" style={{ backgroundColor: '#333333' }}>
+    <>
+      <Header>
+        <HeaderTitle>{resource.title}</HeaderTitle>
+      </Header>
+      
+      <div className="min-h-screen bg-white flex">
+        {/* Left Side - Hero + Content (3/4 width) */}
+        <div className="flex-1 w-3/4">
+          {/* Header Section - Dark container with white content card */}
+          <div className="relative px-4 py-6" style={{ backgroundColor: '#333333' }}>
           <div className="max-w-6xl mx-auto">
             <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
               <div className="flex">
@@ -1073,5 +1079,6 @@ export default function ResourceDetailPage() {
         </div>
       </div>
     </div>
+    </>
   );
 } 
