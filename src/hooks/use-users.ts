@@ -142,7 +142,7 @@ export function useUsers(options: UseUsersOptions = {}) {
   return returnData;
 }
 
-export function useUserById(id: string) {
+export function useUserById(id: string, options?: { enabled?: boolean }) {
   const {
     data: user,
     isLoading: loading,
@@ -150,7 +150,7 @@ export function useUserById(id: string) {
   } = useQuery({
     queryKey: ["user", id],
     queryFn: () => UsersApiService.getUserById(id),
-    enabled: !!id,
+    enabled: options?.enabled !== undefined ? options.enabled : !!id,
     staleTime: 0,
   });
   return { user, loading, error };

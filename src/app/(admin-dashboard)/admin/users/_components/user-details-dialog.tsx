@@ -32,7 +32,13 @@ interface UserDetailsDialogProps {
 }
 
 export function UserDetailsDialog({ userId, open, onOpenChange, user: providedUser }: UserDetailsDialogProps) {
-  const { user: fetchedUser, loading, error } = useUserById(userId || "");
+  // Only fetch user if we don't have provided user data
+  // This prevents 404 errors when org admins try to view users from other organizations
+  // The backend /users/{id} endpoint may filter by organization, causing 404 for users outside org
+  const shouldFetch = !providedUser && !!userId;
+  const { user: fetchedUser, loading, error } = useUserById(shouldFetch ? (userId || "") : "", {
+    enabled: shouldFetch, // Only fetch if no provided user and we have a userId
+  });
   
   // Use provided user if available, otherwise use fetched user
   // This ensures we have userOrganizations if it was in the table data
@@ -77,7 +83,9 @@ export function UserDetailsDialog({ userId, open, onOpenChange, user: providedUs
     );
   }
 
-  if (error || !user) {
+  // Only show error if we don't have provided user and there's an error
+  // If we have provided user, we can display it even if the fetch failed
+  if (!providedUser && (error || (!user && !isLoading))) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[600px]">
@@ -90,6 +98,33 @@ export function UserDetailsDialog({ userId, open, onOpenChange, user: providedUs
                 <X className="h-6 w-6 text-red-600" />
               </div>
               <p className="text-gray-600">Failed to load user details</p>
+              <Button 
+                variant="outline" 
+                onClick={() => onOpenChange(false)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  // If we don't have user data at all, show error
+  if (!user) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>User Details</DialogTitle>
+          </DialogHeader>
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <X className="h-6 w-6 text-red-600" />
+              </div>
+              <p className="text-gray-600">User not found</p>
               <Button 
                 variant="outline" 
                 onClick={() => onOpenChange(false)}
