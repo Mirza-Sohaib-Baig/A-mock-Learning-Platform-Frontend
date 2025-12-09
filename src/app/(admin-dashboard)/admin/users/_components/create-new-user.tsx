@@ -29,6 +29,7 @@ import { useRoles } from "@/hooks/use-roles";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
 import { isSuperadminRole } from "@/lib/role-utils";
+import { useAllOrganizations } from "@/hooks/use-organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -48,6 +49,12 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   // Check if current user is admin (not superadmin)
   const isCurrentUserAdmin =
     currentUser && !isSuperadminRole(currentUser.roles);
+  
+  // Check if current user is super admin
+  const isCurrentUserSuperAdmin = currentUser && isSuperadminRole(currentUser.roles);
+
+  // Fetch organizations only if user is super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isCurrentUserSuperAdmin || false);
 
   // Filter out superadmin roles if current user is admin
   const availableRoles = isCurrentUserAdmin
@@ -64,6 +71,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       joinDate: undefined,
       roleId: "",
       assignedTier: "",
+      organizationId: "",
     },
   });
 
@@ -292,6 +300,54 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                           <SelectItem value="free">Free</SelectItem>
                           <SelectItem value="core">Core</SelectItem>
                           <SelectItem value="advance">Advance</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              
+              {/* Organization Selection - Only for Super Admin */}
+              {isCurrentUserSuperAdmin && (
+                <FormField
+                  control={form.control}
+                  name="organizationId"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333]">
+                        Organization
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        disabled={organizationsLoading || isCreating}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                            <SelectValue
+                              placeholder={
+                                organizationsLoading ? "Loading organizations..." : "Select organization"
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {organizationsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              Loading organizations...
+                            </SelectItem>
+                          ) : !organizationsList || organizationsList.length === 0 ? (
+                            <SelectItem value="no-orgs" disabled>
+                              No organizations available
+                            </SelectItem>
+                          ) : (
+                            organizationsList.map((org) => (
+                              <SelectItem key={org.organizationId} value={org.organizationId}>
+                                {org.name}
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage />

@@ -11,6 +11,7 @@ export interface CreateUserRequest {
   joinDate: string;
   roleId: string;
   assignedTier: string;
+  organizationId?: string;  // For super admin to associate user with organization
 }
 
 export interface UpdateUserRequest {
@@ -21,6 +22,7 @@ export interface UpdateUserRequest {
   joinDate?: string;
   roleId?: string;
   status?: string;
+  organizationId?: string;  // For super admin to associate user with organization
 }
 
 export interface UpdateUserStatusRequest {
@@ -222,7 +224,9 @@ export class UsersApiService {
       name: fullName,
       fullName: fullName,
       status: status,
-      roleName: roleName
+      roleName: roleName,
+      // Preserve userOrganizations if it exists in the API response
+      userOrganizations: user.userOrganizations || undefined
     };
   }
 

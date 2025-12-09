@@ -76,6 +76,7 @@ export interface CreateResourceRequest {
   content?: string;
   images?: File[];
   fileKey?: string;  // NEW: For Digital Ocean file uploads
+  organizationId?: string;  // For super admin to associate resource with organization
 }
 
 export interface UpdateResourceRequest {
@@ -129,6 +130,7 @@ export const resourcesApi = {
         format: data.format, // Must be "video"
         courseId: data.courseId,
         fileKey: data.fileKey, // Required from multipart upload
+        ...(data.organizationId && { organizationId: data.organizationId }),
       });
       return response.data.data || response.data;
     }
@@ -143,6 +145,7 @@ export const resourcesApi = {
         courseId: data.courseId,
         content: data.content,
         fileKey: data.fileKey,
+        ...(data.organizationId && { organizationId: data.organizationId }),
       });
       return response.data.data || response.data;
     } else {
@@ -160,6 +163,9 @@ export const resourcesApi = {
       }
       if (data.content) {
         formData.append('content', data.content);
+      }
+      if (data.organizationId) {
+        formData.append('organizationId', data.organizationId);
       }
       
       // Add image files

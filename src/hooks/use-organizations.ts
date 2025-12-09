@@ -22,10 +22,12 @@ export function useOrganization(organizationId: string) {
 }
 
 // Hook to get all organizations for dropdowns (simple list)
-export function useAllOrganizations() {
+// Only enabled for super admins to avoid 403 errors
+export function useAllOrganizations(enabled: boolean = true) {
   return useQuery({
     queryKey: ["organizations", "all"],
     queryFn: () => organizationsApi.getAllOrganizations(),
+    enabled: enabled, // Only fetch if enabled (should be true only for super admins)
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

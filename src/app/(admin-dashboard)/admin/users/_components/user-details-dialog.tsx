@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { useUserById } from "@/hooks/use-users";
 import { StatusBadge } from "./status-badge";
 import { RoleBadge } from "./role-badge";
+import { User } from "@/types/user";
 import { 
   User as UserIcon, 
   Mail, 
@@ -27,10 +28,18 @@ interface UserDetailsDialogProps {
   userId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  user?: User; // Optional: pass user data directly if available (includes userOrganizations)
 }
 
-export function UserDetailsDialog({ userId, open, onOpenChange }: UserDetailsDialogProps) {
-  const { user, loading, error } = useUserById(userId || "");
+export function UserDetailsDialog({ userId, open, onOpenChange, user: providedUser }: UserDetailsDialogProps) {
+  const { user: fetchedUser, loading, error } = useUserById(userId || "");
+  
+  // Use provided user if available, otherwise use fetched user
+  // This ensures we have userOrganizations if it was in the table data
+  const user = providedUser || fetchedUser;
+  
+  // If we have a provided user, we don't need to show loading state
+  const isLoading = !providedUser && loading;
 
   const formatDate = (dateString: string | undefined) => {
     if (!dateString) return "Not available";
@@ -50,7 +59,7 @@ export function UserDetailsDialog({ userId, open, onOpenChange }: UserDetailsDia
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[600px]">

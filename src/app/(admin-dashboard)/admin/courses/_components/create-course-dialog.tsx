@@ -10,7 +10,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useCreateCourse } from "@/hooks/use-courses";
+import { useUser } from "@/hooks/use-user";
+import { isSuperadminRole } from "@/lib/role-utils";
+import { useAllOrganizations } from "@/hooks/use-organizations";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -30,6 +40,12 @@ export function CreateCourseDialog({
   const [description, setDescription] = useState("");
   const router = useRouter();
   const createCourseMutation = useCreateCourse();
+  const user = useUser((state) => state.user);
+  const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
+  
+  // Fetch organizations only if user is super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>("");
 
   const handleCancel = () => {
     setTitle("");
@@ -52,6 +68,8 @@ export function CreateCourseDialog({
         title: title.trim(),
         description: description.trim(),
         manifest: initialManifest,
+        // Include organizationId if super admin selected one
+        ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
       });
 
       onOpenChange(false);
@@ -96,6 +114,42 @@ export function CreateCourseDialog({
               rows={4}
             />
           </div>
+          
+          {/* Organization Selection - Only for Super Admin */}
+          {isSuperAdmin && (
+            <div className="grid gap-2">
+              <Label htmlFor="organization">Organization</Label>
+              <Select
+                value={selectedOrganizationId}
+                onValueChange={setSelectedOrganizationId}
+                disabled={organizationsLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {organizationsLoading ? (
+                    <SelectItem value="loading" disabled>
+                      Loading organizations...
+                    </SelectItem>
+                  ) : !organizationsList || organizationsList.length === 0 ? (
+                    <SelectItem value="no-orgs" disabled>
+                      No organizations available
+                    </SelectItem>
+                  ) : (
+                    organizationsList.map((org) => (
+                      <SelectItem key={org.organizationId} value={org.organizationId}>
+                        {org.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-gray-500">
+                Select the organization this course will be associated with
+              </p>
+            </div>
+          )}
         </div>
         <div className="flex justify-end gap-3">
           <Button
