@@ -143,6 +143,21 @@ export function getApiExamCategory(frontendType: Exam['type']): ExamCategory {
   }
 }
 
+// Helper function to get API exam type string from frontend exam type (for routing)
+export function getApiExamType(frontendType: Exam['type']): string {
+  switch (frontendType) {
+    case 'Practical':
+      return 'practicum';
+    case 'Written':
+    case 'MCQ':
+      return 'proctored';
+    case 'Mixed':
+      return 'practice_assignment';
+    default:
+      return 'practicum';
+  }
+}
+
 function mapStatusToFrontend(status: ExamApiResponse['status']): Exam['status'] {
   switch (status) {
     case 'draft':
