@@ -20,6 +20,7 @@ import { CourseContentSidebar } from "../../_components/course-content-sidebar";
 import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
 import { ShareModal } from "../../_components/share-modal";
+import { PublishCourseModal } from "../../_components/publish-course-modal";
 
 import { ScheduledCourseModal } from "@/app/(admin-dashboard)/admin/courses/_components/scheduled-course-modal";
 import { ScheduleDetailsTab } from "@/app/(lesson-editor)/_components/schedule-details-tab";
@@ -66,6 +67,9 @@ export default function CourseContentPage() {
   const [scheduledCourseModalOpen, setScheduledCourseModalOpen] =
     useState(false);
   const [courseType, setCourseType] = useState("self-paced");
+
+  // Add state for publish modal
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
 
   // Update courseType when course data loads
   useEffect(() => {
@@ -1882,6 +1886,13 @@ export default function CourseContentPage() {
                 <Share2 className="w-4 h-4 mr-2" />
                 Share
               </Button>
+              <Button
+                size="sm"
+                onClick={() => setPublishModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                Publish
+              </Button>
             </div>
           </div>
         </Header>
@@ -1967,6 +1978,7 @@ export default function CourseContentPage() {
                       selectedFile.moduleIndex,
                       selectedFile.lessonIndex
                     )}
+                    onPublish={() => setPublishModalOpen(true)}
                   />
                 </div>
               ) : (
@@ -2044,6 +2056,17 @@ export default function CourseContentPage() {
         onSuccess={() => {
           // Query invalidation is handled in the mutation hook
           setScheduledCourseModalOpen(false);
+        }}
+      />
+
+      {/* Publish Course Modal */}
+      <PublishCourseModal
+        open={publishModalOpen}
+        onOpenChange={setPublishModalOpen}
+        course={course || null}
+        onPublished={() => {
+          toast.success("Course published successfully!");
+          router.push("/admin/courses");
         }}
       />
     </div>
