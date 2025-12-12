@@ -84,13 +84,41 @@ const getAttachmentUrl = (attachment: any, resourceId: string): string => {
   return `${cleanBaseUrl}/resources/${resourceId}/attachments/${attachment.attachmentId}`;
 };
 
+// Helper function to extract file path from DigitalOcean URL
+const extractFilePathFromUrl = (url: string, resourceId: string): string | null => {
+  try {
+    // Extract path from DigitalOcean Spaces URL
+    // e.g., https://stellar-resources.nyc3.digitaloceanspaces.com/resources/resourceId/file.json
+    // The backend endpoint expects the full path including "resources/resourceId/"
+    const urlObj = new URL(url);
+    // Remove leading slash from pathname
+    let path = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
+    
+    // Decode any URL-encoded characters in the path to avoid double-encoding
+    // The path might already be URL-encoded (e.g., %20 for spaces)
+    try {
+      path = decodeURIComponent(path);
+    } catch (e) {
+      // If decoding fails, use the original path
+      console.warn('Could not decode path, using original:', path);
+    }
+    
+    return path || null;
+  } catch (error) {
+    console.error('Error extracting file path from URL:', error);
+    return null;
+  }
+};
+
 // MuxVideoPlayer component for Digital Ocean + MUX videos
 function MuxVideoPlayer({ 
   resource, 
-  onDownload 
+  onDownload,
+  onDirectDownload
 }: { 
   resource: any; 
   onDownload: () => void;
+  onDirectDownload?: (url: string, filename: string) => Promise<void>;
 }) {
   const [videoMetadata, setVideoMetadata] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,28 +131,76 @@ function MuxVideoPlayer({
         setIsLoading(true);
         setError(null);
 
-        // Fetch MUX metadata from JSON file
-        const response = await fetch(resource.directUrl);
-        
-        if (!response.ok) {
-          throw new Error(`Failed to load video metadata: ${response.status} ${response.statusText}`);
+        // Priority 1: Check if videoMetadata is already included in resource response
+        const videoMetadataFromResource = (resource as any).videoMetadata;
+        if (videoMetadataFromResource) {
+          console.log('✅ Using videoMetadata from resource response:', videoMetadataFromResource);
+          setVideoMetadata(videoMetadataFromResource);
+          setIsLoading(false);
+          return;
         }
 
-        const metadata = await response.json();
-        setVideoMetadata(metadata);
+        // Priority 2: Use backend endpoint to fetch JSON file (avoids CORS)
+        const videoUrl = resource.directUrl || resource.bucketUrl || resource.bucket_url;
+        if (!videoUrl || !videoUrl.toLowerCase().endsWith('.json')) {
+          throw new Error('No valid JSON video metadata URL found');
+        }
+
+        const resourceId = resource.resourceId || resource.id;
+
+        if (!resourceId) {
+          throw new Error('Resource ID not found');
+        }
+
+        // Extract file path from DigitalOcean URL (needs resourceId to remove prefix)
+        const filePath = extractFilePathFromUrl(videoUrl, resourceId);
+
+        // Use the backend endpoint to fetch the JSON file
+        const { httpClient } = await import('@/config/http-client');
+        
+        if (!filePath) {
+          // Fallback: Use query parameter approach with full URL
+          const encodedUrl = encodeURIComponent(videoUrl);
+          const response = await httpClient.get(`/learner/resources/${resourceId}/files/anything`, {
+            params: { url: encodedUrl }
+          });
+          const data = response.data.data || response.data;
+          
+          // Parse JSON content if it's a string
+          let parsedData = data.content;
+          if (typeof parsedData === 'string') {
+            parsedData = JSON.parse(parsedData);
+          }
+          setVideoMetadata(parsedData);
+        } else {
+          // Use file path approach (preferred)
+          // filePath should now be just the filename (e.g., "file.json")
+          const response = await httpClient.get(`/learner/resources/${resourceId}/files/${encodeURIComponent(filePath)}`);
+          const data = response.data.data || response.data;
+          
+          // Parse JSON content if it's a string
+          let parsedData = data.content;
+          if (typeof parsedData === 'string') {
+            parsedData = JSON.parse(parsedData);
+          }
+          setVideoMetadata(parsedData);
+        }
       } catch (err: any) {
         console.error('MuxVideoPlayer - Error loading metadata:', err);
-        setError(err.message || 'Failed to load video metadata');
+        setError(err.response?.data?.message || err.message || 'Failed to load video metadata');
         toast.error('Failed to load video. Please try again.');
       } finally {
         setIsLoading(false);
       }
     };
 
-    if (resource.directUrl) {
+    if (resource.directUrl || resource.bucketUrl || resource.bucket_url || (resource as any).videoMetadata) {
       loadVideoMetadata();
+    } else {
+      setIsLoading(false);
+      setError('No video URL found');
     }
-  }, [resource.directUrl]);
+  }, [resource.directUrl, resource.bucketUrl, resource.bucket_url, resource.resourceId, resource.id, resource]);
 
   if (isLoading) {
     return (
@@ -175,6 +251,104 @@ function MuxVideoPlayer({
     );
   }
 
+  // Download video from Mux using muxUri from metadata
+  const handleVideoDownload = async () => {
+    if (!videoMetadata) {
+      toast.error('Video metadata not available');
+      return;
+    }
+
+    try {
+      // Get the Mux URL from metadata
+      const muxUrl = videoMetadata.muxUri;
+      
+      if (!muxUrl) {
+        toast.error('Video URL not found in metadata');
+        return;
+      }
+
+      // Mux provides HLS streams (.m3u8) which are adaptive streaming playlists
+      // Direct MP4 downloads from Mux require backend processing or special handling
+      if (muxUrl.includes('.m3u8') || muxUrl.includes('stream.mux.com')) {
+        // For Mux HLS streams, download the playlist file
+        // Users can then use tools like yt-dlp, VLC, or ffmpeg to convert to MP4
+        try {
+          const response = await fetch(muxUrl, {
+            method: 'GET',
+            mode: 'cors',
+            credentials: 'omit',
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Failed to fetch playlist: ${response.status}`);
+          }
+          
+          const playlistText = await response.text();
+          const blob = new Blob([playlistText], { type: 'application/vnd.apple.mpegurl' });
+          const blobUrl = URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = `${resource.title}.m3u8`;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          setTimeout(() => {
+            URL.revokeObjectURL(blobUrl);
+          }, 100);
+          
+          // Increment download count
+          await onDownload();
+          
+          toast.success(
+            'HLS playlist downloaded. Use a tool like yt-dlp, VLC, or ffmpeg to convert to MP4.',
+            { duration: 8000 }
+          );
+        } catch (error: any) {
+          console.error('Error downloading HLS playlist:', error);
+          
+          // Fallback: Copy URL to clipboard
+          try {
+            await navigator.clipboard.writeText(muxUrl);
+            toast.info(
+              'Video URL copied to clipboard. Use yt-dlp or VLC to download: ' + muxUrl.substring(0, 50) + '...',
+              { duration: 8000 }
+            );
+            
+            await onDownload();
+          } catch (clipboardError) {
+            toast.error('Failed to download video. Please contact support.');
+          }
+        }
+        
+        return;
+      }
+      
+      // For non-Mux URLs (direct video files), try direct download
+      const fileExtension = muxUrl.split('.').pop()?.split('?')[0] || 'mp4';
+      const filename = `${resource.title}.${fileExtension}`;
+      
+      if (onDirectDownload) {
+        await onDirectDownload(muxUrl, filename);
+      } else {
+        const link = document.createElement('a');
+        link.href = muxUrl;
+        link.download = filename;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        await onDownload();
+      }
+      toast.success('Video download started');
+    } catch (error: any) {
+      console.error('Error downloading video:', error);
+      toast.error(error.message || 'Failed to download video');
+    }
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6">
       <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
@@ -212,6 +386,18 @@ function MuxVideoPlayer({
             Original file: {videoMetadata.fileName}
           </p>
         )}
+      </div>
+
+      {/* Download button */}
+      <div className="mt-4">
+        <Button
+          variant="outline"
+          onClick={handleVideoDownload}
+          className="w-full"
+        >
+          <Download className="h-4 w-4 mr-2" />
+          Download Video
+        </Button>
       </div>
     </div>
   );
@@ -445,7 +631,7 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
       case 'video':
         // All videos go through MUX - directUrl contains JSON metadata
         if (resource.directUrl) {
-          return <MuxVideoPlayer resource={resource} onDownload={handleDownload} />;
+          return <MuxVideoPlayer resource={resource} onDownload={handleDownload} onDirectDownload={handleDirectDownload} />;
         } else {
           return (
             <div className="bg-white rounded-lg border border-gray-200 p-6">

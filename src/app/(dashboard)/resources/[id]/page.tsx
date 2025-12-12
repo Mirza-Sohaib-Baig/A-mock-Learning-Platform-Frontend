@@ -9,6 +9,27 @@ import { useDislikeResource, useDownloadPackage, useFavoriteResource, useIncreme
 import { format } from "date-fns";
 import { ArrowLeft, BookOpen, Calendar, Crown, Download, Eye, ExternalLink, File, FileText, Heart, Image, Music, Play, ThumbsDown, ThumbsUp, User, Video } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import React from "react";
+import { httpClient } from "@/config/http-client";
+import { toast } from "sonner";
+
+// TypeScript declaration for mux-video custom element
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      "mux-video": {
+        "playback-id"?: string;
+        controls?: boolean;
+        autoplay?: boolean;
+        muted?: boolean;
+        className?: string;
+        title?: string;
+        style?: React.CSSProperties;
+      };
+    }
+  }
+}
 
 // Helper function to get attachment URL
 const getAttachmentUrl = (attachment: any, resourceId: string): string => {
@@ -56,6 +77,157 @@ export default function ResourceDetailPage() {
   const favoriteResource = useFavoriteResource();
   const downloadPackage = useDownloadPackage();
   const incrementDownload = useIncrementDownload();
+  
+  // State to store video data extracted from JSON file
+  const [muxPlaybackId, setMuxPlaybackId] = useState<string | null>(null);
+  const [videoUrlFromJson, setVideoUrlFromJson] = useState<string | null>(null);
+  const [videoMetadata, setVideoMetadata] = useState<any>(null); // Store full metadata for download
+  const [isLoadingJson, setIsLoadingJson] = useState(false);
+  const [jsonError, setJsonError] = useState<string | null>(null);
+
+  // Debug logging for resource
+  if (resource) {
+    console.log('📦 Resource data:', resource);
+    console.log('📦 Resource format:', resource.format);
+    console.log('📦 Resource directUrl:', (resource as any).directUrl);
+    console.log('📦 Resource bucket_url:', (resource as any).bucket_url);
+    console.log('📦 Resource bucketUrl:', (resource as any).bucketUrl);
+    console.log('📦 Resource attachments:', resource.attachments);
+  }
+
+  // Helper function to extract file path from DigitalOcean URL
+  const extractFilePathFromUrl = (url: string, resourceId: string): string | null => {
+    try {
+      // Extract path from DigitalOcean Spaces URL
+      // e.g., https://stellar-resources.nyc3.digitaloceanspaces.com/resources/resourceId/file.json
+      // The backend endpoint expects the full path including "resources/resourceId/"
+      const urlObj = new URL(url);
+      // Remove leading slash from pathname
+      let path = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
+      
+      // Decode any URL-encoded characters in the path to avoid double-encoding
+      // The path might already be URL-encoded (e.g., %20 for spaces)
+      try {
+        path = decodeURIComponent(path);
+      } catch (e) {
+        // If decoding fails, use the original path
+        console.warn('Could not decode path, using original:', path);
+      }
+      
+      return path || null;
+    } catch (error) {
+      console.error('Error extracting file path from URL:', error);
+      return null;
+    }
+  };
+
+  // Fetch JSON file and extract video URL if the URL points to a JSON file
+  useEffect(() => {
+    if (!resource || resource.format.toLowerCase() !== 'video') return;
+    
+    // Priority 1: Check if videoMetadata is already included in resource response
+    const videoMetadataFromResource = (resource as any).videoMetadata;
+    if (videoMetadataFromResource) {
+      console.log('✅ Using videoMetadata from resource response:', videoMetadataFromResource);
+      setVideoMetadata(videoMetadataFromResource); // Store for download
+      if (videoMetadataFromResource.playbackId) {
+        setMuxPlaybackId(videoMetadataFromResource.playbackId);
+        return;
+      }
+      if (videoMetadataFromResource.muxUri) {
+        setVideoUrlFromJson(videoMetadataFromResource.muxUri);
+        return;
+      }
+    }
+    
+    const videoUrl = (resource as any).directUrl || (resource as any).bucket_url || (resource as any).bucketUrl;
+    if (!videoUrl || !videoUrl.toLowerCase().endsWith('.json')) return;
+    
+    // Only fetch if we haven't already tried
+    if (muxPlaybackId !== null || videoUrlFromJson !== null || isLoadingJson) return;
+    
+    setIsLoadingJson(true);
+    setJsonError(null);
+    
+    // Extract file path from DigitalOcean URL
+    const filePath = extractFilePathFromUrl(videoUrl, resourceId);
+    
+    // Helper function to parse and extract video data from JSON response
+    const parseVideoMetadata = (data: any) => {
+      // Parse JSON content if it's a string
+      let parsedData = data.content || data;
+      if (typeof parsedData === 'string') {
+        try {
+          parsedData = JSON.parse(parsedData);
+        } catch (e) {
+          console.error('Failed to parse JSON content:', e);
+          throw new Error('Invalid JSON content');
+        }
+      }
+      
+      // Store full metadata for download functionality
+      setVideoMetadata(parsedData);
+      
+      // Priority 1: Check for Mux playbackId (same as course-content)
+      if (parsedData.playbackId) {
+        console.log('✅ Found Mux playbackId:', parsedData.playbackId);
+        setMuxPlaybackId(parsedData.playbackId);
+        return;
+      }
+      
+      // Priority 2: Fallback to other video URL properties
+      let extractedUrl: string | null = null;
+      if (parsedData.muxUri) extractedUrl = parsedData.muxUri;
+      else if (parsedData.url) extractedUrl = parsedData.url;
+      else if (parsedData.videoUrl) extractedUrl = parsedData.videoUrl;
+      else if (parsedData.fileUrl) extractedUrl = parsedData.fileUrl;
+      else if (parsedData.directUrl) extractedUrl = parsedData.directUrl;
+      
+      if (extractedUrl) {
+        console.log('✅ Extracted video URL from JSON:', extractedUrl);
+        setVideoUrlFromJson(extractedUrl);
+      } else {
+        console.warn('⚠️ Could not find video data in JSON file');
+        setJsonError('JSON file does not contain playbackId or video URL');
+      }
+    };
+
+    if (!filePath) {
+      // Fallback: Use query parameter approach with full URL
+      const encodedUrl = encodeURIComponent(videoUrl);
+      
+      httpClient.get(`/learner/resources/${resourceId}/files/anything`, {
+        params: { url: encodedUrl }
+      })
+        .then(response => {
+          const data = response.data.data || response.data;
+          console.log('📄 JSON file content (via URL query):', data);
+          parseVideoMetadata(data);
+        })
+        .catch(err => {
+          console.error('❌ Error fetching JSON file:', err);
+          setJsonError(err.response?.data?.message || err.message || 'Failed to fetch JSON file');
+        })
+        .finally(() => {
+          setIsLoadingJson(false);
+        });
+    } else {
+      // Use file path approach (preferred)
+      httpClient.get(`/learner/resources/${resourceId}/files/${encodeURIComponent(filePath)}`)
+        .then(response => {
+          const data = response.data.data || response.data;
+          console.log('📄 JSON file content (via file path):', data);
+          parseVideoMetadata(data);
+        })
+        .catch(err => {
+          console.error('❌ Error fetching JSON file:', err);
+          setJsonError(err.response?.data?.message || err.message || 'Failed to fetch JSON file');
+        })
+        .finally(() => {
+          setIsLoadingJson(false);
+        });
+    }
+  }, [resource, resourceId, muxPlaybackId, videoUrlFromJson, isLoadingJson]);
 
   const getFormatIcon = (format: string) => {
     switch (format.toLowerCase()) {
@@ -202,6 +374,96 @@ export default function ResourceDetailPage() {
     }
   };
 
+  // Download video from Mux using muxUri from JSON metadata
+  const handleVideoDownload = async () => {
+    if (!resource || !videoMetadata) {
+      toast.error('Video metadata not available');
+      return;
+    }
+
+    try {
+      // Get the Mux URL from metadata
+      const muxUrl = videoMetadata.muxUri || videoUrlFromJson;
+      
+      if (!muxUrl) {
+        toast.error('Video URL not found in metadata');
+        return;
+      }
+
+      // Mux provides HLS streams (.m3u8) which are adaptive streaming playlists
+      // Direct MP4 downloads from Mux require backend processing or special handling
+      if (muxUrl.includes('.m3u8') || muxUrl.includes('stream.mux.com')) {
+        // For Mux HLS streams, download the playlist file
+        // Users can then use tools like yt-dlp, VLC, or ffmpeg to convert to MP4
+        try {
+          const response = await fetch(muxUrl, {
+            method: 'GET',
+            mode: 'cors',
+            credentials: 'omit',
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Failed to fetch playlist: ${response.status}`);
+          }
+          
+          const playlistText = await response.text();
+          const blob = new Blob([playlistText], { type: 'application/vnd.apple.mpegurl' });
+          const blobUrl = URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = `${resource.title}.m3u8`;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          setTimeout(() => {
+            URL.revokeObjectURL(blobUrl);
+          }, 100);
+          
+          // Increment download count
+          if (resource) {
+            await incrementDownload.mutateAsync(resource.resourceId);
+          }
+          
+          toast.success(
+            'HLS playlist downloaded. Use a tool like yt-dlp, VLC, or ffmpeg to convert to MP4.',
+            { duration: 8000 }
+          );
+        } catch (error: any) {
+          console.error('Error downloading HLS playlist:', error);
+          
+          // Fallback: Copy URL to clipboard
+          try {
+            await navigator.clipboard.writeText(muxUrl);
+            toast.info(
+              'Video URL copied to clipboard. Use yt-dlp or VLC to download: ' + muxUrl.substring(0, 50) + '...',
+              { duration: 8000 }
+            );
+            
+            if (resource) {
+              await incrementDownload.mutateAsync(resource.resourceId);
+            }
+          } catch (clipboardError) {
+            toast.error('Failed to download video. Please contact support.');
+          }
+        }
+        
+        return;
+      }
+      
+      // For non-Mux URLs (direct video files), try direct download
+      const fileExtension = muxUrl.split('.').pop()?.split('?')[0] || 'mp4';
+      const filename = `${resource.title}.${fileExtension}`;
+      await handleDirectDownload(muxUrl, filename);
+      toast.success('Video download started');
+    } catch (error: any) {
+      console.error('Error downloading video:', error);
+      toast.error(error.message || 'Failed to download video');
+    }
+  };
+
   const handleAttachmentDownload = async (attachment: any) => {
     if (!resource) return;
     try {
@@ -292,7 +554,137 @@ export default function ResourceDetailPage() {
         
         // Check for directUrl or bucket_url first
         if ((resource as any).directUrl || videoBucketUrl) {
-          const videoUrl = (resource as any).directUrl || videoBucketUrl;
+          const originalVideoUrl = (resource as any).directUrl || videoBucketUrl;
+          console.log('🎥 Video URL (directUrl/bucketUrl):', originalVideoUrl);
+          console.log('🎥 Video URL type:', typeof originalVideoUrl);
+          console.log('🎥 Video URL starts with http:', originalVideoUrl?.startsWith('http'));
+          
+          // Check if URL is a JSON file (common issue)
+          const isJsonFile = originalVideoUrl?.toLowerCase().endsWith('.json');
+          const isVideoFile = originalVideoUrl && /\.(mp4|webm|ogg|mov|avi|mkv|flv|wmv|m4v)$/i.test(originalVideoUrl);
+          
+          console.log('🎥 Is JSON file:', isJsonFile);
+          console.log('🎥 Is video file:', isVideoFile);
+          console.log('🎥 Mux playbackId:', muxPlaybackId);
+          console.log('🎥 Extracted video URL from JSON:', videoUrlFromJson);
+          console.log('🎥 Loading JSON:', isLoadingJson);
+          console.log('🎥 JSON error:', jsonError);
+          
+          // Priority 1: Use Mux playbackId (same as course-content)
+          if (isJsonFile && muxPlaybackId) {
+            return (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+                <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
+                  {React.createElement("mux-video", {
+                    "playback-id": muxPlaybackId,
+                    controls: true,
+                    className: "w-full h-full",
+                    title: resource.title,
+                    style: { width: "100%", height: "100%" },
+                  })}
+                </div>
+                {videoMetadata && (
+                  <div className="mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={handleVideoDownload}
+                      className="w-full"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Download Video
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          
+          // Priority 2: Use extracted video URL from JSON
+          if (isJsonFile && videoUrlFromJson) {
+            const extractedUrl = videoUrlFromJson;
+            return (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+                <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
+                  <video
+                    controls
+                    className="w-full h-full"
+                    src={extractedUrl}
+                    onError={(e) => {
+                      console.error('❌ Video load error (extracted URL):', e);
+                      console.error('❌ Video URL that failed:', extractedUrl);
+                    }}
+                    onLoadStart={() => {
+                      console.log('🎬 Video load started (extracted URL):', extractedUrl);
+                    }}
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+                {videoMetadata && (
+                  <div className="mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={handleVideoDownload}
+                      className="w-full"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Download Video
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          
+          // If it's a JSON file and we're still loading, show loading state
+          if (isJsonFile && isLoadingJson) {
+            return (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+                <div className="text-center py-8">
+                  <Video className="h-12 w-12 mx-auto mb-4 text-gray-400 animate-pulse" />
+                  <p className="text-gray-500 mb-2">Loading video URL...</p>
+                  <p className="text-sm text-gray-400">
+                    Extracting video URL from metadata file.
+                  </p>
+                </div>
+              </div>
+            );
+          }
+          
+          // If it's a JSON file and we couldn't extract a URL, show error
+          if (isJsonFile) {
+            return (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
+                <div className="text-center py-8">
+                  <Video className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                  <p className="text-gray-500 mb-2">Invalid video URL</p>
+                  <p className="text-sm text-gray-400 mb-4">
+                    The video URL points to a JSON file instead of a video file.
+                    {jsonError && ` (${jsonError})`}
+                  </p>
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-left">
+                    <p className="text-xs text-yellow-700 mb-2">
+                      <strong>URL:</strong> {originalVideoUrl}
+                    </p>
+                    <p className="text-xs text-yellow-700">
+                      <strong>Issue:</strong> The resource appears to have an incorrect URL stored. 
+                      Please check the resource configuration or re-upload the video.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          
+          // If it's not a video file extension, still try to load it but warn
+          if (!isVideoFile) {
+            console.warn('⚠️ Video URL does not have a standard video file extension:', originalVideoUrl);
+          }
+          
           return (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h4 className="text-lg font-semibold text-gray-900 mb-4">Video</h4>
@@ -300,11 +692,33 @@ export default function ResourceDetailPage() {
                 <video
                   controls
                   className="w-full h-full"
-                  src={videoUrl}
+                  src={originalVideoUrl}
+                  onError={(e) => {
+                    console.error('❌ Video load error:', e);
+                    console.error('❌ Video URL that failed:', originalVideoUrl);
+                  }}
+                  onLoadStart={() => {
+                    console.log('🎬 Video load started:', originalVideoUrl);
+                  }}
                 >
                   Your browser does not support the video tag.
                 </video>
               </div>
+              {isVideoFile && (
+                <div className="mt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const fileExtension = originalVideoUrl.split('.').pop()?.split('?')[0] || 'mp4';
+                      handleDirectDownload(originalVideoUrl, `${resource.title}.${fileExtension}`);
+                    }}
+                    className="w-full"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Video
+                  </Button>
+                </div>
+              )}
             </div>
           );
         }
@@ -314,6 +728,9 @@ export default function ResourceDetailPage() {
           a.mimeType?.startsWith('video/') || a.type === 'video'
         ) || [];
         
+        console.log('🎥 Video attachments found:', videoAttachments.length);
+        console.log('🎥 Video attachments:', videoAttachments);
+        
         if (videoAttachments.length > 0) {
           return (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -321,12 +738,27 @@ export default function ResourceDetailPage() {
               <div className="space-y-4">
                 {videoAttachments.map((attachment) => {
                   const videoUrl = getAttachmentViewUrl(attachment, resource.resourceId);
+                  console.log('🎥 Video URL (from attachment):', videoUrl);
+                  console.log('🎥 Attachment details:', {
+                    attachmentId: attachment.attachmentId,
+                    originalName: attachment.originalName,
+                    mimeType: attachment.mimeType,
+                    directUrl: attachment.directUrl,
+                    staticUrl: attachment.staticUrl
+                  });
                   return (
                     <div key={attachment.attachmentId} className="space-y-3">
                       <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
                         <video
                           controls
                           className="w-full h-full"
+                          onError={(e) => {
+                            console.error('❌ Video load error (attachment):', e);
+                            console.error('❌ Video URL that failed:', videoUrl);
+                          }}
+                          onLoadStart={() => {
+                            console.log('🎬 Video load started (attachment):', videoUrl);
+                          }}
                         >
                           <source src={videoUrl} type={attachment.mimeType} />
                           Your browser does not support the video tag.
@@ -336,6 +768,14 @@ export default function ResourceDetailPage() {
                         <span>{attachment.originalName}</span>
                         <span>{formatFileSize(attachment.fileSize)}</span>
                       </div>
+                      <Button
+                        variant="outline"
+                        onClick={() => handleAttachmentDownload(attachment)}
+                        className="w-full"
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Download Video
+                      </Button>
                     </div>
                   );
                 })}
