@@ -37,7 +37,7 @@ export default function EditEventPage() {
   const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
   
   // Fetch organizations only if user is super admin
-  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations();
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
   
   // Fetch existing event data (both normalized and raw for type mapping)
   const { data: event, isLoading: eventLoading, error: eventError } = useQuery({

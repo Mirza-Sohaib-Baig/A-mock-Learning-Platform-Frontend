@@ -18,6 +18,7 @@ export interface GetCoursesResponse {
 }
 
 // Get courses list (simplified format for dropdowns)
+// For super admins, this should return all courses regardless of organization
 export async function getCoursesList(): Promise<Array<{ courseId: string; title: string }>> {
   const response = await httpClient.get("/courses/list", {
     headers: {
@@ -25,6 +26,26 @@ export async function getCoursesList(): Promise<Array<{ courseId: string; title:
     },
   });
   return response.data?.data || response.data;
+}
+
+// Get all courses for dropdowns (uses /courses endpoint)
+// This uses the same endpoint as the courses table to ensure consistency
+export async function getAllCoursesList(): Promise<Array<{ courseId: string; title: string }>> {
+  // Use the same endpoint as the courses table with a reasonable limit
+  // The backend should handle organization filtering correctly
+  const response = await httpClient.get("/courses", {
+    params: { page: 1, limit: 100 }, // Reasonable limit that backend should accept
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+    },
+  });
+  
+  // Transform the response to match the expected format
+  const courses = response.data?.data?.items || response.data?.items || [];
+  return courses.map((course: any) => ({
+    courseId: course.courseId || course.id,
+    title: course.title || course.name,
+  }));
 }
 
 // Get all courses
@@ -70,6 +91,7 @@ export async function createCourse(payload: {
   deliveryMode?: string;
   imageUrl?: string;
   manifest?: any;
+  organizationId?: string;  // For super admin to associate course with organization
 }): Promise<ApiResponse<Course>> {
   const response = await httpClient.post("/courses", payload, {
     headers: {

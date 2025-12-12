@@ -388,6 +388,7 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
         userId={selectedUserId}
         open={userDetailsDialogOpen}
         onOpenChange={setUserDetailsDialogOpen}
+        user={isUser && selectedUserId && ("userId" in _user ? _user.userId : _user.id) === selectedUserId ? (_user as User) : undefined}
       />
     </>
   );

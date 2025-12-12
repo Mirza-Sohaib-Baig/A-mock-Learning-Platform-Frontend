@@ -41,9 +41,13 @@ import {
     CreateResourceFormData,
     createResourceSchema,
 } from "./schema";
+import { useUser } from "@/hooks/use-user";
+import { isSuperadminRole } from "@/lib/role-utils";
 
 export default function CreateResource() {
   const router = useRouter();
+  const user = useUser((state) => state.user);
+  const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
   
   const createResource = useCreateResource();
   const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();

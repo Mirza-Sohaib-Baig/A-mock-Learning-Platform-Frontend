@@ -13,6 +13,11 @@ export function useCourses(filters: CourseFilters & { page: number; limit: numbe
 
 export function useCoursesList() {
   console.log("useCoursesList hook called");
+  
+  // Use getCoursesList which calls /courses/list endpoint
+  // NOTE: The backend /courses/list endpoint should return all courses for the user's organization,
+  // including courses created by super admins for that organization. If super admin created courses
+  // are not appearing, the backend filtering logic needs to be updated.
   const result = useQuery({
     queryKey: ["courses-list"],
     queryFn: () => getCoursesList(),
@@ -66,6 +71,7 @@ export function useCreateCourse() {
     onSuccess: () => {
       toast.success("Course created successfully");
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["courses-list"] }); // Also invalidate the list query for dropdowns
     },
     onError: (error) => {
       console.error("Failed to create course:", error);

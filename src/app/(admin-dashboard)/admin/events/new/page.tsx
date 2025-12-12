@@ -35,7 +35,7 @@ export default function NewSchedulePage() {
   const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
   
   // Fetch organizations only if user is super admin
-  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations();
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
   
   const [formData, setFormData] = useState({
     title: "",

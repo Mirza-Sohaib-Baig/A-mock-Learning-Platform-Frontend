@@ -86,11 +86,11 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={handleViewCourseDetails}>
           <Eye className="h-4 w-4 mr-2" />
-          View Details
+          View details
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleViewDetails}>
           <Edit className="h-4 w-4 mr-2" />
-          Edit Content
+          Edit content
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleEdit}>
           <Edit className="h-4 w-4 mr-2" />

@@ -11,6 +11,7 @@ export const createUserSchema = z.object({
   joinDate: z.date(),
   roleId: z.string().min(1, "Please select a role"),
   assignedTier: z.string().min(1, "Please select a tier"),
+  organizationId: z.string().optional(),  // For super admin to associate user with organization
 });
 
 export const updateUserSchema = z.object({
@@ -24,6 +25,7 @@ export const updateUserSchema = z.object({
   joinDate: z.date(),
   roleId: z.string().min(1, "Please select a role"),
   status: z.enum(["active", "inactive"]),
+  organizationId: z.string().optional(),  // For super admin to associate user with organization
 });
 
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
