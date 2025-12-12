@@ -41,6 +41,7 @@ interface QuizEditorProps {
   isUploading?: boolean;
   initialContent?: any;
   hasQuizInLesson?: boolean;
+  onPublish?: () => void;
 }
 
 // Using the same question structure as the exam system
@@ -65,7 +66,8 @@ export function QuizEditor({
   courseId,
   isUploading = false,
   initialContent,
-  hasQuizInLesson = false
+  hasQuizInLesson = false,
+  onPublish
 }: QuizEditorProps) {
   console.log('QuizEditor props:', { file, initialContent, isPlaceholder });
   
@@ -792,6 +794,15 @@ export function QuizEditor({
             "Save Quiz"
           )}
         </Button>
+        {onPublish && (
+          <Button 
+            type="button" 
+            onClick={onPublish}
+            className="px-6 bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Publish
+          </Button>
+        )}
       </div>
     </div>
   );

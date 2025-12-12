@@ -22,6 +22,7 @@ interface LessonEditorProps {
   isUploading?: boolean;
   bucketName?: string;
   hasQuizInLesson?: boolean;
+  onPublish?: () => void;
 }
 
 export function LessonEditor({ 
@@ -36,7 +37,8 @@ export function LessonEditor({
   courseId,
   isUploading = false,
   bucketName,
-  hasQuizInLesson = false
+  hasQuizInLesson = false,
+  onPublish
 }: LessonEditorProps) {
   const [title, setTitle] = useState(file?.title || "");
   const [content, setContent] = useState("");
@@ -126,6 +128,7 @@ export function LessonEditor({
         initialVideoData={videoData}
         courseId={courseId}
         bucketName={bucketName || ''}
+        onPublish={onPublish}
       />
     );
   }
@@ -142,6 +145,7 @@ export function LessonEditor({
         isUploading={isUploading}
         initialContent={initialContent}
         hasQuizInLesson={hasQuizInLesson}
+        onPublish={onPublish}
       />
     );
   }
@@ -157,6 +161,7 @@ export function LessonEditor({
         courseId={courseId}
         isUploading={isUploading}
         initialContent={initialContent}
+        onPublish={onPublish}
       />
     );
   }
@@ -409,6 +414,15 @@ export function LessonEditor({
             "Save Draft"
           )}
         </Button>
+        {onPublish && (
+          <Button 
+            type="button" 
+            onClick={onPublish}
+            className="px-6 bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Publish
+          </Button>
+        )}
       </div>
     </div>
   );

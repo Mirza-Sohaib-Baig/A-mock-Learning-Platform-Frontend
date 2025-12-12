@@ -31,6 +31,7 @@ interface AssignmentEditorProps {
   courseId: string;
   isUploading?: boolean;
   initialContent?: any;
+  onPublish?: () => void;
 }
 
 interface AssignmentRequirement {
@@ -51,7 +52,8 @@ export function AssignmentEditor({
   isPlaceholder = false,
   courseId,
   isUploading = false,
-  initialContent
+  initialContent,
+  onPublish
 }: AssignmentEditorProps) {
   const [title, setTitle] = useState(file?.title || "");
   const [description, setDescription] = useState(file?.description || "");
@@ -617,6 +619,15 @@ export function AssignmentEditor({
             "Save Assignment"
           )}
         </Button>
+        {onPublish && (
+          <Button 
+            type="button" 
+            onClick={onPublish}
+            className="px-6 bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Publish
+          </Button>
+        )}
       </div>
     </div>
   );

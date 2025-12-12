@@ -14,7 +14,8 @@ interface VideoEditorProps {
   isPlaceholder?: boolean;
   initialVideoData?: any;
   courseId: string;
-  bucketName: string; // Add this
+  bucketName: string;
+  onPublish?: () => void;
 }
 
 export function VideoEditor({ 
@@ -24,7 +25,8 @@ export function VideoEditor({
   isPlaceholder = false,
   initialVideoData,
   courseId,
-  bucketName // Add this
+  bucketName,
+  onPublish
 }: VideoEditorProps) {
   const [title, setTitle] = useState(file?.title || "");
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -345,7 +347,18 @@ export function VideoEditor({
       </div>
       
       {/* Fixed bottom section with save button */}
-      <div className="border-t bg-white p-6 flex justify-end">
+      <div className="border-t bg-white p-6 flex gap-3 justify-end">
+        {onCancel && (
+          <Button 
+            type="button" 
+            variant="outline"
+            onClick={onCancel}
+            disabled={isUploading}
+            className="px-6"
+          >
+            Cancel
+          </Button>
+        )}
         <Button 
           type="button" 
           onClick={handleSave}
@@ -364,6 +377,15 @@ export function VideoEditor({
             </>
           )}
         </Button>
+        {onPublish && (
+          <Button 
+            type="button" 
+            onClick={onPublish}
+            className="px-6 bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Publish
+          </Button>
+        )}
       </div>
     </div>
   );
