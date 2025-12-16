@@ -57,58 +57,62 @@ export const isViewerRole = (roles: string[]): boolean => {
 
 /**
  * Check if user has specific permission
+ * Uses system.superadmin permission for bypass (not role-based)
  */
-export const hasPermission = (user: User, permission: Permission): boolean => {
+export const hasPermission = (user: User, permission: Permission | string): boolean => {
   if (!user || !user.permissions) return false;
 
-  // SuperAdmin has all permissions
-  if (isSuperadminRole(user.roles)) {
+  // Superadmin bypass - check system.superadmin permission first
+  if (user.permissions.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
 
-  return user.permissions.includes(permission);
+  return user.permissions.includes(permission as string);
 };
 
 /**
  * Check if user has any of the specified permissions
+ * Uses system.superadmin permission for bypass (not role-based)
  */
 export const hasAnyPermission = (
   user: User,
-  permissions: Permission[]
+  permissions: (Permission | string)[]
 ): boolean => {
   if (!user || !user.permissions) return false;
 
-  // SuperAdmin has all permissions
-  if (isSuperadminRole(user.roles)) {
+  // Superadmin bypass - check system.superadmin permission first
+  if (user.permissions.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
 
   return permissions.some((permission) =>
-    user.permissions.includes(permission)
+    user.permissions.includes(permission as string)
   );
 };
 
 /**
  * Check if user has all of the specified permissions
+ * Uses system.superadmin permission for bypass (not role-based)
  */
 export const hasAllPermissions = (
   user: User,
-  permissions: Permission[]
+  permissions: (Permission | string)[]
 ): boolean => {
   if (!user || !user.permissions) return false;
 
-  // SuperAdmin has all permissions
-  if (isSuperadminRole(user.roles)) {
+  // Superadmin bypass - check system.superadmin permission first
+  if (user.permissions.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
 
   return permissions.every((permission) =>
-    user.permissions.includes(permission)
+    user.permissions.includes(permission as string)
   );
 };
 
 /**
  * Check if user can access organization data
+ * Uses system.superadmin permission for bypass (not role-based)
  */
 export const canAccessOrganization = (
   user: User,
@@ -116,8 +120,8 @@ export const canAccessOrganization = (
 ): boolean => {
   if (!user || !user.userOrganizations) return false;
 
-  // SuperAdmin can access all organizations
-  if (isSuperadminRole(user.roles)) {
+  // Superadmin can access all organizations - check permission first
+  if (user.permissions?.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
 

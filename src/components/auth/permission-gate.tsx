@@ -1,28 +1,27 @@
 "use client";
 
 import { Permission } from "@/common/enums/role.enum";
-import { useAuth } from "@/hooks/use-auth";
+import { usePermissions as usePermissionsHook } from "@/hooks/use-permissions";
 import { ReactNode } from "react";
 
 interface PermissionGateProps {
   children: ReactNode;
-  permission: Permission;
+  permission: Permission | string;
   fallback?: ReactNode;
-  requireAll?: boolean; // If true, requires ALL permissions, otherwise ANY
 }
 
 /**
  * Component that renders children only if user has required permission
+ * Supports superadmin bypass via system.superadmin permission
  */
 export function PermissionGate({ 
   children, 
   permission, 
-  fallback = null, 
-  requireAll = false 
+  fallback = null
 }: PermissionGateProps) {
-  const { hasPermission } = useAuth();
+  const { hasPermission } = usePermissionsHook();
   
-  if (hasPermission(permission)) {
+  if (hasPermission(permission as string)) {
     return <>{children}</>;
   }
   
@@ -31,13 +30,14 @@ export function PermissionGate({
 
 interface MultiplePermissionGateProps {
   children: ReactNode;
-  permissions: Permission[];
+  permissions: (Permission | string)[];
   fallback?: ReactNode;
   requireAll?: boolean; // If true, requires ALL permissions, otherwise ANY
 }
 
 /**
  * Component that renders children only if user has required permissions
+ * Supports superadmin bypass via system.superadmin permission
  */
 export function MultiplePermissionGate({ 
   children, 
@@ -45,32 +45,17 @@ export function MultiplePermissionGate({
   fallback = null, 
   requireAll = false 
 }: MultiplePermissionGateProps) {
-  const { hasPermission } = useAuth();
+  const { hasAnyPermission, hasAllPermissions } = usePermissionsHook();
   
   const hasRequiredPermissions = requireAll
-    ? permissions.every(permission => hasPermission(permission))
-    : permissions.some(permission => hasPermission(permission));
+    ? hasAllPermissions(permissions.map(p => p as string))
+    : hasAnyPermission(permissions.map(p => p as string));
   
   if (hasRequiredPermissions) {
     return <>{children}</>;
   }
   
   return <>{fallback}</>;
-}
-
-/**
- * Hook to get permission status for a specific action
- */
-export function usePermissions() {
-  const { hasPermission } = useAuth();
-  
-  return {
-    hasPermission,
-    canView: (permission: Permission) => hasPermission(permission),
-    canEdit: (permission: Permission) => hasPermission(permission),
-    canDelete: (permission: Permission) => hasPermission(permission),
-    canCreate: (permission: Permission) => hasPermission(permission),
-  };
 }
 
 /**

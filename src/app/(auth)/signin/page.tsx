@@ -17,15 +17,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import { generateMenuByRole } from "@/lib/dynamic-menu";
+import { generateMenuByDashboardPermission } from "@/lib/dynamic-menu";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
-import {
-  isAdminRole,
-  isInstructorRole,
-  isLearnerRole,
-  isSuperadminRole,
-} from "@/lib/role-utils";
+import { getDashboardRoute } from "@/lib/permission-helpers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,26 +60,22 @@ export default function SigninPage() {
           if (user) {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
-            const isLearner = isLearnerRole(user.roles);
-            const isSuperadmin = isSuperadminRole(user.roles);
-            const isInstructor = isInstructorRole(user.roles);
-            const isAdmin = isAdminRole(user.roles);
 
-            // Generate dynamic menu based on user permissions and roles
-            const dynamicMenu = generateMenuByRole(user);
+            // Generate dynamic menu based on dashboard permissions (permission-based)
+            const dynamicMenu = generateMenuByDashboardPermission(user);
             setMenues(dynamicMenu);
 
-            // Redirect based on role hierarchy
-            if (isSuperadmin) {
-              router.push("/admin");
-            } else if (isAdmin) {
-              router.push("/admin");
-            } else if (isInstructor) {
-              router.push("/instructor/dashboard");
-            } else if (isLearner) {
-              router.push("/home");
+            // Redirect based on dashboard permissions (permission-based routing)
+            if (user.permissions && Array.isArray(user.permissions)) {
+              const dashboardRoute = getDashboardRoute(user.permissions);
+              if (dashboardRoute) {
+                router.push(dashboardRoute);
+              } else {
+                // No dashboard permission found, redirect to unauthorized
+                router.push("/unauthorized");
+              }
             } else {
-              // Default fallback
+              // Fallback if permissions not available
               router.push("/home");
             }
           }
@@ -135,27 +126,21 @@ export default function SigninPage() {
       setUser(user);
       toast.success("Login successful");
 
-      // Determine user role and redirect accordingly
-      const isLearner = isLearnerRole(user.roles);
-      const isSuperadmin = isSuperadminRole(user.roles);
-      const isInstructor = isInstructorRole(user.roles);
-      const isAdmin = isAdminRole(user.roles);
-
-      // Generate dynamic menu based on user permissions and roles
-      const dynamicMenu = generateMenuByRole(user);
+      // Generate dynamic menu based on dashboard permissions (permission-based)
+      const dynamicMenu = generateMenuByDashboardPermission(user);
       setMenues(dynamicMenu);
 
-      // Redirect based on role hierarchy
-      if (isSuperadmin) {
-        router.push("/admin");
-      } else if (isAdmin) {
-        router.push("/admin");
-      } else if (isInstructor) {
-        router.push("/instructor/dashboard");
-      } else if (isLearner) {
-        router.push("/home");
+      // Redirect based on dashboard permissions (permission-based routing)
+      if (user.permissions && Array.isArray(user.permissions)) {
+        const dashboardRoute = getDashboardRoute(user.permissions);
+        if (dashboardRoute) {
+          router.push(dashboardRoute);
+        } else {
+          // No dashboard permission found, redirect to unauthorized
+          router.push("/unauthorized");
+        }
       } else {
-        // Default fallback
+        // Fallback if permissions not available
         router.push("/home");
       }
     } catch (error: any) {

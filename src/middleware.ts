@@ -1,19 +1,32 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-// Define protected routes and their required roles
+/**
+ * Protected routes mapped to required dashboard permissions
+ * Permission-based access control (not role-based)
+ * 
+ * Route mappings (only 4 main dashboard routes):
+ * - /superadmin → dashboard.superadmin.view (may redirect to /admin - same UI)
+ * - /admin → dashboard.admin.view OR dashboard.superadmin.view (both can access)
+ * - /instructor → dashboard.instructor.view
+ * - /home → dashboard.learner.view
+ * 
+ * Note: Actual permission checking is done on the frontend since we can't
+ * easily decode JWT in middleware without exposing secrets. The backend
+ * validates permissions on each API call.
+ */
 const protectedRoutes = {
-  "/admin": ["superadmin", "admin"],
-  "/instructor": ["instructor", "admin", "superadmin"],
-  "/instructor/dashboard": ["instructor", "admin", "superadmin"],
-  "/home": ["learner", "student", "Student"],
+  "/superadmin": ["dashboard.superadmin.view"],
+  "/admin": ["dashboard.admin.view", "dashboard.superadmin.view"],
+  "/instructor": ["dashboard.instructor.view"],
+  "/instructor/dashboard": ["dashboard.instructor.view"], // Legacy route, redirects to /instructor
+  "/home": ["dashboard.learner.view", "dashboard.coach.view"],
   "/profile": [
-    "user",
-    "learner",
-    "student",
-    "instructor",
-    "admin",
-    "superadmin",
+    "dashboard.superadmin.view",
+    "dashboard.admin.view",
+    "dashboard.instructor.view",
+    "dashboard.coach.view",
+    "dashboard.learner.view",
   ],
 } as const;
 
@@ -54,9 +67,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(signinUrl);
   }
 
-  // For protected routes, we'll let the frontend handle role checking
+  // For protected routes, we'll let the frontend handle permission checking
   // since we can't easily decode JWT in middleware without exposing secrets
-  // The backend will validate the token on each API call
+  // The backend will validate permissions on each API call
+  // Frontend components (PermissionGuard) will check dashboard permissions
   return NextResponse.next();
 }
 

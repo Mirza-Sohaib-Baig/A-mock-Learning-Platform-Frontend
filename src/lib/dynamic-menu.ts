@@ -26,30 +26,32 @@ export interface UserPermissions {
 
 /**
  * Check if user has specific permission
+ * Uses system.superadmin permission for bypass (not role-based)
  */
-function hasPermission(user: UserPermissions, permission: Permission): boolean {
+function hasPermission(user: UserPermissions, permission: Permission | string): boolean {
   if (!user || !user.permissions) return false;
   
-  // SuperAdmin has all permissions
-  if (user.roles.includes(Role.SuperAdmin)) {
+  // Superadmin bypass - check system.superadmin permission first
+  if (user.permissions.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
   
-  return user.permissions.includes(permission);
+  return user.permissions.includes(permission as string);
 }
 
 /**
  * Check if user has any of the specified permissions
+ * Uses system.superadmin permission for bypass (not role-based)
  */
-function hasAnyPermission(user: UserPermissions, permissions: Permission[]): boolean {
+function hasAnyPermission(user: UserPermissions, permissions: (Permission | string)[]): boolean {
   if (!user || !user.permissions) return false;
   
-  // SuperAdmin has all permissions
-  if (user.roles.includes(Role.SuperAdmin)) {
+  // Superadmin bypass - check system.superadmin permission first
+  if (user.permissions.includes(Permission.SYSTEM_SUPERADMIN)) {
     return true;
   }
   
-  return permissions.some(permission => user.permissions.includes(permission));
+  return permissions.some(permission => user.permissions.includes(permission as string));
 }
 
 /**
@@ -305,9 +307,71 @@ export function generateDynamicMenu(user: UserPermissions): MenuItem[] {
 }
 
 /**
+ * Get dashboard permission for user (priority order)
+ */
+function getDashboardPermission(user: UserPermissions): string | null {
+  if (!user || !user.permissions) return null;
+
+  // Check in priority order
+  if (user.permissions.includes(Permission.DASHBOARD_SUPERADMIN_VIEW)) {
+    return Permission.DASHBOARD_SUPERADMIN_VIEW;
+  }
+  if (user.permissions.includes(Permission.DASHBOARD_ADMIN_VIEW)) {
+    return Permission.DASHBOARD_ADMIN_VIEW;
+  }
+  if (user.permissions.includes(Permission.DASHBOARD_INSTRUCTOR_VIEW)) {
+    return Permission.DASHBOARD_INSTRUCTOR_VIEW;
+  }
+  if (user.permissions.includes(Permission.DASHBOARD_COACH_VIEW)) {
+    return Permission.DASHBOARD_COACH_VIEW;
+  }
+  if (user.permissions.includes(Permission.DASHBOARD_LEARNER_VIEW)) {
+    return Permission.DASHBOARD_LEARNER_VIEW;
+  }
+
+  return null;
+}
+
+/**
+ * Generate menu for different user types based on their dashboard permission
+ * Permission-based approach (preferred)
+ */
+export function generateMenuByDashboardPermission(user: UserPermissions): MenuItem[] {
+  const dashboardPermission = getDashboardPermission(user);
+  
+  if (!dashboardPermission) {
+    // Fallback to dynamic menu if no dashboard permission
+    return generateDynamicMenu(user);
+  }
+
+  switch (dashboardPermission) {
+    case Permission.DASHBOARD_SUPERADMIN_VIEW:
+      return generateSuperAdminMenu(user);
+    case Permission.DASHBOARD_ADMIN_VIEW:
+      return generateAdminMenu(user);
+    case Permission.DASHBOARD_INSTRUCTOR_VIEW:
+      return generateInstructorMenu(user);
+    case Permission.DASHBOARD_COACH_VIEW:
+    case Permission.DASHBOARD_LEARNER_VIEW:
+      return generateLearnerMenu(user);
+    default:
+      return generateDynamicMenu(user);
+  }
+}
+
+/**
  * Generate menu for different user types based on their primary role
+ * @deprecated Use generateMenuByDashboardPermission instead (permission-based)
+ * Kept for backward compatibility during migration
  */
 export function generateMenuByRole(user: UserPermissions): MenuItem[] {
+  // Try permission-based first
+  const dashboardPermission = getDashboardPermission(user);
+  if (dashboardPermission) {
+    return generateMenuByDashboardPermission(user);
+  }
+
+  // Fallback to role-based if no dashboard permission
   const primaryRole = getPrimaryRole(user.roles);
   
   switch (primaryRole) {

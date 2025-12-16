@@ -8,7 +8,7 @@ import {
   superadminMenues,
   userMenues,
 } from "@/constants/menues";
-import { generateMenuByRole } from "@/lib/dynamic-menu";
+import { generateMenuByDashboardPermission, generateMenuByRole } from "@/lib/dynamic-menu";
 import {
   canAccessOrganization,
   getUserOrganizationIds,
@@ -18,6 +18,7 @@ import {
   isLearnerRole,
   isSuperadminRole,
 } from "@/lib/role-utils";
+import { getDashboardRoute, checkPermission } from "@/lib/permission-helpers";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -68,8 +69,8 @@ export function useAuth() {
 
           setUser(userData);
 
-          // Generate dynamic menu based on user permissions and roles
-          const dynamicMenu = generateMenuByRole(userData);
+          // Generate dynamic menu based on dashboard permissions (permission-based)
+          const dynamicMenu = generateMenuByDashboardPermission(userData);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
@@ -194,8 +195,8 @@ export function useAuth() {
 
           setUser(userData);
 
-          // Generate dynamic menu based on user permissions and roles
-          const dynamicMenu = generateMenuByRole(userData);
+          // Generate dynamic menu based on dashboard permissions (permission-based)
+          const dynamicMenu = generateMenuByDashboardPermission(userData);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
@@ -242,12 +243,33 @@ export function useAuth() {
     }
   }, [checkAuth]);
 
+  /**
+   * Get dashboard route based on user permissions
+   * Uses permission-based routing instead of role-based
+   */
+  const getDashboardRouteForUser = (): string | null => {
+    if (!authState.user?.permissions) return null;
+    return getDashboardRoute(authState.user.permissions);
+  };
+
+  /**
+   * Check if user has permission (permission-based, not role-based)
+   * Uses system.superadmin for bypass instead of role check
+   */
+  const hasPermissionCheck = (permission: string): boolean => {
+    if (!authState.user?.permissions) return false;
+    return checkPermission(authState.user.permissions, permission);
+  };
+
   return {
     ...authState,
     logout,
     fetchUser,
     checkAuth,
-    // Role checking utilities
+    getDashboardRoute: getDashboardRouteForUser,
+    // Permission-based checking (preferred)
+    hasPermission: hasPermissionCheck,
+    // Role checking utilities (kept for backward compatibility during migration)
     isInstructor: () =>
       authState.user ? isInstructorRole(authState.user.roles) : false,
     isLearner: () =>
@@ -255,8 +277,6 @@ export function useAuth() {
     isSuperadmin: () =>
       authState.user ? isSuperadminRole(authState.user.roles) : false,
     isAdmin: () => (authState.user ? isAdminRole(authState.user.roles) : false),
-    hasPermission: (permission: Permission) =>
-      authState.user ? hasPermission(authState.user, permission) : false,
     canAccessOrganization: (organizationId: string) =>
       authState.user
         ? canAccessOrganization(authState.user, organizationId)
