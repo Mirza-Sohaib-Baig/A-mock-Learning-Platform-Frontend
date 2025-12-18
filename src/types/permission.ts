@@ -19,6 +19,8 @@ export interface ApiPermission {
 export interface CreateRoleRequest {
   name: string;
   permissionIds?: string[];
+  baseRoleId?: string;
+  organizationId?: string;
   permissions?: {
     [module: string]: {
       [functionName: string]: {
@@ -31,6 +33,8 @@ export interface CreateRoleRequest {
 export interface UpdateRoleRequest {
   name?: string;
   permissionIds?: string[];
+  baseRoleId?: string;
+  organizationId?: string;
   status?: boolean;
   permissions?: {
     [module: string]: {
@@ -60,6 +64,7 @@ export interface RoleWithPermissions {
   name: string;
   description?: string;
   status?: boolean;
+  isSystemRole?: boolean;
   permissions: {
     [module: string]: {
       [functionName: string]: {
@@ -67,6 +72,8 @@ export interface RoleWithPermissions {
       };
     };
   };
+  organizationId?: string;
+  organizationName?: string;
   createdAt?: string;
   updatedAt?: string;
 }

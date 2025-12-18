@@ -45,7 +45,7 @@ export function UsersTable({
               Role
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
-              Enrolled Courses
+              Organization
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium">
               Last Active
@@ -86,10 +86,25 @@ export function UsersTable({
                 )}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.enrolledCourses ?? 0}
+                {user.userOrganizations && user.userOrganizations.length > 0
+                  ? user.userOrganizations[0].organizationName
+                  : "-"}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {user.lastActive || user.dateCreated || "-"}
+                {(() => {
+                  const dateString = user.lastActive || user.dateCreated;
+                  if (!dateString) return "-";
+                  try {
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    });
+                  } catch {
+                    return dateString;
+                  }
+                })()}
               </TableCell>
               <TableCell>
                 <StatusBadge status={typeof user.status === "number" ? (user.status === 1 ? "Active" : "Inactive") : user.status} />

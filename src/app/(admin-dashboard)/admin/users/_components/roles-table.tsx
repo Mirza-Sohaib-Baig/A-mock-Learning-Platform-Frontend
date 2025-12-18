@@ -43,6 +43,9 @@ export function RolesTable({ roles, selectedRoles, onSelectRole, onSelectAll }: 
               Role Name
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium w-[120px]">
+              Organization
+            </TableHead>
+            <TableHead className="text-[#989898] text-xs font-medium w-[120px]">
               Permissions Count
             </TableHead>
             <TableHead className="text-[#989898] text-xs font-medium w-[80px]">
@@ -72,6 +75,9 @@ export function RolesTable({ roles, selectedRoles, onSelectRole, onSelectAll }: 
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium capitalize">
                 {role.name}
+              </TableCell>
+              <TableCell className="text-[#333] text-xs font-medium">
+                {role.organizationName || "-"}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
                 {(() => {

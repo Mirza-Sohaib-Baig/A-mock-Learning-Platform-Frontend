@@ -26,6 +26,7 @@ export class RolesApiService {
     limit?: number;
     search?: string;
     status?: string;
+    system_role?: boolean;
   } = {}): Promise<RoleWithPermissions[]> {
     const response = await httpClient.get<GetRolesApiResponse>("/roles", {
       params,

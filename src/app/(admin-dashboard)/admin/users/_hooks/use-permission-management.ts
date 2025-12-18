@@ -1,12 +1,9 @@
 import { useState, useCallback } from "react";
-import { getFunctionsForModule } from "@/lib/permission-mapper";
+import { getFunctionsForModule, getActionsForModuleFunction } from "@/lib/permission-mapper";
 import { ApiPermission } from "@/types/permission";
 
 interface PermissionState {
-  create: boolean;
-  view: boolean;
-  edit: boolean;
-  delete?: boolean;
+  [action: string]: boolean; // Dynamic actions: create, view, edit, list, enroll, delete, take, grade, etc.
 }
 
 interface Permissions {
@@ -31,7 +28,7 @@ export function usePermissionManagement({
   const updatePermission = useCallback((
     module: string,
     functionName: string,
-    action: keyof PermissionState,
+    action: string,
     value: boolean
   ) => {
     setPermissions((prev) => ({
@@ -40,7 +37,7 @@ export function usePermissionManagement({
         ...prev[module],
         [functionName]: {
           ...prev[module]?.[functionName],
-          ...(action === 'create' ? { create: value, view: value, edit: value } : { [action]: value }),
+          [action]: value,
         },
       },
     }));
@@ -48,21 +45,23 @@ export function usePermissionManagement({
 
   const handleAllChecked = useCallback((checked: boolean, module: string) => {
     const functions = getFunctionsForModule(availablePermissions, module);
-    functions.forEach((name) => {
-      updatePermission(module, name, "create", checked);
-      updatePermission(module, name, "view", checked);
-      updatePermission(module, name, "edit", checked);
+    functions.forEach((functionName) => {
+      const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
+      actions.forEach((action) => {
+        const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
+        updatePermission(module, functionName, lowercasedAction, checked);
+      });
     });
   }, [availablePermissions, updatePermission]);
 
-  const isAllChecked = useCallback((name: string) => {
-    const functions = getFunctionsForModule(availablePermissions, name);
+  const isAllChecked = useCallback((module: string) => {
+    const functions = getFunctionsForModule(availablePermissions, module);
     return functions.every((functionName) => {
-      return (
-        permissions[name]?.[functionName]?.create &&
-        permissions[name]?.[functionName]?.view &&
-        permissions[name]?.[functionName]?.edit
-      );
+      const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
+      return actions.every((action) => {
+        const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
+        return permissions[module]?.[functionName]?.[lowercasedAction] === true;
+      });
     });
   }, [permissions, availablePermissions]);
 

@@ -9,6 +9,7 @@ interface UseRolesOptions {
   search?: string;
   status?: string;
   name?: string; // For filtering by exact role name
+  system_role?: boolean; // For filtering system roles
 }
 
 export function useRoles(options: UseRolesOptions = {}) {

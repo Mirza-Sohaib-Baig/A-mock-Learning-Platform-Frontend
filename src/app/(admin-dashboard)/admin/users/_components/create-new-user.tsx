@@ -28,7 +28,7 @@ import {
 import { useRoles } from "@/hooks/use-roles";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
-import { isSuperadminRole } from "@/lib/role-utils";
+import { isSuperadminRole, getUserOrganizationIds } from "@/lib/role-utils";
 import { useAllOrganizations } from "@/hooks/use-organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -53,6 +53,10 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   // Check if current user is super admin
   const isCurrentUserSuperAdmin = currentUser && isSuperadminRole(currentUser.roles);
 
+  // Get current user's organization ID (for non-superadmin users)
+  const userOrganizationIds = currentUser ? getUserOrganizationIds(currentUser) : [];
+  const userOrganizationId = userOrganizationIds.length > 0 ? userOrganizationIds[0] : "";
+
   // Fetch organizations only if user is super admin
   const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isCurrentUserSuperAdmin || false);
 
@@ -71,9 +75,16 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       joinDate: undefined,
       roleId: "",
       assignedTier: "",
-      organizationId: "",
+      organizationId: isCurrentUserSuperAdmin ? "" : userOrganizationId, // Set organization ID for non-superadmin users
     },
   });
+
+  // Update organization ID when user changes (for non-superadmin)
+  useEffect(() => {
+    if (!isCurrentUserSuperAdmin && userOrganizationId) {
+      form.setValue("organizationId", userOrganizationId);
+    }
+  }, [isCurrentUserSuperAdmin, userOrganizationId, form]);
 
   // Watch for roleId changes to show/hide assigned tier field
   const selectedRoleId = form.watch("roleId");
@@ -100,10 +111,20 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
 
   const onSubmit = async (data: CreateUserFormData) => {
     // Convert date to ISO string format
-    const payload = {
+    const payload: any = {
       ...data,
       joinDate: data.joinDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
     };
+
+    // For non-superadmin users, ensure organizationId is set to their organization
+    if (!isCurrentUserSuperAdmin && userOrganizationId) {
+      payload.organizationId = userOrganizationId;
+    }
+
+    // Remove organizationId if it's empty string (for superadmin who didn't select one)
+    if (payload.organizationId === "") {
+      delete payload.organizationId;
+    }
 
     try {
       await createUser(payload);

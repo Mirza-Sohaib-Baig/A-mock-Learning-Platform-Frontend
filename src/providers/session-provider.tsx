@@ -17,9 +17,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // On non-auth pages, show loading state if auth is still loading
+  // On non-auth pages, show loading overlay instead of replacing content
+  // This preserves the navbar/sidebar during loading
   if (isLoading) {
-    return <LoadingSpinner />;
+    return (
+      <>
+        {children}
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      </>
+    );
   }
 
   return <>{children}</>;
