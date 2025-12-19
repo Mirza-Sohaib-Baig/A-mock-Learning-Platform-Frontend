@@ -1,4 +1,4 @@
-import { LearnerOnlyRoute } from "@/components/auth/protected-route";
+import { WhoamiRouteGuard } from "@/components/guards/whoami-route-guard";
 import { Sidebar } from "./_components/sidebar";
 
 export default function StudentDashboardLayout({
@@ -7,7 +7,7 @@ export default function StudentDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <LearnerOnlyRoute>
+    <WhoamiRouteGuard module="Dashboard" functionName="Learner" action="View">
       <div className="flex h-screen bg-muted">
         {/* sidebar */}
         <Sidebar />
@@ -18,6 +18,6 @@ export default function StudentDashboardLayout({
         {/* floating chat bot */}
         {/* <FloatingChatBot /> */}
       </div>
-    </LearnerOnlyRoute>
+    </WhoamiRouteGuard>
   );
 }

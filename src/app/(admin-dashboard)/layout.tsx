@@ -1,4 +1,4 @@
-import { AdminOnlyRoute } from "@/components/auth/protected-route";
+import { WhoamiRouteGuard } from "@/components/guards/whoami-route-guard";
 import { Sidebar } from "@/components/sidebar";
 import { FloatingChatBot } from "@/components/ui/floating-chat-bot";
 
@@ -8,7 +8,7 @@ export default function AdminDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AdminOnlyRoute>
+    <WhoamiRouteGuard module="Dashboard" functionName="Admin" action="View">
       <div className="flex h-screen bg-gray-50 overflow-hidden">
         {/* sidebar */}
         <Sidebar />
@@ -17,6 +17,6 @@ export default function AdminDashboardLayout({
         {/* floating chat bot */}
         {/* <FloatingChatBot /> */}
       </div>
-    </AdminOnlyRoute>
+    </WhoamiRouteGuard>
   );
 }

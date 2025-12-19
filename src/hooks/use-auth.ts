@@ -9,6 +9,7 @@ import {
   userMenues,
 } from "@/constants/menues";
 import { generateMenuByDashboardPermission, generateMenuByRole } from "@/lib/dynamic-menu";
+import { generateMenuFromWhoami } from "@/lib/whoami-menu";
 import {
   canAccessOrganization,
   getUserOrganizationIds,
@@ -19,14 +20,17 @@ import {
   isSuperadminRole,
 } from "@/lib/role-utils";
 import { getDashboardRoute, checkPermission } from "@/lib/permission-helpers";
+import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSidebar } from "./use-sidebar";
 import { useUser } from "./use-user";
+import { WhoamiResponse } from "@/types/whoami";
 
 interface AuthState {
   user: User | null;
+  whoamiUser: WhoamiResponse | null; // New whoami structure
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -43,6 +47,7 @@ export function useAuth() {
 
   const [authState, setAuthState] = useState<AuthState>({
     user: null,
+    whoamiUser: null,
     token: null,
     isLoading: true,
     isAuthenticated: false,
@@ -89,6 +94,7 @@ export function useAuth() {
           setAuthState((prev) => ({
             ...prev,
             user: null,
+            whoamiUser: null,
             token: null,
             isLoading: false,
             isAuthenticated: false,
@@ -119,6 +125,7 @@ export function useAuth() {
       clearUser();
       setAuthState({
         user: null,
+        whoamiUser: null,
         token: null,
         isLoading: false,
         isAuthenticated: false,
@@ -182,26 +189,37 @@ export function useAuth() {
       try {
         const res = await httpClient.get("/auth/whoami");
         if (res.data.data) {
-          const userData = res.data.data;
+          const whoamiData: WhoamiResponse = res.data.data;
 
           // Validate user data structure
           if (
-            !userData.userId ||
-            !userData.roles ||
-            !Array.isArray(userData.roles)
+            !whoamiData.userId ||
+            !whoamiData.roles ||
+            !Array.isArray(whoamiData.roles)
           ) {
             throw new Error("Invalid user data structure");
           }
 
+          // Convert whoami structure to old User structure for backward compatibility
+          const userData: User = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: [], // Will be empty - we use whoamiUser for permissions
+            userOrganizations: whoamiData.userOrganizations,
+          };
+
           setUser(userData);
 
-          // Generate dynamic menu based on dashboard permissions (permission-based)
-          const dynamicMenu = generateMenuByDashboardPermission(userData);
+          // Generate menu based on new whoami permissions
+          const dynamicMenu = generateMenuFromWhoami(whoamiData);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
             ...prev,
             user: userData,
+            whoamiUser: whoamiData,
             isLoading: false,
             isAuthenticated: true,
           }));
@@ -245,11 +263,11 @@ export function useAuth() {
 
   /**
    * Get dashboard route based on user permissions
-   * Uses permission-based routing instead of role-based
+   * Uses new whoami permission structure
    */
   const getDashboardRouteForUser = (): string | null => {
-    if (!authState.user?.permissions) return null;
-    return getDashboardRoute(authState.user.permissions);
+    if (!authState.whoamiUser) return null;
+    return getDashboardRouteFromWhoami(authState.whoamiUser);
   };
 
   /**

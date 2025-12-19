@@ -17,10 +17,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import { generateMenuByDashboardPermission } from "@/lib/dynamic-menu";
+import { generateMenuFromWhoami } from "@/lib/whoami-menu";
+import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
-import { getDashboardRoute } from "@/lib/permission-helpers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
@@ -61,22 +61,17 @@ export default function SigninPage() {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
 
-            // Generate dynamic menu based on dashboard permissions (permission-based)
-            const dynamicMenu = generateMenuByDashboardPermission(user);
+            // Generate menu based on new whoami permissions
+            const dynamicMenu = generateMenuFromWhoami(user);
             setMenues(dynamicMenu);
 
-            // Redirect based on dashboard permissions (permission-based routing)
-            if (user.permissions && Array.isArray(user.permissions)) {
-              const dashboardRoute = getDashboardRoute(user.permissions);
-              if (dashboardRoute) {
-                router.push(dashboardRoute);
-              } else {
-                // No dashboard permission found, redirect to unauthorized
-                router.push("/unauthorized");
-              }
+            // Redirect based on dashboard permissions using new whoami structure
+            const dashboardRoute = getDashboardRouteFromWhoami(user);
+            if (dashboardRoute) {
+              router.push(dashboardRoute);
             } else {
-              // Fallback if permissions not available
-              router.push("/home");
+              // No dashboard permission found, redirect to unauthorized
+              router.push("/unauthorized");
             }
           }
         }
@@ -126,22 +121,17 @@ export default function SigninPage() {
       setUser(user);
       toast.success("Login successful");
 
-      // Generate dynamic menu based on dashboard permissions (permission-based)
-      const dynamicMenu = generateMenuByDashboardPermission(user);
+      // Generate menu based on new whoami permissions
+      const dynamicMenu = generateMenuFromWhoami(user);
       setMenues(dynamicMenu);
 
-      // Redirect based on dashboard permissions (permission-based routing)
-      if (user.permissions && Array.isArray(user.permissions)) {
-        const dashboardRoute = getDashboardRoute(user.permissions);
-        if (dashboardRoute) {
-          router.push(dashboardRoute);
-        } else {
-          // No dashboard permission found, redirect to unauthorized
-          router.push("/unauthorized");
-        }
+      // Redirect based on dashboard permissions using new whoami structure
+      const dashboardRoute = getDashboardRouteFromWhoami(user);
+      if (dashboardRoute) {
+        router.push(dashboardRoute);
       } else {
-        // Fallback if permissions not available
-        router.push("/home");
+        // No dashboard permission found, redirect to unauthorized
+        router.push("/unauthorized");
       }
     } catch (error: any) {
       console.error("Login error:", error);
