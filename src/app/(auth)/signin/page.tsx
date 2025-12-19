@@ -118,20 +118,51 @@ export default function SigninPage() {
         "Authorization"
       ] = `Bearer ${user.access_token}`;
 
-      setUser(user);
-      toast.success("Login successful");
+      // After login, fetch whoami to get the full permission structure
+      try {
+        const whoamiRes = await httpClient.get("/auth/whoami");
+        const whoamiData = whoamiRes.data.data;
 
-      // Generate menu based on new whoami permissions
-      const dynamicMenu = generateMenuFromWhoami(user);
-      setMenues(dynamicMenu);
+        if (whoamiData) {
+          // Convert whoami structure to AuthUser for setUser (needs image and access_token)
+          const authUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: user.image || "", // Use image from login response
+            roles: whoamiData.roles.map((r: any) => r.name),
+            permissions: [], // Will be empty - we use whoamiUser for permissions
+            access_token: user.access_token, // Use access_token from login response
+            userOrganizations: whoamiData.userOrganizations,
+          };
 
-      // Redirect based on dashboard permissions using new whoami structure
-      const dashboardRoute = getDashboardRouteFromWhoami(user);
-      if (dashboardRoute) {
-        router.push(dashboardRoute);
-      } else {
-        // No dashboard permission found, redirect to unauthorized
-        router.push("/unauthorized");
+          setUser(authUser);
+          toast.success("Login successful");
+
+          // Generate menu based on new whoami permissions
+          const dynamicMenu = generateMenuFromWhoami(whoamiData);
+          setMenues(dynamicMenu);
+
+          // Redirect based on dashboard permissions using new whoami structure
+          const dashboardRoute = getDashboardRouteFromWhoami(whoamiData);
+          if (dashboardRoute) {
+            router.push(dashboardRoute);
+          } else {
+            // No dashboard permission found, redirect to unauthorized
+            router.push("/unauthorized");
+          }
+        } else {
+          // Fallback if whoami fails
+          setUser(user);
+          toast.success("Login successful");
+          router.push("/home");
+        }
+      } catch (whoamiError) {
+        // If whoami fails, fallback to old structure
+        console.error("Failed to fetch whoami after login:", whoamiError);
+        setUser(user);
+        toast.success("Login successful");
+        router.push("/home");
       }
     } catch (error: any) {
       console.error("Login error:", error);
