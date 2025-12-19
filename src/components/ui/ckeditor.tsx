@@ -13,6 +13,53 @@ interface CKEditorComponentProps {
   placeholder?: string
 }
 
+// Base64 upload adapter for images
+class Base64UploadAdapter {
+  loader: any
+  reader: FileReader
+
+  constructor(loader: any) {
+    this.loader = loader
+    this.reader = new FileReader()
+  }
+
+  upload() {
+    return this.loader.file.then(
+      (file: File) =>
+        new Promise((resolve, reject) => {
+          this.reader.onload = () => {
+            // Return the base64 data URL directly
+            const base64 = this.reader.result as string
+            resolve({ default: base64 })
+          }
+          this.reader.onerror = () => {
+            reject(new Error('Failed to read file'))
+          }
+          this.reader.onabort = () => {
+            reject(new Error('File reading aborted'))
+          }
+          this.reader.readAsDataURL(file)
+        })
+    )
+  }
+
+  abort() {
+    if (this.reader) {
+      this.reader.abort()
+    }
+  }
+}
+
+function Base64UploadAdapterPlugin(editor: any) {
+  // Check if FileRepository plugin exists
+  const fileRepository = editor.plugins.get('FileRepository')
+  if (fileRepository) {
+    fileRepository.createUploadAdapter = (loader: any) => {
+      return new Base64UploadAdapter(loader)
+    }
+  }
+}
+
 export function CKEditorComponent({
   value = '',
   onChange,
@@ -51,6 +98,13 @@ export function CKEditorComponent({
           // Store editor reference
           editorRef.current = editor
           
+          // Add base64 upload adapter for images
+          try {
+            Base64UploadAdapterPlugin(editor)
+          } catch (error) {
+            console.warn('Could not set up base64 upload adapter:', error)
+          }
+          
           // Set initial data only if editor is ready and has a root
           if (value && editor.model && editor.model.document && editor.model.document.roots) {
             try {
@@ -76,13 +130,65 @@ export function CKEditorComponent({
             'indent',
             '|',
             'link',
-            'insertImage',
+            'uploadImage',
             'blockQuote',
             'insertTable',
             '|',
             'undo',
             'redo'
-          ]
+          ],
+          heading: {
+            options: [
+              { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+              { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+              { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+              { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' },
+              { model: 'heading4', view: 'h4', title: 'Heading 4', class: 'ck-heading_heading4' }
+            ]
+          },
+          image: {
+            toolbar: [
+              'imageStyle:inline',
+              'imageStyle:block',
+              'imageStyle:side',
+              '|',
+              'toggleImageCaption',
+              'imageTextAlternative',
+              '|',
+              'linkImage'
+            ],
+            upload: {
+              types: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+            }
+          },
+          link: {
+            decorators: {
+              openInNewTab: {
+                mode: 'manual',
+                label: 'Open in a new tab',
+                attributes: {
+                  target: '_blank',
+                  rel: 'noopener noreferrer'
+                }
+              }
+            }
+          },
+          table: {
+            contentToolbar: [
+              'tableColumn',
+              'tableRow',
+              'mergeTableCells',
+              'tableCellProperties',
+              'tableProperties'
+            ]
+          },
+          list: {
+            properties: {
+              styles: true,
+              startIndex: true,
+              reversed: true
+            }
+          }
         }}
         onChange={(event, editor) => {
           const data = editor.getData()

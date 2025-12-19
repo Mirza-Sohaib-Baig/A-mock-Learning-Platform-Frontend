@@ -205,6 +205,81 @@
   margin-left: 1.5rem;
 }
 
+/* CKEditor content styles (Tailwind reset removes defaults) */
+.ck-content {
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ck-content h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ck-content h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ck-content h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ck-content h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ck-content p {
+  margin: 0.5rem 0;
+}
+
+.ck-content ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.ck-content ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.ck-content li {
+  margin: 0.25rem 0;
+}
+
+.ck-content blockquote {
+  border-left: 4px solid #e5e7eb;
+  padding-left: 1rem;
+  margin: 0.75rem 0;
+  color: #374151;
+}
+
+.ck-content table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.ck-content table td,
+.ck-content table th {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem;
+}
+
+.ck-content img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* Rich Text Editor Custom Styles */
 .rich-editor {
   overflow-wrap: break-word;
