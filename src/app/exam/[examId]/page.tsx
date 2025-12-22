@@ -10,7 +10,7 @@ import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { ExamBookingApiService } from "@/services/exam-booking-api";
 import { AlertCircle, Brain, CheckCircle2, Clock, Target } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { use } from "react";
 import { toast } from "sonner";
 
@@ -69,8 +69,7 @@ const examTips = [
   },
 ];
 
-export default function ExamPage({ params }: ExamPageProps) {
-  const { examId } = use(params);
+function ExamPageContent({ examId }: { examId: string }) {
   const router = useRouter();
   const { data: examSummary, isLoading, error } = useExamSummary(examId);
   const searchParams = useSearchParams();
@@ -352,5 +351,23 @@ export default function ExamPage({ params }: ExamPageProps) {
         </Button>
       </div>
     </div>
+  );
+}
+
+export default function ExamPage({ params }: ExamPageProps) {
+  const { examId } = use(params);
+  
+  return (
+    <Suspense fallback={
+      <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)] mt-10">
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-muted-foreground">Loading exam details...</p>
+          </div>
+        </div>
+      </div>
+    }>
+      <ExamPageContent examId={examId} />
+    </Suspense>
   );
 }

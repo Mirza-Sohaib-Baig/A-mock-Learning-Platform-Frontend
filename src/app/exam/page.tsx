@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -9,7 +11,7 @@ import {
   FileText,
   RotateCcw,
 } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, Suspense, useMemo } from "react";
 import { BeginButton } from "./_components/begin-button";
 import { OverviewCard } from "./_components/overview-card";
 
@@ -150,7 +152,9 @@ const ExamOverview = memo(() => {
         <Button size="lg" variant="outline">
           Cancel
         </Button>
-        <BeginButton courseName="Advanced React Course" />
+        <Suspense fallback={<Button size="lg" disabled>Loading...</Button>}>
+          <BeginButton courseName="Advanced React Course" />
+        </Suspense>
       </div>
     </div>
   );
