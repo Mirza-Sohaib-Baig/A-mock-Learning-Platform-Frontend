@@ -82,6 +82,11 @@ export function getDashboardRouteFromWhoami(
 ): string | null {
   if (!user) return null;
 
+  // Check Dashboard.Superadmin.View (highest priority)
+  if (hasWhoamiPermission(user, "Dashboard", "Superadmin", "View")) {
+    return "/admin"; // Superadmin uses same admin dashboard
+  }
+
   // Check Dashboard.Admin.View
   if (hasWhoamiPermission(user, "Dashboard", "Admin", "View")) {
     return "/admin";
@@ -170,10 +175,28 @@ export function canViewOrganizations(user: WhoamiResponse | null): boolean {
  */
 export function canViewDashboard(user: WhoamiResponse | null): boolean {
   return (
+    hasWhoamiPermission(user, "Dashboard", "Superadmin", "View") ||
     hasWhoamiPermission(user, "Dashboard", "Admin", "View") ||
     hasWhoamiPermission(user, "Dashboard", "Instructor", "View") ||
     hasWhoamiPermission(user, "Dashboard", "Learner", "View") ||
     hasWhoamiPermission(user, "Dashboard", "Coach", "View")
   );
+}
+
+/**
+ * Check if user can view their own profile
+ * Uses User.Profile.View permission (not User.Account.View)
+ * This is the correct permission for viewing one's own profile
+ */
+export function canViewOwnProfile(user: WhoamiResponse | null): boolean {
+  return hasWhoamiPermission(user, "User", "Profile", "View");
+}
+
+/**
+ * Check if user can edit their own profile
+ * Uses User.Profile.Edit permission
+ */
+export function canEditOwnProfile(user: WhoamiResponse | null): boolean {
+  return hasWhoamiPermission(user, "User", "Profile", "Edit");
 }
 

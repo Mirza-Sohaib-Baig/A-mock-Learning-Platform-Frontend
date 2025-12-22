@@ -36,7 +36,8 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null): MenuItem[] 
   const dashboardRoute = getDashboardRouteFromWhoami(user);
   
   // Determine if user is admin/instructor or learner/coach
-  const isAdminDashboard = hasWhoamiPermission(user, "Dashboard", "Admin", "View") || 
+  const isAdminDashboard = hasWhoamiPermission(user, "Dashboard", "Superadmin", "View") ||
+                          hasWhoamiPermission(user, "Dashboard", "Admin", "View") || 
                           hasWhoamiPermission(user, "Dashboard", "Instructor", "View");
   const isLearnerDashboard = hasWhoamiPermission(user, "Dashboard", "Learner", "View") ||
                              hasWhoamiPermission(user, "Dashboard", "Coach", "View");

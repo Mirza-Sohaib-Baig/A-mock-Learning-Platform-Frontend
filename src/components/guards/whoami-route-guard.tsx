@@ -221,3 +221,64 @@ export function OrganizationsRouteGuard({
   );
 }
 
+/**
+ * Admin Dashboard Guard
+ * Allows access for users with either Dashboard.Admin.View or Dashboard.Superadmin.View permissions
+ * Superadmin and regular admin both use the same admin dashboard
+ */
+export function AdminDashboardGuard({
+  children,
+  fallback,
+  redirectTo,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+  redirectTo?: string;
+}) {
+  const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!isAuthenticated || !whoamiUser) {
+    router.push("/signin");
+    return null;
+  }
+
+  // Check for either Admin or Superadmin dashboard permission
+  const hasAdminPermission = hasWhoamiPermission(
+    whoamiUser,
+    "Dashboard",
+    "Admin",
+    "View"
+  );
+  const hasSuperadminPermission = hasWhoamiPermission(
+    whoamiUser,
+    "Dashboard",
+    "Superadmin",
+    "View"
+  );
+
+  const hasAccess = hasAdminPermission || hasSuperadminPermission;
+
+  if (!hasAccess) {
+    if (redirectTo) {
+      router.push(redirectTo);
+      return null;
+    }
+
+    // Default redirect to user's dashboard
+    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+    if (dashboardRoute) {
+      router.push(dashboardRoute);
+      return null;
+    }
+
+    return <>{fallback}</>;
+  }
+
+  return <>{children}</>;
+}
+

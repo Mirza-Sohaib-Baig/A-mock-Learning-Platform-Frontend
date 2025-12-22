@@ -297,11 +297,16 @@ export default function RoleForm({
                 </SelectTrigger>
                 <SelectContent>
                   {allRoles && allRoles.length > 0 ? (
-                    allRoles.map((role) => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
-                      </SelectItem>
-                    ))
+                    allRoles.map((role, index) => {
+                      // Use id if available, otherwise fallback to persona or name, or index
+                      const roleId = role.id || role.persona || role.name || `role-${index}`;
+                      const roleName = role.name || role.persona || `Role ${index + 1}`;
+                      return (
+                        <SelectItem key={roleId} value={roleId}>
+                          {roleName}
+                        </SelectItem>
+                      );
+                    })
                   ) : (
                     <div className="px-2 py-1.5 text-sm text-gray-500">
                       No roles available
@@ -450,15 +455,18 @@ export default function RoleForm({
                         if (allRoles && allRoles.length > 0) {
                           // Try to find a role that matches the dashboard type (case-insensitive)
                           const dashboardTypeLower = value.toLowerCase();
-                          const matchingRole = allRoles.find((role) => 
-                            role.name.toLowerCase() === dashboardTypeLower ||
-                            role.name.toLowerCase().includes(dashboardTypeLower)
-                          );
+                          const matchingRole = allRoles.find((role) => {
+                            const roleName = (role.name || role.persona || "").toLowerCase();
+                            return roleName === dashboardTypeLower || roleName.includes(dashboardTypeLower);
+                          });
                           
                           if (matchingRole) {
-                            setBaseRoleId(matchingRole.id);
-                            if (errors.baseRoleId) {
-                              clearBaseRoleError();
+                            const roleId = matchingRole.id || matchingRole.persona || matchingRole.name;
+                            if (roleId) {
+                              setBaseRoleId(roleId);
+                              if (errors.baseRoleId) {
+                                clearBaseRoleError();
+                              }
                             }
                           }
                         }

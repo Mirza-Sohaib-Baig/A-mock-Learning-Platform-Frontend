@@ -26,13 +26,39 @@ export class RolesApiService {
     limit?: number;
     search?: string;
     status?: string;
-    system_role?: boolean;
+    system_roles?: boolean;
   } = {}): Promise<RoleWithPermissions[]> {
     const response = await httpClient.get<GetRolesApiResponse>("/roles", {
       params,
     });
+    
     // Handle the actual API response structure with items array
-    return response.data.data.items || response.data.data || [];
+    const items = response.data.data.items || response.data.data || [];
+    
+    // Normalize roles: convert allowedPermissions to permissions if needed for backward compatibility
+    return items.map((role, index) => {
+      // Generate id if missing (use persona or name as fallback)
+      const roleId = role.id || role.persona || role.name || `role-${index}`;
+      
+      // If role has allowedPermissions but no permissions, convert it
+      if (role.allowedPermissions && !role.permissions) {
+        return {
+          ...role,
+          id: roleId,
+          permissions: role.allowedPermissions as any,
+          // Use persona as name if name is not available
+          name: role.name || role.persona,
+        };
+      }
+      
+      // Ensure id is always present
+      return {
+        ...role,
+        id: roleId,
+        // Use persona as name if name is not available
+        name: role.name || role.persona,
+      };
+    });
   }
 
   // Get a specific role by ID
