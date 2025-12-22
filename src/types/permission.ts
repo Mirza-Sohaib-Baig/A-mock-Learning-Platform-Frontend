@@ -19,6 +19,8 @@ export interface ApiPermission {
 export interface CreateRoleRequest {
   name: string;
   permissionIds?: string[];
+  baseRoleId?: string;
+  organizationId?: string;
   permissions?: {
     [module: string]: {
       [functionName: string]: {
@@ -31,6 +33,8 @@ export interface CreateRoleRequest {
 export interface UpdateRoleRequest {
   name?: string;
   permissionIds?: string[];
+  baseRoleId?: string;
+  organizationId?: string;
   status?: boolean;
   permissions?: {
     [module: string]: {
@@ -55,18 +59,146 @@ export interface CreateRoleResponse {
   updatedAt: string;
 }
 
+// Detailed permission structure matching new API format
+export interface UserAccountPermissions {
+  Create?: boolean;
+  View: boolean;
+  Edit?: boolean;
+  Delete?: boolean;
+  List?: boolean;
+}
+
+export interface UserRolesPermissions {
+  Create?: boolean;
+  Edit?: boolean;
+  Delete?: boolean;
+  View: boolean;
+  List?: boolean;
+}
+
+export interface UserProfilePermissions {
+  View: boolean;
+  Edit: boolean;
+}
+
+export interface UserPermissions {
+  Account?: UserAccountPermissions;
+  Roles?: UserRolesPermissions;
+  Profile: UserProfilePermissions;
+}
+
+export interface CourseCoursesPermissions {
+  Create?: boolean;
+  View: boolean;
+  Edit?: boolean;
+  Delete?: boolean;
+  List?: boolean;
+  Publish?: boolean;
+  Enroll?: boolean;
+}
+
+export interface CourseContentPermissions {
+  View: boolean;
+  Create?: boolean;
+  Edit?: boolean;
+  Delete?: boolean;
+}
+
+export interface CourseAssessmentPermissions {
+  View: boolean;
+  Take?: boolean;
+  Grade?: boolean;
+  Create?: boolean;
+  Edit?: boolean;
+  Delete?: boolean;
+}
+
+export interface CoursePermissions {
+  Courses: CourseCoursesPermissions;
+  Content?: CourseContentPermissions;
+  Assessment?: CourseAssessmentPermissions;
+}
+
+export interface RriPermissions {
+  RRI: {
+    Take?: boolean;
+    View?: boolean;
+  };
+}
+
+export interface DashboardAdminPermissions {
+  View: boolean;
+}
+
+export interface DashboardInstructorPermissions {
+  View: boolean;
+}
+
+export interface DashboardCoachPermissions {
+  View: boolean;
+}
+
+export interface DashboardLearnerPermissions {
+  View: boolean;
+}
+
+export interface DashboardPermissions {
+  Admin?: DashboardAdminPermissions;
+  Instructor?: DashboardInstructorPermissions;
+  Coach?: DashboardCoachPermissions;
+  Learner?: DashboardLearnerPermissions;
+}
+
+export interface LearnerInformationPermissions {
+  View: boolean;
+}
+
+export interface LearnerProgressPermissions {
+  View: boolean;
+  Edit: boolean;
+}
+
+export interface LearnerPermissions {
+  Information: LearnerInformationPermissions;
+  Progress: LearnerProgressPermissions;
+}
+
+export interface CoachingPermissions {
+  Coaching: {
+    View: boolean;
+    Create: boolean;
+    Edit: boolean;
+    Delete: boolean;
+  };
+}
+
+export interface AllowedPermissions {
+  User: UserPermissions;
+  Course: CoursePermissions;
+  RRI?: RriPermissions;
+  Dashboard: DashboardPermissions;
+  Learner?: LearnerPermissions;
+  Coaching?: CoachingPermissions;
+}
+
 export interface RoleWithPermissions {
-  id: string;
-  name: string;
+  id?: string;
+  persona: string;
+  allowedPermissions: AllowedPermissions;
+  // Legacy fields for backward compatibility
+  name?: string;
   description?: string;
   status?: boolean;
-  permissions: {
+  isSystemRole?: boolean;
+  permissions?: {
     [module: string]: {
       [functionName: string]: {
         [action: string]: boolean;
       };
     };
   };
+  organizationId?: string;
+  organizationName?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -79,7 +211,7 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-// For roles listing - data contains items array
+// For roles listing - data contains items array with _timezone
 export interface GetRolesApiResponse {
   code: number;
   status: string;
@@ -87,6 +219,7 @@ export interface GetRolesApiResponse {
   data: {
     items: RoleWithPermissions[];
     total: number;
+    _timezone: string;
   };
 }
 

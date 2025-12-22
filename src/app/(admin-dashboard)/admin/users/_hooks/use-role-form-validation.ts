@@ -2,13 +2,25 @@ import { useState, useCallback } from "react";
 
 interface ValidationErrors {
   roleName?: string;
+  baseRoleId?: string;
+  organizationId?: string;
 }
 
 interface UseRoleFormValidationProps {
   roleName: string;
+  baseRoleId?: string;
+  organizationId?: string;
+  mode?: "create" | "edit";
+  isSuperadmin?: boolean;
 }
 
-export function useRoleFormValidation({ roleName }: UseRoleFormValidationProps) {
+export function useRoleFormValidation({ 
+  roleName, 
+  baseRoleId = "", 
+  organizationId = "",
+  mode = "create",
+  isSuperadmin = false,
+}: UseRoleFormValidationProps) {
   const [errors, setErrors] = useState<ValidationErrors>({});
 
   const validateRoleName = useCallback((name: string): string | undefined => {
@@ -33,17 +45,41 @@ export function useRoleFormValidation({ roleName }: UseRoleFormValidationProps) 
     return undefined;
   }, []);
 
+  const validateBaseRole = useCallback((id: string, isCreateMode: boolean): string | undefined => {
+    // Base role is only required in create mode
+    if (isCreateMode && !id.trim()) {
+      return "Base role is required";
+    }
+    return undefined;
+  }, []);
+
+  const validateOrganization = useCallback((id: string, isCreateMode: boolean, isSuperAdmin: boolean): string | undefined => {
+    // Organization is required for superadmin in both create and edit mode
+    if (isSuperAdmin && !id.trim()) {
+      return "Organization is required";
+    }
+    return undefined;
+  }, []);
+
   const validateForm = useCallback((): boolean => {
     const roleNameError = validateRoleName(roleName);
+    const baseRoleError = mode === "create" ? validateBaseRole(baseRoleId, true) : undefined;
+    const organizationError = validateOrganization(organizationId, mode === "create", isSuperadmin);
     
     const newErrors: ValidationErrors = {};
     if (roleNameError) {
       newErrors.roleName = roleNameError;
     }
+    if (baseRoleError) {
+      newErrors.baseRoleId = baseRoleError;
+    }
+    if (organizationError) {
+      newErrors.organizationId = organizationError;
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [roleName, validateRoleName]);
+  }, [roleName, baseRoleId, organizationId, mode, isSuperadmin, validateRoleName, validateBaseRole, validateOrganization]);
 
   const clearErrors = useCallback(() => {
     setErrors({});
@@ -53,11 +89,23 @@ export function useRoleFormValidation({ roleName }: UseRoleFormValidationProps) 
     setErrors(prev => ({ ...prev, roleName: undefined }));
   }, []);
 
+  const clearBaseRoleError = useCallback(() => {
+    setErrors(prev => ({ ...prev, baseRoleId: undefined }));
+  }, []);
+
+  const clearOrganizationError = useCallback(() => {
+    setErrors(prev => ({ ...prev, organizationId: undefined }));
+  }, []);
+
   return {
     errors,
     validateForm,
     validateRoleName,
+    validateBaseRole,
+    validateOrganization,
     clearErrors,
     clearRoleNameError,
+    clearBaseRoleError,
+    clearOrganizationError,
   };
 } 

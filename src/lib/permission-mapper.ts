@@ -1,11 +1,8 @@
 import { Permission, ApiPermission } from "@/types/permission";
 
-// Frontend permission structure - now dynamic based on modules
+// Frontend permission structure - now dynamic based on modules and actions
 interface PermissionState {
-  create: boolean;
-  view: boolean;
-  edit: boolean;
-  delete?: boolean; // Optional since UI only shows 3 actions
+  [action: string]: boolean; // Dynamic actions: Create, View, Edit, List, Enroll, Delete, Take, Grade, etc.
 }
 
 interface FrontendPermissions {
@@ -85,11 +82,12 @@ export function mapPermissionsToBackendFormat(
   Object.entries(permissions).forEach(([module, functions]) => {
     backendPermissions[module] = {};
     Object.entries(functions).forEach(([functionName, permissionState]) => {
-      backendPermissions[module][functionName] = {
-        Create: permissionState.create || false,
-        View: permissionState.view || false,
-        Edit: permissionState.edit || false,
-      };
+      backendPermissions[module][functionName] = {};
+      // Convert all actions dynamically (capitalize first letter to match backend format)
+      Object.entries(permissionState).forEach(([action, value]) => {
+        const capitalizedAction = action.charAt(0).toUpperCase() + action.slice(1);
+        backendPermissions[module][functionName][capitalizedAction] = value || false;
+      });
     });
   });
 
@@ -120,11 +118,12 @@ export function mapPermissionsToFrontend(
     Object.entries(permissions).forEach(([module, functions]) => {
       frontendPermissions[module] = {};
       Object.entries(functions).forEach(([functionName, actions]) => {
-        frontendPermissions[module][functionName] = {
-          create: actions.Create || false,
-          view: actions.View || false,
-          edit: actions.Edit || false,
-        };
+        frontendPermissions[module][functionName] = {};
+        // Convert all actions dynamically (lowercase to match frontend format)
+        Object.entries(actions as Record<string, boolean>).forEach(([action, value]) => {
+          const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
+          frontendPermissions[module][functionName][lowercasedAction] = value || false;
+        });
       });
     });
     
@@ -140,18 +139,12 @@ export function mapPermissionsToFrontend(
     }
     
     if (!frontendPermissions[permission.module][permission.function]) {
-      frontendPermissions[permission.module][permission.function] = {
-        create: false,
-        view: false,
-        edit: false,
-      };
+      frontendPermissions[permission.module][permission.function] = {};
     }
 
-    // Set the specific action to true
-    const action = permission.action.toLowerCase();
-    if (action in frontendPermissions[permission.module][permission.function]) {
-      (frontendPermissions[permission.module][permission.function] as any)[action] = true;
-    }
+    // Set the specific action to true (lowercase to match frontend format)
+    const action = permission.action.charAt(0).toLowerCase() + permission.action.slice(1);
+    frontendPermissions[permission.module][permission.function][action] = true;
   });
 
   return frontendPermissions;
@@ -169,12 +162,12 @@ export function initializeEmptyPermissions(availablePermissions: ApiPermission[]
     }
     
     if (!emptyPermissions[permission.module][permission.function]) {
-      emptyPermissions[permission.module][permission.function] = {
-        create: false,
-        view: false,
-        edit: false,
-      };
+      emptyPermissions[permission.module][permission.function] = {};
     }
+    
+    // Initialize all actions for this function dynamically
+    const action = permission.action.charAt(0).toLowerCase() + permission.action.slice(1);
+    emptyPermissions[permission.module][permission.function][action] = false;
   });
 
   return emptyPermissions;

@@ -8,7 +8,7 @@ import {
   superadminMenues,
   userMenues,
 } from "@/constants/menues";
-import { generateMenuByRole } from "@/lib/dynamic-menu";
+import { generateMenuFromWhoami } from "@/lib/whoami-menu";
 import {
   canAccessOrganization,
   getUserOrganizationIds,
@@ -18,14 +18,18 @@ import {
   isLearnerRole,
   isSuperadminRole,
 } from "@/lib/role-utils";
+import { getDashboardRoute, checkPermission } from "@/lib/permission-helpers";
+import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSidebar } from "./use-sidebar";
 import { useUser } from "./use-user";
+import { WhoamiResponse } from "@/types/whoami";
 
 interface AuthState {
   user: User | null;
+  whoamiUser: WhoamiResponse | null; // New whoami structure
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -42,6 +46,7 @@ export function useAuth() {
 
   const [authState, setAuthState] = useState<AuthState>({
     user: null,
+    whoamiUser: null,
     token: null,
     isLoading: true,
     isAuthenticated: false,
@@ -55,26 +60,38 @@ export function useAuth() {
       try {
         const res = await httpClient.get("/auth/whoami");
         if (res.data.data) {
-          const userData = res.data.data;
+          const whoamiData: WhoamiResponse = res.data.data;
 
           // Validate user data structure
           if (
-            !userData.userId ||
-            !userData.roles ||
-            !Array.isArray(userData.roles)
+            !whoamiData.userId ||
+            !whoamiData.roles ||
+            !Array.isArray(whoamiData.roles)
           ) {
             throw new Error("Invalid user data structure");
           }
 
-          setUser(userData);
+          // Convert whoami structure to old User structure for backward compatibility
+          const userData: User = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: [], // Will be empty - we use whoamiUser for permissions
+            userOrganizations: whoamiData.userOrganizations,
+          };
 
-          // Generate dynamic menu based on user permissions and roles
-          const dynamicMenu = generateMenuByRole(userData);
+          // Note: setUser expects AuthUser but we're using User structure in authState
+          // We'll store the whoami data in authState.whoamiUser instead
+
+          // Generate menu based on new whoami permissions
+          const dynamicMenu = generateMenuFromWhoami(whoamiData);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
             ...prev,
             user: userData,
+            whoamiUser: whoamiData,
             isLoading: false,
             isAuthenticated: true,
           }));
@@ -88,6 +105,7 @@ export function useAuth() {
           setAuthState((prev) => ({
             ...prev,
             user: null,
+            whoamiUser: null,
             token: null,
             isLoading: false,
             isAuthenticated: false,
@@ -118,6 +136,7 @@ export function useAuth() {
       clearUser();
       setAuthState({
         user: null,
+        whoamiUser: null,
         token: null,
         isLoading: false,
         isAuthenticated: false,
@@ -181,26 +200,38 @@ export function useAuth() {
       try {
         const res = await httpClient.get("/auth/whoami");
         if (res.data.data) {
-          const userData = res.data.data;
+          const whoamiData: WhoamiResponse = res.data.data;
 
           // Validate user data structure
           if (
-            !userData.userId ||
-            !userData.roles ||
-            !Array.isArray(userData.roles)
+            !whoamiData.userId ||
+            !whoamiData.roles ||
+            !Array.isArray(whoamiData.roles)
           ) {
             throw new Error("Invalid user data structure");
           }
 
-          setUser(userData);
+          // Convert whoami structure to old User structure for backward compatibility
+          const userData: User = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: [], // Will be empty - we use whoamiUser for permissions
+            userOrganizations: whoamiData.userOrganizations,
+          };
 
-          // Generate dynamic menu based on user permissions and roles
-          const dynamicMenu = generateMenuByRole(userData);
+          // Note: setUser expects AuthUser but we're using User structure in authState
+          // We'll store the whoami data in authState.whoamiUser instead
+
+          // Generate menu based on new whoami permissions
+          const dynamicMenu = generateMenuFromWhoami(whoamiData);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
             ...prev,
             user: userData,
+            whoamiUser: whoamiData,
             isLoading: false,
             isAuthenticated: true,
           }));
@@ -242,12 +273,33 @@ export function useAuth() {
     }
   }, [checkAuth]);
 
+  /**
+   * Get dashboard route based on user permissions
+   * Uses new whoami permission structure
+   */
+  const getDashboardRouteForUser = (): string | null => {
+    if (!authState.whoamiUser) return null;
+    return getDashboardRouteFromWhoami(authState.whoamiUser);
+  };
+
+  /**
+   * Check if user has permission (permission-based, not role-based)
+   * Uses system.superadmin for bypass instead of role check
+   */
+  const hasPermissionCheck = (permission: string): boolean => {
+    if (!authState.user?.permissions) return false;
+    return checkPermission(authState.user.permissions, permission);
+  };
+
   return {
     ...authState,
     logout,
     fetchUser,
     checkAuth,
-    // Role checking utilities
+    getDashboardRoute: getDashboardRouteForUser,
+    // Permission-based checking (preferred)
+    hasPermission: hasPermissionCheck,
+    // Role checking utilities (kept for backward compatibility during migration)
     isInstructor: () =>
       authState.user ? isInstructorRole(authState.user.roles) : false,
     isLearner: () =>
@@ -255,8 +307,6 @@ export function useAuth() {
     isSuperadmin: () =>
       authState.user ? isSuperadminRole(authState.user.roles) : false,
     isAdmin: () => (authState.user ? isAdminRole(authState.user.roles) : false),
-    hasPermission: (permission: Permission) =>
-      authState.user ? hasPermission(authState.user, permission) : false,
     canAccessOrganization: (organizationId: string) =>
       authState.user
         ? canAccessOrganization(authState.user, organizationId)

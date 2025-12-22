@@ -9,6 +9,10 @@ import {
 } from "@/lib/permission-mapper";
 import { useRoles, usePermissions, useRoleById } from "@/hooks/use-roles";
 import { RoleWithPermissions } from "@/types/permission";
+import { useAllOrganizations } from "@/hooks/use-organizations";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminRole } from "@/lib/role-utils";
+import { getUserOrganizationIds } from "@/lib/role-utils";
 
 interface PermissionState {
   create: boolean;
@@ -39,21 +43,50 @@ export function useRoleFormState({
   const router = useRouter();
   const [roleName, setRoleName] = useState(initialRoleName);
   const [isClient, setIsClient] = useState(false);
+  const [baseRoleId, setBaseRoleId] = useState<string>("");
+  const [organizationId, setOrganizationId] = useState<string>("");
+
+  // Get current user to check if superadmin and get organization
+  const { user: currentUser } = useAuth();
+  const isSuperadmin = currentUser ? isSuperadminRole(currentUser.roles || []) : false;
+  const userOrganizationIds = currentUser ? getUserOrganizationIds(currentUser) : [];
+  const userOrganizationId = userOrganizationIds.length > 0 ? userOrganizationIds[0] : "";
 
   // Hooks for different modes
   const { permissions: availablePermissions, loading: permissionsLoading } = usePermissions();
-  const { createRole, isCreating } = useRoles();
+  const { createRole, isCreating, roles: allRoles, loading: rolesLoading } = useRoles({ system_roles: true });
   const { role, loading: roleLoading, patchRole, isPatching } = useRoleById(roleId || "");
+  
+  // Fetch organizations for superadmin
+  const { data: organizations, isLoading: organizationsLoading } = useAllOrganizations(isSuperadmin);
 
   // Set client-side flag to prevent hydration issues
   useEffect(() => {
     setIsClient(true);
   }, []);
 
+  // Set organization ID for normal admin (not superadmin) in both create and edit mode
+  useEffect(() => {
+    if (!isSuperadmin && userOrganizationId) {
+      // Only set if not already set (e.g., from role data in edit mode)
+      if (!organizationId) {
+        setOrganizationId(userOrganizationId);
+      }
+    }
+  }, [mode, isSuperadmin, userOrganizationId, organizationId]);
+
   // Update form when role data is loaded (edit mode)
   useEffect(() => {
-    if (mode === "edit" && role && role.permissions) {
+    if (mode === "edit" && role) {
       setRoleName(role.name);
+      // Load base role and organization if they exist on the role object
+      // Note: These fields may not be in the API response, adjust based on actual API structure
+      if ((role as any).baseRoleId) {
+        setBaseRoleId((role as any).baseRoleId);
+      }
+      if ((role as any).organizationId) {
+        setOrganizationId((role as any).organizationId);
+      }
     }
   }, [role, mode]);
 
@@ -65,21 +98,45 @@ export function useRoleFormState({
 
     if (mode === "create") {
       const permissionIds = mapPermissionsToIds(permissions, availablePermissions);
-      createRole({
+      const createData: any = {
         name: roleName.trim().toLowerCase(),
         permissionIds,
-      });
+      };
+      
+      // Include base role id if one was selected
+      if (baseRoleId) {
+        createData.baseRoleId = baseRoleId;
+      }
+      
+      // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
+      if (organizationId) {
+        createData.organizationId = organizationId;
+      }
+      
+      createRole(createData);
     } else {
       // For editing, we need to convert the frontend permissions back to the backend format
       const backendPermissions = mapPermissionsToBackendFormat(permissions);
-      patchRole({
+      const updateData: any = {
         name: roleName.trim(),
         permissions: backendPermissions,
-      });
+      };
+      
+      // Include base role id if one was selected
+      if (baseRoleId) {
+        updateData.baseRoleId = baseRoleId;
+      }
+      
+      // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
+      if (organizationId) {
+        updateData.organizationId = organizationId;
+      }
+      
+      patchRole(updateData);
     }
 
     router.push("/admin/users/roles-permissions");
-  }, [mode, roleName, availablePermissions, createRole, patchRole, router]);
+  }, [mode, roleName, availablePermissions, createRole, patchRole, router, baseRoleId, organizationId]);
 
   const initializePermissions = useCallback((): Permissions => {
     if (mode === "create" && availablePermissions && availablePermissions.length > 0) {
@@ -90,10 +147,16 @@ export function useRoleFormState({
     return initialPermissions;
   }, [mode, availablePermissions, role, initialPermissions]);
 
-  const loading = mode === "create" ? permissionsLoading : roleLoading;
+  const loading = mode === "create" ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading)) : roleLoading;
   const isSubmitting = mode === "create" ? isCreating : isPatching;
   const submitText = mode === "create" ? (isCreating ? "Creating..." : "Submit") : (isPatching ? "Updating..." : "Update");
   const headerText = mode === "create" ? "Role & Permissions" : "Edit Role & Permissions";
+
+  // Get selected base role for permission population
+  const selectedBaseRole = useMemo(() => {
+    if (!baseRoleId || mode !== "create") return null;
+    return allRoles.find(role => role.id === baseRoleId) || null;
+  }, [baseRoleId, allRoles, mode]);
 
   // Get modules to render (create mode uses available permissions, edit mode uses role permissions)
   const modulesToRender = useMemo(() => {
@@ -126,5 +189,13 @@ export function useRoleFormState({
     initializePermissions,
     role,
     availablePermissions,
+    baseRoleId,
+    setBaseRoleId,
+    selectedBaseRole,
+    allRoles,
+    organizationId,
+    setOrganizationId,
+    isSuperadmin,
+    organizations: organizations || [],
   };
 } 

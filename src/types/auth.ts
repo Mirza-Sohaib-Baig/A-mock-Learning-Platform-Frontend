@@ -6,6 +6,28 @@ export interface AuthUser {
   roles: string[]
   permissions: string[]
   access_token: string
+  userOrganizations?: UserOrganization[]
+}
+
+export interface UserOrganization {
+  organizationId: string
+  organizationName: string
+  isAdmin: boolean
+  role: string | null
+  status: string | null
+}
+
+/**
+ * Login response interface matching backend structure
+ */
+export interface LoginResponse {
+  userId: string
+  username: string
+  email: string
+  image: string | null
+  roles: string[]
+  permissions: string[]
+  access_token: string
 }
 
 export interface QuickStats {

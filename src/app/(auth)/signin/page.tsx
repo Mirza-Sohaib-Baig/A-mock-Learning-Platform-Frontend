@@ -17,15 +17,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { httpClient } from "@/config/http-client";
-import { generateMenuByRole } from "@/lib/dynamic-menu";
+import { generateMenuFromWhoami } from "@/lib/whoami-menu";
+import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
-import {
-  isAdminRole,
-  isInstructorRole,
-  isLearnerRole,
-  isSuperadminRole,
-} from "@/lib/role-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,27 +60,18 @@ export default function SigninPage() {
           if (user) {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
-            const isLearner = isLearnerRole(user.roles);
-            const isSuperadmin = isSuperadminRole(user.roles);
-            const isInstructor = isInstructorRole(user.roles);
-            const isAdmin = isAdminRole(user.roles);
 
-            // Generate dynamic menu based on user permissions and roles
-            const dynamicMenu = generateMenuByRole(user);
+            // Generate menu based on new whoami permissions
+            const dynamicMenu = generateMenuFromWhoami(user);
             setMenues(dynamicMenu);
 
-            // Redirect based on role hierarchy
-            if (isSuperadmin) {
-              router.push("/admin");
-            } else if (isAdmin) {
-              router.push("/admin");
-            } else if (isInstructor) {
-              router.push("/instructor/dashboard");
-            } else if (isLearner) {
-              router.push("/home");
+            // Redirect based on dashboard permissions using new whoami structure
+            const dashboardRoute = getDashboardRouteFromWhoami(user);
+            if (dashboardRoute) {
+              router.push(dashboardRoute);
             } else {
-              // Default fallback
-              router.push("/home");
+              // No dashboard permission found, redirect to unauthorized
+              router.push("/unauthorized");
             }
           }
         }
@@ -132,30 +118,50 @@ export default function SigninPage() {
         "Authorization"
       ] = `Bearer ${user.access_token}`;
 
-      setUser(user);
-      toast.success("Login successful");
+      // After login, fetch whoami to get the full permission structure
+      try {
+        const whoamiRes = await httpClient.get("/auth/whoami");
+        const whoamiData = whoamiRes.data.data;
 
-      // Determine user role and redirect accordingly
-      const isLearner = isLearnerRole(user.roles);
-      const isSuperadmin = isSuperadminRole(user.roles);
-      const isInstructor = isInstructorRole(user.roles);
-      const isAdmin = isAdminRole(user.roles);
+        if (whoamiData) {
+          // Convert whoami structure to AuthUser for setUser (needs image and access_token)
+          const authUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: user.image || "", // Use image from login response
+            roles: whoamiData.roles.map((r: any) => r.name),
+            permissions: [], // Will be empty - we use whoamiUser for permissions
+            access_token: user.access_token, // Use access_token from login response
+            userOrganizations: whoamiData.userOrganizations,
+          };
 
-      // Generate dynamic menu based on user permissions and roles
-      const dynamicMenu = generateMenuByRole(user);
-      setMenues(dynamicMenu);
+          setUser(authUser);
+          toast.success("Login successful");
 
-      // Redirect based on role hierarchy
-      if (isSuperadmin) {
-        router.push("/admin");
-      } else if (isAdmin) {
-        router.push("/admin");
-      } else if (isInstructor) {
-        router.push("/instructor/dashboard");
-      } else if (isLearner) {
-        router.push("/home");
-      } else {
-        // Default fallback
+          // Generate menu based on new whoami permissions
+          const dynamicMenu = generateMenuFromWhoami(whoamiData);
+          setMenues(dynamicMenu);
+
+          // Redirect based on dashboard permissions using new whoami structure
+          const dashboardRoute = getDashboardRouteFromWhoami(whoamiData);
+          if (dashboardRoute) {
+            router.push(dashboardRoute);
+          } else {
+            // No dashboard permission found, redirect to unauthorized
+            router.push("/unauthorized");
+          }
+        } else {
+          // Fallback if whoami fails
+          setUser(user);
+          toast.success("Login successful");
+          router.push("/home");
+        }
+      } catch (whoamiError) {
+        // If whoami fails, fallback to old structure
+        console.error("Failed to fetch whoami after login:", whoamiError);
+        setUser(user);
+        toast.success("Login successful");
         router.push("/home");
       }
     } catch (error: any) {
