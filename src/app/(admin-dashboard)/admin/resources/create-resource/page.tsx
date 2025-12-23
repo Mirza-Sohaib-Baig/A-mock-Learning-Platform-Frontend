@@ -41,13 +41,21 @@ import {
     CreateResourceFormData,
     createResourceSchema,
 } from "./schema";
-import { useUser } from "@/hooks/use-user";
-import { isSuperadminRole } from "@/lib/role-utils";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
+import { useAllOrganizations } from "@/hooks/use-organizations";
+import { useCourseById } from "@/hooks/use-courses";
 
 export default function CreateResource() {
   const router = useRouter();
-  const user = useUser((state) => state.user);
-  const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
+  const { whoamiUser } = useAuth();
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
+  
+  // Fetch organizations only if super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
+  
+  // State for selected organization
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>("");
   
   const createResource = useCreateResource();
   const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();
@@ -189,6 +197,7 @@ export default function CreateResource() {
       relatedCourse: "",
       content: "",
       linkUrl: "",
+      organizationId: "",
       imageAttachments: [],
       pdfFile: undefined,
       audioFile: undefined,
@@ -198,6 +207,24 @@ export default function CreateResource() {
   });
 
   const selectedFormat = form.watch("formatType");
+  const selectedCourseId = form.watch("relatedCourse");
+  
+  // Fetch course details for organization validation (only if course is selected)
+  const { course: selectedCourse, loading: isLoadingCourse } = useCourseById(selectedCourseId || "");
+  
+  // Validate organization matches course's organization when course is selected
+  useEffect(() => {
+    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
+      if (selectedOrganizationId !== selectedCourse.organizationId) {
+        // Reset organization to match course's organization
+        setSelectedOrganizationId(selectedCourse.organizationId);
+        toast.error("Selected organization must match the course's organization");
+      }
+    } else if (selectedCourseId && selectedCourse?.organizationId && !selectedOrganizationId && isSuperAdmin) {
+      // Auto-select course's organization if none selected
+      setSelectedOrganizationId(selectedCourse.organizationId);
+    }
+  }, [selectedCourseId, selectedCourse?.organizationId, selectedOrganizationId, isSuperAdmin]);
 
   // Sync files from upload hooks to form state for validation
   useEffect(() => {
@@ -222,12 +249,22 @@ export default function CreateResource() {
 
   const onSubmit = async (data: CreateResourceFormData) => {
     try {
+      // Validate organization matches course's organization if course is selected
+      if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
+        if (selectedOrganizationId !== selectedCourse.organizationId) {
+          toast.error("Selected organization must match the course's organization");
+          return;
+        }
+      }
+      
       // Build base request data
     const requestData: CreateResourceRequest = {
       title: data.title,
       format: data.formatType,
       courseId: data.relatedCourse,
       ...(data.tagCategory && data.tagCategory !== "undefined" && data.tagCategory !== "" && { categoryId: data.tagCategory }),
+      // Only include organizationId for super admin
+      ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
     };
 
       // Handle text-based formats
@@ -603,116 +640,189 @@ export default function CreateResource() {
                     />
                   </div>
                 </div>
-                {/* Image Attachments - Only show for image format */}
-                {selectedFormat === "image" && (
-                <div className="space-y-3 col-span-2">
-                  <FormField
-                    control={form.control}
-                    name="imageAttachments"
-                    render={() => (
-                      <FormItem>
-                        <FormLabel>Image Attachments *</FormLabel>
-                        <FormControl>
-                  <div className="flex flex-col gap-2">
-                    {/* Drop area */}
-                    <div
-                      onDragEnter={handleDragEnter}
-                      onDragLeave={handleDragLeave}
-                      onDragOver={handleDragOver}
-                      onDrop={handleDrop}
-                      data-dragging={imageFiles.length > 0 || undefined}
-                      className="border-input data-[dragging=true]:bg-accent/50 bg-accent has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 relative flex min-h-52 flex-col items-center overflow-hidden rounded-lg border border-dashed p-4 transition-colors justify-center has-[input:focus]:ring-[3px]"
-                    >
-                      <input
-                        {...getInputProps()}
-                        className="sr-only"
-                        aria-label="Upload image file"
-                      />
-                      {imageFiles.length > 0 ? (
-                        <div className="flex w-full flex-col gap-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="truncate text-sm font-medium">
-                              Uploaded Files ({imageFiles.length})
-                            </h3>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={openFileDialog}
-                              disabled={imageFiles.length >= 6}
-                              type="button"
-                            >
-                              <UploadIcon
-                                className="-ms-0.5 size-3.5 opacity-60"
-                                aria-hidden="true"
-                              />
-                              Add more
-                            </Button>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-                            {imageFiles.map((file) => (
-                              <div
-                                key={file.id}
-                                className="bg-accent relative aspect-square rounded-md"
-                              >
-                                <Image
-                                  src={file.preview}
-                                  alt={file.name}
-                                  className="size-full rounded-[inherit] object-cover"
-                                  width={100}
-                                  height={100}
-                                />
-                                <Button
-                                  onClick={() => removeFile(file.id)}
-                                  size="icon"
-                                  className="border-background focus-visible:border-background absolute -top-2 -right-2 size-6 rounded-full border-2 shadow-none"
-                                  aria-label="Remove image"
-                                  type="button"
-                                >
-                                  <XIcon className="size-3.5" />
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
-                          <div
-                            className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
-                            aria-hidden="true"
-                          >
-                            <ImageIcon className="size-4 opacity-60" />
-                          </div>
-                          <p className="mb-1.5 text-sm font-medium">Drop your images here</p>
-                          <p className="text-muted-foreground text-xs">
-                            SVG, PNG, JPG or GIF (max. 5MB)
-                          </p>
-                          <Button variant="outline" className="mt-4" onClick={openFileDialog} type="button">
-                            <UploadIcon className="-ms-1 opacity-60" aria-hidden="true" />
-                            Select images
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    {imageErrors.length > 0 && (
-                      <div
-                        className="text-destructive flex items-center gap-1 text-xs"
-                        role="alert"
-                      >
-                        <AlertCircleIcon className="size-3 shrink-0" />
-                        <span>{imageErrors[0]}</span>
-                      </div>
-                    )}
-                  </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                )}
               </div>
+              
+              {/* Organization Selection - Only for Super Admin */}
+              {isSuperAdmin && (
+                <div className="grid lg:grid-cols-2 gap-4">
+                  <div>
+                    <FormField
+                      control={form.control}
+                      name="organizationId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Organization</FormLabel>
+                          <Select
+                            value={selectedOrganizationId}
+                            onValueChange={(value) => {
+                              setSelectedOrganizationId(value);
+                              field.onChange(value);
+                              
+                              // Validate against course's organization if course is selected
+                              if (selectedCourseId && selectedCourse?.organizationId && value !== selectedCourse.organizationId) {
+                                toast.error("Selected organization must match the course's organization");
+                                // Reset to course's organization
+                                setSelectedOrganizationId(selectedCourse.organizationId);
+                                field.onChange(selectedCourse.organizationId);
+                              }
+                            }}
+                            disabled={organizationsLoading || isLoadingCourse}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {organizationsLoading ? (
+                                <SelectItem value="loading" disabled>
+                                  Loading organizations...
+                                </SelectItem>
+                              ) : !organizationsList || organizationsList.length === 0 ? (
+                                <SelectItem value="no-orgs" disabled>
+                                  No organizations available
+                                </SelectItem>
+                              ) : (
+                                organizationsList
+                                  .filter((org) => {
+                                    // If course is selected, only show course's organization
+                                    if (selectedCourseId && selectedCourse?.organizationId) {
+                                      return org.organizationId === selectedCourse.organizationId;
+                                    }
+                                    return true;
+                                  })
+                                  .map((org) => (
+                                    <SelectItem key={org.organizationId} value={org.organizationId}>
+                                      {org.name}
+                                    </SelectItem>
+                                  ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          {selectedCourseId && selectedCourse?.organizationId && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              Organization must match the selected course's organization
+                            </p>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+              
+              {/* Image Attachments - Only show for image format */}
+              {selectedFormat === "image" && (
+                <div className="grid lg:grid-cols-2 gap-4">
+                  <div className="space-y-3 col-span-2">
+                    <FormField
+                      control={form.control}
+                      name="imageAttachments"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel>Image Attachments *</FormLabel>
+                          <FormControl>
+                            <div className="flex flex-col gap-2">
+                              {/* Drop area */}
+                              <div
+                                onDragEnter={handleDragEnter}
+                                onDragLeave={handleDragLeave}
+                                onDragOver={handleDragOver}
+                                onDrop={handleDrop}
+                                data-dragging={imageFiles.length > 0 || undefined}
+                                className="border-input data-[dragging=true]:bg-accent/50 bg-accent has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 relative flex min-h-52 flex-col items-center overflow-hidden rounded-lg border border-dashed p-4 transition-colors justify-center has-[input:focus]:ring-[3px]"
+                              >
+                                <input
+                                  {...getInputProps()}
+                                  className="sr-only"
+                                  aria-label="Upload image file"
+                                />
+                                {imageFiles.length > 0 ? (
+                                  <div className="flex w-full flex-col gap-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <h3 className="truncate text-sm font-medium">
+                                        Uploaded Files ({imageFiles.length})
+                                      </h3>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={openFileDialog}
+                                        disabled={imageFiles.length >= 6}
+                                        type="button"
+                                      >
+                                        <UploadIcon
+                                          className="-ms-0.5 size-3.5 opacity-60"
+                                          aria-hidden="true"
+                                        />
+                                        Add more
+                                      </Button>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
+                                      {imageFiles.map((file) => (
+                                        <div
+                                          key={file.id}
+                                          className="bg-accent relative aspect-square rounded-md"
+                                        >
+                                          <Image
+                                            src={file.preview}
+                                            alt={file.name}
+                                            className="size-full rounded-[inherit] object-cover"
+                                            width={100}
+                                            height={100}
+                                          />
+                                          <Button
+                                            onClick={() => removeFile(file.id)}
+                                            size="icon"
+                                            className="border-background focus-visible:border-background absolute -top-2 -right-2 size-6 rounded-full border-2 shadow-none"
+                                            aria-label="Remove image"
+                                            type="button"
+                                          >
+                                            <XIcon className="size-3.5" />
+                                          </Button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
+                                    <div
+                                      className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
+                                      aria-hidden="true"
+                                    >
+                                      <ImageIcon className="size-4 opacity-60" />
+                                    </div>
+                                    <p className="mb-1.5 text-sm font-medium">Drop your images here</p>
+                                    <p className="text-muted-foreground text-xs">
+                                      SVG, PNG, JPG or GIF (max. 5MB)
+                                    </p>
+                                    <Button variant="outline" className="mt-4" onClick={openFileDialog} type="button">
+                                      <UploadIcon className="-ms-1 opacity-60" aria-hidden="true" />
+                                      Select images
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+
+                              {imageErrors.length > 0 && (
+                                <div
+                                  className="text-destructive flex items-center gap-1 text-xs"
+                                  role="alert"
+                                >
+                                  <AlertCircleIcon className="size-3 shrink-0" />
+                                  <span>{imageErrors[0]}</span>
+                                </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
               
               {/* Format-specific content fields */}
               {selectedFormat === "article" && (

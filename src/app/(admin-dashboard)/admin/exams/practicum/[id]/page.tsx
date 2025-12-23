@@ -16,6 +16,8 @@ import { DetailForm } from "../../_components/detail-form";
 import { Editor } from "../../_components/editor";
 import Preview from "../../_components/preview";
 import { TimeslotsSection } from "../../_components/timeslots-section";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 
 export default function EditPracticumExamPage() {
   const type = ExamType.PRACTICUM;
@@ -30,7 +32,9 @@ export default function EditPracticumExamPage() {
 
   const queryClient = useQueryClient();
   
-
+  // Super admin detection
+  const { whoamiUser } = useAuth();
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
   
   const {
     createExam,
@@ -87,6 +91,7 @@ export default function EditPracticumExamPage() {
     duration: string;
     date: Date;
     description: string;
+    organizationId?: string; // Optional for super admin
   }) => {
     console.log("handleUpdatePracticumExam called", { examId, formData });
 
@@ -114,6 +119,8 @@ export default function EditPracticumExamPage() {
           maxAttempts: parseInt(formData.noOfAttempt) || -1,
           instructions: formData.examInstructions || "",
           description: formData.description || "",
+          // Only include organizationId for super admin
+          ...(isSuperAdmin && formData.organizationId && { organizationId: formData.organizationId }),
         },
       },
       {

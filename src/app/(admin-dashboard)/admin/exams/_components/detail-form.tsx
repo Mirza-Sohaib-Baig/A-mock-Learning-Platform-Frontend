@@ -24,7 +24,11 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useCoursesList } from "@/hooks/use-courses";
+import { useCoursesList, useCourseById } from "@/hooks/use-courses";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
+import { useAllOrganizations } from "@/hooks/use-organizations";
+import { toast } from "sonner";
 
 // Validation schema - base schema for all forms
 const baseExamDetailSchema = z.object({
@@ -61,6 +65,7 @@ const fullExamDetailSchema = baseExamDetailSchema.extend({
     invalid_type_error: "Please select a valid date",
   }),
   description: z.string().min(1, "Description is required"),
+  organizationId: z.string().optional(), // Optional for super admin
 });
 
 // Simplified schema for assessments
@@ -68,6 +73,7 @@ const assessmentDetailSchema = baseExamDetailSchema.extend({
   examType: z.enum(["pre_assessment", "post_assessment"]),
   examInstructions: z.string().optional(),
   description: z.string().optional(),
+  organizationId: z.string().optional(), // Optional for super admin
 });
 
 type ExamDetailFormData = z.infer<typeof fullExamDetailSchema>;
@@ -129,6 +135,16 @@ export function DetailForm({
     isLoading: isLoadingCourses,
     error: coursesError,
   } = useCoursesList();
+  
+  // Super admin detection
+  const { whoamiUser } = useAuth();
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
+  
+  // Fetch organizations only if super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
+  
+  // State for selected organization
+  const [selectedOrganizationId, setSelectedOrganizationId] = React.useState<string>("");
 
   // Debug logging
   console.log("Courses data debug:", {
@@ -405,6 +421,26 @@ export function DetailForm({
     console.log("Could not transform courses data, returning empty array");
     return [];
   }, [coursesData]);
+  
+  // Watch course field for organization validation
+  const selectedCourseId = form.watch("course");
+  
+  // Fetch course details for organization validation
+  const { course: selectedCourse, loading: isLoadingCourse } = useCourseById(selectedCourseId || "");
+  
+  // Validate organization matches course's organization when course is selected
+  React.useEffect(() => {
+    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
+      if (selectedOrganizationId !== selectedCourse.organizationId) {
+        // Reset organization to match course's organization
+        setSelectedOrganizationId(selectedCourse.organizationId);
+        toast.error("Selected organization must match the course's organization");
+      }
+    } else if (selectedCourseId && selectedCourse?.organizationId && !selectedOrganizationId && isSuperAdmin) {
+      // Auto-select course's organization if none selected
+      setSelectedOrganizationId(selectedCourse.organizationId);
+    }
+  }, [selectedCourseId, selectedCourse?.organizationId, selectedOrganizationId, isSuperAdmin]);
 
   const handleSubmit = (data: any) => {
     console.log("DetailForm handleSubmit called", {
@@ -412,11 +448,26 @@ export function DetailForm({
       isLoading,
       onSubmit: !!onSubmit,
     });
+    
+    // Validate organization matches course's organization if course is selected
+    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
+      if (selectedOrganizationId !== selectedCourse.organizationId) {
+        toast.error("Selected organization must match the course's organization");
+        return;
+      }
+    }
+    
+    // Include organizationId in data only for super admin
+    const submitData = {
+      ...data,
+      ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
+    };
+    
     if (onSubmit && !isLoading) {
-      console.log("Calling onSubmit with data:", data);
-      onSubmit(data);
+      console.log("Calling onSubmit with data:", submitData);
+      onSubmit(submitData);
     } else {
-      console.log("Form data:", data);
+      console.log("Form data:", submitData);
       console.log("onSubmit available:", !!onSubmit);
       console.log("isLoading:", isLoading);
       // Handle form submission here
@@ -447,8 +498,8 @@ export function DetailForm({
     <div className="space-y-6">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(submitHandler)} className="space-y-6">
-          {/* First Row: Assessment Title, Assessment Type, Course */}
-          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {/* First Row: Assessment Title, Assessment Type, Course, Organization (if super admin) */}
+          <div className={`grid gap-4 grid-cols-1 md:grid-cols-2 ${isSuperAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             <div>
               <FormField
                 control={form.control as any}
@@ -633,6 +684,74 @@ export function DetailForm({
                 )}
               />
             </div>
+
+            {/* Organization Selection - Only for Super Admin */}
+            {isSuperAdmin && (
+              <div>
+                <FormField
+                  control={form.control as any}
+                  name="organizationId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Organization</FormLabel>
+                      <Select
+                        value={selectedOrganizationId}
+                        onValueChange={(value) => {
+                          setSelectedOrganizationId(value);
+                          field.onChange(value);
+                          
+                          // Validate against course's organization if course is selected
+                          if (selectedCourseId && selectedCourse?.organizationId && value !== selectedCourse.organizationId) {
+                            toast.error("Selected organization must match the course's organization");
+                            // Reset to course's organization
+                            setSelectedOrganizationId(selectedCourse.organizationId);
+                            field.onChange(selectedCourse.organizationId);
+                          }
+                        }}
+                        disabled={organizationsLoading || isLoadingCourse}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {organizationsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              Loading organizations...
+                            </SelectItem>
+                          ) : !organizationsList || organizationsList.length === 0 ? (
+                            <SelectItem value="no-orgs" disabled>
+                              No organizations available
+                            </SelectItem>
+                          ) : (
+                            organizationsList
+                              .filter((org) => {
+                                // If course is selected, only show course's organization
+                                if (selectedCourseId && selectedCourse?.organizationId) {
+                                  return org.organizationId === selectedCourse.organizationId;
+                                }
+                                return true;
+                              })
+                              .map((org) => (
+                                <SelectItem key={org.organizationId} value={org.organizationId}>
+                                  {org.name}
+                                </SelectItem>
+                              ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {selectedCourseId && selectedCourse?.organizationId && (
+                        <p className="text-xs text-gray-500 mt-1">
+                          Organization must match the selected course's organization
+                        </p>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
           </div>
 
           {/* Second Row: Duration and Exam Instructions (for assessments) */}

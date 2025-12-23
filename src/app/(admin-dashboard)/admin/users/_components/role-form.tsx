@@ -297,16 +297,17 @@ export default function RoleForm({
                 </SelectTrigger>
                 <SelectContent>
                   {allRoles && allRoles.length > 0 ? (
-                    allRoles.map((role, index) => {
-                      // Use id if available, otherwise fallback to persona or name, or index
-                      const roleId = role.id || role.persona || role.name || `role-${index}`;
-                      const roleName = role.name || role.persona || `Role ${index + 1}`;
-                      return (
-                        <SelectItem key={roleId} value={roleId}>
-                          {roleName}
-                        </SelectItem>
-                      );
-                    })
+                    allRoles
+                      .filter((role) => role.id) // Only show roles with valid UUID id
+                      .map((role) => {
+                        const roleId = role.id!; // We know id exists due to filter
+                        const roleName = role.name || role.persona || roleId;
+                        return (
+                          <SelectItem key={roleId} value={roleId}>
+                            {roleName}
+                          </SelectItem>
+                        );
+                      })
                   ) : (
                     <div className="px-2 py-1.5 text-sm text-gray-500">
                       No roles available
@@ -456,17 +457,17 @@ export default function RoleForm({
                           // Try to find a role that matches the dashboard type (case-insensitive)
                           const dashboardTypeLower = value.toLowerCase();
                           const matchingRole = allRoles.find((role) => {
+                            // Only match roles that have a valid UUID id
+                            if (!role.id) return false;
                             const roleName = (role.name || role.persona || "").toLowerCase();
                             return roleName === dashboardTypeLower || roleName.includes(dashboardTypeLower);
                           });
                           
-                          if (matchingRole) {
-                            const roleId = matchingRole.id || matchingRole.persona || matchingRole.name;
-                            if (roleId) {
-                              setBaseRoleId(roleId);
-                              if (errors.baseRoleId) {
-                                clearBaseRoleError();
-                              }
+                          if (matchingRole && matchingRole.id) {
+                            // Only set if we have a valid UUID id
+                            setBaseRoleId(matchingRole.id);
+                            if (errors.baseRoleId) {
+                              clearBaseRoleError();
                             }
                           }
                         }
