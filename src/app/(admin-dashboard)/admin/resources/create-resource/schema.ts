@@ -6,6 +6,7 @@ export const createResourceSchema = z.object({
   formatType: z.string().min(1, "Format type is required"),
   relatedCourse: z.string().min(1, "Related course is required"),
   content: z.string().optional(),
+  organizationId: z.string().optional(), // Optional for super admin
   // Format-specific fields
   linkUrl: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
   // File attachments

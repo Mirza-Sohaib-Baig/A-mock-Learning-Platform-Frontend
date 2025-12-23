@@ -103,8 +103,9 @@ export function useRoleFormState({
         permissionIds,
       };
       
-      // Include base role id if one was selected
-      if (baseRoleId) {
+      // Include base role id if one was selected and it's a valid UUID
+      // Only include if it looks like a UUID (contains hyphens and is 36+ characters)
+      if (baseRoleId && baseRoleId.includes('-') && baseRoleId.length >= 36) {
         createData.baseRoleId = baseRoleId;
       }
       

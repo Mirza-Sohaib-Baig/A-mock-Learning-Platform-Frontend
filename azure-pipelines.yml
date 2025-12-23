@@ -1,0 +1,82 @@
+trigger:
+  branches:
+    include:
+      - develop
+
+pool:
+  name: 'Default'
+  demands:
+    - npm
+    - node.js
+
+variables:
+- group: stellar-frontend-env-grp
+- name: node_version
+  value: '22.x'
+- name: app_name
+  value: 'stellar-dev-frontend'
+- name: service_connection
+  value: 'azure-frontend-servconn'
+
+steps:
+
+- task: NodeTool@0
+  inputs:
+    versionSpec: '$(node_version)'
+  displayName: 'Use Node.js $(node_version)'
+
+- task: Cache@2
+  displayName: "Restoring node_modules cache"
+  inputs:
+    key: 'npm | "$(Agent.OS)" | package-lock.json'
+    restoreKeys: |
+      npm | "$(Agent.OS)"
+    path: '$(Build.SourcesDirectory)/node_modules'
+
+
+- task: Cache@2
+  displayName: "Restoring Next.js build cache"
+  inputs:
+    key: 'nextcache | "$(Agent.OS)" | package-lock.json'
+    restoreKeys: |
+      nextcache | "$(Agent.OS)"
+    path: '.next/cache'
+
+
+- script: |
+    echo "Installing dependencies..."
+    npm ci 
+
+
+    echo "Building Next.js project..."
+    npm run build
+  displayName: 'Installing dependencies and building Next.js Frontend App'
+
+
+
+- ${{ if ne(variables['PRODUCTION'], 'true') }}:
+  - script: |
+      echo "Generating .env file for staging/dev..."
+      echo "NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL)" >> .env
+      echo "NEXT_PUBLIC_TINYMCE_API_KEY=$(NEXT_PUBLIC_TINYMCE_API_KEY)" >> .env
+    displayName: "Creating .env file"
+
+
+- task: ArchiveFiles@2
+  inputs:
+    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
+    includeRootFolder: false
+    archiveType: 'zip'
+    archiveFile: '$(Build.ArtifactStagingDirectory)/build.zip'
+    replaceExistingArchive: true
+
+    verbose: true
+  displayName: 'Archiving build files'
+
+
+- task: AzureWebApp@1
+  inputs:
+    azureSubscription: '$(service_connection)'
+    appName: '$(app_name)'
+    package: '$(Build.ArtifactStagingDirectory)/build.zip'
+  displayName: 'Deploying FrontEnd Application to Azure App Service '

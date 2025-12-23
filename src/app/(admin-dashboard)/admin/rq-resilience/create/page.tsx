@@ -47,6 +47,9 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
+import { useAllOrganizations } from "@/hooks/use-organizations";
 
 // Define the tabs for RQ Resilience
 const resilienceTabs = [
@@ -124,6 +127,16 @@ export default function RQResilience() {
     instructions: "",
     sections: [],
   });
+  
+  // Super admin detection
+  const { whoamiUser } = useAuth();
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
+  
+  // Fetch organizations only if super admin
+  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isSuperAdmin);
+  
+  // State for selected organization
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>("");
 
   // Store the created assessment ID
   const [createdAssessment, setCreatedAssessment] =
@@ -306,6 +319,8 @@ export default function RQResilience() {
             title: formData.assessmentTitle,
             description: formData.description || undefined,
             instructions: formData.instructions || undefined,
+            // Only include organizationId for super admin
+            ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
           });
 
           // Store the created assessment info in state
@@ -936,6 +951,42 @@ export default function RQResilience() {
                       disabled={!isEditMode && !!createdAssessment}
                     />
                   </div>
+                  
+                  {/* Organization Selection - Only for Super Admin */}
+                  {isSuperAdmin && (
+                    <div className="space-y-2">
+                      <Label htmlFor="organizationId">Organization</Label>
+                      <Select
+                        value={selectedOrganizationId}
+                        onValueChange={setSelectedOrganizationId}
+                        disabled={organizationsLoading || (!isEditMode && !!createdAssessment)}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {organizationsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              Loading organizations...
+                            </SelectItem>
+                          ) : !organizationsList || organizationsList.length === 0 ? (
+                            <SelectItem value="no-orgs" disabled>
+                              No organizations available
+                            </SelectItem>
+                          ) : (
+                            organizationsList.map((org) => (
+                              <SelectItem key={org.organizationId} value={org.organizationId}>
+                                {org.name}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-gray-500">
+                        Select the organization this assessment will be associated with
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
