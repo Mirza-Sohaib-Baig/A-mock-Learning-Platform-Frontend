@@ -46,3 +46,5 @@ next-env.d.ts
 # SQL server sessions
 stellar_lms.session.sql
 env
+# GitHub Actions
+.github/workflows/
