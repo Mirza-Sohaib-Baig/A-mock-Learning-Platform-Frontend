@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -8,7 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Filter } from "lucide-react";
+import { Filter, Calendar } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -26,41 +27,69 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
+import { useRoles } from "@/hooks/use-roles";
+import { useAllOrganizations } from "@/hooks/use-organizations";
 import {
   advanceFilterSchema,
   type AdvanceFilterFormData,
-  fieldOfStudyOptions,
-  certificateOptions,
-  trainingTypeOptions,
-  skillsOptions,
   employmentStatusOptions,
-  specializationsOptions,
+  statusOptions,
 } from "./schemas/advance-filter";
 
-export function AdvanceFilter() {
+interface AdvanceFilterProps {
+  onFiltersApply?: (filters: AdvanceFilterFormData) => void;
+  initialFilters?: AdvanceFilterFormData;
+}
+
+export function AdvanceFilter({ onFiltersApply, initialFilters }: AdvanceFilterProps) {
   const [open, setOpen] = useState(false);
+  const { whoamiUser } = useAuth();
+  const { roles, loading: rolesLoading } = useRoles();
+  const isSuperadmin = isSuperadminFromWhoami(whoamiUser);
+  const { data: organizations = [], isLoading: organizationsLoading } = useAllOrganizations(isSuperadmin);
 
   const form = useForm<AdvanceFilterFormData>({
     resolver: zodResolver(advanceFilterSchema),
     defaultValues: {
-      fieldOfStudy: "",
-      certificate: "",
-      trainingType: "",
-      skills: "",
-      enrolledCourses: "",
-      employmentStatus: "",
-      specializations: "",
+      name: initialFilters?.name || "",
+      role: initialFilters?.role || "all",
+      joinDateFrom: initialFilters?.joinDateFrom || "",
+      joinDateTo: initialFilters?.joinDateTo || "",
+      organizationId: initialFilters?.organizationId || "all",
+      phoneNumber: initialFilters?.phoneNumber || "",
+      employmentStatus: initialFilters?.employmentStatus || "all",
+      status: initialFilters?.status || "all",
     },
   });
 
   const onSubmit = (data: AdvanceFilterFormData) => {
-    console.log("Filter data:", data);
-    // Handle filter application here
+    if (onFiltersApply) {
+      // Convert "all" values to empty strings/undefined for API
+      const processedData = {
+        ...data,
+        role: data.role === "all" ? "" : data.role,
+        organizationId: data.organizationId === "all" ? "" : data.organizationId,
+        employmentStatus: data.employmentStatus === "all" ? "" : data.employmentStatus,
+        status: data.status === "all" ? "" : data.status,
+      };
+      onFiltersApply(processedData);
+    }
     setOpen(false);
   };
 
   const onCancel = () => {
-    form.reset();
+    form.reset({
+      name: "",
+      role: "all",
+      joinDateFrom: "",
+      joinDateTo: "",
+      organizationId: "all",
+      phoneNumber: "",
+      employmentStatus: "all",
+      status: "all",
+    });
     setOpen(false);
   };
 
@@ -75,7 +104,7 @@ export function AdvanceFilter() {
           <Filter className="h-4 w-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[400px] sm:w-[540px]">
+      <SheetContent side="right" className="w-[400px] sm:w-[540px]">
         <SheetHeader className="border-b">
           <SheetTitle>Advanced Filter</SheetTitle>
         </SheetHeader>
@@ -85,137 +114,159 @@ export function AdvanceFilter() {
               onSubmit={form.handleSubmit(onSubmit)}
               className="space-y-6 w-full"
             >
-              {/* Field of Study */}
+              {/* Name */}
               <FormField
                 control={form.control}
-                name="fieldOfStudy"
+                name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Field of Study</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Search by name..."
+                        {...field}
+                        className="w-full"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {/* Role */}
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || "all"}>
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select field of study" />
+                          <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select role"} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {fieldOfStudyOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                        <SelectItem value="all">All Roles</SelectItem>
+                        {rolesLoading ? (
+                          <SelectItem value="loading" disabled>
+                            Loading roles...
                           </SelectItem>
-                        ))}
+                        ) : roles && roles.length > 0 ? (
+                          roles
+                            .sort((a, b) => a.name.localeCompare(b.name))
+                            .map((role) => (
+                              <SelectItem key={role.id} value={role.name}>
+                                {role.name}
+                              </SelectItem>
+                            ))
+                        ) : (
+                          <SelectItem value="no-roles" disabled>
+                            No roles available
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </FormItem>
                 )}
               />
 
-              {/* Certificate */}
-              <FormField
-                control={form.control}
-                name="certificate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Certificate</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select certificate type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {certificateOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
+              {/* Join Date Range */}
+              <div className="space-y-3">
+                <FormLabel>Join Date</FormLabel>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="joinDateFrom"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600">From</FormLabel>
+                        <div className="relative">
+                          <FormControl>
+                            <Input
+                              type="date"
+                              {...field}
+                              className="pl-9 text-sm"
+                            />
+                          </FormControl>
+                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="joinDateTo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-gray-600">To</FormLabel>
+                        <div className="relative">
+                          <FormControl>
+                            <Input
+                              type="date"
+                              {...field}
+                              className="pl-9 text-sm"
+                            />
+                          </FormControl>
+                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
 
-              {/* Training Type */}
-              <FormField
-                control={form.control}
-                name="trainingType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Training Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select training type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {trainingTypeOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
-
-              {/* Skills */}
-              <FormField
-                control={form.control}
-                name="skills"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Skills</FormLabel>
-                    <div className="space-y-2">
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
+              {/* Organization - Only for Superadmin */}
+              {isSuperadmin && (
+                <FormField
+                  control={form.control}
+                  name="organizationId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Organization</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || "all"}>
                         <FormControl>
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select skills" />
+                            <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select organization"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {skillsOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
+                          <SelectItem value="all">All Organizations</SelectItem>
+                          {organizationsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              Loading organizations...
                             </SelectItem>
-                          ))}
+                          ) : organizations && organizations.length > 0 ? (
+                            organizations.map((org) => (
+                              <SelectItem key={org.organizationId} value={org.organizationId}>
+                                {org.name}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="no-orgs" disabled>
+                              No organizations available
+                            </SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
-                    </div>
-                  </FormItem>
-                )}
-              />
+                    </FormItem>
+                  )}
+                />
+              )}
 
-              {/* Enrolled Courses */}
+              {/* Phone Number */}
               <FormField
                 control={form.control}
-                name="enrolledCourses"
+                name="phoneNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Enrolled Courses</FormLabel>
-                    <div className="space-y-2">
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select enrolled courses" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {skillsOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <FormLabel>Phone Number</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Search by phone number..."
+                        {...field}
+                        className="w-full"
+                      />
+                    </FormControl>
                   </FormItem>
                 )}
               />
@@ -227,13 +278,14 @@ export function AdvanceFilter() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Employment Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value || "all"}>
                       <FormControl>
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select employment status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem value="all">All</SelectItem>
                         {employmentStatusOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
@@ -245,32 +297,27 @@ export function AdvanceFilter() {
                 )}
               />
 
-              {/* Specializations */}
+              {/* Status */}
               <FormField
                 control={form.control}
-                name="specializations"
+                name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Specializations</FormLabel>
-                    <div className="space-y-2">
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select specializations" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {specializationsOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || "all"}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {statusOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormItem>
                 )}
               />

@@ -16,6 +16,16 @@ import { AdvanceFilter } from "./advance-filter";
 interface UsersFiltersProps {
   filters: UserFilters;
   onFiltersChange: (filters: UserFilters) => void;
+  onAdvancedFiltersApply?: (filters: {
+    name?: string;
+    role?: string;
+    joinDateFrom?: string;
+    joinDateTo?: string;
+    organizationId?: string;
+    phoneNumber?: string;
+    employmentStatus?: string;
+    status?: string;
+  }) => void;
   newUserButton: React.ReactNode;
   onExportCsv?: () => void;
   isExportingCsv?: boolean;
@@ -40,6 +50,7 @@ function ClientOnly({ children }: { children: React.ReactNode }) {
 export function UsersFilters({
   filters,
   onFiltersChange,
+  onAdvancedFiltersApply,
   newUserButton,
   onExportCsv,
   isExportingCsv = false,
@@ -132,7 +143,19 @@ export function UsersFilters({
               <Download className="h-4 w-4" />
             )}
           </Button>
-          <AdvanceFilter />
+          <AdvanceFilter 
+            onFiltersApply={onAdvancedFiltersApply}
+            initialFilters={{
+              name: filters.name || "",
+              role: filters.role !== "all" ? filters.role : "all",
+              joinDateFrom: filters.joinDateFrom || "",
+              joinDateTo: filters.joinDateTo || "",
+              organizationId: filters.organizationId || "all",
+              phoneNumber: filters.phoneNumber || "",
+              employmentStatus: filters.employmentStatus || "all",
+              status: filters.status && filters.status !== "all" ? filters.status : "all",
+            }}
+          />
         </div>
 
         {/* New User Button */}

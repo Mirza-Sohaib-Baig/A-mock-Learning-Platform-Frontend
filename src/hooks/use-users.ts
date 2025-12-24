@@ -9,10 +9,51 @@ interface UseUsersOptions {
   search?: string;
   role?: string;
   department?: string;
+  name?: string;
+  joinDateFrom?: string;
+  joinDateTo?: string;
+  organizationId?: string;
+  phoneNumber?: string;
+  employmentStatus?: string;
+  status?: string;
 }
 
 export function useUsers(options: UseUsersOptions = {}) {
   const queryClient = useQueryClient();
+
+  // Normalize options to always include pagination with defaults
+  // This ensures we always make a paginated request and prevents duplicate queries
+  const normalizedOptions = {
+    page: options.page ?? 1,
+    limit: options.limit ?? 10,
+    ...(options.search && { search: options.search }),
+    ...(options.role && { role: options.role }),
+    ...(options.department && { department: options.department }),
+    ...(options.name && { name: options.name }),
+    ...(options.joinDateFrom && { joinDateFrom: options.joinDateFrom }),
+    ...(options.joinDateTo && { joinDateTo: options.joinDateTo }),
+    ...(options.organizationId && { organizationId: options.organizationId }),
+    ...(options.phoneNumber && { phoneNumber: options.phoneNumber }),
+    ...(options.employmentStatus && { employmentStatus: options.employmentStatus }),
+    ...(options.status && options.status !== "all" && { status: options.status }),
+  };
+
+  // Create a stable query key that only includes defined values
+  const queryKey = [
+    "users",
+    normalizedOptions.page,
+    normalizedOptions.limit,
+    normalizedOptions.search || null,
+    normalizedOptions.role || null,
+    normalizedOptions.department || null,
+    normalizedOptions.name || null,
+    normalizedOptions.joinDateFrom || null,
+    normalizedOptions.joinDateTo || null,
+    normalizedOptions.organizationId || null,
+    normalizedOptions.phoneNumber || null,
+    normalizedOptions.employmentStatus || null,
+    normalizedOptions.status || null,
+  ];
 
   const {
     data: usersData,
@@ -20,8 +61,8 @@ export function useUsers(options: UseUsersOptions = {}) {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["users", options],
-    queryFn: () => UsersApiService.getUsers(options),
+    queryKey,
+    queryFn: () => UsersApiService.getUsers(normalizedOptions),
     staleTime: 0, // Disable caching to ensure fresh data
   });
 

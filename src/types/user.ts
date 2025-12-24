@@ -47,6 +47,13 @@ export interface UserFilters {
   search: string;
   role: string;
   department: string;
+  name?: string;
+  joinDateFrom?: string;
+  joinDateTo?: string;
+  organizationId?: string;
+  phoneNumber?: string;
+  employmentStatus?: string;
+  status?: "Active" | "Inactive" | "all";
 }
 
 export interface PaginationInfo {

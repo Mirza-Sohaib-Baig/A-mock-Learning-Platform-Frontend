@@ -19,6 +19,13 @@ export default function Users() {
     search: "",
     role: "all",
     department: "all", // Keep for type compatibility but won't be used
+    name: undefined,
+    joinDateFrom: undefined,
+    joinDateTo: undefined,
+    organizationId: undefined,
+    phoneNumber: undefined,
+    employmentStatus: undefined,
+    status: undefined,
   });
 
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
@@ -35,7 +42,13 @@ export default function Users() {
     limit: pagination.entriesPerPage,
     search: debouncedValue || undefined,
     role: filters.role === "all" ? undefined : filters.role,
-    // department filter removed - no longer needed
+    name: filters.name,
+    joinDateFrom: filters.joinDateFrom,
+    joinDateTo: filters.joinDateTo,
+    organizationId: filters.organizationId,
+    phoneNumber: filters.phoneNumber,
+    employmentStatus: filters.employmentStatus,
+    status: filters.status === "all" ? undefined : filters.status,
   });
 
 
@@ -88,6 +101,30 @@ export default function Users() {
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
+  const handleAdvancedFiltersApply = (advancedFilters: {
+    name?: string;
+    role?: string;
+    joinDateFrom?: string;
+    joinDateTo?: string;
+    organizationId?: string;
+    phoneNumber?: string;
+    employmentStatus?: string;
+    status?: string;
+  }) => {
+    setFilters(prev => ({
+      ...prev,
+      name: advancedFilters.name || undefined,
+      role: advancedFilters.role && advancedFilters.role !== "" ? advancedFilters.role : "all",
+      joinDateFrom: advancedFilters.joinDateFrom || undefined,
+      joinDateTo: advancedFilters.joinDateTo || undefined,
+      organizationId: advancedFilters.organizationId && advancedFilters.organizationId !== "" ? advancedFilters.organizationId : undefined,
+      phoneNumber: advancedFilters.phoneNumber || undefined,
+      employmentStatus: advancedFilters.employmentStatus && advancedFilters.employmentStatus !== "" ? advancedFilters.employmentStatus : undefined,
+      status: advancedFilters.status && advancedFilters.status !== "" ? advancedFilters.status : undefined,
+    }));
+    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+  };
+
   const handlePaginationChange = (newPagination: Partial<PaginationInfo>) => {
     setPagination((prev) => ({ ...prev, ...newPagination }));
   };
@@ -103,6 +140,7 @@ export default function Users() {
         <UsersFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
+          onAdvancedFiltersApply={handleAdvancedFiltersApply}
           onExportCsv={handleExportCsv}
           isExportingCsv={isExportingCsv}
           selectedUsersCount={selectedUsers.length}
