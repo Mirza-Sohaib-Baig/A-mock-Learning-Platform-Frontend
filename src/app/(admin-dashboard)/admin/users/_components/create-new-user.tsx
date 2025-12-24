@@ -32,9 +32,9 @@ import { isSuperadminRole, getUserOrganizationIds } from "@/lib/role-utils";
 import { useAllOrganizations } from "@/hooks/use-organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { CreateUserFormData, createUserSchema } from "./schemas/create-user";
+import { CreateUserFormData, getCreateUserSchema } from "./schemas/create-user";
 
 interface CreateNewUserProps {
   children: React.ReactNode;
@@ -65,8 +65,13 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
     ? roles?.filter((role) => !isSuperadminRole([role.name]))
     : roles;
 
+  const schema = useMemo(
+    () => getCreateUserSchema(!!isCurrentUserSuperAdmin),
+    [isCurrentUserSuperAdmin]
+  );
+
   const form = useForm<CreateUserFormData>({
-    resolver: zodResolver(createUserSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       fullName: "",
       email: "",
@@ -121,7 +126,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       payload.organizationId = userOrganizationId;
     }
 
-    // Remove organizationId if it's empty string (for superadmin who didn't select one)
+    // Remove organizationId if it's empty string (should not happen for super admin due to validation)
     if (payload.organizationId === "") {
       delete payload.organizationId;
     }
@@ -341,7 +346,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
+                        value={field.value}
                         disabled={organizationsLoading || isCreating}
                       >
                         <FormControl>

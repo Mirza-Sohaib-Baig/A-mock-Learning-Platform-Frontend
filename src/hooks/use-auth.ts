@@ -20,6 +20,7 @@ import {
 } from "@/lib/role-utils";
 import { getDashboardRoute, checkPermission } from "@/lib/permission-helpers";
 import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
+import { flattenWhoamiPermissionsToLegacy } from "@/lib/whoami-flatten";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -77,7 +78,8 @@ export function useAuth() {
             email: whoamiData.email,
             username: whoamiData.username,
             roles: whoamiData.roles.map((r) => r.name),
-            permissions: [], // Will be empty - we use whoamiUser for permissions
+            // Keep legacy flat permissions populated so existing guards work
+            permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
             userOrganizations: whoamiData.userOrganizations,
           };
 
@@ -217,7 +219,8 @@ export function useAuth() {
             email: whoamiData.email,
             username: whoamiData.username,
             roles: whoamiData.roles.map((r) => r.name),
-            permissions: [], // Will be empty - we use whoamiUser for permissions
+            // Keep legacy flat permissions populated so existing guards work
+            permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
             userOrganizations: whoamiData.userOrganizations,
           };
 

@@ -19,6 +19,7 @@ import {
 import { httpClient } from "@/config/http-client";
 import { generateMenuFromWhoami } from "@/lib/whoami-menu";
 import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
+import { flattenWhoamiPermissionsToLegacy } from "@/lib/whoami-flatten";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -131,7 +132,8 @@ export default function SigninPage() {
             username: whoamiData.username,
             image: user.image || "", // Use image from login response
             roles: whoamiData.roles.map((r: any) => r.name),
-            permissions: [], // Will be empty - we use whoamiUser for permissions
+            // Keep legacy flat permissions populated so existing guards work
+            permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
             access_token: user.access_token, // Use access_token from login response
             userOrganizations: whoamiData.userOrganizations,
           };
