@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
+import { useUser } from "@/hooks/use-user";
 import { getIconComponent } from "@/lib/icon-mapper";
 import { cn } from "@/lib/utils";
 import {
@@ -67,8 +68,17 @@ function MenuItem({ menu }: MenuItemProps) {
 export function InstructorSidebar() {
   const { isCollapsed, toggleSidebar, menues } = useSidebar();
   const { logout } = useAuth();
+  const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
+
+  const orgs = user?.userOrganizations || [];
+  const orgDisplay =
+    orgs.length === 1
+      ? orgs[0]?.organizationName
+      : orgs.length > 1
+        ? `${orgs[0]?.organizationName ?? ""} +${orgs.length - 1}`.trim()
+        : "";
 
   // Auto-collapse sidebar on mobile screens
   useEffect(() => {
@@ -95,7 +105,7 @@ export function InstructorSidebar() {
         }
       )}
     >
-      <div className="flex justify-center items-center">
+      <div className="flex flex-col justify-center items-center">
         <Image
           src="/images/logo.png"
           alt="logo"
@@ -103,6 +113,16 @@ export function InstructorSidebar() {
           height={29}
           className={cn("py-4 px-6 w-full", { hidden: isCollapsed })}
         />
+        {!isCollapsed && orgDisplay ? (
+          <div className="w-full px-6 -mt-1 pb-3 flex justify-center">
+            <div className="inline-flex max-w-full items-center justify-center rounded-md bg-white/70 dark:bg-gray-700/60 px-2.5 py-1 text-sm font-semibold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200/70 dark:border-gray-600/50">
+              <span className="text-gray-500 dark:text-gray-400 font-medium mr-1">
+                Org:
+              </span>
+              <span className="truncate">{orgDisplay}</span>
+            </div>
+          </div>
+        ) : null}
         <Image
           src="/images/icon.png"
           alt="logo"
