@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { useSidebar } from "./use-sidebar";
 import { useUser } from "./use-user";
 import { WhoamiResponse } from "@/types/whoami";
+import type { AuthUser } from "@/types/auth";
 
 interface AuthState {
   user: User | null;
@@ -83,8 +84,18 @@ export function useAuth() {
             userOrganizations: whoamiData.userOrganizations,
           };
 
-          // Note: setUser expects AuthUser but we're using User structure in authState
-          // We'll store the whoami data in authState.whoamiUser instead
+          // Keep the global zustand user store in sync (components rely on it after refresh)
+          const authUser: AuthUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: "",
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: userData.permissions,
+            access_token: token,
+            userOrganizations: whoamiData.userOrganizations as any,
+          };
+          setUser(authUser);
 
           // Generate menu based on new whoami permissions
           const dynamicMenu = generateMenuFromWhoami(whoamiData);
@@ -224,8 +235,18 @@ export function useAuth() {
             userOrganizations: whoamiData.userOrganizations,
           };
 
-          // Note: setUser expects AuthUser but we're using User structure in authState
-          // We'll store the whoami data in authState.whoamiUser instead
+          // Keep the global zustand user store in sync (components rely on it after refresh)
+          const authUser: AuthUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: "",
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: userData.permissions,
+            access_token: token || "",
+            userOrganizations: whoamiData.userOrganizations as any,
+          };
+          setUser(authUser);
 
           // Generate menu based on new whoami permissions
           const dynamicMenu = generateMenuFromWhoami(whoamiData);
