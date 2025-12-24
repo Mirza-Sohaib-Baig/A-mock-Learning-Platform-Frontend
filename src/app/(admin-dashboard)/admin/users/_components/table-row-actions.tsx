@@ -28,12 +28,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserDetailsDialog } from "./user-details-dialog";
+import { isAdminRole, isSuperadminRole } from "@/lib/role-utils";
+import type { User as AuthWhoamiUser } from "@/common/enums/role.enum";
 
 interface TableRowActionsProps {
   user: User | Role | RoleWithPermissions;
+  currentUser?: AuthWhoamiUser | null;
 }
 
-export function TableRowActions({ user: _user }: TableRowActionsProps) {
+export function TableRowActions({ user: _user, currentUser }: TableRowActionsProps) {
   const router = useRouter();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -43,6 +46,35 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
   const isRole = "role" in _user && "persona" in _user;
   const isRoleWithPermissions = "permissions" in _user;
   const isUser = !isRole && !isRoleWithPermissions;
+  
+  // Normalize role strings like: superadmin, Superadmin, super_admin, Super_Admin
+  const normalizeRole = (role: string) => role.toLowerCase().replace(/[\s_]/g, "");
+  const hasSuperadminRole = (roles?: string[]) =>
+    Array.isArray(roles) && roles.some((r) => normalizeRole(r) === "superadmin");
+  const hasAdminRole = (roles?: string[]) =>
+    Array.isArray(roles) && roles.some((r) => normalizeRole(r) === "admin");
+  
+  // Check if current user is super admin
+  const isCurrentUserSuperAdmin =
+    !!currentUser &&
+    (isSuperadminRole(currentUser.roles || []) || hasSuperadminRole(currentUser.roles));
+
+  // Check if current user is admin (non-superadmin)
+  const isCurrentUserAdmin =
+    !!currentUser &&
+    (isAdminRole(currentUser.roles || []) || hasAdminRole(currentUser.roles)) &&
+    !isCurrentUserSuperAdmin;
+  
+  // Check if the user in the row is the same as current user
+  // Handle both userId and id fields, and compare with currentUser.userId
+  const rowUserIds =
+    isUser && ("userId" in _user || "id" in _user)
+      ? [("userId" in _user ? (_user.userId as string) : undefined), ("id" in _user ? (_user.id as string) : undefined)].filter(Boolean)
+      : [];
+  const isCurrentUser = !!currentUser && rowUserIds.includes(currentUser.userId);
+  
+  // Hide delete and deactivate if current user (admin/superadmin) is trying to modify themselves
+  const shouldDisableSelfModification = (isCurrentUserSuperAdmin || isCurrentUserAdmin) && isCurrentUser;
   
   const { deleteRole, updateRoleStatus, isDeleting: isDeletingRole, isUpdatingStatus: isUpdatingRoleStatus } = useRoles();
   const { deleteUser, updateUserStatus, resetPassword, isDeleting: isDeletingUser, isUpdatingStatus, isResettingPassword } = useUsers();
@@ -161,7 +193,7 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
             </DropdownMenuItem>
           )}
           
-          {isUser && "status" in _user && (
+          {isUser && "status" in _user && !shouldDisableSelfModification && (
             <DropdownMenuItem 
               onClick={handleToggleStatus}
               disabled={isUpdatingStatus}
@@ -210,7 +242,8 @@ export function TableRowActions({ user: _user }: TableRowActionsProps) {
             </DropdownMenuItem>
           )}
           
-          {isUser && ("userId" in _user || "id" in _user) ? (
+          {/* Delete user / role (hide for superadmin self) */}
+          {shouldDisableSelfModification && isUser ? null : isUser && ("userId" in _user || "id" in _user) ? (
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogTrigger asChild>
                 <DropdownMenuItem 

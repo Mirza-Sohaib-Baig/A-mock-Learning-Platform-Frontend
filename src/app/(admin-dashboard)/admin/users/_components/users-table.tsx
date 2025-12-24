@@ -11,6 +11,7 @@ import { User } from "@/types/user";
 import { RoleBadge } from "./role-badge";
 import { StatusBadge } from "./status-badge";
 import { TableRowActions } from "./table-row-actions";
+import { useAuth } from "@/hooks/use-auth";
 
 interface UsersTableProps {
   users: User[];
@@ -26,6 +27,7 @@ export function UsersTable({
   onSelectAll,
 }: UsersTableProps) {
   const allSelected = users.length > 0 && selectedUsers.length === users.length;
+  const { user: currentUser } = useAuth();
 
   return (
     <div className="border border-[#E4E4E4] rounded-[10px] bg-white">
@@ -110,7 +112,7 @@ export function UsersTable({
                 <StatusBadge status={typeof user.status === "number" ? (user.status === 1 ? "Active" : "Inactive") : user.status} />
               </TableCell>
               <TableCell>
-                <TableRowActions user={user} />
+                <TableRowActions user={user} currentUser={currentUser} />
               </TableCell>
             </TableRow>
           ))}
