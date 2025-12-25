@@ -1,12 +1,19 @@
 import * as z from "zod";
 
+const PHONE_ALLOWED_CHARS = /^[0-9+\-() ]+$/;
+const digitsOnly = (value: string) => value.replace(/\D/g, "");
+
 const baseCreateUserSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
   email: z
     .string()
     .min(1, "Email is required")
     .email({ message: "Please enter a valid email address" }),
-  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+  phoneNumber: z
+    .string()
+    .min(1, "Phone number is required")
+    .refine((v) => PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
+    .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   department: z.string().min(1, "Department is required"),
   joinDate: z.date(),
   roleId: z.string().min(1, "Please select a role"),
@@ -29,7 +36,11 @@ export const updateUserSchema = z.object({
     .string()
     .min(1, "Email is required")
     .email({ message: "Please enter a valid email address" }),
-  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+  phoneNumber: z
+    .string()
+    .min(1, "Phone number is required")
+    .refine((v) => PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
+    .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   department: z.string().min(1, "Department is required"),
   joinDate: z.date(),
   roleId: z.string().min(1, "Please select a role"),

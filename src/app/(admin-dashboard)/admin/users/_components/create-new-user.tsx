@@ -207,8 +207,16 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                     </FormLabel>
                     <FormControl>
                       <Input
+                        type="tel"
+                        inputMode="tel"
+                        pattern="[0-9+\\-() ]*"
                         placeholder="Enter phone number"
                         {...field}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const sanitized = raw.replace(/[^0-9+\-() ]/g, "");
+                          field.onChange(sanitized);
+                        }}
                         className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
                         disabled={isCreating}
                       />
