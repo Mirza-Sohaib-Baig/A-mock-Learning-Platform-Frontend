@@ -53,7 +53,6 @@ export function AdvanceFilter({ onFiltersApply, initialFilters }: AdvanceFilterP
   const form = useForm<AdvanceFilterFormData>({
     resolver: zodResolver(advanceFilterSchema),
     defaultValues: {
-      name: initialFilters?.name || "",
       role: initialFilters?.role || "all",
       joinDateFrom: initialFilters?.joinDateFrom || "",
       joinDateTo: initialFilters?.joinDateTo || "",
@@ -79,17 +78,35 @@ export function AdvanceFilter({ onFiltersApply, initialFilters }: AdvanceFilterP
     setOpen(false);
   };
 
+  const getDefaultValues = () => ({
+    role: "all",
+    joinDateFrom: "",
+    joinDateTo: "",
+    organizationId: "all",
+    phoneNumber: "",
+    employmentStatus: "all",
+    status: "all",
+  });
+
+  const onClearFilters = () => {
+    const clearedValues = getDefaultValues();
+    form.reset(clearedValues);
+    
+    // Apply cleared filters immediately
+    if (onFiltersApply) {
+      const processedData = {
+        ...clearedValues,
+        role: "",
+        organizationId: "",
+        employmentStatus: "",
+        status: "",
+      };
+      onFiltersApply(processedData);
+    }
+  };
+
   const onCancel = () => {
-    form.reset({
-      name: "",
-      role: "all",
-      joinDateFrom: "",
-      joinDateTo: "",
-      organizationId: "all",
-      phoneNumber: "",
-      employmentStatus: "all",
-      status: "all",
-    });
+    form.reset(getDefaultValues());
     setOpen(false);
   };
 
@@ -114,24 +131,6 @@ export function AdvanceFilter({ onFiltersApply, initialFilters }: AdvanceFilterP
               onSubmit={form.handleSubmit(onSubmit)}
               className="space-y-6 w-full"
             >
-              {/* Name */}
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Search by name..."
-                        {...field}
-                        className="w-full"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
               {/* Role */}
               <FormField
                 control={form.control}
@@ -323,18 +322,28 @@ export function AdvanceFilter({ onFiltersApply, initialFilters }: AdvanceFilterP
               />
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-6">
+              <div className="flex justify-between gap-3 pt-6">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={onCancel}
+                  onClick={onClearFilters}
                   className="px-6"
                 >
-                  Cancel
+                  Clear Filters
                 </Button>
-                <Button type="submit" className="px-6">
-                  Apply
-                </Button>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onCancel}
+                    className="px-6"
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="px-6">
+                    Apply
+                  </Button>
+                </div>
               </div>
             </form>
           </Form>

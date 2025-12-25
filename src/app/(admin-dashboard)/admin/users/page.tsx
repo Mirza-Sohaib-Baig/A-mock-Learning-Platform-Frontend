@@ -19,7 +19,6 @@ export default function Users() {
     search: "",
     role: "all",
     department: "all", // Keep for type compatibility but won't be used
-    name: undefined,
     joinDateFrom: undefined,
     joinDateTo: undefined,
     organizationId: undefined,
@@ -42,7 +41,6 @@ export default function Users() {
     limit: pagination.entriesPerPage,
     search: debouncedValue || undefined,
     role: filters.role === "all" ? undefined : filters.role,
-    name: filters.name,
     joinDateFrom: filters.joinDateFrom,
     joinDateTo: filters.joinDateTo,
     organizationId: filters.organizationId,
@@ -102,7 +100,6 @@ export default function Users() {
   };
 
   const handleAdvancedFiltersApply = (advancedFilters: {
-    name?: string;
     role?: string;
     joinDateFrom?: string;
     joinDateTo?: string;
@@ -113,7 +110,6 @@ export default function Users() {
   }) => {
     setFilters(prev => ({
       ...prev,
-      name: advancedFilters.name || undefined,
       role: advancedFilters.role && advancedFilters.role !== "" ? advancedFilters.role : "all",
       joinDateFrom: advancedFilters.joinDateFrom || undefined,
       joinDateTo: advancedFilters.joinDateTo || undefined,

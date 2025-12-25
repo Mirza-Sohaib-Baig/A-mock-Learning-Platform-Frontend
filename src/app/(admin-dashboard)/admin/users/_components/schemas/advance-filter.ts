@@ -1,7 +1,6 @@
 import * as z from "zod";
 
 export const advanceFilterSchema = z.object({
-  name: z.string().optional(),
   role: z.string().optional(),
   joinDateFrom: z.string().optional(),
   joinDateTo: z.string().optional(),

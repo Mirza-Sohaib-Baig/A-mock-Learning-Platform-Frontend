@@ -146,7 +146,6 @@ export function UsersFilters({
           <AdvanceFilter 
             onFiltersApply={onAdvancedFiltersApply}
             initialFilters={{
-              name: filters.name || "",
               role: filters.role !== "all" ? filters.role : "all",
               joinDateFrom: filters.joinDateFrom || "",
               joinDateTo: filters.joinDateTo || "",
