@@ -10,7 +10,7 @@ pool:
     - node.js
 
 variables:
-- group: stellar-frontend-env-grp
+- group: stellar-frontend-env-grp-prod
 - name: node_version
   value: '22.x'
 - name: app_name
@@ -79,4 +79,4 @@ steps:
     azureSubscription: '$(service_connection)'
     appName: '$(app_name)'
     package: '$(Build.ArtifactStagingDirectory)/build.zip'
-  displayName: 'Deploying FrontEnd Application to Azure App Service '
+  displayName: 'Deploying FrontEnd Application to Azure App Service  '
