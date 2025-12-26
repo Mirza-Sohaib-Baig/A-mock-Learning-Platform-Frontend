@@ -8,6 +8,7 @@ const baseCreateUserSchema = z.object({
   email: z
     .string()
     .min(1, "Email is required")
+    .max(50, "Email must be at most 50 characters")
     .email({ message: "Please enter a valid email address" }),
   phoneNumber: z
     .string()

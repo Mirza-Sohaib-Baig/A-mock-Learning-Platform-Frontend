@@ -46,6 +46,22 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
   const currentUser = useUser((state) => state.user);
 
+  const sanitizeEmail = (raw: string) => {
+    // Remove spaces and disallow characters that are not typically valid in emails.
+    // Keep it pragmatic (not a full RFC parser) to prevent "paragraph" input.
+    let value = raw.replace(/\s+/g, "");
+    value = value.replace(/[^a-zA-Z0-9.!#$%&'*+/=?^_`{|}~@-]/g, "");
+
+    // Only allow a single "@"
+    const firstAt = value.indexOf("@");
+    if (firstAt !== -1) {
+      value =
+        value.slice(0, firstAt + 1) + value.slice(firstAt + 1).replace(/@/g, "");
+    }
+
+    return value.slice(0, 50);
+  };
+
   // Check if current user is admin (not superadmin)
   const isCurrentUserAdmin =
     currentUser && !isSuperadminRole(currentUser.roles);
@@ -160,7 +176,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Full Name
+                      Full Name <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -181,13 +197,17 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Email Address
+                      Email Address <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        maxLength={50}
                         placeholder="Enter email address"
                         {...field}
+                        onChange={(e) => field.onChange(sanitizeEmail(e.target.value))}
                         className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
                         disabled={isCreating}
                       />
@@ -203,7 +223,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Phone Number
+                      Phone Number <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -232,7 +252,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Department
+                      Department <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -253,7 +273,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Join Date
+                      Join Date <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <DatePicker
@@ -275,7 +295,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333]">
-                      Role
+                      Role <span className="text-red-500">*</span>
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -318,7 +338,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                   render={({ field }) => (
                     <FormItem className="w-full">
                       <FormLabel className="text-sm font-medium text-[#333]">
-                        Assign Tier
+                        Assign Tier <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
@@ -350,7 +370,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                   render={({ field }) => (
                     <FormItem className="w-full">
                       <FormLabel className="text-sm font-medium text-[#333]">
-                        Organization
+                        Organization <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
