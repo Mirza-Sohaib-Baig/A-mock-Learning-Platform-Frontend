@@ -61,6 +61,24 @@ export class RolesApiService {
     });
   }
 
+  /**
+   * Get system roles (and org roles) for a specific organization (dropdown use-case)
+   * Endpoint (per docs): GET /api/roles/system-roles?organizationId=XXXXX
+   */
+  static async getSystemRolesForOrganization(organizationId: string): Promise<{ id: string; name: string }[]> {
+    const response = await httpClient.get<{ data: any }>("/roles/system-roles", {
+      params: { organizationId },
+    });
+
+    // Backend returns an array; sometimes may be wrapped. Normalize defensively.
+    const raw = (response as any)?.data?.data ?? (response as any)?.data;
+    const items: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+
+    return items
+      .filter((r) => r?.id && r?.name)
+      .map((r) => ({ id: String(r.id), name: String(r.name) }));
+  }
+
   // Get a specific role by ID
   static async getRoleById(id: string): Promise<RoleWithPermissions> {
     const response = await httpClient.get<GetRoleApiResponse>(`/roles/${id}`);
