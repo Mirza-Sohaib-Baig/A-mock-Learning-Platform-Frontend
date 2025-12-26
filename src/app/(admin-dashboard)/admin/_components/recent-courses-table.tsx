@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { RecentCourse } from "@/types/admin-dashboard";
+import { useRouter } from "next/navigation";
 
 interface RecentCoursesTableProps {
   courses: RecentCourse[];
@@ -30,11 +31,17 @@ function formatDate(dateString: string): string {
 }
 
 export function RecentCoursesTable({ courses }: RecentCoursesTableProps) {
+  const router = useRouter();
+
   return (
     <section className="w-full">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-black font-semibold text-sm">Recent Courses</h2>
-        <button className="text-[#989898] text-sm font-semibold hover:text-gray-700 transition-colors">
+        <button
+          type="button"
+          onClick={() => router.push("/admin/courses")}
+          className="text-[#989898] text-sm font-semibold hover:text-gray-700 transition-colors"
+        >
           View All
         </button>
       </div>
