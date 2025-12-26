@@ -123,10 +123,10 @@ export function useRoleFormState({
         permissionIds,
       };
       
-      // Include base role id if one was selected and it's a valid UUID
-      // Only include if it looks like a UUID (contains hyphens and is 36+ characters)
-      if (baseRoleId && baseRoleId.includes('-') && baseRoleId.length >= 36) {
-        createData.baseRoleId = baseRoleId;
+      // Include base role id if one was selected
+      // Pass the UUID value to the backend
+      if (baseRoleId && baseRoleId.trim() !== "") {
+        createData.baseRoleId = baseRoleId.trim();
       }
       
       // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
