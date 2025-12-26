@@ -14,11 +14,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { isSuperadminRole } from "@/lib/role-utils";
 import { getUserOrganizationIds } from "@/lib/role-utils";
 
+// Must match permission-mapper's dynamic action shape
 interface PermissionState {
-  create: boolean;
-  view: boolean;
-  edit: boolean;
-  delete?: boolean;
+  [action: string]: boolean;
 }
 
 interface Permissions {
@@ -45,6 +43,9 @@ export function useRoleFormState({
   const [isClient, setIsClient] = useState(false);
   const [baseRoleId, setBaseRoleId] = useState<string>("");
   const [organizationId, setOrganizationId] = useState<string>("");
+
+  const isUuidLike = (value?: string) =>
+    !!value && value.includes("-") && value.length >= 36;
 
   // Get current user to check if superadmin and get organization
   const { user: currentUser } = useAuth();
@@ -78,17 +79,36 @@ export function useRoleFormState({
   // Update form when role data is loaded (edit mode)
   useEffect(() => {
     if (mode === "edit" && role) {
-      setRoleName(role.name);
+      setRoleName(role.name ?? "");
       // Load base role and organization if they exist on the role object
       // Note: These fields may not be in the API response, adjust based on actual API structure
       if ((role as any).baseRoleId) {
-        setBaseRoleId((role as any).baseRoleId);
+        // Backend may return baseRoleId as a name (e.g. "learner") in some cases.
+        // Store raw value first; we'll normalize to UUID once roles list is available.
+        setBaseRoleId(String((role as any).baseRoleId));
       }
       if ((role as any).organizationId) {
-        setOrganizationId((role as any).organizationId);
+        setOrganizationId(String((role as any).organizationId || ""));
       }
     }
   }, [role, mode]);
+
+  // Normalize baseRoleId to UUID in edit mode (if API returned a name instead of UUID)
+  useEffect(() => {
+    if (mode !== "edit") return;
+    if (!baseRoleId || isUuidLike(baseRoleId)) return;
+    if (!allRoles || allRoles.length === 0) return;
+
+    const raw = baseRoleId.toLowerCase();
+    const match = allRoles.find((r) => {
+      const candidate = (r.name || (r as any).persona || "").toLowerCase();
+      return candidate === raw;
+    });
+
+    if (match?.id) {
+      setBaseRoleId(match.id);
+    }
+  }, [mode, baseRoleId, allRoles]);
 
   const handleSubmit = useCallback(async (permissions: Permissions, validateForm: () => boolean) => {
     // Validate form before submission
@@ -124,7 +144,8 @@ export function useRoleFormState({
       };
       
       // Include base role id if one was selected
-      if (baseRoleId) {
+      // Ensure we send UUID, not a role name (e.g. "learner")
+      if (baseRoleId && isUuidLike(baseRoleId)) {
         updateData.baseRoleId = baseRoleId;
       }
       
