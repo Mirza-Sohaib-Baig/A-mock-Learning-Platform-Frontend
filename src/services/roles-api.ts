@@ -48,15 +48,19 @@ export class RolesApiService {
           permissions: role.allowedPermissions as any,
           // Use persona as name if name is not available
           name: role.name || role.persona,
+          // Preserve permissionCount from API if available
+          permissionCount: (role as any).permissionCount,
         };
       }
       
-      // Ensure id is always present
+      // Ensure id is always present and preserve permissionCount
       return {
         ...role,
         id: roleId,
         // Use persona as name if name is not available
         name: role.name || role.persona,
+        // Preserve permissionCount from API if available
+        permissionCount: (role as any).permissionCount,
       };
     });
   }
@@ -114,6 +118,12 @@ export class RolesApiService {
   static async getPermissions(): Promise<ApiPermission[]> {
     const response = await httpClient.get<GetPermissionsApiResponse>("/permissions");
     return response.data.data;
+  }
+
+  // Get role permissions by role ID
+  static async getRolePermissions(roleId: string): Promise<ApiPermission[]> {
+    const response = await httpClient.get<ApiResponse<{ roleId: string; roleName: string; permissions: ApiPermission[] }>>(`/roles/${roleId}/permissions`);
+    return response.data.data.permissions || [];
   }
 
   // Export roles to CSV
