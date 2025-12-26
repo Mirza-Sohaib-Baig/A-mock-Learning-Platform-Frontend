@@ -101,6 +101,8 @@ export default function SigninPage() {
         data
       );
       const user = res.data.data;
+      const loginMessage =
+        (res as any)?.data?.message || (res as any)?.data?.data?.message;
 
       if (!user) {
         toast.error("Invalid username or password");
@@ -139,7 +141,7 @@ export default function SigninPage() {
           };
 
           setUser(authUser);
-          toast.success("Login successful");
+          toast.success(loginMessage || "Login successful");
 
           // Generate menu based on new whoami permissions
           const dynamicMenu = generateMenuFromWhoami(whoamiData);
@@ -156,27 +158,32 @@ export default function SigninPage() {
         } else {
           // Fallback if whoami fails
           setUser(user);
-          toast.success("Login successful");
+          toast.success(loginMessage || "Login successful");
           router.push("/home");
         }
       } catch (whoamiError) {
         // If whoami fails, fallback to old structure
         console.error("Failed to fetch whoami after login:", whoamiError);
         setUser(user);
-        toast.success("Login successful");
+        toast.success(loginMessage || "Login successful");
         router.push("/home");
       }
     } catch (error: any) {
       console.error("Login error:", error);
 
+      const apiMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error?.message ||
+        error?.response?.data?.data?.message;
+
       if (error?.response?.status === 401) {
-        toast.error("Invalid email or password");
+        toast.error(apiMessage || "Invalid email or password");
       } else if (error?.response?.status === 403) {
-        toast.error("Account is disabled or suspended");
+        toast.error(apiMessage || "Account is disabled or suspended");
       } else if (error?.response?.status === 429) {
-        toast.error("Too many login attempts. Please try again later.");
+        toast.error(apiMessage || "Too many login attempts. Please try again later.");
       } else {
-        toast.error("Login failed. Please try again.");
+        toast.error(apiMessage || "Login failed. Please try again.");
       }
     }
   };
