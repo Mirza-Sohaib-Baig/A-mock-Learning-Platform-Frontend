@@ -46,6 +46,8 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
   const isRole = "role" in _user && "persona" in _user;
   const isRoleWithPermissions = "permissions" in _user;
   const isUser = !isRole && !isRoleWithPermissions;
+  // Check if this is a system role
+  const isSystemRole = isRoleWithPermissions && "isSystemRole" in _user && (_user as RoleWithPermissions).isSystemRole === true;
   
   // Normalize role strings like: superadmin, Superadmin, super_admin, Super_Admin
   const normalizeRole = (role: string) => role.toLowerCase().replace(/[\s_]/g, "");
@@ -214,7 +216,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
             </DropdownMenuItem>
           )}
 
-          {isRoleWithPermissions && "status" in _user && (
+          {isRoleWithPermissions && "status" in _user && !isSystemRole && (
             <DropdownMenuItem 
               onClick={handleToggleRoleStatus}
               disabled={isUpdatingRoleStatus}
@@ -296,7 +298,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          ) : isRoleWithPermissions && "id" in _user ? (
+          ) : isRoleWithPermissions && "id" in _user && !isSystemRole ? (
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogTrigger asChild>
                 <DropdownMenuItem 
@@ -347,7 +349,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          ) : (
+          ) : !isSystemRole ? (
             <DropdownMenuItem 
               onClick={handleDeleteRole}
               disabled={isDeletingRole}
@@ -356,7 +358,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
               <Trash2 className="mr-2 h-4 w-4" />
               {isDeletingRole ? "Deleting..." : (isRole ? "Delete role" : "Delete user")}
             </DropdownMenuItem>
-          )}
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 

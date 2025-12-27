@@ -266,11 +266,15 @@ export function OrganizationAdminForm({
                 {isLoadingRoles ? (
                   <div className="px-2 py-1.5 text-sm text-gray-500">Loading roles...</div>
                 ) : roleOptions.length > 0 ? (
-                  roleOptions.map((r) => (
-                    <SelectItem key={r.id} value={r.name}>
-                      {r.name}
-                    </SelectItem>
-                  ))
+                  roleOptions.map((r) => {
+                    // Capitalize first letter for display only (actual value remains unchanged)
+                    const displayName = r.name ? r.name.charAt(0).toUpperCase() + r.name.slice(1) : r.name;
+                    return (
+                      <SelectItem key={r.id} value={r.name}>
+                        {displayName}
+                      </SelectItem>
+                    );
+                  })
                 ) : (
                   <div className="px-2 py-1.5 text-sm text-gray-500">No roles available</div>
                 )}

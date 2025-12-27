@@ -492,9 +492,11 @@ export default function RoleForm({
                       .map((role) => {
                         const roleId = role.id!; // We know id exists due to filter
                         const roleName = role.name || role.persona || roleId;
+                        // Capitalize first letter for display only (actual value remains unchanged)
+                        const displayName = roleName.charAt(0).toUpperCase() + roleName.slice(1);
                         return (
                           <SelectItem key={roleId} value={roleId}>
-                            {roleName}
+                            {displayName}
                           </SelectItem>
                         );
                       })
