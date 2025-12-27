@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface MetricCardProps {
   title: string;
@@ -31,9 +32,28 @@ export function MetricCard({
           <div className="text-white">{icon}</div>
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[#989898] text-[13px] font-medium leading-normal mb-1 truncate">
-            {title}
-          </div>
+          {title.length > 18 ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  className="text-[#989898] text-[13px] font-medium leading-normal mb-1 truncate"
+                  title={title}
+                >
+                  {title}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6}>
+                {title}
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <div
+              className="text-[#989898] text-[13px] font-medium leading-normal mb-1 truncate"
+              title={title}
+            >
+              {title}
+            </div>
+          )}
           <div className="text-black text-[18px] font-semibold leading-normal truncate">
             {value}
           </div>

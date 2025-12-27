@@ -107,6 +107,66 @@ export function CoursesRouteGuard({
   );
 }
 
+/**
+ * Learner/Coach Dashboard Guard
+ * Allows access for users with either Dashboard.Learner.View or Dashboard.Coach.View
+ * Both roles use the same learner dashboard routes (e.g. /home)
+ */
+export function LearnerDashboardGuard({
+  children,
+  fallback,
+  redirectTo,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+  redirectTo?: string;
+}) {
+  const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!isAuthenticated || !whoamiUser) {
+    router.push("/signin");
+    return null;
+  }
+
+  const hasLearnerPermission = hasWhoamiPermission(
+    whoamiUser,
+    "Dashboard",
+    "Learner",
+    "View"
+  );
+  const hasCoachPermission = hasWhoamiPermission(
+    whoamiUser,
+    "Dashboard",
+    "Coach",
+    "View"
+  );
+
+  const hasAccess = hasLearnerPermission || hasCoachPermission;
+
+  if (!hasAccess) {
+    if (redirectTo) {
+      router.push(redirectTo);
+      return null;
+    }
+
+    // Default redirect to user's dashboard (prevents loops)
+    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+    if (dashboardRoute) {
+      router.push(dashboardRoute);
+      return null;
+    }
+
+    return <>{fallback}</>;
+  }
+
+  return <>{children}</>;
+}
+
 export function AssessmentsRouteGuard({
   children,
   fallback,

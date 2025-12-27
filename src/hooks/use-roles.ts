@@ -204,4 +204,25 @@ export function usePermissions() {
     error,
     refetch,
   };
+}
+
+export function useRolePermissions(roleId: string) {
+  const {
+    data: permissionsData,
+    isLoading: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["role-permissions", roleId],
+    queryFn: () => RolesApiService.getRolePermissions(roleId),
+    enabled: !!roleId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  return {
+    permissions: permissionsData || [],
+    loading,
+    error,
+    refetch,
+  };
 } 

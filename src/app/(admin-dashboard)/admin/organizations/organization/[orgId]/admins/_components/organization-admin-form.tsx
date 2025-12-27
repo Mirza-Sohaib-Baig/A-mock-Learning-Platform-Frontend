@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiOrganizationAdmin } from "@/services/organization-admins-api";
+import { useSystemRoles } from "@/hooks/use-system-roles";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
@@ -65,6 +66,7 @@ export function OrganizationAdminForm({
 }: OrganizationAdminFormProps) {
   const params = useParams();
   const orgId = params.orgId as string;
+  const { data: roleOptions = [], isLoading: isLoadingRoles } = useSystemRoles(orgId);
 
   // Use different schema based on whether we're editing or creating
   const schema = isEdit
@@ -79,11 +81,22 @@ export function OrganizationAdminForm({
       email: "",
       username: "",
       password: "",
-      role: "admin",
+      role: "",
       isAdmin: true,
       organizationId: orgId,
     },
   });
+
+  // If roles are loaded, default-select "admin" role (by name) for convenience
+  useEffect(() => {
+    if (!roleOptions.length) return;
+    const current = form.getValues("role");
+    if (current) return;
+    const adminRole = roleOptions.find((r) => r.name?.toLowerCase() === "admin");
+    if (adminRole?.name) {
+      form.setValue("role", adminRole.name, { shouldValidate: true });
+    }
+  }, [roleOptions, form]);
 
   // Populate form with admin data when editing
   useEffect(() => {
@@ -94,12 +107,27 @@ export function OrganizationAdminForm({
         email: admin.email || "",
         username: admin.username || "",
         password: "", // Don't populate password for security
-        role: admin.role || "admin",
-        isAdmin: admin.isAdmin || true,
+        // Existing data may store role as name; keep it, we'll normalize after roles load
+        role: admin.role || "",
+        isAdmin: admin.isAdmin ?? true,
         organizationId: admin.organizationId || "",
       });
     }
   }, [admin, form]);
+
+  // Normalize role to NAME if backend stored it as a UUID
+  useEffect(() => {
+    if (!isEdit) return;
+    if (!roleOptions.length) return;
+    const current = form.getValues("role");
+    if (!current) return;
+    const isUuidLike = current.includes("-") && current.length >= 36;
+    if (!isUuidLike) return;
+    const match = roleOptions.find((r) => r.id === current);
+    if (match?.name) {
+      form.setValue("role", match.name, { shouldValidate: true });
+    }
+  }, [isEdit, roleOptions, form]);
 
   const handleSubmit = async (data: OrganizationAdminFormData) => {
     await onSubmit(data);
@@ -235,9 +263,17 @@ export function OrganizationAdminForm({
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="manager">Manager</SelectItem>
-                <SelectItem value="user">User</SelectItem>
+                {isLoadingRoles ? (
+                  <div className="px-2 py-1.5 text-sm text-gray-500">Loading roles...</div>
+                ) : roleOptions.length > 0 ? (
+                  roleOptions.map((r) => (
+                    <SelectItem key={r.id} value={r.name}>
+                      {r.name}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="px-2 py-1.5 text-sm text-gray-500">No roles available</div>
+                )}
               </SelectContent>
             </Select>
             {form.formState.errors.role && (
@@ -247,23 +283,7 @@ export function OrganizationAdminForm({
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="isAdmin">Admin Status</Label>
-            <Select
-              value={form.watch("isAdmin") ? "true" : "false"}
-              onValueChange={(value) =>
-                form.setValue("isAdmin", value === "true")
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="true">Admin</SelectItem>
-                <SelectItem value="false">Regular User</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Admin Status intentionally hidden (defaults to true) */}
         </div>
 
         <div className="flex justify-end gap-3 pt-4">

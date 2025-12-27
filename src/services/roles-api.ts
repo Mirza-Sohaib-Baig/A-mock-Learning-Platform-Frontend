@@ -48,17 +48,39 @@ export class RolesApiService {
           permissions: role.allowedPermissions as any,
           // Use persona as name if name is not available
           name: role.name || role.persona,
+          // Preserve permissionCount from API if available
+          permissionCount: (role as any).permissionCount,
         };
       }
       
-      // Ensure id is always present
+      // Ensure id is always present and preserve permissionCount
       return {
         ...role,
         id: roleId,
         // Use persona as name if name is not available
         name: role.name || role.persona,
+        // Preserve permissionCount from API if available
+        permissionCount: (role as any).permissionCount,
       };
     });
+  }
+
+  /**
+   * Get system roles (and org roles) for a specific organization (dropdown use-case)
+   * Endpoint (per docs): GET /api/roles/system-roles?organizationId=XXXXX
+   */
+  static async getSystemRolesForOrganization(organizationId: string): Promise<{ id: string; name: string }[]> {
+    const response = await httpClient.get<{ data: any }>("/roles/system-roles", {
+      params: { organizationId },
+    });
+
+    // Backend returns an array; sometimes may be wrapped. Normalize defensively.
+    const raw = (response as any)?.data?.data ?? (response as any)?.data;
+    const items: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+
+    return items
+      .filter((r) => r?.id && r?.name)
+      .map((r) => ({ id: String(r.id), name: String(r.name) }));
   }
 
   // Get a specific role by ID
@@ -96,6 +118,12 @@ export class RolesApiService {
   static async getPermissions(): Promise<ApiPermission[]> {
     const response = await httpClient.get<GetPermissionsApiResponse>("/permissions");
     return response.data.data;
+  }
+
+  // Get role permissions by role ID
+  static async getRolePermissions(roleId: string): Promise<ApiPermission[]> {
+    const response = await httpClient.get<ApiResponse<{ roleId: string; roleName: string; permissions: ApiPermission[] }>>(`/roles/${roleId}/permissions`);
+    return response.data.data.permissions || [];
   }
 
   // Export roles to CSV
