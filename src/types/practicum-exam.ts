@@ -25,11 +25,13 @@ export interface PracticumExam {
 export interface PracticumProblem {
   problemId: string;
   examId: string;
-  title: string;
-  description: string;
-  functionalRequirements: string[];
-  inputFormat: string;
-  outputFormat: string;
+  questions?: AssessmentQuestionDto[];
+  // Legacy fields (for backward compatibility)
+  title?: string;
+  description?: string;
+  functionalRequirements?: string[];
+  inputFormat?: string;
+  outputFormat?: string;
   testCases?: TestCase[];
   createdAt: string;
   updatedAt: string;
@@ -43,12 +45,13 @@ export interface TestCase {
 export interface PracticumRubric {
   rubricId: string;
   examId: string;
-  title: string;
-  criteria: Record<string, {
+  criteria?: RubricCriterionDto[] | Record<string, {
     maxPoints: number;
     criteria: string;
   }>;
-  totalPoints: number;
+  // Legacy fields (for backward compatibility)
+  title?: string;
+  totalPoints?: number;
   instructions?: string;
   createdAt: string;
   updatedAt: string;
@@ -85,23 +88,25 @@ export interface UpdateExamDetailsRequest {
   description?: string;
 }
 
+export interface AssessmentQuestionDto {
+  id?: string;
+  content: string;
+  required: boolean;
+  order?: number;
+}
+
 export interface UpdateProblemRequest {
-  title: string;
-  description: string;
-  functionalRequirements: string[];
-  inputFormat: string;
-  outputFormat: string;
-  testCases?: TestCase[];
+  questions: AssessmentQuestionDto[];
+}
+
+export interface RubricCriterionDto {
+  id?: string;
+  content: string;
+  order?: number;
 }
 
 export interface UpdateRubricRequest {
-  title: string;
-  criteria: Record<string, {
-    maxPoints: number;
-    criteria: string;
-  }>;
-  totalPoints: number;
-  instructions?: string;
+  criteria: RubricCriterionDto[];
 }
 
 export interface ExamPreview {

@@ -16,45 +16,9 @@ import React, { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ActionButtons } from "../_components/action-buttons";
 import { DetailForm } from "../_components/detail-form";
-import { Editor } from "../_components/editor";
+import { EditorRepeater } from "../_components/editor-repeater";
 import Preview from "../_components/preview";
 import { TimeslotsSection } from "../_components/timeslots-section";
-
-
-const assessmentContent = `
-    <h1>Problem Title: Build a Functional Tic Tac Toe Game Engine</h1>
-
-    <h2>Problem Description:</h2>
-    <p>You are tasked with implementing the core game logic for a classic 3x3 Tic Tac Toe game. This will be part of a larger learning module on game development or algorithmic thinking.Your goal is to build a game engine that allows two players to play against each other in turns, detects winning conditions, and prevents invalid moves.</p>
-    <p>You must write a program with the following features:</p>
-
-    <h2>Functional Requirements:</h2>
-    <p>Initialize an empty 3x3 board.<br>
-    Alternate between Player X and Player O.<br>
-    Accept input as a coordinate pair (row, column) for moves.<br>
-    Validate moves:<br>
-    • Reject moves to already occupied cells.<br>
-    • Reject out-of-bound moves.<br>
-    Display the current state of the board after each move.<br>
-    Detect and declare:<br>
-    • A winner if a player aligns three of their marks (horizontal, vertical, or diagonal).<br>
-    • A draw if all cells are filled with no winner.</p>
-
-    <h2>Input Format:</h2>
-    <p>The game accepts a pair of integers for each turn:<br>
-    Example:<br>
-    Enter your move (row and column): 1 2<br>
-    (Meaning row 1, column 2)<br>
-    The first player is always X.</p>
-
-    <h2>Output Format:</h2>
-    <p>A board printed after every valid move.<br>
-    A message printed when a player wins or the game ends in a draw.<br>
-    Example:<br>
-    Player X wins!<br>
-    or<br>
-    Game is a draw.</p>
-  `;
 
 export default function PracticumExamPage() {
   const type = ExamType.PRACTICUM;
@@ -68,6 +32,12 @@ export default function PracticumExamPage() {
   const assessmentEditorRef = useRef<{ submit: () => void } | null>(null);
   const rubricsEditorRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
+
+  // State for repeater items
+  const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean }>>([]);
+  const [rubricsItems, setRubricsItems] = useState<Array<{ id: string; content: string }>>([]);
+  const [assessmentInitialized, setAssessmentInitialized] = useState(false);
+  const [rubricsInitialized, setRubricsInitialized] = useState(false);
 
   // Debug refs and examId
   React.useEffect(() => {
@@ -111,6 +81,98 @@ export default function PracticumExamPage() {
   // Get timeslots data to check if any exist
   const { data: timeslotsResponse } = useExamTimeslots(examId, { page: 1, limit: 1 });
   const hasTimeslots = timeslotsResponse?.data && timeslotsResponse.data.length > 0;
+
+  // Initialize items from exam data (must be after exam is defined)
+  React.useEffect(() => {
+    if (assessmentInitialized || !exam) return;
+    
+    if (exam.problem?.questions && Array.isArray(exam.problem.questions)) {
+      // If we have questions array (even if empty), use it
+      if (exam.problem.questions.length > 0) {
+        setAssessmentItems(
+          exam.problem.questions.map((q) => ({
+            id: q.id || `editor-${Date.now()}-${Math.random()}`,
+            content: q.content || "",
+            isRequired: q.required || false,
+          }))
+        );
+      } else {
+        // Empty array - initialize with one empty item
+        setAssessmentItems([
+          {
+            id: `editor-${Date.now()}`,
+            content: "",
+            isRequired: false,
+          },
+        ]);
+      }
+      setAssessmentInitialized(true);
+    } else if (exam.problem?.description) {
+      // Legacy: If we have old description format, convert to single question
+      setAssessmentItems([
+        {
+          id: `editor-${Date.now()}`,
+          content: exam.problem.description,
+          isRequired: false,
+        },
+      ]);
+      setAssessmentInitialized(true);
+    } else {
+      // No problem data - initialize with empty content
+      setAssessmentItems([
+        {
+          id: `editor-${Date.now()}`,
+          content: "",
+          isRequired: false,
+        },
+      ]);
+      setAssessmentInitialized(true);
+    }
+  }, [exam?.problem?.questions, exam?.problem?.description, exam, assessmentInitialized]);
+
+  React.useEffect(() => {
+    if (rubricsInitialized || !exam) return;
+    
+    if (exam.rubric?.criteria && Array.isArray(exam.rubric.criteria)) {
+      // If we have criteria array (even if empty), use it
+      if (exam.rubric.criteria.length > 0) {
+        const criteriaArray = exam.rubric.criteria as Array<{ id?: string; content: string; order?: number }>;
+        setRubricsItems(
+          criteriaArray.map((c) => ({
+            id: c.id || `editor-${Date.now()}-${Math.random()}`,
+            content: c.content || "",
+          }))
+        );
+      } else {
+        // Empty array - initialize with one empty item
+        setRubricsItems([
+          {
+            id: `editor-${Date.now()}`,
+            content: "",
+          },
+        ]);
+      }
+      setRubricsInitialized(true);
+    } else if (exam.rubric?.instructions) {
+      // Legacy: If we have old instructions format, convert to single criterion
+      setRubricsItems([
+        {
+          id: `editor-${Date.now()}`,
+          content: exam.rubric.instructions,
+        },
+      ]);
+      setRubricsInitialized(true);
+    } else {
+      // No rubric data - initialize with empty item
+      setRubricsItems([
+        {
+          id: `editor-${Date.now()}`,
+          content: "",
+        },
+      ]);
+      setRubricsInitialized(true);
+    }
+  }, [exam?.rubric?.criteria, exam?.rubric?.instructions, exam, rubricsInitialized]);
 
   // Tab navigation logic
   const currentTabIndex = examTabs[type].findIndex(
@@ -331,67 +393,23 @@ export default function PracticumExamPage() {
   };
 
   // Handle assessment content updates
-  const handleUpdateAssessment = (content: string) => {
+  const handleUpdateAssessment = (items: Array<{ id: string; content: string; isRequired?: boolean }>) => {
     if (!examId) {
       console.error("No exam ID found for updating assessment");
       return;
     }
 
-    const parseProblemContent = (htmlContent: string) => {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, "text/html");
+    // Format items according to the new DTO structure
+    const questions = items.map((item, index) => ({
+      id: item.id,
+      content: item.content,
+      required: item.isRequired || false,
+      order: index + 1,
+    }));
 
-      const title =
-        doc.querySelector("h1")?.textContent?.replace("Problem Title: ", "") ||
-        "Assessment Problem";
-      
-      // Find description by looking for h2 with "Problem Description:" text
-      const descriptionHeading = Array.from(doc.querySelectorAll("h2")).find(
-        (h2) => h2.textContent?.includes("Problem Description:")
-      );
-      const description = descriptionHeading?.nextElementSibling?.textContent ||
-        doc.querySelector("p")?.textContent ||
-        "";
-
-      // Find functional requirements by looking for h2 with "Functional Requirements:" text
-      const requirementsHeading = Array.from(doc.querySelectorAll("h2")).find(
-        (h2) => h2.textContent?.includes("Functional Requirements:")
-      );
-      const functionalRequirements: string[] = [];
-      
-      if (requirementsHeading) {
-        let nextElement = requirementsHeading.nextElementSibling;
-        while (nextElement && nextElement.tagName !== "H2") {
-          if (nextElement.tagName === "P" && nextElement.textContent?.trim()) {
-            functionalRequirements.push(nextElement.textContent.trim());
-          }
-          nextElement = nextElement.nextElementSibling;
-        }
-      }
-
-      // Find input format by looking for h2 with "Input Format:" text
-      const inputHeading = Array.from(doc.querySelectorAll("h2")).find(
-        (h2) => h2.textContent?.includes("Input Format:")
-      );
-      const inputFormat = inputHeading?.nextElementSibling?.textContent || "";
-
-      // Find output format by looking for h2 with "Output Format:" text
-      const outputHeading = Array.from(doc.querySelectorAll("h2")).find(
-        (h2) => h2.textContent?.includes("Output Format:")
-      );
-      const outputFormat = outputHeading?.nextElementSibling?.textContent || "";
-
-      return {
-        title,
-        description: htmlContent,
-        functionalRequirements,
-        inputFormat,
-        outputFormat,
-        testCases: [],
-      };
+    const problemData = {
+      questions,
     };
-
-    const problemData = parseProblemContent(content);
 
     updateProblem({
       examId,
@@ -400,61 +418,22 @@ export default function PracticumExamPage() {
   };
 
   // Handle rubrics content updates
-  const handleUpdateRubrics = (content: string) => {
+  const handleUpdateRubrics = (items: Array<{ id: string; content: string }>) => {
     if (!examId) {
       console.error("No exam ID found for updating rubrics");
       return;
     }
 
-    const parseRubricContent = (htmlContent: string) => {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, "text/html");
+    // Format items according to the new DTO structure
+    const criteria = items.map((item, index) => ({
+      id: item.id,
+      content: item.content,
+      order: index + 1,
+    }));
 
-      const title =
-        doc.querySelector("h1")?.textContent?.replace("Rubric Title: ", "") ||
-        "Assessment Rubric";
-      
-      // Find instructions by looking for h2 with "Instructions:" text
-      const instructionsHeading = Array.from(doc.querySelectorAll("h2")).find(
-        (h2) => h2.textContent?.includes("Instructions:")
-      );
-      const instructions = instructionsHeading?.nextElementSibling?.textContent ||
-        doc.querySelector("p")?.textContent ||
-        "";
-
-      const criteria: Record<string, { maxPoints: number; criteria: string }> =
-        {};
-      const criteriaElements = doc.querySelectorAll("h3, h4");
-
-      criteriaElements.forEach((element) => {
-        const criteriaName = element.textContent?.trim();
-        if (criteriaName) {
-          const nextElement = element.nextElementSibling;
-          const criteriaText = nextElement?.textContent?.trim() || "";
-          const pointsMatch = criteriaText.match(/(\d+)\s*points?/i);
-          const maxPoints = pointsMatch ? parseInt(pointsMatch[1]) : 10;
-
-          criteria[criteriaName] = {
-            maxPoints,
-            criteria: criteriaText,
-          };
-        }
-      });
-
-      const totalPoints = Object.values(criteria).reduce(
-        (sum, criterion) => sum + criterion.maxPoints,
-        0
-      );
-
-      return {
-        title,
-        instructions,
-        criteria,
-        totalPoints,
-      };
+    const rubricData = {
+      criteria,
     };
-
-    const rubricData = parseRubricContent(content);
 
     updateRubric({
       examId,
@@ -564,20 +543,28 @@ export default function PracticumExamPage() {
           </TabsContent>
 
           <TabsContent value="assessment" className="h-full">
-            <Editor
+            <EditorRepeater
               key={`assessment-${examId}`}
-              defaultValue={exam?.problem?.description || assessmentContent}
-              onSubmit={handleUpdateAssessment}
+              items={assessmentItems}
+              onChange={(items) => {
+                setAssessmentItems(items);
+                // Auto-save on change (optional, or remove this and only save on submit)
+              }}
+              showRequiredToggle={true}
               isLoading={isUpdatingProblem}
               editorRef={assessmentEditorRef}
             />
           </TabsContent>
 
           <TabsContent value="rubrics" className="h-full">
-            <Editor
+            <EditorRepeater
               key={`rubrics-${examId}`}
-              defaultValue={exam?.rubric?.instructions || ""}
-              onSubmit={handleUpdateRubrics}
+              items={rubricsItems}
+              onChange={(items) => {
+                setRubricsItems(items);
+                // Auto-save on change (optional, or remove this and only save on submit)
+              }}
+              showRequiredToggle={false}
               isLoading={isUpdatingRubric}
               editorRef={rubricsEditorRef}
             />
@@ -628,29 +615,15 @@ export default function PracticumExamPage() {
                   } else if (currentIndex === 1) {
                     // Assessment tab - trigger editor submission and move to next tab
                     console.log("Triggering assessment editor submission");
-                    if (assessmentEditorRef.current) {
-                      assessmentEditorRef.current.submit();
-                      // Move to next tab after submission
-                      setTimeout(() => handleNext(), 100);
-                    } else {
-                      console.log(
-                        "assessmentEditorRef.current is null, moving to next tab"
-                      );
-                      handleNext();
-                    }
+                    handleUpdateAssessment(assessmentItems);
+                    // Move to next tab after submission
+                    setTimeout(() => handleNext(), 100);
                   } else if (currentIndex === 2) {
                     // Rubrics tab - trigger editor submission and move to next tab
                     console.log("Triggering rubrics editor submission");
-                    if (rubricsEditorRef.current) {
-                      rubricsEditorRef.current.submit();
-                      // Move to next tab after submission
-                      setTimeout(() => handleNext(), 100);
-                    } else {
-                      console.log(
-                        "rubricsEditorRef.current is null, moving to next tab"
-                      );
-                      handleNext();
-                    }
+                    handleUpdateRubrics(rubricsItems);
+                    // Move to next tab after submission
+                    setTimeout(() => handleNext(), 100);
                   } else if (currentIndex === 3) {
                     // Timeslots tab - check if timeslots exist before moving to next tab
                     console.log("Moving from timeslots tab to next tab");
