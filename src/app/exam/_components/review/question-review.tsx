@@ -30,25 +30,19 @@ export function QuestionReview({
     // Check if this option key was selected by the user
     const isUserSelected = userAnswers.includes(optionKey.toUpperCase());
     
-    // Only check if this is the correct answer if the user selected it
-    // We don't want to reveal the correct answer if the user didn't select it
-    let isCorrect = false;
-    if (isUserSelected && question.correctAnswer?.answer) {
-      const correctAnswerStr = String(question.correctAnswer.answer).trim();
-      const correctAnswers: string[] = correctAnswerStr.includes(',')
-        ? correctAnswerStr.split(',').map(a => a.trim().toUpperCase())
-        : [correctAnswerStr.toUpperCase()];
-      
-      isCorrect = correctAnswers.includes(optionKey.toUpperCase());
-    }
-
-    // Only highlight the user's selected option.
-    if (isUserSelected && isCorrect) {
-      return "border-green-500 bg-green-50";
-    }
-
-    if (isUserSelected && !isCorrect) {
-      return "border-red-500 bg-red-50";
+    // For multiple-choice questions with multiple selections:
+    // If the overall question is incorrect, show ALL user-selected options in red
+    // This prevents revealing which parts of their answer were correct
+    // Only show green when the entire answer is correct
+    if (isUserSelected) {
+      if (question.isCorrect) {
+        // Entire answer is correct - show all selected options in green
+        return "border-green-500 bg-green-50";
+      } else {
+        // Entire answer is incorrect - show all selected options in red
+        // This applies even if some individual selections were correct
+        return "border-red-500 bg-red-50";
+      }
     }
 
     return "border-gray-300 hover:bg-gray-50";
@@ -112,25 +106,31 @@ export function QuestionReview({
 
       {/* True/False Questions */}
       {question.questionType === "true_false" && (
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
           {['True', 'False'].map((option) => {
             const optionKey = option.toLowerCase();
             const isUserAnswer = question.userAnswer?.toLowerCase() === optionKey;
-            const isCorrectAnswer = question.correctAnswer.answer.toLowerCase() === optionKey;
-
+            
+            // Apply the same logic as multiple choice:
+            // If the overall question is incorrect, show the user's selection in red
+            // Only show green when the entire answer is correct
             let style = "border-gray-300 hover:bg-gray-50";
-            if (isUserAnswer && isCorrectAnswer) {
-              style = "border-green-500 bg-green-50";
-            } else if (isUserAnswer && !isCorrectAnswer) {
-              style = "border-red-500 bg-red-50";
+            if (isUserAnswer) {
+              if (question.isCorrect) {
+                // Entire answer is correct - show selected option in green
+                style = "border-green-500 bg-green-50";
+              } else {
+                // Entire answer is incorrect - show selected option in red
+                style = "border-red-500 bg-red-50";
+              }
             }
 
             return (
               <div
                 key={option}
-                className={`relative flex items-center justify-between p-4 border-2 rounded-lg transition-colors ${style}`}
+                className={`relative flex items-center gap-3 px-4 py-3 border-2 rounded-lg transition-colors ${style}`}
               >
-                <span className="text-sm font-medium">{option}</span>
+                <span className="text-sm flex-1">{option}</span>
               </div>
             );
           })}

@@ -420,18 +420,28 @@ export default function StartExamPage({ params }: ExamPageProps) {
     if (currentQuestion && session && formattedQuestion && currentAnswer) {
       const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000); // Convert to seconds
 
-      // For multiple choice and true/false, ensure answer is in option key format (A, B, C, D)
       let finalAnswer = currentAnswer;
-      if (
-        (currentQuestion.questionType === "multiple_choice" ||
-          currentQuestion.questionType === "true_false") &&
-        formattedQuestion.optionKeys
-      ) {
+      
+      // Handle true/false questions separately - send "true" or "false" (lowercase)
+      if (currentQuestion.questionType === "true_false") {
+        const answerStr = String(currentAnswer).trim();
+        // Convert "True"/"False" to lowercase "true"/"false"
+        if (answerStr.toLowerCase() === "true" || answerStr === "True") {
+          finalAnswer = "true";
+        } else if (answerStr.toLowerCase() === "false" || answerStr === "False") {
+          finalAnswer = "false";
+        } else {
+          // Fallback: keep as is if it's already in the correct format
+          finalAnswer = answerStr.toLowerCase();
+        }
+      }
+      // For multiple choice, ensure answer is in option key format (A, B, C, D)
+      else if (currentQuestion.questionType === "multiple_choice" && formattedQuestion.optionKeys) {
         const optionKeys = formattedQuestion.optionKeys;
         const options = formattedQuestion.options || [];
         
         // Handle multiple choice answers (comma-separated)
-        if (currentQuestion.questionType === "multiple_choice" && typeof currentAnswer === 'string' && currentAnswer.includes(',')) {
+        if (typeof currentAnswer === 'string' && currentAnswer.includes(',')) {
           // Split comma-separated answers
           const answers = currentAnswer.split(',').map(a => a.trim());
           // Convert each answer to key if it's not already a key

@@ -43,28 +43,19 @@ export function InlineQuestionReview({
     // Compare with uppercase to handle case differences
     const isUserSelected = userAnswers.includes(optionKey.toUpperCase());
     
-    // Only check if this is the correct answer if the user selected it
-    // We don't want to reveal the correct answer if the user didn't select it
-    let isCorrect = false;
-    if (isUserSelected && correctAnswerRaw) {
-      const correctAnswers: string[] = Array.isArray(correctAnswerRaw)
-        ? correctAnswerRaw.map(String).map(a => a.trim().toUpperCase())
-        : typeof correctAnswerRaw === 'string'
-          ? correctAnswerRaw.split(',').map(a => a.trim().toUpperCase())
-          : [String(correctAnswerRaw).trim().toUpperCase()];
-      
-      isCorrect = correctAnswers.includes(optionKey.toUpperCase());
-    }
-
-    // Apply styling based on user's selection
-    if (isUserSelected && isCorrect) {
-      // User selected this option and it's correct - show green
-      return "border-[1.5px] border-green-400 bg-green-50";
-    }
-
-    if (isUserSelected && !isCorrect) {
-      // User selected this option but it's incorrect - show red
-      return "border-[1.5px] border-red-400 bg-red-50";
+    // For multiple-choice questions with multiple selections:
+    // If the overall question is incorrect, show ALL user-selected options in red
+    // This prevents revealing which parts of their answer were correct
+    // Only show green when the entire answer is correct
+    if (isUserSelected) {
+      if (question.isCorrect) {
+        // Entire answer is correct - show all selected options in green
+        return "border-[1.5px] border-green-400 bg-green-50";
+      } else {
+        // Entire answer is incorrect - show all selected options in red
+        // This applies even if some individual selections were correct
+        return "border-[1.5px] border-red-400 bg-red-50";
+      }
     }
 
     // Default - user didn't select this option (don't reveal if it's correct)
@@ -101,7 +92,6 @@ export function InlineQuestionReview({
             <div className="grid grid-cols-2 gap-3 pt-2">
               {Object.entries(question.options).map(([key, value], index) => {
                 const style = getOptionStyle(key);
-                console.log(`Rendering option ${key} with style:`, style);
                 return (
                   <div
                     key={key}
@@ -137,25 +127,31 @@ export function InlineQuestionReview({
 
           {/* True/False Questions */}
           {question.questionType === "true_false" && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 pt-2">
               {['True', 'False'].map((option) => {
                 const optionKey = option.toLowerCase();
                 const isUserAnswer = question.userAnswer?.toLowerCase() === optionKey;
-                const isCorrectAnswer = typeof correctAnswerRaw === 'string' && correctAnswerRaw.toLowerCase() === optionKey;
                 
-                let style = "border border-gray-200 bg-white";
-                if (isCorrectAnswer) {
-                  style = "border-2 border-green-500 bg-green-50";
-                } else if (isUserAnswer && !isCorrectAnswer) {
-                  style = "border-2 border-red-500 bg-red-50";
+                // Apply the same logic as multiple choice:
+                // If the overall question is incorrect, show the user's selection in red
+                // Only show green when the entire answer is correct
+                let style = "border border-gray-200 bg-gray-50/30";
+                if (isUserAnswer) {
+                  if (question.isCorrect) {
+                    // Entire answer is correct - show selected option in green
+                    style = "border-[1.5px] border-green-400 bg-green-50";
+                  } else {
+                    // Entire answer is incorrect - show selected option in red
+                    style = "border-[1.5px] border-red-400 bg-red-50";
+                  }
                 }
 
                 return (
                   <div
                     key={option}
-                    className={`relative flex items-center justify-between p-4 rounded-lg transition-all ${style}`}
+                    className={`flex items-center gap-3 px-5 py-[14px] rounded-xl transition-colors ${style}`}
                   >
-                    <span className="text-sm font-medium">{option}</span>
+                    <span className="text-[14px] text-gray-700 leading-relaxed">{option}</span>
                   </div>
                 );
               })}
