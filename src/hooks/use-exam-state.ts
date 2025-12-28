@@ -29,6 +29,8 @@ export interface BaseQuestion {
 export interface MultipleChoiceQuestion extends BaseQuestion {
   type: "multiple_choice";
   options: string[];
+  optionsMap?: Record<string, string>; // Maps option value to option key (e.g., "43" -> "C")
+  optionKeys?: string[]; // Array of option keys in order (e.g., ["A", "B", "C", "D"])
   answer?: string;
 }
 

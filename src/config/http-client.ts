@@ -87,13 +87,40 @@ httpClient.interceptors.response.use(
     return response;
   },
   (error) => {
-    console.error("🌐 HTTP Error:", {
-      url: error.config?.url,
-      method: error.config?.method,
-      status: error.response?.status,
-      data: error.response?.data,
-      message: error.message,
-    });
+    // Enhanced error logging to handle all error types
+    const errorDetails: any = {
+      message: error?.message || "Unknown error",
+    };
+
+    // Axios-specific error properties
+    if (error?.config) {
+      errorDetails.url = error.config.url;
+      errorDetails.method = error.config.method;
+      errorDetails.baseURL = error.config.baseURL;
+      errorDetails.fullURL = error.config.baseURL && error.config.url
+        ? error.config.baseURL + error.config.url
+        : undefined;
+    }
+
+    // Response error properties
+    if (error?.response) {
+      errorDetails.status = error.response.status;
+      errorDetails.statusText = error.response.statusText;
+      errorDetails.data = error.response.data;
+      errorDetails.headers = error.response.headers;
+    }
+
+    // Network/request errors
+    if (error?.code) {
+      errorDetails.code = error.code;
+    }
+    if (error?.request) {
+      errorDetails.request = "Request made but no response received";
+    }
+
+    // Log the full error object for debugging
+    console.error("🌐 HTTP Error:", errorDetails);
+    console.error("🌐 Full Error Object:", error);
 
     // Handle 401/403 errors globally
     if (error.response?.status === 401) {

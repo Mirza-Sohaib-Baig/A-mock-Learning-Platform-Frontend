@@ -12,14 +12,14 @@ export function InlineQuestionReview({
   question,
   questionNumber,
 }: InlineQuestionReviewProps) {
-  // Debug logging to see what data we're getting
-  console.log(`Question ${questionNumber} data:`, {
-    questionId: question.questionId,
-    userAnswer: question.userAnswer,
-    correctAnswer: question.correctAnswer,
-    isCorrect: question.isCorrect,
-    options: question.options
-  });
+  // Debug logging to see what data we're getting (can be removed in production)
+  // console.log(`Question ${questionNumber} data:`, {
+  //   questionId: question.questionId,
+  //   userAnswer: question.userAnswer,
+  //   correctAnswer: question.correctAnswer,
+  //   isCorrect: question.isCorrect,
+  //   options: question.options
+  // });
 
   // Guarded correct answer raw value available to helpers and JSX
   const correctAnswerRaw = (question.correctAnswer && (question.correctAnswer as any).answer) ?? null;
@@ -29,59 +29,45 @@ export function InlineQuestionReview({
   };
 
   const getOptionStyle = (optionKey: string) => {
-    // Get the option text for comparison
-    const optionText = question.options?.[optionKey];
+    // Parse user answer - handle comma-separated string or single value
+    // The userAnswer from API should be option keys (A, B, C, D) or comma-separated keys
+    const userAnswerStr = question.userAnswer 
+      ? String(question.userAnswer).trim() 
+      : '';
     
-    // Parse user answer - handle comma-separated string
-    const userAnswers: string[] = typeof question.userAnswer === 'string' 
-      ? question.userAnswer.split(',').map(a => a.trim())
-      : Array.isArray(question.userAnswer) 
-        ? (question.userAnswer as any[]).map(String)
-        : question.userAnswer ? [String(question.userAnswer)] : [];
+    const userAnswers: string[] = userAnswerStr
+      ? userAnswerStr.split(',').map(a => a.trim().toUpperCase())
+      : [];
     
-    // Parse correct answer - use top-level guarded value
-    const correctAnswers: string[] = Array.isArray(correctAnswerRaw)
-      ? correctAnswerRaw.map(String)
-      : typeof correctAnswerRaw === 'string'
-        ? correctAnswerRaw.split(',').map(a => a.trim())
-        : correctAnswerRaw ? [String(correctAnswerRaw)] : [];
+    // Check if this option key was selected by the user
+    // Compare with uppercase to handle case differences
+    const isUserSelected = userAnswers.includes(optionKey.toUpperCase());
     
-    // Check if this option was selected by user
-    const isUserAnswer = userAnswers.includes(optionKey) || 
-                        userAnswers.includes(optionKey.toLowerCase()) ||
-                        userAnswers.includes(optionKey.toUpperCase()) ||
-                        (optionText && userAnswers.includes(optionText));
-    
-    // Check if this option is correct
-    const isCorrectAnswer = correctAnswers.includes(optionKey) ||
-                 correctAnswers.includes(optionKey.toLowerCase()) ||
-                 correctAnswers.includes(optionKey.toUpperCase()) ||
-                 (optionText && correctAnswers.includes(optionText));
+    // Only check if this is the correct answer if the user selected it
+    // We don't want to reveal the correct answer if the user didn't select it
+    let isCorrect = false;
+    if (isUserSelected && correctAnswerRaw) {
+      const correctAnswers: string[] = Array.isArray(correctAnswerRaw)
+        ? correctAnswerRaw.map(String).map(a => a.trim().toUpperCase())
+        : typeof correctAnswerRaw === 'string'
+          ? correctAnswerRaw.split(',').map(a => a.trim().toUpperCase())
+          : [String(correctAnswerRaw).trim().toUpperCase()];
+      
+      isCorrect = correctAnswers.includes(optionKey.toUpperCase());
+    }
 
-    // Only highlight the user's selected option: green if user's selection is correct, red if incorrect
-    const isUserSelected = userAnswers.includes(optionKey) || userAnswers.includes(optionText);
-    console.log(`Option ${optionKey} (${optionText}):`, {
-      isUserAnswer,
-      isCorrectAnswer,
-      userAnswers,
-      correctAnswers,
-      userAnswer: question.userAnswer,
-      correctAnswer: correctAnswerRaw,
-      optionText
-    });
-
-    if (isUserSelected && isCorrectAnswer) {
-      console.log(`Applying GREEN style to user-selected option ${optionKey}`);
+    // Apply styling based on user's selection
+    if (isUserSelected && isCorrect) {
+      // User selected this option and it's correct - show green
       return "border-[1.5px] border-green-400 bg-green-50";
     }
 
-    if (isUserSelected && !isCorrectAnswer) {
-      console.log(`Applying RED style to user-selected option ${optionKey}`);
+    if (isUserSelected && !isCorrect) {
+      // User selected this option but it's incorrect - show red
       return "border-[1.5px] border-red-400 bg-red-50";
     }
 
-    // Default - very light gray border
-    console.log(`Applying DEFAULT style to option ${optionKey}`);
+    // Default - user didn't select this option (don't reveal if it's correct)
     return "border border-gray-200 bg-gray-50/30";
   };
 

@@ -17,15 +17,37 @@ export function QuestionReview({
   const optionLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   const getOptionStyle = (optionKey: string) => {
-    const isUserAnswer = question.userAnswer === optionKey;
-    const isCorrectAnswer = question.correctAnswer.answer === optionKey;
+    // Parse user answer - handle comma-separated string or single value
+    // The userAnswer from API should be option keys (A, B, C, D) or comma-separated keys
+    const userAnswerStr = question.userAnswer 
+      ? String(question.userAnswer).trim() 
+      : '';
+    
+    const userAnswers: string[] = userAnswerStr
+      ? userAnswerStr.split(',').map(a => a.trim().toUpperCase())
+      : [];
+    
+    // Check if this option key was selected by the user
+    const isUserSelected = userAnswers.includes(optionKey.toUpperCase());
+    
+    // Only check if this is the correct answer if the user selected it
+    // We don't want to reveal the correct answer if the user didn't select it
+    let isCorrect = false;
+    if (isUserSelected && question.correctAnswer?.answer) {
+      const correctAnswerStr = String(question.correctAnswer.answer).trim();
+      const correctAnswers: string[] = correctAnswerStr.includes(',')
+        ? correctAnswerStr.split(',').map(a => a.trim().toUpperCase())
+        : [correctAnswerStr.toUpperCase()];
+      
+      isCorrect = correctAnswers.includes(optionKey.toUpperCase());
+    }
 
     // Only highlight the user's selected option.
-    if (isUserAnswer && isCorrectAnswer) {
+    if (isUserSelected && isCorrect) {
       return "border-green-500 bg-green-50";
     }
 
-    if (isUserAnswer && !isCorrectAnswer) {
+    if (isUserSelected && !isCorrect) {
       return "border-red-500 bg-red-50";
     }
 
@@ -71,7 +93,6 @@ export function QuestionReview({
                 {optionLabels[index]}.
               </span>
               <span className="text-sm flex-1">{value}</span>
-              {getOptionIcon(key)}
             </div>
           ))}
         </div>
@@ -110,8 +131,6 @@ export function QuestionReview({
                 className={`relative flex items-center justify-between p-4 border-2 rounded-lg transition-colors ${style}`}
               >
                 <span className="text-sm font-medium">{option}</span>
-                {isUserAnswer && isCorrectAnswer && <Check className="h-4 w-4 text-green-600" />}
-                {isUserAnswer && !isCorrectAnswer && <X className="h-4 w-4 text-red-600" />}
               </div>
             );
           })}
