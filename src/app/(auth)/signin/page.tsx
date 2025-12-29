@@ -26,15 +26,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { signinSchema, type SigninFormData } from "./schema";
 
 export default function SigninPage() {
   const router = useRouter();
   const setMenues = useSidebar((state) => state.setMenues);
   const setUser = useUser((state) => state.setUser);
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SigninFormData>({
     resolver: zodResolver(signinSchema),
     defaultValues: {
@@ -210,10 +212,10 @@ export default function SigninPage() {
 
       {/* Header */}
       <div className="space-y-2">
-        <h1 className="text-[31px] font-semibold text-black leading-[36px]">
+        <h1 className="text-[31px] font-semibold text-black dark:text-foreground leading-[36px]">
           Sign in
         </h1>
-        <p className="text-[13px] font-medium text-[#666] leading-[19px]">
+        <p className="text-[13px] font-medium text-[#666] dark:text-muted-foreground leading-[19px]">
           Handled by Auth0
         </p>
       </div>
@@ -231,7 +233,7 @@ export default function SigninPage() {
                     <Input
                       placeholder="Email"
                       {...field}
-                      className="h-[37px] border border-[#E4E4E4] rounded-[5.732px] px-5 text-[14px] placeholder:text-[#9F9F9F] bg-white"
+                      className="h-[37px] border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-5 text-[14px] placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground bg-white dark:bg-input text-foreground"
                     />
                   </div>
                 </FormControl>
@@ -248,11 +250,23 @@ export default function SigninPage() {
                 <FormControl>
                   <div className="relative">
                     <Input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       placeholder="Password"
                       {...field}
-                      className="h-[37px] border border-[#E4E4E4] rounded-[5.732px] px-5 text-[14px] placeholder:text-[#9F9F9F] bg-white"
+                      className="h-[37px] border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-5 pr-10 text-[14px] placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground bg-white dark:bg-input text-foreground"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9F9F9F] dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground transition-colors"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
                   </div>
                 </FormControl>
                 <FormMessage />
@@ -271,19 +285,19 @@ export default function SigninPage() {
 
       {/* Register Link */}
       <p className="text-[12px] leading-[19px]">
-        <span className="text-[#666] font-normal">
+        <span className="text-[#666] dark:text-muted-foreground font-normal">
           Don&apos;t have account?{" "}
         </span>
-        <Link href="/signup" className="text-[#0C5FED] font-bold">
+        <Link href="/signup" className="text-[#0C5FED] dark:text-primary font-bold">
           Register Now
         </Link>
       </p>
 
       {/* Divider */}
       <div className="flex items-center space-x-4">
-        <div className="flex-1 h-px bg-[#E4E4E4]"></div>
-        <span className="text-[14px] text-[#666] font-medium">Or</span>
-        <div className="flex-1 h-px bg-[#E4E4E4]"></div>
+        <div className="flex-1 h-px bg-[#E4E4E4] dark:bg-border"></div>
+        <span className="text-[14px] text-[#666] dark:text-muted-foreground font-medium">Or</span>
+        <div className="flex-1 h-px bg-[#E4E4E4] dark:bg-border"></div>
       </div>
 
       {/* Google Sign-in */}
@@ -293,7 +307,7 @@ export default function SigninPage() {
             type="button"
             variant="outline"
             onClick={handleGoogleSignin}
-            className="w-full h-[37px] border border-[#E4E4E4] bg-gray-100 hover:bg-gray-100 rounded-[5.732px] text-[14px] font-medium text-[#999] cursor-not-allowed opacity-60"
+            className="w-full h-[37px] border border-[#E4E4E4] dark:border-border bg-gray-100 dark:bg-muted hover:bg-gray-100 dark:hover:bg-muted rounded-[5.732px] text-[14px] font-medium text-[#999] dark:text-muted-foreground cursor-not-allowed opacity-60"
           >
             <div className="flex items-center justify-center space-x-3">
               <GoogleIcon size={28} className="w-7 h-7" />
@@ -318,7 +332,7 @@ export default function SigninPage() {
           height={19}
           className="w-[29px] h-[19px]"
         />
-        <span className="text-[14px] text-[#A7A7A7] font-medium">
+        <span className="text-[14px] text-[#A7A7A7] dark:text-muted-foreground font-medium">
           Powered by Nebula Academy
         </span>
       </div>
