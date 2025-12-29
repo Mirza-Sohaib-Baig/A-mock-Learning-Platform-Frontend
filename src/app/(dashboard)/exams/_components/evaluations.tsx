@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -166,12 +165,6 @@ export function Evaluations() {
                   <h3 className="text-base font-semibold text-gray-900">
                     {assessment.title}
                   </h3>
-                  <Badge
-                    variant="secondary"
-                    className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full"
-                  >
-                    RQ
-                  </Badge>
                 </div>
                 <Button
                   onClick={() => handleStart(assessment)}

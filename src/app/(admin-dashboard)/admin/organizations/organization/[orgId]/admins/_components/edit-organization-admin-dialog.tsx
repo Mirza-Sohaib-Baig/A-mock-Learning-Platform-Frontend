@@ -39,7 +39,8 @@ export function EditOrganizationAdminDialog({
         email: data.email || undefined,
         username: data.username || undefined,
         role: data.role,
-        isAdmin: data.isAdmin,
+        // admin status depends on selected role (field is not shown in UI)
+        isAdmin: String(data.role || "").toLowerCase() === "admin",
         status: data.status || "active",
       };
 

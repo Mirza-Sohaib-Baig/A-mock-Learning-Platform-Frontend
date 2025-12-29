@@ -129,6 +129,8 @@ export default function StartExamPage({ params }: ExamPageProps) {
       const actualAnswer = typeof userAnswer === "object" && userAnswer !== null && "answer" in userAnswer
         ? userAnswer.answer
         : userAnswer;
+      // For multiple choice, the API returns keys (A, B, C, D) - keep them as-is
+      // The component will handle conversion for display
       console.log("Setting current answer to:", actualAnswer);
       setCurrentAnswer(actualAnswer || "");
     } else {
@@ -213,6 +215,22 @@ export default function StartExamPage({ params }: ExamPageProps) {
         }
         return [];
       })(),
+      optionKeys: (() => {
+        // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
+        if (
+          currentQ.options &&
+          typeof currentQ.options === "object" &&
+          !Array.isArray(currentQ.options) &&
+          !("left" in currentQ.options) // Not a matching question
+        ) {
+          return Object.keys(currentQ.options as Record<string, string>);
+        }
+        // Handle array format (e.g., [{id: "a", text: "option text"}])
+        if (Array.isArray(currentQ.options)) {
+          return currentQ.options.map((opt: any) => opt.id);
+        }
+        return [];
+      })(),
       optionsMap: (() => {
         // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
         if (
@@ -221,11 +239,24 @@ export default function StartExamPage({ params }: ExamPageProps) {
           !Array.isArray(currentQ.options) &&
           !("left" in currentQ.options) // Not a matching question
         ) {
-          // For object format, map option text back to option key (A, B, C, D)
-          return Object.entries(
-            currentQ.options as Record<string, string>
-          ).reduce((acc, [key, value]) => {
-            acc[value] = key;
+          // Create a map from option key to option value
+          // This is used for converting answers back to keys
+          const optionsObj = currentQ.options as Record<string, string>;
+          const keys = Object.keys(optionsObj);
+          const values = Object.values(optionsObj);
+          
+          // Create reverse map: value -> key, but handle duplicates by using index
+          // Since we can't have duplicate keys in a map, we'll create a map that uses
+          // the combination of value and index to get the key
+          return keys.reduce((acc, key, index) => {
+            // Use a unique identifier: value + index
+            const uniqueId = `${values[index]}_${index}`;
+            acc[uniqueId] = key;
+            // Also map the value directly for backward compatibility
+            // But prioritize the first occurrence
+            if (!acc[values[index]]) {
+              acc[values[index]] = key;
+            }
             return acc;
           }, {} as Record<string, string>);
         }
@@ -245,6 +276,7 @@ export default function StartExamPage({ params }: ExamPageProps) {
       isMarkedForReview: localQuestion?.isMarkedForReview || false,
       marks: currentQ.points,
       // Use currentAnswer state if available, otherwise convert from API
+      // For multiple choice, we keep the answer as keys (A, B, C, D) for proper tracking
       answer: currentAnswer || (() => {
         const userAnswer = currentQ.userAnswer;
 
@@ -256,34 +288,16 @@ export default function StartExamPage({ params }: ExamPageProps) {
             ? userAnswer.answer
             : userAnswer;
 
-        // For multiple choice and true/false, convert ID back to text for display
+        // For multiple choice and true/false, the API returns keys (A, B, C, D)
+        // We keep them as keys for proper tracking (the component will handle display)
         if (
           (currentQ.questionType === "multiple_choice" ||
             currentQ.questionType === "true_false") &&
-          actualAnswer &&
-          currentQ.options
+          actualAnswer
         ) {
-          // Handle object format from API (e.g., {"A": "option text", "B": "option text"})
-          if (
-            typeof currentQ.options === "object" &&
-            !Array.isArray(currentQ.options) &&
-            !("left" in currentQ.options) // Not a matching question
-          ) {
-            // actualAnswer should be the key (A, B, C, D), return the text value
-            const optionsObj = currentQ.options as Record<
-              string,
-              string
-            >;
-            return optionsObj[actualAnswer as string] || actualAnswer;
-          }
-          // Handle array format (e.g., [{id: "a", text: "option text"}])
-          if (Array.isArray(currentQ.options)) {
-            return (
-              currentQ.options?.find(
-                (opt: any) => opt.id === actualAnswer
-              )?.text || actualAnswer
-            );
-          }
+          // Return the answer as-is (should be keys like "A", "B", "C", "D")
+          // The MultipleChoiceQuestion component will convert to values for display
+          return actualAnswer;
         }
 
         return actualAnswer;
@@ -406,21 +420,57 @@ export default function StartExamPage({ params }: ExamPageProps) {
     if (currentQuestion && session && formattedQuestion && currentAnswer) {
       const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000); // Convert to seconds
 
-      // For multiple choice and true/false, convert text back to option ID
       let finalAnswer = currentAnswer;
-      if (
-        (currentQuestion.questionType === "multiple_choice" ||
-          currentQuestion.questionType === "true_false") &&
-        formattedQuestion.optionsMap
-      ) {
+      
+      // Handle true/false questions separately - send "true" or "false" (lowercase)
+      if (currentQuestion.questionType === "true_false") {
+        const answerStr = String(currentAnswer).trim();
+        // Convert "True"/"False" to lowercase "true"/"false"
+        if (answerStr.toLowerCase() === "true" || answerStr === "True") {
+          finalAnswer = "true";
+        } else if (answerStr.toLowerCase() === "false" || answerStr === "False") {
+          finalAnswer = "false";
+        } else {
+          // Fallback: keep as is if it's already in the correct format
+          finalAnswer = answerStr.toLowerCase();
+        }
+      }
+      // For multiple choice, ensure answer is in option key format (A, B, C, D)
+      else if (currentQuestion.questionType === "multiple_choice" && formattedQuestion.optionKeys) {
+        const optionKeys = formattedQuestion.optionKeys;
+        const options = formattedQuestion.options || [];
+        
         // Handle multiple choice answers (comma-separated)
-        if (currentQuestion.questionType === "multiple_choice" && typeof currentAnswer === 'string' && currentAnswer.includes(',')) {
-          // Split comma-separated answers and convert each one
+        if (typeof currentAnswer === 'string' && currentAnswer.includes(',')) {
+          // Split comma-separated answers
           const answers = currentAnswer.split(',').map(a => a.trim());
-          finalAnswer = answers.map(a => formattedQuestion.optionsMap[a] || a).join(',');
+          // Convert each answer to key if it's not already a key
+          finalAnswer = answers.map(a => {
+            // If it's already a key, use it
+            if (optionKeys.includes(a)) {
+              return a;
+            }
+            // Otherwise, it's a value - find the key by index
+            const valueIndex = options.findIndex(opt => opt === a);
+            if (valueIndex !== -1 && optionKeys[valueIndex]) {
+              return optionKeys[valueIndex];
+            }
+            return a; // Fallback
+          }).join(',');
         } else {
           // Single answer
-          finalAnswer = formattedQuestion.optionsMap[currentAnswer as string] || currentAnswer;
+          const answer = currentAnswer as string;
+          // If it's already a key, use it
+          if (optionKeys.includes(answer)) {
+            finalAnswer = answer;
+          } else {
+            // Otherwise, it's a value - find the key by index
+            const valueIndex = options.findIndex(opt => opt === answer);
+            if (valueIndex !== -1 && optionKeys[valueIndex]) {
+              finalAnswer = optionKeys[valueIndex];
+            }
+            // Otherwise keep as is (fallback)
+          }
         }
       }
 

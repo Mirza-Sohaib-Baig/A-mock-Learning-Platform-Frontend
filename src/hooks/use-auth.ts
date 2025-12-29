@@ -20,12 +20,14 @@ import {
 } from "@/lib/role-utils";
 import { getDashboardRoute, checkPermission } from "@/lib/permission-helpers";
 import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
+import { flattenWhoamiPermissionsToLegacy } from "@/lib/whoami-flatten";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSidebar } from "./use-sidebar";
 import { useUser } from "./use-user";
 import { WhoamiResponse } from "@/types/whoami";
+import type { AuthUser } from "@/types/auth";
 
 interface AuthState {
   user: User | null;
@@ -77,12 +79,23 @@ export function useAuth() {
             email: whoamiData.email,
             username: whoamiData.username,
             roles: whoamiData.roles.map((r) => r.name),
-            permissions: [], // Will be empty - we use whoamiUser for permissions
+            // Keep legacy flat permissions populated so existing guards work
+            permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
             userOrganizations: whoamiData.userOrganizations,
           };
 
-          // Note: setUser expects AuthUser but we're using User structure in authState
-          // We'll store the whoami data in authState.whoamiUser instead
+          // Keep the global zustand user store in sync (components rely on it after refresh)
+          const authUser: AuthUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: "",
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: userData.permissions,
+            access_token: token,
+            userOrganizations: whoamiData.userOrganizations as any,
+          };
+          setUser(authUser);
 
           // Generate menu based on new whoami permissions
           const dynamicMenu = generateMenuFromWhoami(whoamiData);
@@ -217,12 +230,23 @@ export function useAuth() {
             email: whoamiData.email,
             username: whoamiData.username,
             roles: whoamiData.roles.map((r) => r.name),
-            permissions: [], // Will be empty - we use whoamiUser for permissions
+            // Keep legacy flat permissions populated so existing guards work
+            permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
             userOrganizations: whoamiData.userOrganizations,
           };
 
-          // Note: setUser expects AuthUser but we're using User structure in authState
-          // We'll store the whoami data in authState.whoamiUser instead
+          // Keep the global zustand user store in sync (components rely on it after refresh)
+          const authUser: AuthUser = {
+            userId: whoamiData.userId,
+            email: whoamiData.email,
+            username: whoamiData.username,
+            image: "",
+            roles: whoamiData.roles.map((r) => r.name),
+            permissions: userData.permissions,
+            access_token: token || "",
+            userOrganizations: whoamiData.userOrganizations as any,
+          };
+          setUser(authUser);
 
           // Generate menu based on new whoami permissions
           const dynamicMenu = generateMenuFromWhoami(whoamiData);

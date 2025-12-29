@@ -35,8 +35,10 @@ export function CreateOrganizationAdminDialog({
         username: data.username,
         password: data.password,
         organizationId: data.organizationId,
-        role: data.role || "admin",
-        isAdmin: data.isAdmin || true,
+        // role is selected from system-roles dropdown; value is role NAME
+        role: data.role,
+        // admin status depends on selected role
+        isAdmin: String(data.role || "").toLowerCase() === "admin",
       };
 
       console.log("Creating organization admin with data:", cleanedData);

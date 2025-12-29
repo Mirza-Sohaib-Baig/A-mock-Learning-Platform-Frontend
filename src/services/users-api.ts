@@ -97,6 +97,13 @@ export class UsersApiService {
     search?: string;
     role?: string;
     department?: string;
+    name?: string;
+    joinDateFrom?: string;
+    joinDateTo?: string;
+    organizationId?: string;
+    phoneNumber?: string;
+    employmentStatus?: string;
+    status?: string;
   } = {}): Promise<GetUsersResponse> {
     const response = await httpClient.get("/users", {
       params,

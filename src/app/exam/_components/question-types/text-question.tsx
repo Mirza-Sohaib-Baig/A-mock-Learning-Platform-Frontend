@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CKEditorComponent } from "@/components/ui/ckeditor";
 import {
   CodeQuestion,
   EssayQuestion,
@@ -53,34 +54,61 @@ export const TextQuestionComponent = memo<TextQuestionComponentProps>(
       return null;
     };
 
+    // Check if question contains HTML tags (for practicum exams)
+    const isHtmlQuestion = question.question && /<[a-z][\s\S]*>/i.test(question.question);
+    
+    // For code questions, use textarea; for others, use CKEditor
+    const useCKEditor = !isCode;
+
     return (
       <div className="space-y-4">
-        <p className="mb-4">{question.question}</p>
+        {/* Render question as HTML if it contains HTML, otherwise as plain text */}
+        {isHtmlQuestion ? (
+          <div 
+            className="mb-4 prose prose-sm md:prose-base max-w-none"
+            dangerouslySetInnerHTML={{ __html: question.question }}
+          />
+        ) : (
+          <p className="mb-4">{question.question}</p>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor={`question-${question.id}`}>
             {isCode ? "Code Answer" : isEssay ? "Essay Answer" : "Text Answer"}
           </Label>
-          <Textarea
-            id={`question-${question.id}`}
-            value={question.answer || ""}
-            onChange={(e) => handleAnswerChange(e.target.value)}
-            placeholder={getPlaceholder()}
-            maxLength={getMaxLength()}
-            rows={getRows()}
-            className={`font-mono ${isCode ? "bg-muted" : ""}`}
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>
-              {question.answer && typeof question.answer === "string"
-                ? question.answer.length
-                : 0}{" "}
-              / {getMaxLength()} characters
-            </span>
-            {isCode && getLanguage() && (
-              <span className="text-blue-600">Language: {getLanguage()}</span>
-            )}
-          </div>
+          
+          {useCKEditor ? (
+            <div className="border border-input rounded-lg bg-white">
+              <CKEditorComponent
+                value={question.answer || ""}
+                onChange={handleAnswerChange}
+                placeholder={getPlaceholder()}
+              />
+            </div>
+          ) : (
+            <>
+              <Textarea
+                id={`question-${question.id}`}
+                value={question.answer || ""}
+                onChange={(e) => handleAnswerChange(e.target.value)}
+                placeholder={getPlaceholder()}
+                maxLength={getMaxLength()}
+                rows={getRows()}
+                className={`font-mono ${isCode ? "bg-muted" : ""}`}
+              />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>
+                  {question.answer && typeof question.answer === "string"
+                    ? question.answer.length
+                    : 0}{" "}
+                  / {getMaxLength()} characters
+                </span>
+                {isCode && getLanguage() && (
+                  <span className="text-blue-600">Language: {getLanguage()}</span>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     );

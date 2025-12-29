@@ -80,17 +80,21 @@ export function RolesTable({ roles, selectedRoles, onSelectRole, onSelectAll }: 
                 {role.organizationName || "-"}
               </TableCell>
               <TableCell className="text-[#333] text-xs font-medium">
-                {(() => {
-                  let count = 0;
-                  Object.values(role.permissions).forEach(module => {
-                    Object.values(module).forEach(func => {
-                      Object.values(func).forEach(isEnabled => {
-                        if (isEnabled) count++;
+                {role.permissionCount !== undefined 
+                  ? role.permissionCount 
+                  : (() => {
+                      // Fallback: calculate count if permissionCount is not available
+                      if (!role.permissions) return 0;
+                      let count = 0;
+                      Object.values(role.permissions).forEach(module => {
+                        Object.values(module).forEach(func => {
+                          Object.values(func).forEach(isEnabled => {
+                            if (isEnabled) count++;
+                          });
+                        });
                       });
-                    });
-                  });
-                  return count;
-                })()}
+                      return count;
+                    })()}
               </TableCell>
               <TableCell>
                 <StatusBadge status={role.status === true ? "Active" : "Inactive"} />

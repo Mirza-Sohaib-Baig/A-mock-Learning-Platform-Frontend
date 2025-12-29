@@ -197,6 +197,7 @@ export interface RoleWithPermissions {
       };
     };
   };
+  permissionCount?: number; // Permission count from API
   organizationId?: string;
   organizationName?: string;
   createdAt?: string;

@@ -83,18 +83,19 @@ interface PreviewProps {
     createdAt: string;
     updatedAt: string;
     problem: {
-      title: string;
-      description: string;
-      functionalRequirements: string[];
-      inputFormat: string;
-      outputFormat: string;
-      testCases: any[];
+      title?: string;
+      description?: string;
+      functionalRequirements?: string[];
+      inputFormat?: string;
+      outputFormat?: string;
+      testCases?: any[];
+      questions?: Array<{ id?: string; content: string; required: boolean; order?: number }>;
     } | null;
     rubric: {
-      title: string;
-      criteria: Record<string, { maxPoints: number; criteria: string }>;
-      totalPoints: number;
-      instructions: string;
+      title?: string;
+      criteria?: Array<{ id?: string; content: string; order?: number }> | Record<string, { maxPoints: number; criteria: string }>;
+      totalPoints?: number;
+      instructions?: string;
     } | null;
     preview: {
       examId: string;
@@ -407,8 +408,12 @@ export default function Preview({
 
     // Use actual data from API response with null checks
     const duration = `${completeExam.duration || 0} minutes`;
-    // Show 1 if problem exists, 0 if not
-    const problemCount = completeExam.problem ? 1 : 0;
+    // Count questions if available, otherwise show 1 if problem exists, 0 if not
+    const problemCount = completeExam.problem?.questions 
+      ? completeExam.problem.questions.length 
+      : completeExam.problem 
+      ? 1 
+      : 0;
     const problems = problemCount.toString();
     const maxMarks = completeExam.examScore || "0";
     const passingScore = `${completeExam.passingScore || 0}%`;

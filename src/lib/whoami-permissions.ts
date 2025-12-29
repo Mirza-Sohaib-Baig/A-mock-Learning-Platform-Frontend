@@ -200,3 +200,11 @@ export function canEditOwnProfile(user: WhoamiResponse | null): boolean {
   return hasWhoamiPermission(user, "User", "Profile", "Edit");
 }
 
+/**
+ * Check if user is superadmin
+ * Checks for System.Superadmin.Manage permission in whoami structure
+ */
+export function isSuperadminFromWhoami(user: WhoamiResponse | null): boolean {
+  return hasWhoamiPermission(user, "System", "Superadmin", "Manage");
+}
+
