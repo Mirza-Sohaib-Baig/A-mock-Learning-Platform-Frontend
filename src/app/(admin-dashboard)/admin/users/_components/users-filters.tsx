@@ -82,7 +82,7 @@ export function UsersFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] dark:border-border text-black dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground h-[30px]"
         />
       </div>
 
@@ -95,7 +95,7 @@ export function UsersFilters({
               onFiltersChange({ ...filters, role: value })
             }
           >
-            <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] border-[#EEEEEE] text-[#666666]">
+            <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] dark:bg-muted border-[#EEEEEE] dark:border-border text-[#666666] dark:text-foreground">
               <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Role"} />
             </SelectTrigger>
             <SelectContent>
@@ -128,7 +128,7 @@ export function UsersFilters({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100 relative"
+            className="h-8 w-8 p-0 text-[#666666] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted relative"
             onClick={onExportCsv}
             disabled={isExportingCsv}
             title={

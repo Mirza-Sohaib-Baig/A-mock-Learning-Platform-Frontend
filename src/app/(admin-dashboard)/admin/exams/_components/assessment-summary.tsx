@@ -12,7 +12,7 @@ export function AssessmentSummary({
   return (
     <div className="w-full mt-4">
       <h3 className="text-sm font-semibold text-black mb-6 font-poppins">Summary</h3>
-      <div className="border border-gray-200 rounded-lg bg-white p-4 md:p-10">
+      <div className="border border-gray-200 dark:border-border rounded-lg bg-white dark:bg-card p-4 md:p-10">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0">
           {/* Total Questions */}
           <div className="flex items-center w-full md:w-auto">

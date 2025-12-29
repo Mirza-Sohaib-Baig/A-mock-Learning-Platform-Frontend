@@ -41,12 +41,12 @@ export function DeleteOrganizationDialog({
               </div>
             </div>
             <div>
-              <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+              <AlertDialogTitle className="text-lg font-semibold text-foreground">
                 Delete Organization
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-gray-600">
+              <AlertDialogDescription className="text-muted-foreground">
                 Are you sure you want to delete{" "}
-                <span className="font-medium text-gray-900">{organization.name}</span>?
+                <span className="font-medium text-foreground">{organization.name}</span>?
                 This action cannot be undone and will permanently remove the
                 organization and all its data from the system.
               </AlertDialogDescription>
@@ -55,7 +55,7 @@ export function DeleteOrganizationDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3">
           <AlertDialogCancel
-            className="border-gray-300 text-gray-700 hover:bg-gray-50"
+            className="border-border text-foreground hover:bg-muted"
             disabled={isLoading}
           >
             Cancel

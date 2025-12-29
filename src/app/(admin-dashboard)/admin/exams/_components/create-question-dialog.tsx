@@ -449,7 +449,7 @@ export function CreateQuestionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
-        className="w-full max-w-[800px] sm:max-w-[800px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
+        className="w-full max-w-[800px] sm:max-w-[800px] h-[90vh] sm:h-[586px] mx-4 p-0 bg-white dark:bg-card rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
       >
         <VisuallyHidden>
@@ -778,7 +778,7 @@ export function CreateQuestionDialog({
                         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => (
                           <div
                             key={value}
-                            className="w-10 h-10 border border-gray-300 bg-white rounded flex items-center justify-center text-sm font-medium text-gray-700"
+                            className="w-10 h-10 border border-gray-300 dark:border-border bg-white dark:bg-card rounded flex items-center justify-center text-sm font-medium text-gray-700 dark:text-foreground"
                           >
                             {value}
                           </div>
@@ -846,14 +846,14 @@ export function CreateQuestionDialog({
                       Answer Options
                     </label>
                     <div className="space-y-3">
-                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white">
-                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 bg-white" />
+                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card">
+                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 dark:border-border bg-white dark:bg-card" />
                         <label className="text-[14px] font-medium text-[#333] flex-1">
                           True
                         </label>
                       </div>
-                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white">
-                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 bg-white" />
+                      <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card">
+                        <div className="aspect-square size-5 shrink-0 rounded-full border-2 border-gray-300 dark:border-border bg-white dark:bg-card" />
                         <label className="text-[14px] font-medium text-[#333] flex-1">
                           False
                         </label>
@@ -880,7 +880,7 @@ export function CreateQuestionDialog({
                               <FormControl>
                                 <Input
                                   placeholder="Choice A"
-                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
                                   {...field}
                                 />
                               </FormControl>
@@ -901,7 +901,7 @@ export function CreateQuestionDialog({
                               <FormControl>
                                 <Input
                                   placeholder="Choice B"
-                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
                                   {...field}
                                 />
                               </FormControl>
@@ -922,7 +922,7 @@ export function CreateQuestionDialog({
                               <FormControl>
                                 <Input
                                   placeholder="Choice C"
-                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
                                   {...field}
                                 />
                               </FormControl>
@@ -943,7 +943,7 @@ export function CreateQuestionDialog({
                               <FormControl>
                                 <Input
                                   placeholder="Choice D"
-                                  className="w-full h-10 sm:h-[37px] bg-white border border-[#E4E4E4] rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] focus:ring-0 focus:ring-offset-0"
+                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
                                   {...field}
                                 />
                               </FormControl>
@@ -1029,7 +1029,7 @@ export function CreateQuestionDialog({
                             }
                             className="space-y-3"
                           >
-                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white hover:bg-gray-50 transition-colors">
+                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
                               <RadioGroupItem value="True" id="correct-true" />
                               <label
                                 htmlFor="correct-true"
@@ -1038,7 +1038,7 @@ export function CreateQuestionDialog({
                                 True
                               </label>
                             </div>
-                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] rounded-[5.732px] bg-white hover:bg-gray-50 transition-colors">
+                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
                               <RadioGroupItem value="False" id="correct-false" />
                               <label
                                 htmlFor="correct-false"

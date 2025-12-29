@@ -11,9 +11,9 @@ const PLACEHOLDER_IMAGE = "/images/placeholder-course.svg";
 
 function CourseCard({ course }: { course: PopularCourse }) {
   return (
-    <div className="w-full p-3 rounded-lg border border-gray-200 bg-white/50 backdrop-blur-sm hover:bg-white/80 transition-colors">
+    <div className="w-full p-3 rounded-lg border border-gray-200 dark:border-border bg-white/50 dark:bg-card/50 backdrop-blur-sm hover:bg-white/80 dark:hover:bg-card/80 transition-colors">
       <div className="flex gap-3">
-        <div className="w-16 h-12 rounded bg-gray-200 overflow-hidden flex-shrink-0">
+        <div className="w-16 h-12 rounded bg-gray-200 dark:bg-muted overflow-hidden flex-shrink-0">
           <Image
             className="w-full h-full object-cover"
             src={PLACEHOLDER_IMAGE}
@@ -37,16 +37,16 @@ function CourseCard({ course }: { course: PopularCourse }) {
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-xs text-black truncate mb-1">
+          <h3 className="font-semibold text-xs text-black dark:text-foreground truncate mb-1">
             {course.courseName}
           </h3>
           <div className="flex items-center justify-between">
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-gray-600 dark:text-muted-foreground">
               {course.learnersEnrolled} {course.learnersEnrolled === 1 ? 'learner' : 'learners'}
             </p>
             <div className="flex items-center gap-1">
               <StarIcon size={10} />
-              <span className="text-xs text-gray-700 font-medium">
+              <span className="text-xs text-gray-700 dark:text-foreground/80 font-medium">
                 Popular
               </span>
             </div>
@@ -60,7 +60,7 @@ function CourseCard({ course }: { course: PopularCourse }) {
 export function PopularCourses({ courses }: PopularCoursesProps) {
   return (
     <div className="w-full h-full flex flex-col">
-      <h2 className="text-black font-semibold text-sm mb-4">Popular Courses</h2>
+      <h2 className="text-black dark:text-foreground font-semibold text-sm mb-4">Popular Courses</h2>
 
       <div className="space-y-3 flex-1 overflow-y-auto">
         {courses.length > 0 ? (
@@ -68,7 +68,7 @@ export function PopularCourses({ courses }: PopularCoursesProps) {
             <CourseCard key={`${course.courseName}-${index}`} course={course} />
           ))
         ) : (
-          <div className="text-center text-gray-500 text-sm py-8">
+          <div className="text-center text-gray-500 dark:text-muted-foreground text-sm py-8">
             No popular courses found
           </div>
         )}

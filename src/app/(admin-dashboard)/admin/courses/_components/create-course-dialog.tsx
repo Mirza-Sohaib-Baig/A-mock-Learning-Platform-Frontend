@@ -145,7 +145,7 @@ export function CreateCourseDialog({
                   )}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-muted-foreground">
                 Select the organization this course will be associated with
               </p>
             </div>

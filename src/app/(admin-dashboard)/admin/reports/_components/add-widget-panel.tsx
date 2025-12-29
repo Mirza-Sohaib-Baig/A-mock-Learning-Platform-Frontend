@@ -29,15 +29,15 @@ export function AddWidgetPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="w-96 h-full bg-white shadow-2xl border-l border-gray-200 flex flex-col">
+      <div className="w-96 h-full bg-white dark:bg-card shadow-2xl border-l border-gray-200 dark:border-border flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Add a widget</h2>
+        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-border">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">Add a widget</h2>
           <Button
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-muted"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -47,17 +47,17 @@ export function AddWidgetPanel({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Your Active Widgets */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 mb-2">
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-foreground mb-2">
               Your Active Widgets
             </h3>
-            <p className="text-xs text-gray-500 mb-4">
+            <p className="text-xs text-gray-500 dark:text-muted-foreground mb-4">
               These widgets are currently added to your dashboard.
             </p>
             <div className="space-y-3">
               {activeWidgets.map((widget) => (
                 <div
                   key={widget.id}
-                  className="p-4 rounded-lg border border-gray-200"
+                  className="p-4 rounded-lg border border-gray-200 dark:border-border"
                   style={{ backgroundColor: widget.backgroundColor }}
                 >
                   <div className="flex items-center gap-3">
@@ -75,10 +75,10 @@ export function AddWidgetPanel({
                       </div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
+                      <p className="text-sm font-medium text-gray-900 dark:text-foreground truncate">
                         {widget.title}
                       </p>
-                      <p className="text-xs text-gray-500">{widget.value}</p>
+                      <p className="text-xs text-gray-500 dark:text-muted-foreground">{widget.value}</p>
                     </div>
                   </div>
                 </div>
@@ -98,7 +98,7 @@ export function AddWidgetPanel({
               {availableWidgets.map((widget) => (
                 <div
                   key={widget.id}
-                  className="p-4 rounded-lg border border-gray-200"
+                  className="p-4 rounded-lg border border-gray-200 dark:border-border"
                   style={{ backgroundColor: widget.backgroundColor }}
                 >
                   <div className="flex items-center gap-3">
@@ -116,10 +116,10 @@ export function AddWidgetPanel({
                       </div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
+                      <p className="text-sm font-medium text-gray-900 dark:text-foreground truncate">
                         {widget.title}
                       </p>
-                      <p className="text-xs text-gray-500">{widget.value}</p>
+                      <p className="text-xs text-gray-500 dark:text-muted-foreground">{widget.value}</p>
                     </div>
                   </div>
                 </div>

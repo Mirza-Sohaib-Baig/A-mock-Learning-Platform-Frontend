@@ -95,7 +95,7 @@ export function ExamsFilterPanel({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="px-6 pt-6 pb-4 border-b">
-            <SheetTitle className="text-lg font-semibold text-gray-900">
+            <SheetTitle className="text-lg font-semibold text-gray-900 dark:text-foreground">
               Filter Assessments
             </SheetTitle>
           </div>
@@ -104,7 +104,7 @@ export function ExamsFilterPanel({
           <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
             {/* Assessment Category Filter (merged Exam Category and Assessment Type) */}
             <div className="space-y-3">
-              <Label htmlFor="assessment-category" className="text-sm font-semibold text-gray-900">
+              <Label htmlFor="assessment-category" className="text-sm font-semibold text-gray-900 dark:text-foreground">
                 Assessment Category
               </Label>
               <Select
@@ -131,7 +131,7 @@ export function ExamsFilterPanel({
             {/* Assessment Type Filter (only shown when Practicum, Proctored, or Practice Assignment is selected) */}
             {requiresSubtype && (
               <div className="space-y-3">
-                <Label htmlFor="assessment-type" className="text-sm font-semibold text-gray-900">
+                <Label htmlFor="assessment-type" className="text-sm font-semibold text-gray-900 dark:text-foreground">
                   Assessment Type
                 </Label>
                 <Select
@@ -160,7 +160,7 @@ export function ExamsFilterPanel({
 
             {/* Status Filter */}
             <div className="space-y-3">
-              <Label htmlFor="status" className="text-sm font-semibold text-gray-900">
+              <Label htmlFor="status" className="text-sm font-semibold text-gray-900 dark:text-foreground">
                 Assessment Status
               </Label>
               <Select
@@ -180,7 +180,7 @@ export function ExamsFilterPanel({
           </div>
 
           {/* Footer with Clear Filters button */}
-          <div className="px-6 py-4 border-t bg-gray-50">
+          <div className="px-6 py-4 border-t bg-gray-50 dark:bg-muted">
             <Button
               variant="outline"
               onClick={onClearFilters}

@@ -18,7 +18,7 @@ export function Header({
   return (
     <header
       className={cn(
-        "flex items-center justify-between border-b px-6 py-2",
+        "flex items-center justify-between border-b border-border bg-background px-6 py-2",
         className
       )}
     >

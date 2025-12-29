@@ -39,7 +39,7 @@ export function ExamsHeader({
             placeholder="Search exams..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-4 h-8 text-xs border-gray-200 bg-white"
+            className="pl-10 pr-4 h-8 text-xs border-gray-200 dark:border-border bg-white dark:bg-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>

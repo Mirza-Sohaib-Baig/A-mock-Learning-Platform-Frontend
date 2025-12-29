@@ -195,8 +195,8 @@ export default function ExamsPage() {
         <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
           <div className="text-center max-w-md">
             <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load exams</h3>
-            <p className="text-sm text-gray-500 mb-4">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-foreground mb-2">Failed to load exams</h3>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground mb-4">
               {error?.message || "An error occurred while loading exams"}
             </p>
             <Button onClick={() => refetch()}>Try Again</Button>
@@ -228,7 +228,7 @@ export default function ExamsPage() {
           {isLoading && (
             <div className="space-y-4">
               {Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="bg-white rounded-lg shadow p-6">
+                <div key={index} className="bg-white dark:bg-card rounded-lg shadow p-6">
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-2 flex-1">
                       <Skeleton className="h-6 w-3/4" />
@@ -257,7 +257,7 @@ export default function ExamsPage() {
               {exams.length > 0 ? (
                 <>
                   {/* Results count */}
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-gray-500 dark:text-muted-foreground">
                     Showing {exams.length} of {examsResponse?.data?.total || 0} exams
                   </div>
 
@@ -287,7 +287,7 @@ export default function ExamsPage() {
                         Previous
                       </Button>
                       
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-gray-600 dark:text-muted-foreground">
                         Page {currentPage} of {totalPages}
                       </span>
                       
@@ -309,8 +309,8 @@ export default function ExamsPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   </div>
-                  <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
-                  <p className="text-xs text-gray-500 text-center max-w-sm">
+                  <h3 className="text-sm font-medium text-gray-900 dark:text-foreground mb-1">No exams found</h3>
+                  <p className="text-xs text-gray-500 dark:text-muted-foreground text-center max-w-sm">
                     {searchValue 
                       ? "No exams match your search criteria." 
                       : "Get started by creating your first exam."}

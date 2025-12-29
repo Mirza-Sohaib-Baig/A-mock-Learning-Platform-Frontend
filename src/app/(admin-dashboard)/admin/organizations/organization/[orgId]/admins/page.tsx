@@ -140,14 +140,14 @@ export default function OrganizationAdminsPage() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">
+          <h5 className="font-semibold text-base text-foreground">
             {organization?.name
               ? `${organization.name} - Admins`
               : "Organization Admins"}
           </h5>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <OrganizationAdminsFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}

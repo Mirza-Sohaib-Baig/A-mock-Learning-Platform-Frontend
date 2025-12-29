@@ -36,7 +36,7 @@ export function MetricCard({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
-                  className="text-[#989898] text-[13px] font-medium leading-normal mb-1 truncate"
+                  className="text-[#989898] dark:text-muted-foreground text-[13px] font-medium leading-normal mb-1 truncate"
                   title={title}
                 >
                   {title}
@@ -48,13 +48,13 @@ export function MetricCard({
             </Tooltip>
           ) : (
             <div
-              className="text-[#989898] text-[13px] font-medium leading-normal mb-1 truncate"
+              className="text-[#989898] dark:text-gray-400 text-[13px] font-medium leading-normal mb-1 truncate"
               title={title}
             >
               {title}
             </div>
           )}
-          <div className="text-black text-[18px] font-semibold leading-normal truncate">
+          <div className="text-black dark:text-foreground text-[18px] font-semibold leading-normal truncate">
             {value}
           </div>
         </div>

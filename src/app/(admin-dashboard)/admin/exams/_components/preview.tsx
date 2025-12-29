@@ -150,7 +150,7 @@ export default function Preview({
           />
 
           {/* Questions Section */}
-          <div className="bg-white p-6 rounded-lg border">
+          <div className="bg-white dark:bg-card p-6 rounded-lg border dark:border-border">
             <h3 className="text-lg font-semibold mb-4">
               Questions ({questionCount})
             </h3>

@@ -19,7 +19,7 @@ export function OrganizationAdminsFilters({
     <div className="flex items-center gap-4 mb-6">
       <div className="relative flex-1 max-w-[234px]">
         <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-sm flex items-center justify-center">
-          <Search className="h-3 w-3 text-[#666666]" />
+          <Search className="h-3 w-3 text-[#666666] dark:text-muted-foreground" />
         </div>
         <Input
           placeholder="Search Admins..."
@@ -27,7 +27,7 @@ export function OrganizationAdminsFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] dark:border-border text-black dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground h-[30px]"
         />
       </div>
 
@@ -36,14 +36,14 @@ export function OrganizationAdminsFilters({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+            className="h-8 w-8 p-0 text-[#666666] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted"
           >
             <Download className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+            className="h-8 w-8 p-0 text-[#666666] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted"
           >
             <Filter className="h-4 w-4" />
           </Button>

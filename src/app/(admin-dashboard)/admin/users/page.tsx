@@ -129,10 +129,10 @@ export default function Users() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">Manage</h5>
+          <h5 className="font-semibold text-base text-foreground">Manage</h5>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <UsersFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
@@ -151,11 +151,11 @@ export default function Users() {
 
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">Loading users...</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Loading users...</div>
           </div>
         ) : !users || users.length === 0 ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">No users found</div>
+            <div className="text-gray-500 dark:text-muted-foreground">No users found</div>
           </div>
         ) : (
           <>

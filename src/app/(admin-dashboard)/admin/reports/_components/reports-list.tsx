@@ -124,14 +124,14 @@ export function ReportsList({ reports }: ReportsListProps) {
 
                     {/* Report Details */}
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-medium text-gray-900 truncate">
+                      <h3 className="text-sm font-medium text-gray-900 dark:text-foreground truncate">
                         {report.title}
                       </h3>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-muted-foreground">
                         Generated on {formatDate(report.generatedAt)}
                       </p>
                       {report.filterSummary && (
-                        <p className="text-xs text-gray-400 mt-1 truncate">
+                        <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1 truncate">
                           {report.filterSummary}
                         </p>
                       )}
@@ -154,7 +154,7 @@ export function ReportsList({ reports }: ReportsListProps) {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDownload(report.reportId)}
-                      className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                      className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
                       disabled
                     >
                       <Download className="h-4 w-4" />
@@ -165,7 +165,7 @@ export function ReportsList({ reports }: ReportsListProps) {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
+                          className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>

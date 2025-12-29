@@ -286,7 +286,7 @@ export function EditUser({
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-black">
+          <DialogTitle className="text-lg font-semibold text-foreground">
             Edit User
           </DialogTitle>
         </DialogHeader>
@@ -298,14 +298,14 @@ export function EditUser({
                 name="fullName"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Full Name
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter full name"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isUpdating}
                       />
                     </FormControl>
@@ -319,7 +319,7 @@ export function EditUser({
                 name="email"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Email Address
                     </FormLabel>
                     <FormControl>
@@ -327,7 +327,7 @@ export function EditUser({
                         type="email"
                         placeholder="Enter email address"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isUpdating}
                       />
                     </FormControl>
@@ -341,14 +341,14 @@ export function EditUser({
                 name="phoneNumber"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Phone Number
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter phone number"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isUpdating}
                       />
                     </FormControl>
@@ -362,14 +362,14 @@ export function EditUser({
                 name="department"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Department
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter department"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isUpdating}
                       />
                     </FormControl>
@@ -383,7 +383,7 @@ export function EditUser({
                 name="joinDate"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Join Date
                     </FormLabel>
                     <FormControl>
@@ -392,7 +392,7 @@ export function EditUser({
                           date={field.value}
                           onDateChange={field.onChange}
                           placeholder="Select join date"
-                          className="w-full text-[#333]"
+                          className="w-full text-[#333] dark:text-foreground"
                           disabled={isUpdating}
                         />
                       </ClientOnly>
@@ -407,7 +407,7 @@ export function EditUser({
                 name="roleId"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Role
                     </FormLabel>
                     <Select
@@ -416,7 +416,7 @@ export function EditUser({
                       disabled={isUpdating || rolesLoading}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                           <SelectValue
                             placeholder={
                               rolesLoading ? "Loading roles..." : "Select role"
@@ -448,7 +448,7 @@ export function EditUser({
                 name="status"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Status
                     </FormLabel>
                     <Select
@@ -457,7 +457,7 @@ export function EditUser({
                       disabled={isUpdating}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                       </FormControl>
@@ -478,7 +478,7 @@ export function EditUser({
                   name="organizationId"
                   render={({ field }) => (
                     <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333]">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                         Organization
                       </FormLabel>
                       <Select
@@ -487,7 +487,7 @@ export function EditUser({
                         disabled={organizationsLoading || isUpdating}
                       >
                         <FormControl>
-                          <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                          <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                             <SelectValue
                               placeholder={
                                 organizationsLoading ? "Loading organizations..." : "Select organization"
@@ -525,7 +525,7 @@ export function EditUser({
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
-                className="text-[#666] border-[#E4E4E4]"
+                className="text-[#666] dark:text-muted-foreground border-[#E4E4E4] dark:border-border"
                 disabled={isUpdating}
               >
                 Cancel

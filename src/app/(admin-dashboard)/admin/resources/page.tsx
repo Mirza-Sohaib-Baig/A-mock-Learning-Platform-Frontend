@@ -108,11 +108,11 @@ export default function Resources() {
       <>
         <Header>
           <div>
-            <h5 className="font-semibold text-base text-black">Resources</h5>
+            <h5 className="font-semibold text-base text-foreground">Resources</h5>
           </div>
         </Header>
-        <div className="p-6 bg-gray-50">
-          <div className="bg-white rounded-lg p-6 text-center">
+        <div className="p-6 bg-gray-50 dark:bg-background">
+          <div className="bg-white dark:bg-card rounded-lg p-6 text-center">
             <p className="text-red-600">Failed to load resources. Please try again.</p>
           </div>
         </div>
@@ -124,10 +124,10 @@ export default function Resources() {
     <>
         <Header>
           <div>
-            <h5 className="font-semibold text-base text-black">Resources</h5>
+            <h5 className="font-semibold text-base text-foreground">Resources</h5>
           </div>
         </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <ResourcesFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
