@@ -12,14 +12,14 @@ export function InlineQuestionReview({
   question,
   questionNumber,
 }: InlineQuestionReviewProps) {
-  // Debug logging to see what data we're getting
-  console.log(`Question ${questionNumber} data:`, {
-    questionId: question.questionId,
-    userAnswer: question.userAnswer,
-    correctAnswer: question.correctAnswer,
-    isCorrect: question.isCorrect,
-    options: question.options
-  });
+  // Debug logging to see what data we're getting (can be removed in production)
+  // console.log(`Question ${questionNumber} data:`, {
+  //   questionId: question.questionId,
+  //   userAnswer: question.userAnswer,
+  //   correctAnswer: question.correctAnswer,
+  //   isCorrect: question.isCorrect,
+  //   options: question.options
+  // });
 
   // Guarded correct answer raw value available to helpers and JSX
   const correctAnswerRaw = (question.correctAnswer && (question.correctAnswer as any).answer) ?? null;
@@ -29,59 +29,36 @@ export function InlineQuestionReview({
   };
 
   const getOptionStyle = (optionKey: string) => {
-    // Get the option text for comparison
-    const optionText = question.options?.[optionKey];
+    // Parse user answer - handle comma-separated string or single value
+    // The userAnswer from API should be option keys (A, B, C, D) or comma-separated keys
+    const userAnswerStr = question.userAnswer 
+      ? String(question.userAnswer).trim() 
+      : '';
     
-    // Parse user answer - handle comma-separated string
-    const userAnswers: string[] = typeof question.userAnswer === 'string' 
-      ? question.userAnswer.split(',').map(a => a.trim())
-      : Array.isArray(question.userAnswer) 
-        ? (question.userAnswer as any[]).map(String)
-        : question.userAnswer ? [String(question.userAnswer)] : [];
+    const userAnswers: string[] = userAnswerStr
+      ? userAnswerStr.split(',').map(a => a.trim().toUpperCase())
+      : [];
     
-    // Parse correct answer - use top-level guarded value
-    const correctAnswers: string[] = Array.isArray(correctAnswerRaw)
-      ? correctAnswerRaw.map(String)
-      : typeof correctAnswerRaw === 'string'
-        ? correctAnswerRaw.split(',').map(a => a.trim())
-        : correctAnswerRaw ? [String(correctAnswerRaw)] : [];
+    // Check if this option key was selected by the user
+    // Compare with uppercase to handle case differences
+    const isUserSelected = userAnswers.includes(optionKey.toUpperCase());
     
-    // Check if this option was selected by user
-    const isUserAnswer = userAnswers.includes(optionKey) || 
-                        userAnswers.includes(optionKey.toLowerCase()) ||
-                        userAnswers.includes(optionKey.toUpperCase()) ||
-                        (optionText && userAnswers.includes(optionText));
-    
-    // Check if this option is correct
-    const isCorrectAnswer = correctAnswers.includes(optionKey) ||
-                 correctAnswers.includes(optionKey.toLowerCase()) ||
-                 correctAnswers.includes(optionKey.toUpperCase()) ||
-                 (optionText && correctAnswers.includes(optionText));
-
-    // Only highlight the user's selected option: green if user's selection is correct, red if incorrect
-    const isUserSelected = userAnswers.includes(optionKey) || userAnswers.includes(optionText);
-    console.log(`Option ${optionKey} (${optionText}):`, {
-      isUserAnswer,
-      isCorrectAnswer,
-      userAnswers,
-      correctAnswers,
-      userAnswer: question.userAnswer,
-      correctAnswer: correctAnswerRaw,
-      optionText
-    });
-
-    if (isUserSelected && isCorrectAnswer) {
-      console.log(`Applying GREEN style to user-selected option ${optionKey}`);
-      return "border-[1.5px] border-green-400 bg-green-50";
+    // For multiple-choice questions with multiple selections:
+    // If the overall question is incorrect, show ALL user-selected options in red
+    // This prevents revealing which parts of their answer were correct
+    // Only show green when the entire answer is correct
+    if (isUserSelected) {
+      if (question.isCorrect) {
+        // Entire answer is correct - show all selected options in green
+        return "border-[1.5px] border-green-400 bg-green-50";
+      } else {
+        // Entire answer is incorrect - show all selected options in red
+        // This applies even if some individual selections were correct
+        return "border-[1.5px] border-red-400 bg-red-50";
+      }
     }
 
-    if (isUserSelected && !isCorrectAnswer) {
-      console.log(`Applying RED style to user-selected option ${optionKey}`);
-      return "border-[1.5px] border-red-400 bg-red-50";
-    }
-
-    // Default - very light gray border
-    console.log(`Applying DEFAULT style to option ${optionKey}`);
+    // Default - user didn't select this option (don't reveal if it's correct)
     return "border border-gray-200 bg-gray-50/30";
   };
 
@@ -115,7 +92,6 @@ export function InlineQuestionReview({
             <div className="grid grid-cols-2 gap-3 pt-2">
               {Object.entries(question.options).map(([key, value], index) => {
                 const style = getOptionStyle(key);
-                console.log(`Rendering option ${key} with style:`, style);
                 return (
                   <div
                     key={key}
@@ -151,25 +127,31 @@ export function InlineQuestionReview({
 
           {/* True/False Questions */}
           {question.questionType === "true_false" && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 pt-2">
               {['True', 'False'].map((option) => {
                 const optionKey = option.toLowerCase();
                 const isUserAnswer = question.userAnswer?.toLowerCase() === optionKey;
-                const isCorrectAnswer = typeof correctAnswerRaw === 'string' && correctAnswerRaw.toLowerCase() === optionKey;
                 
-                let style = "border border-gray-200 bg-white";
-                if (isCorrectAnswer) {
-                  style = "border-2 border-green-500 bg-green-50";
-                } else if (isUserAnswer && !isCorrectAnswer) {
-                  style = "border-2 border-red-500 bg-red-50";
+                // Apply the same logic as multiple choice:
+                // If the overall question is incorrect, show the user's selection in red
+                // Only show green when the entire answer is correct
+                let style = "border border-gray-200 bg-gray-50/30";
+                if (isUserAnswer) {
+                  if (question.isCorrect) {
+                    // Entire answer is correct - show selected option in green
+                    style = "border-[1.5px] border-green-400 bg-green-50";
+                  } else {
+                    // Entire answer is incorrect - show selected option in red
+                    style = "border-[1.5px] border-red-400 bg-red-50";
+                  }
                 }
 
                 return (
                   <div
                     key={option}
-                    className={`relative flex items-center justify-between p-4 rounded-lg transition-all ${style}`}
+                    className={`flex items-center gap-3 px-5 py-[14px] rounded-xl transition-colors ${style}`}
                   >
-                    <span className="text-sm font-medium">{option}</span>
+                    <span className="text-[14px] text-gray-700 leading-relaxed">{option}</span>
                   </div>
                 );
               })}
