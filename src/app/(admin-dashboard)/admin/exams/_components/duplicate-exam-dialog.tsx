@@ -45,11 +45,11 @@ export function DuplicateExamDialog({
               </div>
             </div>
             <div>
-              <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+              <AlertDialogTitle className="text-lg font-semibold text-foreground">
                 {dialogTitle}
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-gray-600">
-                Are you sure you want to duplicate <span className="font-medium text-gray-900">
+              <AlertDialogDescription className="text-muted-foreground">
+                Are you sure you want to duplicate <span className="font-medium text-foreground">
                   {exam.title}
                 </span>? This will create a copy of the {isAssessment ? "assessment" : "exam"} with all its settings, questions, and configurations.
               </AlertDialogDescription>
@@ -58,7 +58,7 @@ export function DuplicateExamDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3">
           <AlertDialogCancel 
-            className="border-gray-300 text-gray-700 hover:bg-gray-50"
+            className="border-border text-foreground hover:bg-muted"
             disabled={isLoading}
           >
             Cancel

@@ -80,7 +80,7 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-8 w-8 p-0">
           <span className="sr-only">Open menu</span>
-          <MoreVertical className="h-4 w-4 text-[#989898]" />
+          <MoreVertical className="h-4 w-4 text-[#989898] dark:text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -117,11 +117,11 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
                   </div>
                 </div>
                 <div>
-                  <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                  <AlertDialogTitle className="text-lg font-semibold text-foreground">
                     Delete Course
                   </AlertDialogTitle>
-                  <AlertDialogDescription className="text-gray-600">
-                    Are you sure you want to delete <span className="font-medium text-gray-900">
+                  <AlertDialogDescription className="text-muted-foreground">
+                    Are you sure you want to delete <span className="font-medium text-foreground">
                       {course.title}
                     </span>? This action cannot be undone and will permanently remove the course from the system.
                   </AlertDialogDescription>
@@ -130,7 +130,7 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
             </AlertDialogHeader>
             <AlertDialogFooter className="gap-3">
               <AlertDialogCancel
-                className="border-gray-300 text-gray-700 hover:bg-gray-50"
+                className="border-border text-foreground hover:bg-muted"
                 disabled={deleteCourseMutation.isPending}
               >
                 Cancel

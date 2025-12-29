@@ -213,11 +213,11 @@ export default function RoleForm({
       const shouldProcess = !processedRolePermissions.current || currentLength !== lastProcessedPermissionsLength.current;
       
       if (shouldProcess) {
-        setPermissions((prevPerms) => {
-          // If prevPerms is empty, initialize with availablePermissions first
-          let updatedPerms: any = {};
-          
-          if (Object.keys(prevPerms).length === 0) {
+        // If prevPerms is empty, initialize with availablePermissions first
+        let updatedPerms: Record<string, Record<string, Record<string, boolean>>> = {};
+        const prevPerms = permissions;
+        
+        if (Object.keys(prevPerms).length === 0) {
             // Initialize all available permissions as empty (false)
             updatedPerms = initializeEmptyPermissions(availablePermissions);
             
@@ -290,8 +290,7 @@ export default function RoleForm({
           
           processedRolePermissions.current = true;
           lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
-          return updatedPerms;
-        });
+          setPermissions(updatedPerms);
       }
     }
   }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions]);
@@ -389,7 +388,7 @@ export default function RoleForm({
   if (!isClient) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="text-gray-500">Loading...</div>
+        <div className="text-gray-500 dark:text-muted-foreground">Loading...</div>
       </div>
     );
   }
@@ -419,11 +418,11 @@ export default function RoleForm({
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">{headerText}</h5>
+          <h5 className="font-semibold text-base text-foreground">{headerText}</h5>
         </div>
       </Header>
 
-      <div className="flex flex-col gap-5 p-6 bg-gray-50 min-h-screen">
+      <div className="flex flex-col gap-5 p-6 bg-gray-50 dark:bg-background min-h-screen">
         {/* System Role Notice */}
         {isSystemRole && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4 pointer-events-auto">
@@ -438,7 +437,7 @@ export default function RoleForm({
         {/* Role Name, Base Role, and Organization Inputs */}
         <div className="flex gap-4 items-start flex-wrap">
           <div className="w-[338px]">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
               Role Name <span className="text-red-500">*</span>
             </label>
             <Input
@@ -465,7 +464,7 @@ export default function RoleForm({
           {/* Base Role Dropdown - Show in both create and edit mode, but hide for system roles */}
           {!isSystemRole && (
             <div className="w-[338px]">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
                 Base Role <span className="text-red-500">*</span>
               </label>
               <Select
@@ -501,7 +500,7 @@ export default function RoleForm({
                         );
                       })
                   ) : (
-                    <div className="px-2 py-1.5 text-sm text-gray-500">
+                    <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground">
                       No roles available
                     </div>
                   )}
@@ -516,7 +515,7 @@ export default function RoleForm({
           {/* Organization Dropdown - Show for superadmin in both create and edit mode, but hide for system roles */}
           {isSuperadmin && !isSystemRole && (
             <div className="w-[338px]">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
                 Organization <span className="text-red-500">*</span>
               </label>
               <Select
@@ -544,7 +543,7 @@ export default function RoleForm({
                       </SelectItem>
                     ))
                   ) : (
-                    <div className="px-2 py-1.5 text-sm text-gray-500">
+                    <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground">
                       No organizations available
                     </div>
                   )}
@@ -584,8 +583,8 @@ export default function RoleForm({
           
           return (
             <div key={module} className="w-full">
-              <h3 className="text-sm font-semibold text-black mb-4 flex justify-between items-center gap-2">
-                <span className="text-gray-500">{module}</span>
+              <h3 className="text-sm font-semibold text-black dark:text-foreground mb-4 flex justify-between items-center gap-2">
+                <span className="text-gray-500 dark:text-muted-foreground">{module}</span>
                 {!isDashboardModule && (
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -599,15 +598,15 @@ export default function RoleForm({
                   </div>
                 )}
               </h3>
-              <div className="bg-white rounded-lg border border-gray-300">
+              <div className="bg-white dark:bg-card rounded-lg border border-gray-300 dark:border-border">
                 {/* Header */}
                 <div className={`grid border-b border-gray-300`} style={{ gridTemplateColumns: `200px repeat(${sortedActions.length}, 1fr)` }}>
                   <div className="p-4">
-                    <h4 className="text-sm font-semibold text-black">Functions</h4>
+                    <h4 className="text-sm font-semibold text-black dark:text-foreground">Functions</h4>
                   </div>
                   {sortedActions.map((action) => (
                     <div key={action} className="p-4 border-l border-gray-300 text-center">
-                      <h4 className="text-sm font-semibold text-black capitalize">{action}</h4>
+                      <h4 className="text-sm font-semibold text-black dark:text-foreground capitalize">{action}</h4>
                     </div>
                   ))}
                 </div>
@@ -680,7 +679,7 @@ export default function RoleForm({
                           style={{ gridTemplateColumns: `200px repeat(${sortedActions.length}, 1fr)` }}
                         >
                           <div className="p-4">
-                            <span className="text-sm text-gray-700">{functionName}</span>
+                            <span className="text-sm text-gray-700 dark:text-foreground">{functionName}</span>
                           </div>
                           {sortedActions.map((action) => {
                             const hasAction = functionActionsLowercased.includes(action);
@@ -696,7 +695,7 @@ export default function RoleForm({
                                     className="w-4 h-4"
                                   />
                                 ) : (
-                                  <span className="text-gray-300">-</span>
+                                  <span className="text-gray-300 dark:text-muted-foreground">-</span>
                                 )}
                               </div>
                             );

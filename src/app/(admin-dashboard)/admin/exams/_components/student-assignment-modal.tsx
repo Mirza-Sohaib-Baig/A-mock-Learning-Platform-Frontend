@@ -224,9 +224,9 @@ export function StudentAssignmentModal({
             </div>
 
             {/* Students Table */}
-            <div className="border border-[#E4E4E4] rounded-[10px] bg-white max-h-96 overflow-y-auto">
+            <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card max-h-96 overflow-y-auto">
               <Table>
-                <TableHeader className="sticky top-0 bg-white z-10">
+                <TableHeader className="sticky top-0 bg-white dark:bg-card z-10">
                   <TableRow className="border-b border-[#E4E4E4]">
                     <TableHead className="w-12 pl-4">
                       <Checkbox

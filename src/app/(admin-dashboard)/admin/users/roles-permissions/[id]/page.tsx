@@ -61,8 +61,8 @@ export default function RoleDetailsPage() {
   const renderPermissions = (permissions: RoleWithPermissions['permissions']) => {
     if (!permissions || Object.keys(permissions).length === 0) {
       return (
-        <div className="text-center py-8 text-gray-500">
-          <Shield className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+        <div className="text-center py-8 text-gray-500 dark:text-muted-foreground">
+          <Shield className="h-12 w-12 mx-auto mb-4 text-gray-300 dark:text-muted-foreground" />
           <p>No permissions assigned to this role</p>
         </div>
       );
@@ -70,13 +70,13 @@ export default function RoleDetailsPage() {
 
     return Object.entries(permissions).map(([module, moduleData]) => (
       <div key={module} className="space-y-3">
-        <h4 className="text-lg font-semibold text-gray-900 capitalize">
+        <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground capitalize">
           {module}
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {Object.entries(moduleData).map(([functionName, functionData]) => (
             <div key={`${module}-${functionName}`} className="space-y-2">
-              <h5 className="text-sm font-medium text-gray-700 capitalize">
+              <h5 className="text-sm font-medium text-gray-700 dark:text-foreground/80 capitalize">
                 {functionName}
               </h5>
               <div className="space-y-1">
@@ -85,9 +85,9 @@ export default function RoleDetailsPage() {
                     {isEnabled ? (
                       <CheckCircle className="h-4 w-4 text-green-500" />
                     ) : (
-                      <XCircle className="h-4 w-4 text-gray-300" />
+                      <XCircle className="h-4 w-4 text-gray-300 dark:text-muted-foreground" />
                     )}
-                    <span className={`text-sm ${isEnabled ? 'text-gray-900' : 'text-gray-400'}`}>
+                    <span className={`text-sm ${isEnabled ? 'text-gray-900 dark:text-foreground' : 'text-gray-400 dark:text-muted-foreground'}`}>
                       {action}
                     </span>
                   </div>
@@ -106,7 +106,7 @@ export default function RoleDetailsPage() {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-          <p className="text-gray-600">Loading role details...</p>
+          <p className="text-gray-600 dark:text-muted-foreground">Loading role details...</p>
         </div>
       </div>
     );
@@ -117,8 +117,8 @@ export default function RoleDetailsPage() {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-red-500" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Role</h3>
-          <p className="text-gray-600 mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-2">Error Loading Role</h3>
+          <p className="text-gray-600 dark:text-muted-foreground mb-4">
             {error ? "Failed to load role details. Please try again." : "Role not found."}
           </p>
           <Button onClick={() => router.back()}>
@@ -138,17 +138,17 @@ export default function RoleDetailsPage() {
             variant="ghost"
             size="sm"
             onClick={() => router.back()}
-            className="text-gray-600 hover:text-gray-900"
+            className="text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Roles
           </Button>
           <div>
-            <h5 className="font-semibold text-base text-black">Role Details</h5>
+            <h5 className="font-semibold text-base text-foreground">Role Details</h5>
           </div>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
@@ -166,9 +166,9 @@ export default function RoleDetailsPage() {
                   <Shield className="h-8 w-8 text-blue-600" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-xl font-semibold text-gray-900">{role.name}</h3>
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-foreground">{role.name}</h3>
                   {role.description && (
-                    <p className="text-gray-600 mt-1">{role.description}</p>
+                    <p className="text-gray-600 dark:text-muted-foreground mt-1">{role.description}</p>
                   )}
                   <div className="flex items-center gap-2 mt-3">
                     <StatusBadge status={role.status === true ? "Active" : "Inactive"} />
@@ -204,18 +204,18 @@ export default function RoleDetailsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-gray-500" />
+                <Calendar className="h-4 w-4 text-gray-500 dark:text-muted-foreground" />
                 <div>
-                  <p className="text-sm text-gray-500">Created</p>
-                  <p className="text-gray-900">{formatDate(role.createdAt)}</p>
+                  <p className="text-sm text-gray-500 dark:text-muted-foreground">Created</p>
+                  <p className="text-gray-900 dark:text-foreground">{formatDate(role.createdAt)}</p>
                 </div>
               </div>
               
               <div className="flex items-center gap-3">
-                <Clock className="h-4 w-4 text-gray-500" />
+                <Clock className="h-4 w-4 text-gray-500 dark:text-muted-foreground" />
                 <div>
-                  <p className="text-sm text-gray-500">Last Updated</p>
-                  <p className="text-gray-900">{formatDateTime(role.updatedAt)}</p>
+                  <p className="text-sm text-gray-500 dark:text-muted-foreground">Last Updated</p>
+                  <p className="text-gray-900 dark:text-foreground">{formatDateTime(role.updatedAt)}</p>
                 </div>
               </div>
             </CardContent>

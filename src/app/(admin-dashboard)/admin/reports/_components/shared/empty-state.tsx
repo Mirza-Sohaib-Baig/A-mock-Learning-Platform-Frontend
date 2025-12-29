@@ -23,9 +23,9 @@ export function EmptyState({
         <div className="text-center space-y-4">
           {icon && <div className="flex justify-center">{icon}</div>}
           <div>
-            <h3 className="text-base font-medium text-gray-900 mb-1">{title}</h3>
+            <h3 className="text-base font-medium text-gray-900 dark:text-foreground mb-1">{title}</h3>
             {description && (
-              <p className="text-sm text-gray-500">{description}</p>
+              <p className="text-sm text-gray-500 dark:text-muted-foreground">{description}</p>
             )}
           </div>
           {action && <div className="flex justify-center">{action}</div>}

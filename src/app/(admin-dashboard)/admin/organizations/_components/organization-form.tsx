@@ -84,8 +84,8 @@ export function OrganizationForm({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-gray-600 mt-1">{description}</p>
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <p className="text-sm text-gray-600 dark:text-muted-foreground mt-1">{description}</p>
       </div>
 
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">

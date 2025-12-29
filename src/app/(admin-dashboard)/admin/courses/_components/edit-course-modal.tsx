@@ -228,29 +228,29 @@ export function EditCourseModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl border-0">
-        <DialogHeader className="pb-6 border-b border-gray-100">
-          <DialogTitle className="text-2xl font-semibold text-gray-900">
+      <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white dark:bg-card rounded-xl shadow-2xl border-0">
+        <DialogHeader className="pb-6 border-b border-gray-100 dark:border-border">
+          <DialogTitle className="text-2xl font-semibold text-gray-900 dark:text-foreground">
             Edit Course
           </DialogTitle>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-500 dark:text-muted-foreground mt-1">
             Update course information and settings
           </p>
         </DialogHeader>
         {!fullCourseData && courseLoading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">Loading course data...</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Loading course data...</div>
           </div>
         ) : !fullCourseData ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">Course not found</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Course not found</div>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="py-6 space-y-6">
             {/* Course Title & Instructor */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Course Title
                 </Label>
                 <Controller
@@ -273,7 +273,7 @@ export function EditCourseModal({
                 )}
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Instructor
                 </Label>
                 <Controller
@@ -359,7 +359,7 @@ export function EditCourseModal({
                                       ) || [];
                                     field.onChange(newValue);
                                   }}
-                                  className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                                  className="ml-1 hover:bg-gray-200 dark:hover:bg-muted rounded-full p-0.5"
                                 >
                                   <X className="h-3 w-3" />
                                 </button>
@@ -398,11 +398,11 @@ export function EditCourseModal({
                             <CommandEmpty>No students found.</CommandEmpty>
                             <CommandGroup>
                               {studentsLoading ? (
-                                <div className="text-center text-gray-500 py-4">
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
                                   Loading students...
                                 </div>
                               ) : students.length === 0 ? (
-                                <div className="text-center text-gray-500 py-4">
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
                                   No students available
                                 </div>
                               ) : (
@@ -487,7 +487,7 @@ export function EditCourseModal({
             {/* Duration & Language */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Duration (hours)
                 </Label>
                 <Controller
@@ -532,7 +532,7 @@ export function EditCourseModal({
                 )}
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Language
                 </Label>
                 <Controller
@@ -552,7 +552,7 @@ export function EditCourseModal({
             {/* Level & Delivery Mode */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Level
                 </Label>
                 <Controller
@@ -575,7 +575,7 @@ export function EditCourseModal({
                 />
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Delivery Mode
                 </Label>
                 <Controller
@@ -600,7 +600,7 @@ export function EditCourseModal({
             {/* URLs */}
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Bucket URL
                 </Label>
                 <Controller
@@ -616,7 +616,7 @@ export function EditCourseModal({
                 />
               </div>
               <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700">
+                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   GitHub URL
                 </Label>
                 <Controller

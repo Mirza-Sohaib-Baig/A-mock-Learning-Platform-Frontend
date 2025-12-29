@@ -83,7 +83,7 @@ export function OrganizationAdminActions({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="h-8 w-8 p-0 text-[#666666] hover:bg-gray-100"
+            className="h-8 w-8 p-0 text-[#666666] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted"
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>

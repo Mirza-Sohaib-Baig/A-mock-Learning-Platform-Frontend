@@ -85,12 +85,12 @@ export default function RolesPermissions() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">
+          <h5 className="font-semibold text-base text-foreground">
             Roles & Permissions
           </h5>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <RolesFilters
           filters={filters}
           onFiltersChange={handleFiltersChange}
@@ -107,11 +107,11 @@ export default function RolesPermissions() {
         />
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">Loading roles...</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Loading roles...</div>
           </div>
         ) : roles.length === 0 ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">No roles found</div>
+            <div className="text-gray-500 dark:text-muted-foreground">No roles found</div>
           </div>
         ) : (
           <>

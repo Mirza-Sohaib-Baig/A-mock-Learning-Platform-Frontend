@@ -21,7 +21,7 @@ export function ActionButtons({
       <Button
         variant="outline"
         onClick={onBack}
-        className="w-full sm:w-25 h-8 sm:h-7 rounded border border-gray-300 bg-white text-gray-600 text-xs font-medium font-poppins hover:bg-gray-50"
+        className="w-full sm:w-25 h-8 sm:h-7 rounded border border-gray-300 dark:border-border bg-white dark:bg-card text-gray-600 dark:text-muted-foreground text-xs font-medium font-poppins hover:bg-gray-50 dark:hover:bg-muted"
       >
         {backLabel}
       </Button>

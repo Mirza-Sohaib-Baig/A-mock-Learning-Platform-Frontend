@@ -138,7 +138,7 @@ export default function EventsPage() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-sm text-gray-500 mb-4">Failed to load events</p>
+        <p className="text-sm text-gray-500 dark:text-muted-foreground mb-4">Failed to load events</p>
         <Button onClick={() => refetch()}>Try Again</Button>
       </div>
     );
@@ -162,7 +162,7 @@ export default function EventsPage() {
 
         {/* Table */}
         {isLoading ? (
-          <div className="border border-[#E4E4E4] rounded-[10px] bg-white p-6">
+          <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card p-6">
             <div className="space-y-4">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Skeleton key={i} className="h-12 w-full" />

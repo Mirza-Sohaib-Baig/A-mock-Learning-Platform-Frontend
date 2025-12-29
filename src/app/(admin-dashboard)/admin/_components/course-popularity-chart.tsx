@@ -93,7 +93,7 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
   return (
     <section className="w-full">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-black font-semibold text-sm">
+        <h2 className="text-black dark:text-foreground font-semibold text-sm">
           Course Popularity & Trends
         </h2>
         <Dropdown
@@ -103,10 +103,10 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
         />
       </div>
 
-      <div className="w-full rounded-[10px] border border-[#E4E4E4] bg-white p-6">
+      <div className="w-full rounded-[10px] border border-[#E4E4E4] dark:border-border bg-white dark:bg-card p-6">
         {isLoading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="text-gray-500">Loading chart data...</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Loading chart data...</div>
           </div>
         ) : chartData.length > 0 ? (
           <div className="flex flex-col lg:flex-row items-center gap-8">
@@ -134,14 +134,14 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
 
                 {/* Center Text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-black text-2xl font-semibold">{chartData.length}</div>
-                  <div className="text-gray-500 text-xs font-medium">Courses</div>
+                  <div className="text-black dark:text-foreground text-2xl font-semibold">{chartData.length}</div>
+                  <div className="text-gray-500 dark:text-muted-foreground text-xs font-medium">Courses</div>
                 </div>
               </div>
             </div>
 
             {/* Separator line on large screens */}
-            <div className="hidden lg:block w-px h-24 bg-gray-200"></div>
+            <div className="hidden lg:block w-px h-24 bg-gray-200 dark:bg-border"></div>
 
             {/* Legend */}
             <div className="flex-1 w-full">
@@ -153,10 +153,10 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
                       style={{ backgroundColor: item.color }}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-black text-sm font-medium truncate">
+                      <div className="text-black dark:text-foreground text-sm font-medium truncate">
                         {item.name}
                       </div>
-                      <div className="text-gray-500 text-xs">
+                      <div className="text-gray-500 dark:text-muted-foreground text-xs">
                         {item.value} Learner{item.value !== 1 ? "s" : ""}
                       </div>
                     </div>
@@ -167,7 +167,7 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
           </div>
         ) : (
           <div className="flex items-center justify-center h-48">
-            <div className="text-gray-500">No course data available for the selected period</div>
+            <div className="text-gray-500 dark:text-muted-foreground">No course data available for the selected period</div>
           </div>
         )}
       </div>

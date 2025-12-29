@@ -77,27 +77,27 @@ export function ExamCard({
     (exam.examCategory === "pre_assessment" && exam.canGeneratePostAssessment === false);
 
   return (
-    <Card className="w-full border border-gray-200 rounded-lg bg-white shadow-none py-0">
+    <Card className="w-full border border-gray-200 dark:border-border rounded-lg bg-white dark:bg-card shadow-none py-0">
       <CardContent className="p-0">
         {/* 3-Column Layout with Full-Height Separators */}
         <div className="flex flex-col lg:flex-row min-h-[127px]">
           {/* Column 1: Title, Course, Instructor */}
-          <div className="flex-1 p-6 space-y-4 border-r border-gray-200">
+          <div className="flex-1 p-6 space-y-4 border-r border-gray-200 dark:border-border">
             <div className="flex justify-between items-start">
-              <h3 className="text-sm font-semibold text-gray-900 mb-1">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-foreground mb-1">
                 {exam.title}
               </h3>
               <ExamStatusBadge status={exam.status} />
             </div>
-            <p className="text-xs text-gray-500 mb-2">
+            <p className="text-xs text-gray-500 dark:text-muted-foreground mb-2">
               {exam.course.name} ({exam.course.code})
             </p>
             <div className="text-xs">
-              <span className="font-medium text-gray-900">Instructor:</span>{" "}
-              <span className="text-gray-500">{exam.instructor.name}</span>
+              <span className="font-medium text-gray-900 dark:text-foreground">Instructor:</span>{" "}
+              <span className="text-gray-500 dark:text-muted-foreground">{exam.instructor.name}</span>
             </div>
             {/* Bottom row with time, submissions, and date */}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4 flex-shrink-0" />
                 <span>{formatDuration(exam.duration)}</span>
@@ -121,13 +121,13 @@ export function ExamCard({
           </div>
 
           {/* Column 2: Statistics */}
-          <div className="flex-1 p-6 border-r border-gray-200 flex items-center">
+          <div className="flex-1 p-6 border-r border-gray-200 dark:border-border flex items-center">
             <div className="grid grid-cols-2 gap-x-2 gap-y-3 text-xs w-full">
               <div>
-                <span className="text-gray-500">
+                <span className="text-gray-500 dark:text-muted-foreground">
                   Assessment Category:
                 </span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {formatExamCategory(exam.examCategory)}
                 </span>
               </div>
@@ -137,30 +137,30 @@ export function ExamCard({
                exam.examCategory !== "pre_assessment" && 
                exam.examCategory !== "post_assessment" && (
                 <div>
-                  <span className="text-gray-500">
+                  <span className="text-gray-500 dark:text-muted-foreground">
                     Assessment Type:
                   </span>{" "}
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-gray-900 dark:text-foreground">
                     {formatExamSubtype(exam.examSubtype)}
                   </span>
                 </div>
               )}
 
               <div>
-                <span className="text-gray-500">Total marks:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Total marks:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {exam.totalMarks}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Passing Marks:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Passing Marks:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {exam.passingMarks}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Questions:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Questions:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {exam.questions}
                 </span>
               </div>
@@ -174,7 +174,7 @@ export function ExamCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => onEdit?.(exam)}
-                className="text-gray-600 hover:text-gray-900 h-8 px-2"
+                className="text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground h-8 px-2"
                 disabled={isAnyActionLoading}
               >
                 <Edit className="h-3 w-3 mr-1" />

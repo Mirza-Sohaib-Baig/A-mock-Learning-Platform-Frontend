@@ -266,11 +266,11 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                       </div>
                     </div>
                     <div>
-                      <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                      <AlertDialogTitle className="text-lg font-semibold text-foreground">
                         Delete User
                       </AlertDialogTitle>
-                      <AlertDialogDescription className="text-gray-600">
-                        Are you sure you want to delete <span className="font-medium text-gray-900">
+                      <AlertDialogDescription className="text-muted-foreground">
+                        Are you sure you want to delete <span className="font-medium text-foreground">
                           {_user.fullName || _user.name || `${_user.firstName || ""} ${_user.lastName || ""}`.trim()}
                         </span>? This action cannot be undone and will permanently remove the user from the system.
                       </AlertDialogDescription>
@@ -278,7 +278,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                   </div>
                 </AlertDialogHeader>
                 <AlertDialogFooter className="gap-3">
-                  <AlertDialogCancel className="border-gray-300 text-gray-700 hover:bg-gray-50">
+                  <AlertDialogCancel className="border-border text-foreground hover:bg-muted">
                     Cancel
                   </AlertDialogCancel>
                   <AlertDialogAction 
@@ -319,17 +319,17 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                       </div>
                     </div>
                     <div>
-                      <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                      <AlertDialogTitle className="text-lg font-semibold text-foreground">
                         Delete Role
                       </AlertDialogTitle>
-                      <AlertDialogDescription className="text-gray-600">
+                      <AlertDialogDescription className="text-muted-foreground">
                         Are you sure you want to delete this role? This action cannot be undone and will permanently remove the role from the system.
                       </AlertDialogDescription>
                     </div>
                   </div>
                 </AlertDialogHeader>
                 <AlertDialogFooter className="gap-3">
-                  <AlertDialogCancel className="border-gray-300 text-gray-700 hover:bg-gray-50">
+                  <AlertDialogCancel className="border-border text-foreground hover:bg-muted">
                     Cancel
                   </AlertDialogCancel>
                   <AlertDialogAction 
@@ -374,11 +374,11 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                   </div>
                 </div>
                 <div>
-                  <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                  <AlertDialogTitle className="text-lg font-semibold text-foreground">
                     Reset Password
                   </AlertDialogTitle>
-                  <AlertDialogDescription className="text-gray-600">
-                    Are you sure you want to reset the password for <span className="font-medium text-gray-900">
+                  <AlertDialogDescription className="text-muted-foreground">
+                    Are you sure you want to reset the password for <span className="font-medium text-foreground">
                       {_user.fullName || _user.name || `${_user.firstName || ""} ${_user.lastName || ""}`.trim()}
                     </span>? A new password will be generated and sent to their email address.
                   </AlertDialogDescription>

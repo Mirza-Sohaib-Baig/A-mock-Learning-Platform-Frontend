@@ -20,13 +20,13 @@ export function RQHeader({
       {/* Search Bar */}
       <div className="relative flex-1 max-w-full sm:max-w-xs">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search assessments..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-4 h-8 text-xs border-gray-200 bg-white"
+            className="pl-10 pr-4 h-8 text-xs border-gray-200 dark:border-border bg-white dark:bg-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>

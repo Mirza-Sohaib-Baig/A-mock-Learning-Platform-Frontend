@@ -163,7 +163,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-black">
+          <DialogTitle className="text-lg font-semibold text-foreground">
             Create New User
           </DialogTitle>
         </DialogHeader>
@@ -175,14 +175,14 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="fullName"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Full Name <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter full name"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
@@ -196,7 +196,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="email"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Email Address <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
@@ -208,7 +208,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         placeholder="Enter email address"
                         {...field}
                         onChange={(e) => field.onChange(sanitizeEmail(e.target.value))}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
@@ -222,7 +222,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="phoneNumber"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Phone Number <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
@@ -237,7 +237,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                           const sanitized = raw.replace(/[^0-9+\-() ]/g, "");
                           field.onChange(sanitized);
                         }}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
@@ -251,14 +251,14 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="department"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Department <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter department"
                         {...field}
-                        className="w-full border-[#E4E4E4] text-[#333] placeholder:text-[#989898]"
+                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
@@ -272,7 +272,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="joinDate"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Join Date <span className="text-red-500">*</span>
                     </FormLabel>
                     <FormControl>
@@ -280,7 +280,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         date={field.value}
                         onDateChange={field.onChange}
                         placeholder="Select join date"
-                        className="w-full text-[#333]"
+                        className="w-full text-[#333] dark:text-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
@@ -294,7 +294,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 name="roleId"
                 render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333]">
+                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Role <span className="text-red-500">*</span>
                     </FormLabel>
                     <Select
@@ -303,7 +303,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                       disabled={rolesLoading || isCreating}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                           <SelectValue
                             placeholder={
                               rolesLoading ? "Loading roles..." : "Select role"
@@ -337,7 +337,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                   name="assignedTier"
                   render={({ field }) => (
                     <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333]">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                         Assign Tier <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -346,7 +346,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         disabled={isCreating}
                       >
                         <FormControl>
-                          <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                          <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                             <SelectValue placeholder="Select tier" />
                           </SelectTrigger>
                         </FormControl>
@@ -369,7 +369,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                   name="organizationId"
                   render={({ field }) => (
                     <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333]">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                         Organization <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -378,7 +378,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                         disabled={organizationsLoading || isCreating}
                       >
                         <FormControl>
-                          <SelectTrigger className="w-full border-[#E4E4E4] text-[#333]">
+                          <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
                             <SelectValue
                               placeholder={
                                 organizationsLoading ? "Loading organizations..." : "Select organization"
@@ -416,7 +416,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
-                className="text-[#666] border-[#E4E4E4]"
+                className="text-[#666] dark:text-muted-foreground border-[#E4E4E4] dark:border-border"
                 disabled={isCreating}
               >
                 Cancel

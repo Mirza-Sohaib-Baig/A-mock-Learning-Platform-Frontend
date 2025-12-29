@@ -41,11 +41,11 @@ export function DeleteResourceDialog({
               </div>
             </div>
             <div>
-              <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+              <AlertDialogTitle className="text-lg font-semibold text-foreground">
                 Delete Resource
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-gray-600">
-                Are you sure you want to delete <span className="font-medium text-gray-900">
+              <AlertDialogDescription className="text-muted-foreground">
+                Are you sure you want to delete <span className="font-medium text-foreground">
                   {resource.title}
                 </span>? This action cannot be undone and will permanently remove the resource from the system.
               </AlertDialogDescription>
@@ -54,7 +54,7 @@ export function DeleteResourceDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3">
           <AlertDialogCancel 
-            className="border-gray-300 text-gray-700 hover:bg-gray-50"
+            className="border-border text-foreground hover:bg-muted"
             disabled={isLoading}
           >
             Cancel

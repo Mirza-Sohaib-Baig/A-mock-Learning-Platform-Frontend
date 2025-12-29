@@ -138,7 +138,7 @@ export function OrganizationAdminForm({
       {title && (
         <div>
           <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-gray-600 mt-1">{description}</p>
+          <p className="text-sm text-gray-600 dark:text-muted-foreground mt-1">{description}</p>
         </div>
       )}
       {!title && description && (
@@ -227,7 +227,7 @@ export function OrganizationAdminForm({
           <Label htmlFor="password">
             Password {!isEdit && <span className="text-red-500">*</span>}
             {isEdit && (
-              <span className="text-gray-500 text-xs ml-2">
+              <span className="text-gray-500 dark:text-muted-foreground text-xs ml-2">
                 (Leave blank to keep current password)
               </span>
             )}
@@ -264,7 +264,7 @@ export function OrganizationAdminForm({
               </SelectTrigger>
               <SelectContent>
                 {isLoadingRoles ? (
-                  <div className="px-2 py-1.5 text-sm text-gray-500">Loading roles...</div>
+                  <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground">Loading roles...</div>
                 ) : roleOptions.length > 0 ? (
                   roleOptions.map((r) => {
                     // Capitalize first letter for display only (actual value remains unchanged)
@@ -276,7 +276,7 @@ export function OrganizationAdminForm({
                     );
                   })
                 ) : (
-                  <div className="px-2 py-1.5 text-sm text-gray-500">No roles available</div>
+                  <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground">No roles available</div>
                 )}
               </SelectContent>
             </Select>

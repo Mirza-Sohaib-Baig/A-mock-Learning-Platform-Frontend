@@ -78,20 +78,20 @@ export default function ReportsPage() {
     <>
       <Header>
         <div>
-          <h1 className="font-semibold text-lg">Reports & Analytics</h1>
-          <p className="text-gray-500 text-sm">
+          <h1 className="font-semibold text-lg text-foreground">Reports & Analytics</h1>
+          <p className="text-gray-500 dark:text-muted-foreground text-sm">
             Monitor platform performance and analyze trends
           </p>
         </div>
       </Header>
 
-      <div className="w-full min-h-screen bg-white">
+      <div className="w-full min-h-screen bg-white dark:bg-background">
         <div className="w-full px-6 py-6">
           <div className="space-y-8">
             {/* Key Metrics Section */}
             <section>
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-black font-semibold text-sm">
+                <h2 className="text-black dark:text-foreground font-semibold text-sm">
                   Key Metrics
                 </h2>
                 <Button
@@ -129,7 +129,7 @@ export default function ReportsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="text-gray-600 border-gray-300 hover:bg-gray-50"
+                    className="text-gray-600 dark:text-muted-foreground border-gray-300 dark:border-border hover:bg-gray-50 dark:hover:bg-muted"
                     disabled
                   >
                     <Download className="h-4 w-4 mr-2" />

@@ -42,14 +42,14 @@ export function RQAssessmentCard({
   };
 
   return (
-    <Card className="w-full border border-gray-200 rounded-lg bg-white shadow-none py-0">
+    <Card className="w-full border border-gray-200 dark:border-border rounded-lg bg-white dark:bg-card shadow-none py-0">
       <CardContent className="p-0">
         {/* 3-Column Layout */}
         <div className="flex flex-col lg:flex-row min-h-[127px]">
           {/* Column 1: Title and Info */}
-          <div className="flex-1 p-6 space-y-4 border-r border-gray-200">
+          <div className="flex-1 p-6 space-y-4 border-r border-gray-200 dark:border-border">
             <div className="flex justify-between items-start">
-              <h3 className="text-sm font-semibold text-gray-900 mb-1">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-foreground mb-1">
                 {assessment.title}
               </h3>
               <Badge
@@ -62,11 +62,11 @@ export function RQAssessmentCard({
               </Badge>
             </div>
             {assessment.description && (
-              <p className="text-xs text-gray-500 line-clamp-2">
+              <p className="text-xs text-gray-500 dark:text-muted-foreground line-clamp-2">
                 {assessment.description}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500 dark:text-muted-foreground">
               <div className="flex items-center gap-1">
                 <FileText className="h-4 w-4 flex-shrink-0" />
                 <span>
@@ -84,29 +84,29 @@ export function RQAssessmentCard({
           </div>
 
           {/* Column 2: Stats */}
-          <div className="flex-1 p-6 border-r border-gray-200 flex items-center">
+          <div className="flex-1 p-6 border-r border-gray-200 dark:border-border flex items-center">
             <div className="grid grid-cols-2 gap-x-2 gap-y-3 text-xs w-full">
               <div>
-                <span className="text-gray-500">Sections:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Sections:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {assessment.sections?.length || 0}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Questions:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Questions:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {totalQuestions}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Status:</span>{" "}
-                <span className="font-medium text-gray-900 capitalize">
+                <span className="text-gray-500 dark:text-muted-foreground">Status:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground capitalize">
                   {assessment.status}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Active:</span>{" "}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-500 dark:text-muted-foreground">Active:</span>{" "}
+                <span className="font-medium text-gray-900 dark:text-foreground">
                   {assessment.isActive ? "Yes" : "No"}
                 </span>
               </div>
@@ -120,7 +120,7 @@ export function RQAssessmentCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => onEdit?.(assessment)}
-                className="text-gray-600 hover:text-gray-900 h-8 px-2"
+                className="text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground h-8 px-2"
                 disabled={isDeleting}
               >
                 <Edit className="h-3 w-3 mr-1" />
