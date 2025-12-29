@@ -8,6 +8,7 @@ import { useStartExam } from "@/hooks/use-exam-attempt";
 import { useExamSummary } from "@/hooks/use-exam-summary";
 import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { ExamBookingApiService } from "@/services/exam-booking-api";
+import { PracticumExamApiService } from "@/services/practicum-exam-api";
 import { AlertCircle, Brain, CheckCircle2, Clock, Target } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -82,6 +83,8 @@ function ExamPageContent({ examId }: { examId: string }) {
   const [examCourseId, setExamCourseId] = useState<string | null>(null);
   const [existingBookingId, setExistingBookingId] = useState<string | null>(null);
   const [isCheckingBooking, setIsCheckingBooking] = useState(false);
+  const [practicumExam, setPracticumExam] = useState<any>(null);
+  const [isPracticum, setIsPracticum] = useState(false);
 
   // Check if this is a pre-assessment or post-assessment by fetching exam details
   useEffect(() => {
@@ -92,6 +95,44 @@ function ExamPageContent({ examId }: { examId: string }) {
       }
       
       try {
+        // Try to fetch as practicum exam first
+        try {
+          const practicumData = await PracticumExamApiService.getExamById(examId);
+          console.log("Practicum API response:", {
+            hasData: !!practicumData,
+            examType: practicumData?.examType,
+            examCategory: practicumData?.examCategory,
+            hasProblem: !!practicumData?.problem,
+            hasQuestions: !!practicumData?.problem?.questions,
+            questionsLength: practicumData?.problem?.questions?.length
+          });
+          
+          // Check if it's a practicum exam - check both examType and examCategory
+          // Also check if it has problem.questions array (indicating it's a practicum)
+          const isPracticumExam = practicumData && (
+            practicumData.examType === "practicum" || 
+            practicumData.examCategory === "practicum" ||
+            (practicumData.problem && Array.isArray(practicumData.problem.questions))
+          );
+          
+          if (isPracticumExam) {
+            setIsPracticum(true);
+            setPracticumExam(practicumData);
+            setExamCourseId(practicumData.courseId || null);
+            setIsCheckingExamType(false);
+            console.log("Practicum exam loaded:", {
+              examId: practicumData.examId,
+              questionsCount: practicumData.problem?.questions?.length || 0,
+              hasProblem: !!practicumData.problem,
+              hasQuestions: !!practicumData.problem?.questions
+            });
+            return;
+          }
+        } catch (practicumError) {
+          // Not a practicum exam, continue with regular exam check
+          console.log("Not a practicum exam, checking regular exam...", practicumError);
+        }
+
         const examDetails = await AvailableExamsApiService.getExamById(examId);
         const isPreAssess = examDetails.examCategory === "pre_assessment";
         const isPostAssess = examDetails.examCategory === "post_assessment";
@@ -228,7 +269,42 @@ function ExamPageContent({ examId }: { examId: string }) {
 
   const isAssessment = isPreAssessment || isPostAssessment;
 
-  if (error || !examSummary) {
+  // Calculate problems count - use practicum exam data if available
+  // Use data.problem.questions.length from API response
+  let problemsCount = 0;
+  if (isPracticum && practicumExam?.problem?.questions && Array.isArray(practicumExam.problem.questions)) {
+    problemsCount = practicumExam.problem.questions.length;
+  } else {
+    problemsCount = examSummary?.totalQuestions || 0;
+  }
+  
+  // Debug logging
+  if (isPracticum) {
+    console.log("Practicum exam data:", {
+      hasPracticumExam: !!practicumExam,
+      hasProblem: !!practicumExam?.problem,
+      hasQuestions: !!practicumExam?.problem?.questions,
+      questionsArray: practicumExam?.problem?.questions,
+      questionsLength: practicumExam?.problem?.questions?.length,
+      problemsCount
+    });
+  }
+
+  // Get exam data - prefer practicum exam if available
+  const examDuration = isPracticum && practicumExam
+    ? practicumExam.duration
+    : examSummary?.duration || 0;
+  const examMaxMarks = isPracticum && practicumExam
+    ? practicumExam.examScore
+    : examSummary?.totalExamScore || 0;
+  const examPassingScore = isPracticum && practicumExam
+    ? practicumExam.passingScore
+    : examSummary?.passingScore || 0;
+  const examMaxAttempts = isPracticum && practicumExam
+    ? practicumExam.maxAttempts
+    : examSummary?.maxAttempts || 1;
+
+  if ((error || !examSummary) && !isPracticum) {
     return (
       <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)] mt-10">
         <Alert variant="destructive">
@@ -245,12 +321,12 @@ function ExamPageContent({ examId }: { examId: string }) {
   return (
     <div className="flex flex-col gap-5 min-h-[calc(100vh-10rem)]">
       <ExamSummary
-        duration={`${examSummary?.duration} minutes`}
-        problems={examSummary?.totalQuestions.toString()}
-        maxMarks={examSummary?.totalExamScore.toString()}
-        passingScore={`${examSummary?.passingScore}%`}
-        attempts={examSummary?.maxAttempts.toString()}
-        isLoading={isLoading}
+        duration={`${examDuration} minutes`}
+        problems={problemsCount.toString()}
+        maxMarks={examMaxMarks.toString()}
+        passingScore={`${examPassingScore}%`}
+        attempts={examMaxAttempts === -1 ? "Unlimited" : examMaxAttempts.toString()}
+        isLoading={isLoading && !isPracticum}
         hideMaxMarks={isAssessment}
         hidePassingScore={isAssessment}
         hideAttempts={isAssessment}

@@ -266,7 +266,7 @@ export default function EditPracticumExamPage() {
     const problemData = {
       questions,
     };
-
+    
     updateProblem({
       examId,
       data: problemData,
@@ -288,9 +288,9 @@ export default function EditPracticumExamPage() {
     }));
 
     const rubricData = {
-      criteria,
+        criteria,
     };
-
+    
     updateRubric({
       examId,
       data: rubricData,
@@ -436,13 +436,13 @@ export default function EditPracticumExamPage() {
             } else if (currentIndex === 1) {
               // Assessment tab - trigger editor submission and move to next tab
               handleUpdateAssessment(assessmentItems);
-              // Move to next tab after submission
-              setTimeout(() => handleNext(), 100);
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
             } else if (currentIndex === 2) {
               // Rubrics tab - trigger editor submission and move to next tab
               handleUpdateRubrics(rubricsItems);
-              // Move to next tab after submission
-              setTimeout(() => handleNext(), 100);
+                // Move to next tab after submission
+                setTimeout(() => handleNext(), 100);
             } else if (currentIndex === 3) {
               // Timeslots tab - no submission needed, just move to next tab
               handleNext();

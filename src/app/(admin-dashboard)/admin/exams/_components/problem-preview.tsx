@@ -92,7 +92,7 @@ export function ProblemPreview({
           </h3>
           <div className="bg-gray-50 p-4 rounded-lg">
             {rubric.title && (
-              <h4 className="font-medium text-gray-700 mb-2">{rubric.title}</h4>
+            <h4 className="font-medium text-gray-700 mb-2">{rubric.title}</h4>
             )}
             
             {/* Check if criteria is an array (new format) */}
@@ -115,42 +115,42 @@ export function ProblemPreview({
             ) : (
               <>
                 {rubric.instructions && (
-                  <div
-                    className="text-sm text-gray-600 mb-3 prose prose-sm max-w-none"
+            <div
+              className="text-sm text-gray-600 mb-3 prose prose-sm max-w-none"
                     dangerouslySetInnerHTML={{ __html: rubric.instructions }}
-                  />
+            />
                 )}
 
                 {/* Legacy format: criteria as Record */}
                 {rubric.criteria && !Array.isArray(rubric.criteria) && typeof rubric.criteria === 'object' && Object.keys(rubric.criteria).length > 0 && (
-                  <div className="space-y-2">
-                    <h5 className="font-medium text-gray-700">Criteria:</h5>
-                    {Object.entries(rubric.criteria).map(([key, criterion]) => (
-                      <div
-                        key={key}
-                        className="flex justify-between items-start text-sm"
-                      >
-                        <span className="font-medium text-gray-600 capitalize">
-                          {key}:
-                        </span>
-                        <div className="text-right">
-                          <span className="text-gray-800">
-                            {criterion.criteria}
-                          </span>
-                          <div className="text-xs text-gray-500">
-                            Max Points: {criterion.maxPoints}
-                          </div>
-                        </div>
+              <div className="space-y-2">
+                <h5 className="font-medium text-gray-700">Criteria:</h5>
+                {Object.entries(rubric.criteria).map(([key, criterion]) => (
+                  <div
+                    key={key}
+                    className="flex justify-between items-start text-sm"
+                  >
+                    <span className="font-medium text-gray-600 capitalize">
+                      {key}:
+                    </span>
+                    <div className="text-right">
+                      <span className="text-gray-800">
+                        {criterion.criteria}
+                      </span>
+                      <div className="text-xs text-gray-500">
+                        Max Points: {criterion.maxPoints}
                       </div>
-                    ))}
-                    {rubric.totalPoints && (
-                      <div className="pt-2 border-t border-gray-200">
-                        <span className="font-medium text-gray-700">
-                          Total Points: {rubric.totalPoints}
-                        </span>
-                      </div>
-                    )}
+                    </div>
                   </div>
+                ))}
+                    {rubric.totalPoints && (
+                <div className="pt-2 border-t border-gray-200">
+                  <span className="font-medium text-gray-700">
+                    Total Points: {rubric.totalPoints}
+                  </span>
+                </div>
+                    )}
+              </div>
                 )}
               </>
             )}

@@ -38,7 +38,7 @@ interface QuizCardProps {
 }
 
 // Helper function to get instruction text based on question type
-const getInstructionText = (questionType: string): string => {
+const getInstructionText = (questionType: string): string | null => {
   switch (questionType) {
     case "multiple_choice":
       return "Choose one option";
@@ -54,8 +54,11 @@ const getInstructionText = (questionType: string): string => {
       return "Match the items";
     case "fill_in_the_blank":
       return "Fill in the blanks";
+    case "text":
+      // Don't show instruction for text questions (practicum exams)
+      return null;
     default:
-      return "Choose one option";
+      return null; // Don't show "Choose one option" for unknown types
   }
 };
 
@@ -130,10 +133,20 @@ export const QuizCard = memo<QuizCardProps>(
         <CardContent className="space-y-4 h-full flex flex-col">
           {/* Question text and instruction */}
           <div className="space-y-2">
-            <p className="text-lg font-medium">{question.question}</p>
-            <p className="text-sm text-muted-foreground">
-              {getInstructionText(question.type)}
-            </p>
+            {/* Check if question contains HTML tags (for practicum exams) */}
+            {question.question && /<[a-z][\s\S]*>/i.test(question.question) ? (
+              <div 
+                className="text-lg font-medium prose prose-sm md:prose-base max-w-none"
+                dangerouslySetInnerHTML={{ __html: question.question }}
+              />
+            ) : (
+              <p className="text-lg font-medium">{question.question}</p>
+            )}
+            {getInstructionText(question.type) && (
+              <p className="text-sm text-muted-foreground">
+                {getInstructionText(question.type)}
+              </p>
+            )}
           </div>
 
           <QuestionRenderer

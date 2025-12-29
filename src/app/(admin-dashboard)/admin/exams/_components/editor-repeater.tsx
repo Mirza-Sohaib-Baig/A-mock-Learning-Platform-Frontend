@@ -102,14 +102,13 @@ export function EditorRepeater({
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
-          <div className="relative flex flex-col border border-input rounded-lg bg-white">
-            <CKEditorComponent
-              value={item.content}
-              onChange={(content) => handleContentChange(item.id, content)}
-              className="min-h-[200px]"
-              placeholder="Start typing..."
-            />
-          </div>
+                  <div className="relative flex flex-col border border-input rounded-lg bg-white">
+                    <CKEditorComponent
+                      value={item.content}
+                      onChange={(content) => handleContentChange(item.id, content)}
+                      placeholder="Start typing..."
+                    />
+                  </div>
         </div>
       ))}
       <div className="flex justify-start">

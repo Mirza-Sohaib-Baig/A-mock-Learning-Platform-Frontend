@@ -26,6 +26,10 @@ export class PracticumExamApiService {
   // Get practicum exam by ID (complete with all tabs data)
   static async getExamById(examId: string): Promise<PracticumExam> {
     const response = await httpClient.get(`/exams/practicum/${examId}`);
+    // Handle wrapped response structure: { code, status, message, data: { ... } }
+    if (response.data && typeof response.data === 'object' && 'data' in response.data) {
+      return response.data.data;
+    }
     return response.data;
   }
 

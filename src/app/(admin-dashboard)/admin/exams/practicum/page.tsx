@@ -432,7 +432,7 @@ export default function PracticumExamPage() {
     }));
 
     const rubricData = {
-      criteria,
+        criteria,
     };
 
     updateRubric({
@@ -616,14 +616,14 @@ export default function PracticumExamPage() {
                     // Assessment tab - trigger editor submission and move to next tab
                     console.log("Triggering assessment editor submission");
                     handleUpdateAssessment(assessmentItems);
-                    // Move to next tab after submission
-                    setTimeout(() => handleNext(), 100);
+                      // Move to next tab after submission
+                      setTimeout(() => handleNext(), 100);
                   } else if (currentIndex === 2) {
                     // Rubrics tab - trigger editor submission and move to next tab
                     console.log("Triggering rubrics editor submission");
                     handleUpdateRubrics(rubricsItems);
-                    // Move to next tab after submission
-                    setTimeout(() => handleNext(), 100);
+                      // Move to next tab after submission
+                      setTimeout(() => handleNext(), 100);
                   } else if (currentIndex === 3) {
                     // Timeslots tab - check if timeslots exist before moving to next tab
                     console.log("Moving from timeslots tab to next tab");

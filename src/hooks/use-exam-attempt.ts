@@ -241,6 +241,35 @@ export const useSubmitExam = (instanceId: string) => {
         
         return; // Important: return early to prevent code below from executing
       } else {
+        // Check if it's a practicum exam
+        const isPracticumExam = finalExamCategory === "practicum" || 
+                                data.exam?.examCategory === "practicum" ||
+                                data.exam?.examType === "practicum";
+        
+        if (isPracticumExam) {
+          toast.success("Practicum exam submitted successfully!", {
+            description: "Your submission has been received.",
+          });
+
+          // Invalidate related queries
+          queryClient.invalidateQueries({ queryKey: ["upcoming-exams"] });
+          queryClient.invalidateQueries({ queryKey: ["exam-session", instanceId] });
+
+          // Redirect to dashboard for practicum exams (skip results page)
+          console.log("📝 Redirecting to dashboard (practicum exam):", `/home`);
+          router.replace(`/home`);
+          
+          // Fallback: use window.location if router doesn't work immediately
+          setTimeout(() => {
+            if (window.location.pathname.includes('/exam/')) {
+              console.warn("Router redirect didn't work, using window.location as fallback");
+              window.location.replace(`/home`);
+            }
+          }, 100);
+          
+          return; // Important: return early to prevent code below from executing
+        }
+        
         const isRegularExam = data.exam?.examCategory !== "pre_assessment" && 
                               data.exam?.examCategory !== "post_assessment";
         
