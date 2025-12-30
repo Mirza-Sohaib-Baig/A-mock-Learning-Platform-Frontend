@@ -1,4 +1,5 @@
 import { httpClient } from "@/config/http-client";
+import { ApiResponse } from "@/types/api";
 
 export interface CreateCaseRequest {
   learnerId: string;
@@ -65,6 +66,37 @@ export interface GetCasesParams {
   search?: string;
 }
 
+export interface UpdateCaseRequest {
+  learnerId?: string;
+  courseId?: string;
+  flagType?: string;
+  assignedTo?: string;
+  description?: string;
+  status?: "open" | "in_progress" | "resolved" | "closed";
+  note?: string;
+}
+
+export interface AddNoteRequest {
+  content: string;
+}
+
+export interface CaseHistoryNote {
+  noteId: string;
+  caseId: string;
+  userId: string;
+  user: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  noteType: "flag_raised" | "status_change" | "note" | "note_added" | "reviewed";
+  content: string;
+  previousStatus: string | null;
+  newStatus: string | null;
+  createdAt: string;
+}
+
 export class CasesApiService {
   // Create a new case
   static async createCase(data: CreateCaseRequest): Promise<Case> {
@@ -87,9 +119,20 @@ export class CasesApiService {
   }
 
   // Update a case
-  static async updateCase(caseId: string, data: Partial<CreateCaseRequest>): Promise<Case> {
+  static async updateCase(caseId: string, data: UpdateCaseRequest): Promise<Case> {
     const response = await httpClient.put<{ data: Case }>(`/cases/${caseId}`, data);
     return response.data.data;
+  }
+
+  // Add a note to a case
+  static async addNoteToCase(caseId: string, data: AddNoteRequest): Promise<void> {
+    await httpClient.post(`/cases/${caseId}/notes`, data);
+  }
+
+  // Get case history/notes timeline
+  static async getCaseHistory(caseId: string): Promise<CaseHistoryNote[]> {
+    const response = await httpClient.get<{ data: CaseHistoryNote[] }>(`/cases/${caseId}/history`);
+    return response.data.data || [];
   }
 
   // Delete a case

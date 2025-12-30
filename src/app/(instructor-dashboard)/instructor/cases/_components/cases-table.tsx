@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -17,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreVertical } from "lucide-react";
 import { CaseStatusBadge } from "./case-status-badge";
+import { AddNoteModal } from "./add-note-modal";
 import Link from "next/link";
 
 export interface Case {
@@ -34,8 +36,17 @@ interface CasesTableProps {
 }
 
 export function CasesTable({ cases }: CasesTableProps) {
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
+
+  const handleAddNote = (caseId: string) => {
+    setSelectedCaseId(caseId);
+    setIsAddNoteModalOpen(true);
+  };
+
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+    <>
+      <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="bg-gray-50 dark:bg-gray-800/50">
@@ -117,6 +128,9 @@ export function CasesTable({ cases }: CasesTableProps) {
                           Edit Case
                         </Link>
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleAddNote(caseItem.id)}>
+                        Add Note
+                      </DropdownMenuItem>
                       <DropdownMenuItem className="text-red-600 dark:text-red-400">
                         Delete Case
                       </DropdownMenuItem>
@@ -129,6 +143,19 @@ export function CasesTable({ cases }: CasesTableProps) {
         </TableBody>
       </Table>
     </div>
+    {selectedCaseId && (
+      <AddNoteModal
+        open={isAddNoteModalOpen}
+        onOpenChange={(open) => {
+          setIsAddNoteModalOpen(open);
+          if (!open) {
+            setSelectedCaseId(null);
+          }
+        }}
+        caseId={selectedCaseId}
+      />
+    )}
+    </>
   );
 }
 
