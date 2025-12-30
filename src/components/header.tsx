@@ -7,12 +7,14 @@ interface HeaderProps {
   children: React.ReactNode;
   showThemeToggle?: boolean;
   showProfile?: boolean;
+  showSupport?: boolean;
   className?: string;
 }
 export function Header({
   children,
   showThemeToggle = true,
   showProfile = true,
+  showSupport = true,
   className,
 }: HeaderProps) {
   return (
@@ -24,7 +26,7 @@ export function Header({
     >
       {children}
       <div className="flex items-center gap-2">
-        <SupportButton />
+        {showSupport && <SupportButton />}
         {showThemeToggle && <ThemeToggle />}
         {showProfile && <ProfileButton />}
       </div>
