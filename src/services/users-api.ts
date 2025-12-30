@@ -176,8 +176,9 @@ export class UsersApiService {
   }
 
   // Get users by role (new API endpoint)
-  static async getUsersByRole(role: string): Promise<InstructorsResponse> {
-    const response = await httpClient.get(`/users/by-role/${role}`);
+  static async getUsersByRole(role: string, organizationId?: string): Promise<InstructorsResponse> {
+    const params = organizationId ? { organizationId } : {};
+    const response = await httpClient.get(`/users/by-role/${role}`, { params });
     const data = response.data.data;
     // API returns an array directly, but we need to wrap it in the expected format
     if (Array.isArray(data)) {

@@ -87,7 +87,7 @@ export function PublishCourseModal({
   const [studentsOpen, setStudentsOpen] = useState(false);
 
   const updateCourseMutation = useUpdateCourse();
-  const { instructors, loading: instructorsLoading } = useInstructors(open);
+  const { instructors, loading: instructorsLoading } = useInstructors(open, course?.organizationId);
   const { students, loading: studentsLoading } = useStudents(open);
 
   const {
