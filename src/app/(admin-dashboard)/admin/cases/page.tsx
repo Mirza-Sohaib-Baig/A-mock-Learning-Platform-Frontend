@@ -11,6 +11,7 @@ import { CaseSegmentControl } from "./_components/case-segment-control";
 import { useCases } from "@/hooks/use-cases";
 import { useFlagTypes } from "@/hooks/use-case-data";
 import { formatDistanceToNow } from "date-fns";
+import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
 
 type FilterTab = "all" | "flagged" | "inprogress" | "resolved";
 
@@ -23,7 +24,7 @@ const mapStatusToDisplay = (status: string): "Flagged" | "InProgress" | "Resolve
   return "Flagged"; // default
 };
 
-export default function CaseManagementPage() {
+function CaseManagementPageContent() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,6 +152,14 @@ export default function CaseManagementPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function CaseManagementPage() {
+  return (
+    <CaseManagementRouteGuard>
+      <CaseManagementPageContent />
+    </CaseManagementRouteGuard>
   );
 }
 

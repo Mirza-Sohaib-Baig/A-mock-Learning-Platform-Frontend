@@ -13,13 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { useFlagTypes } from "@/hooks/use-case-data";
+import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
 
 interface CaseDetailsPageProps {
   params: Promise<{ id: string }>;
 }
 
-
-export default function CaseDetailsPage({ params }: CaseDetailsPageProps) {
+function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
   const router = useRouter();
   const [caseId, setCaseId] = useState<string>("");
   const [newNote, setNewNote] = useState("");
@@ -459,6 +459,14 @@ export default function CaseDetailsPage({ params }: CaseDetailsPageProps) {
         </div>
       </div>
     </>
+  );
+}
+
+export default function CaseDetailsPage({ params }: CaseDetailsPageProps) {
+  return (
+    <CaseManagementRouteGuard>
+      <CaseDetailsPageContent params={params} />
+    </CaseManagementRouteGuard>
   );
 }
 

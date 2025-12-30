@@ -239,12 +239,14 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null): MenuItem[] 
       });
     }
 
-    // Case Management
-    menuItems.push({
-      name: "Case Management",
-      icon: "Files",
-      path: "/admin/cases",
-    });
+    // Case Management - Check Case.CaseManagement.View
+    if (canViewCaseManagement(user)) {
+      menuItems.push({
+        name: "Case Management",
+        icon: "Files",
+        path: "/admin/cases",
+      });
+    }
   }
 
   // Learner/Coach Dashboard Menu Items

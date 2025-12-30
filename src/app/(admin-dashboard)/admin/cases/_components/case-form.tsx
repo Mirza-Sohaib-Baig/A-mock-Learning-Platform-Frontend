@@ -37,9 +37,10 @@ interface CaseFormProps {
   onSubmit: (data: CaseFormData) => void;
   isLoading?: boolean;
   initialData?: Partial<CaseFormData>;
+  onCancel?: () => void;
 }
 
-export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormProps) {
+export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }: CaseFormProps) {
   const { data: learners = [], isLoading: isLoadingLearners } = useLearners();
   const { data: coaches = [], isLoading: isLoadingCoaches } = useCoaches();
   const { data: courses = [], isLoading: isLoadingCourses } = useCoursesForCases();
@@ -266,7 +267,13 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
           <Button
             type="button"
             variant="outline"
-            onClick={() => form.reset()}
+            onClick={() => {
+              if (onCancel) {
+                onCancel();
+              } else {
+                form.reset();
+              }
+            }}
             disabled={isLoading}
           >
             Cancel
