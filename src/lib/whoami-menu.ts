@@ -142,6 +142,13 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null): MenuItem[] 
         path: "/admin/reports",
       });
     }
+
+    // Case Management
+    menuItems.push({
+      name: "Case Management",
+      icon: "Files",
+      path: "/admin/cases",
+    });
   }
 
   // Learner/Coach Dashboard Menu Items
