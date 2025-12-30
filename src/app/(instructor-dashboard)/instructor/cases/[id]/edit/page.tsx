@@ -5,6 +5,7 @@ import { CaseForm, CaseFormData } from "../../_components/case-form";
 import { useRouter } from "next/navigation";
 import { useCaseById, useUpdateCase } from "@/hooks/use-cases";
 import { useState, useEffect } from "react";
+import { CircleChevronLeft } from "lucide-react";
 
 interface EditCasePageProps {
   params: Promise<{ id: string }>;
@@ -57,9 +58,17 @@ export default function EditCasePage({ params }: EditCasePageProps) {
     return (
       <>
         <InstructorHeader>
-          <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
-            Edit Case
-          </h1>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.push("/instructor/cases")}
+              className="cursor-pointer"
+            >
+              <CircleChevronLeft className="h-4 w-4" />
+            </button>
+            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
+              Edit Case
+            </h1>
+          </div>
         </InstructorHeader>
         <div className="flex-1 p-3 sm:p-4 lg:p-6 bg-background">
           <div className="max-w-5xl">
@@ -75,9 +84,17 @@ export default function EditCasePage({ params }: EditCasePageProps) {
   return (
     <>
       <InstructorHeader>
-        <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
-          Edit Case
-        </h1>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => router.push("/instructor/cases")}
+            className="cursor-pointer"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </button>
+          <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
+            Edit Case
+          </h1>
+        </div>
       </InstructorHeader>
 
       <div className="flex-1 p-3 sm:p-4 lg:p-6 bg-background">
