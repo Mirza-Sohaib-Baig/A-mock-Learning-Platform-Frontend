@@ -18,6 +18,26 @@ export function useLearners() {
   });
 }
 
+// Fetch learners enrolled in a specific course
+export function useLearnersByCourseId(courseId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["learners-by-course", courseId],
+    queryFn: async () => {
+      if (!courseId) {
+        return [];
+      }
+      const response = await httpClient.get("/cases/learners", {
+        params: {
+          courseId,
+        },
+      });
+      return response.data?.data || response.data || [];
+    },
+    enabled: !!courseId, // Only fetch when courseId is provided
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
 // Fetch coaches
 export function useCoaches() {
   return useQuery({
@@ -35,13 +55,47 @@ export function useCoaches() {
   });
 }
 
-// Fetch courses
+// Fetch coaches for a specific course
+export function useCoachesByCourseId(courseId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["coaches-by-course", courseId],
+    queryFn: async () => {
+      if (!courseId) {
+        return [];
+      }
+      const response = await httpClient.get("/cases/coaches", {
+        params: {
+          courseId,
+        },
+      });
+      return response.data?.data || response.data || [];
+    },
+    enabled: !!courseId, // Only fetch when courseId is provided
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+// Fetch courses (for admin - shows all courses in organization)
 export function useCoursesForCases() {
   return useQuery({
     queryKey: ["courses-list"],
     queryFn: async () => {
       const response = await httpClient.get("/courses/list");
       return response.data?.data || response.data || [];
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+// Fetch instructor's courses (for instructor - shows only courses assigned to instructor)
+// No pagination or query params - fetches all courses for dropdown
+export function useInstructorCoursesForCases() {
+  return useQuery({
+    queryKey: ["instructor-courses-my"],
+    queryFn: async () => {
+      const response = await httpClient.get("/courses/my");
+      // Extract items from the response structure
+      return response.data?.data?.items || response.data?.items || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

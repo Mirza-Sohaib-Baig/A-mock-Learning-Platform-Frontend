@@ -207,6 +207,13 @@ export function canEditOwnProfile(user: WhoamiResponse | null): boolean {
 }
 
 /**
+ * Check if user can view Case Management module
+ */
+export function canViewCaseManagement(user: WhoamiResponse | null): boolean {
+  return hasWhoamiPermission(user, "Case", "CaseManagement", "View");
+}
+
+/**
  * Check if user is superadmin
  * Checks for System.Superadmin.Manage permission in whoami structure
  */

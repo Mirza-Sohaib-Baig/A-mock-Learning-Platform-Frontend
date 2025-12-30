@@ -20,8 +20,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { useLearners, useCoaches, useCoursesForCases, useFlagTypes } from "@/hooks/use-case-data";
+import { useInstructorCoursesForCases, useFlagTypes, useLearnersByCourseId, useCoachesByCourseId } from "@/hooks/use-case-data";
 import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
 
 const caseFormSchema = z.object({
   learnerId: z.string().min(1, "Learner is required"),
@@ -40,9 +41,7 @@ interface CaseFormProps {
 }
 
 export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormProps) {
-  const { data: learners = [], isLoading: isLoadingLearners } = useLearners();
-  const { data: coaches = [], isLoading: isLoadingCoaches } = useCoaches();
-  const { data: courses = [], isLoading: isLoadingCourses } = useCoursesForCases();
+  const { data: courses = [], isLoading: isLoadingCourses } = useInstructorCoursesForCases();
   const { data: flagTypes = [], isLoading: isLoadingFlagTypes } = useFlagTypes();
 
   const form = useForm<CaseFormData>({
@@ -56,16 +55,71 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
     },
   });
 
-  // Transform data for dropdowns
-  const learnerOptions = learners.map((learner: any) => ({
-    value: learner.userId || learner.id,
-    label: learner.fullName || learner.name || learner.username || learner.email,
-  }));
+  // Watch courseId to fetch learners and coaches when course is selected
+  const selectedCourseId = form.watch("courseId");
+  const { data: learners = [], isLoading: isLoadingLearners } = useLearnersByCourseId(selectedCourseId);
+  const { data: coaches = [], isLoading: isLoadingCoaches } = useCoachesByCourseId(selectedCourseId);
 
-  const coachOptions = coaches.map((coach: any) => ({
-    value: coach.userId || coach.id,
-    label: coach.fullName || coach.name || coach.username || coach.email,
-  }));
+  // Clear learner and assignTo selections when course changes
+  useEffect(() => {
+    const currentLearnerId = form.getValues("learnerId");
+    const currentAssignToId = form.getValues("assignToId");
+    
+    if (!selectedCourseId) {
+      // Clear selections when no course is selected
+      if (currentLearnerId) {
+        form.setValue("learnerId", "");
+      }
+      if (currentAssignToId) {
+        form.setValue("assignToId", "");
+      }
+    } else {
+      // Check if current learner is still in the new course's learners list
+      if (currentLearnerId && learners.length > 0) {
+        const learnerExists = learners.some(
+          (learner: any) => (learner.userId || learner.id) === currentLearnerId
+        );
+        if (!learnerExists) {
+          form.setValue("learnerId", "");
+        }
+      }
+      
+      // Check if current coach is still in the new course's coaches list
+      if (currentAssignToId && coaches.length > 0) {
+        const coachExists = coaches.some(
+          (coach: any) => (coach.userId || coach.id) === currentAssignToId
+        );
+        if (!coachExists) {
+          form.setValue("assignToId", "");
+        }
+      }
+    }
+  }, [selectedCourseId, learners.length, coaches.length, form]);
+
+  // Transform data for dropdowns
+  const learnerOptions = learners.map((learner: any) => {
+    // Concatenate first and last name for full name display
+    const firstName = learner.firstName || "";
+    const lastName = learner.lastName || "";
+    const fullName = `${firstName} ${lastName}`.trim() || learner.fullName || learner.name || learner.username || learner.email;
+    
+    return {
+      value: learner.userId || learner.id,
+      label: fullName,
+    };
+  });
+
+  const coachOptions = coaches.map((coach: any) => {
+    // Concatenate first and last name for full name display
+    const firstName = coach.firstName || "";
+    const lastName = coach.lastName || "";
+    const fullName = `${firstName} ${lastName}`.trim() || coach.fullName || coach.name || coach.username || coach.email;
+    
+    return {
+      value: coach.userId || coach.id,
+      label: fullName,
+    };
+  });
 
   const courseOptions = courses.map((course: any) => ({
     value: course.courseId || course.id,
@@ -77,47 +131,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         {/* First Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Learner Name */}
-          <FormField
-            control={form.control}
-            name="learnerId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Learner Name</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  disabled={isLoading || isLoadingLearners}
-                >
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Learner" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {isLoadingLearners ? (
-                      <div className="flex items-center justify-center p-4">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      </div>
-                    ) : learnerOptions.length === 0 ? (
-                      <SelectItem value="no-learners" disabled>
-                        No learners available
-                      </SelectItem>
-                    ) : (
-                      learnerOptions.map((learner) => (
-                        <SelectItem key={learner.value} value={learner.value}>
-                          {learner.label}
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Course */}
+          {/* Course - Must be selected first */}
           <FormField
             control={form.control}
             name="courseId"
@@ -125,7 +139,12 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
               <FormItem>
                 <FormLabel>Course</FormLabel>
                 <Select
-                  onValueChange={field.onChange}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    // Clear learner and assignTo when course changes
+                    form.setValue("learnerId", "");
+                    form.setValue("assignToId", "");
+                  }}
                   defaultValue={field.value}
                   disabled={isLoading || isLoadingCourses}
                 >
@@ -147,6 +166,52 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
                       courseOptions.map((course) => (
                         <SelectItem key={course.value} value={course.value}>
                           {course.label}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Learner Name - Disabled until course is selected */}
+          <FormField
+            control={form.control}
+            name="learnerId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Learner Name</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  disabled={isLoading || isLoadingLearners || !selectedCourseId}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue 
+                        placeholder={!selectedCourseId ? "Select Course first" : "Select Learner"} 
+                      />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {!selectedCourseId ? (
+                      <SelectItem value="no-course-selected" disabled>
+                        Please select a course first
+                      </SelectItem>
+                    ) : isLoadingLearners ? (
+                      <div className="flex items-center justify-center p-4">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </div>
+                    ) : learnerOptions.length === 0 ? (
+                      <SelectItem value="no-learners" disabled>
+                        No learners enrolled in this course
+                      </SelectItem>
+                    ) : (
+                      learnerOptions.map((learner) => (
+                        <SelectItem key={learner.value} value={learner.value}>
+                          {learner.label}
                         </SelectItem>
                       ))
                     )}
@@ -200,7 +265,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
 
         {/* Second Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-          {/* Assign To */}
+          {/* Assign To - Disabled until course is selected */}
           <FormField
             control={form.control}
             name="assignToId"
@@ -210,21 +275,27 @@ export function CaseForm({ onSubmit, isLoading = false, initialData }: CaseFormP
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
-                  disabled={isLoading || isLoadingCoaches}
+                  disabled={isLoading || isLoadingCoaches || !selectedCourseId}
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select" />
+                      <SelectValue 
+                        placeholder={!selectedCourseId ? "Select Course first" : "Select Coach"} 
+                      />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {isLoadingCoaches ? (
+                    {!selectedCourseId ? (
+                      <SelectItem value="no-course-selected" disabled>
+                        Please select a course first
+                      </SelectItem>
+                    ) : isLoadingCoaches ? (
                       <div className="flex items-center justify-center p-4">
                         <Loader2 className="h-4 w-4 animate-spin" />
                       </div>
                     ) : coachOptions.length === 0 ? (
                       <SelectItem value="no-coaches" disabled>
-                        No coaches available
+                        No coaches available for this course
                       </SelectItem>
                     ) : (
                       coachOptions.map((coach) => (

@@ -15,6 +15,7 @@ import {
   canViewRRI,
   canViewOrganizations,
   canViewDashboard,
+  canViewCaseManagement,
   getDashboardRouteFromWhoami,
   hasWhoamiPermission,
 } from "@/lib/whoami-permissions";
@@ -133,6 +134,15 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null): MenuItem[] 
         name: "Reports & Analytics",
         icon: "BarChart3",
         path: "/instructor/reports",
+      });
+    }
+
+    // Case Management - Check Case.CaseManagement.View
+    if (canViewCaseManagement(user)) {
+      menuItems.push({
+        name: "Case Management",
+        icon: "Files",
+        path: "/instructor/cases",
       });
     }
   }
