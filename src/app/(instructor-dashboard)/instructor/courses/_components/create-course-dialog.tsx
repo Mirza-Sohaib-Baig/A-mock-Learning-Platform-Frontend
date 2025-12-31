@@ -73,10 +73,10 @@ export function CreateCourseDialog({
 
       onOpenChange(false);
 
-      // Navigate directly to course using course ID
+      // Navigate directly to content generator with the course ID
       const courseId = response.data.courseId;
       router.push(
-        `/instructor/courses/${courseId}/edit?title=${title.trim()}&description=${description.trim()}`
+        `/instructor/courses/content-generator?courseId=${courseId}&title=${encodeURIComponent(title.trim())}&description=${encodeURIComponent(description.trim())}`
       );
 
       if (onCreated) {
