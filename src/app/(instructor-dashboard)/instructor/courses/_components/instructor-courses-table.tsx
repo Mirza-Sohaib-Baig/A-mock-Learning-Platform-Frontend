@@ -32,27 +32,27 @@ export function InstructorCoursesTable({
     courses.length > 0 && selectedCourses.length === courses.length;
 
   return (
-    <div className="border border-[#E4E4E4] rounded-[10px] bg-white h-full flex flex-col">
+    <div className="border border-border rounded-[10px] bg-background h-full flex flex-col">
       <div className="overflow-auto flex-1">
         <Table>
-          <TableHeader className="sticky top-0 bg-white z-10">
-            <TableRow className="border-b border-[#E4E4E4]">
+          <TableHeader className="sticky top-0 bg-background z-10">
+            <TableRow className="border-b border-border">
               <TableHead className="w-12 pl-4">
                 <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
               </TableHead>
-              <TableHead className="text-[#989898] text-xs font-medium w-[131px]">
+              <TableHead className="text-muted-foreground text-xs font-medium min-w-[131px]">
                 Name
               </TableHead>
-              <TableHead className="text-[#989898] text-xs font-medium w-[421px]">
+              <TableHead className="text-muted-foreground text-xs font-medium min-w-[200px]">
                 Description
               </TableHead>
-              <TableHead className="text-[#989898] text-xs font-medium w-[96px]">
+              <TableHead className="text-muted-foreground text-xs font-medium min-w-[96px]">
                 Instructor
               </TableHead>
-              <TableHead className="text-[#989898] text-xs font-medium w-[88px]">
+              <TableHead className="text-muted-foreground text-xs font-medium min-w-[88px]">
                 Enrolled Users
               </TableHead>
-              <TableHead className="text-[#989898] text-xs font-medium w-[124px]">
+              <TableHead className="text-muted-foreground text-xs font-medium min-w-[124px]">
                 Pending Comments
               </TableHead>
               <TableHead className="w-12"></TableHead>
@@ -62,7 +62,7 @@ export function InstructorCoursesTable({
             {courses.map((course) => (
               <TableRow
                 key={course.courseId}
-                className="border-b border-[#E4E4E4] last:border-b-0"
+                className="border-b border-border last:border-b-0 hover:bg-muted/50"
               >
                 <TableCell className="pl-4">
                   <Checkbox
@@ -70,21 +70,21 @@ export function InstructorCoursesTable({
                     onCheckedChange={() => onSelectCourse(course.courseId)}
                   />
                 </TableCell>
-                <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+                <TableCell className="text-foreground text-xs font-medium leading-[13px]">
                   {course.title}
                 </TableCell>
-                <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+                <TableCell className="text-foreground text-xs font-medium leading-[13px]">
                   {course.description}
                 </TableCell>
-                <TableCell className="text-[#333] text-xs font-medium">
+                <TableCell className="text-foreground text-xs font-medium">
                   {course.instructor
                     ? `${course.instructor.firstName} ${course.instructor.lastName}`
                     : course.instructorName || ""}
                 </TableCell>
-                <TableCell className="text-[#333] text-xs font-medium">
+                <TableCell className="text-foreground text-xs font-medium">
                   {course.enrolledStudentsCount || course.enrolledUsers || (course.enrolledStudents ? course.enrolledStudents.length : 0)}
                 </TableCell>
-                <TableCell className="text-[#333] text-xs font-medium">
+                <TableCell className="text-foreground text-xs font-medium">
                   {course.pendingComments || 0}
                 </TableCell>
                 <TableCell>

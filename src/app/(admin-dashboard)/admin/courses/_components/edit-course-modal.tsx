@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCourseById } from "@/hooks/use-courses";
-import { useInstructors, useStudents } from "@/hooks/use-users";
+import { useInstructors, useStudents, useCoaches } from "@/hooks/use-users";
 import { Course } from "@/types/course";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronsUpDown, X } from "lucide-react";
@@ -53,6 +53,7 @@ const formSchema = z.object({
   language: z.string().optional(),
   instructor: z.string().min(1, "Instructor is required"),
   students: z.array(z.string()).optional(),
+  coachIds: z.array(z.string()).optional(),
   level: z.string().optional(),
   bucketUrl: z.string().optional(),
   githubUrl: z.string().optional(),
@@ -88,6 +89,7 @@ export function EditCourseModal({
       language: "",
       instructor: "",
       students: [],
+      coachIds: [],
       level: "",
       bucketUrl: "",
       githubUrl: "",
@@ -103,6 +105,12 @@ export function EditCourseModal({
 
   // Students dropdown state
   const [studentsOpen, setStudentsOpen] = useState(false);
+  
+  // Coaches dropdown state
+  const [coachesOpen, setCoachesOpen] = useState(false);
+  
+  // Instructor dropdown state
+  const [instructorOpen, setInstructorOpen] = useState(false);
 
   // Get full course data and update mutation using the course ID
   const {
@@ -113,6 +121,7 @@ export function EditCourseModal({
   } = useCourseById(course?.courseId || "");
   const { instructors, loading: instructorsLoading } = useInstructors(open);
   const { students, loading: studentsLoading } = useStudents(open);
+  const { coaches, loading: coachesLoading } = useCoaches(open);
 
   // Debug: Log students to check if all are received
   useEffect(() => {
@@ -138,6 +147,8 @@ export function EditCourseModal({
       setImagePreview(null);
       setError(null);
       setStudentsOpen(false);
+      setCoachesOpen(false);
+      setInstructorOpen(false);
       setUpdateInitiated(false);
     }
   }, [open, reset]);
@@ -152,6 +163,11 @@ export function EditCourseModal({
       console.log("Enrolled students:", fullCourseData.enrolledStudents);
       console.log("Enrolled student IDs:", enrolledStudentIds);
 
+      // Extract coach IDs from course data (if available)
+      // Note: The API might return coaches in a different structure, adjust as needed
+      const coachIds = (fullCourseData as any).coaches?.map((coach: any) => coach.userId || coach.id) || 
+                        (fullCourseData as any).coachIds || [];
+
       reset({
         courseTitle: fullCourseData.title || "",
         courseDescription: fullCourseData.description || "",
@@ -159,6 +175,7 @@ export function EditCourseModal({
         language: fullCourseData.language || "",
         instructor: fullCourseData.instructor?.userId || "",
         students: enrolledStudentIds, // Use enrolled students
+        coachIds: Array.isArray(coachIds) ? coachIds : [],
         level: fullCourseData.level || "",
         bucketUrl: fullCourseData.bucketUrl || "",
         githubUrl: fullCourseData.githubRepoUrl || "",
@@ -202,6 +219,7 @@ export function EditCourseModal({
       language: data.language,
       instructorId: data.instructor,
       students: Array.isArray(data.students) ? data.students : [],
+      coachIds: Array.isArray(data.coachIds) ? data.coachIds : [],
       level: data.level,
       bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
@@ -280,40 +298,75 @@ export function EditCourseModal({
                   name="instructor"
                   control={control}
                   render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={instructorsLoading}
-                    >
-                      <SelectTrigger
-                        className={`h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg ${
-                          errors.instructor ? "border-red-500" : ""
-                        }`}
+                    <Popover open={instructorOpen} onOpenChange={setInstructorOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={instructorOpen}
+                          className={`w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
+                            errors.instructor ? "border-red-500" : ""
+                          }`}
+                          disabled={instructorsLoading}
+                        >
+                          {field.value
+                            ? instructors.find(
+                                (instructor) => instructor.userId === field.value
+                              )?.fullName || "Select Instructor"
+                            : instructorsLoading
+                            ? "Loading instructors..."
+                            : "Select Instructor"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-full p-0 shadow-lg border-gray-200"
+                        align="start"
                       >
-                        <SelectValue
-                          placeholder={
-                            instructorsLoading
-                              ? "Loading instructors..."
-                              : "Select Instructor"
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {instructors?.map((instructor) => (
-                          <SelectItem
-                            key={instructor.userId}
-                            value={instructor.userId}
-                          >
-                            {instructor.fullName}
-                          </SelectItem>
-                        ))}
-                        {instructors?.length === 0 && !instructorsLoading && (
-                          <SelectItem value="no-instructors" disabled>
-                            No instructors found
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                        <Command shouldFilter={true}>
+                          <CommandInput placeholder="Search instructors..." />
+                          <CommandList>
+                            <CommandEmpty>No instructors found.</CommandEmpty>
+                            <CommandGroup>
+                              {instructorsLoading ? (
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                  Loading instructors...
+                                </div>
+                              ) : instructors.length === 0 ? (
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                  No instructors available
+                                </div>
+                              ) : (
+                                instructors
+                                  .filter((instructor) => instructor.userId)
+                                  .map((instructor) => (
+                                    <CommandItem
+                                      key={instructor.userId}
+                                      value={`${instructor.fullName || ""} ${instructor.userId}`.trim()}
+                                      onSelect={() => {
+                                        field.onChange(instructor.userId);
+                                        setInstructorOpen(false);
+                                      }}
+                                      className="flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <div className="flex items-center gap-2 flex-1">
+                                        <div className="flex items-center justify-center w-4 h-4">
+                                          {field.value === instructor.userId ? (
+                                            <Check className="h-4 w-4 text-blue-600" />
+                                          ) : (
+                                            <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                          )}
+                                        </div>
+                                        <span>{instructor.fullName}</span>
+                                      </div>
+                                    </CommandItem>
+                                  ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   )}
                 />
                 {errors.instructor && (
@@ -361,7 +414,7 @@ export function EditCourseModal({
                                   }}
                                   className="ml-1 hover:bg-gray-200 dark:hover:bg-muted rounded-full p-0.5"
                                 >
-                                  <X className="h-3 w-3" />
+                                  <X className="h-3 w-3 hover:text-black" />
                                 </button>
                               </Badge>
                             ) : null;
@@ -462,6 +515,148 @@ export function EditCourseModal({
               {errors.students && (
                 <span className="text-red-500 text-xs">
                   {errors.students.message}
+                </span>
+              )}
+            </div>
+
+            {/* Coaches */}
+            <div>
+              <Label className="mb-3 block text-sm font-medium text-gray-700">
+                Coaches
+              </Label>
+              <Controller
+                name="coachIds"
+                control={control}
+                render={({ field }) => (
+                  <div className="space-y-3">
+                    {/* Selected Coaches Display */}
+                    {field.value &&
+                      Array.isArray(field.value) &&
+                      field.value.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {field.value.map((coachId) => {
+                            const coach = coaches.find(
+                              (c) => c.userId === coachId
+                            );
+                            return coach ? (
+                              <Badge
+                                key={coachId}
+                                variant="secondary"
+                                className="flex items-center gap-1 px-2 py-1"
+                              >
+                                {coach.fullName}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newValue =
+                                      field.value?.filter(
+                                        (id) => id !== coachId
+                                      ) || [];
+                                    field.onChange(newValue);
+                                  }}
+                                  className="ml-1 hover:bg-gray-200 dark:hover:bg-muted rounded-full p-0.5"
+                                >
+                                  <X className="h-3 w-3 hover:text-black" />
+                                </button>
+                              </Badge>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
+
+                    {/* Coaches Dropdown */}
+                    <Popover open={coachesOpen} onOpenChange={setCoachesOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={coachesOpen}
+                          className="w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                        >
+                          {field.value &&
+                          Array.isArray(field.value) &&
+                          field.value.length > 0
+                            ? `${field.value.length} coach${
+                                field.value.length === 1 ? "" : "es"
+                              } selected`
+                            : "Select coaches..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-full p-0 shadow-lg border-gray-200"
+                        align="start"
+                      >
+                        <Command shouldFilter={true}>
+                          <CommandInput placeholder="Search coaches..." />
+                          <CommandList>
+                            <CommandEmpty>No coaches found.</CommandEmpty>
+                            <CommandGroup>
+                              {coachesLoading ? (
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                  Loading coaches...
+                                </div>
+                              ) : coaches.length === 0 ? (
+                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                  No coaches available
+                                </div>
+                              ) : (
+                                coaches
+                                  .filter((coach) => coach.userId) // Filter out any coaches without userId
+                                  .map((coach) => (
+                                  <CommandItem
+                                    key={coach.userId}
+                                    value={`${coach.fullName || ""} ${coach.userId}`.trim()}
+                                    onSelect={() => {
+                                      const currentValue = Array.isArray(
+                                        field.value
+                                      )
+                                        ? field.value
+                                        : [];
+                                      const isSelected = currentValue.includes(
+                                        coach.userId
+                                      );
+
+                                      if (isSelected) {
+                                        field.onChange(
+                                          currentValue.filter(
+                                            (id) => id !== coach.userId
+                                          )
+                                        );
+                                      } else {
+                                        field.onChange([
+                                          ...currentValue,
+                                          coach.userId,
+                                        ]);
+                                      }
+                                    }}
+                                    className="flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-2 flex-1">
+                                      <div className="flex items-center justify-center w-4 h-4">
+                                        {Array.isArray(field.value) &&
+                                        field.value.includes(coach.userId) ? (
+                                          <Check className="h-4 w-4 text-blue-600" />
+                                        ) : (
+                                          <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                        )}
+                                      </div>
+                                      <span>{coach.fullName}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                )}
+              />
+              {errors.coachIds && (
+                <span className="text-red-500 text-xs">
+                  {errors.coachIds.message}
                 </span>
               )}
             </div>

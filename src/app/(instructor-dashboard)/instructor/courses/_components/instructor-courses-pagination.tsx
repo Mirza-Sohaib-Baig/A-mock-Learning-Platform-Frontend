@@ -34,14 +34,14 @@ export function InstructorCoursesPagination({
     <div className="flex items-center justify-between py-4">
       {/* Entries per page selector */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-[#333]">No. of entries</span>
+        <span className="text-xs text-foreground">No. of entries</span>
         <Select
           value={pagination.entriesPerPage.toString()}
           onValueChange={(value) =>
             onPaginationChange({ entriesPerPage: parseInt(value) })
           }
         >
-          <SelectTrigger className="h-[26px] bg-[#F5F5F5] border-[#F5F6FB] text-xs">
+          <SelectTrigger className="h-[26px] bg-muted border-border text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -63,7 +63,7 @@ export function InstructorCoursesPagination({
             disabled={pagination.currentPage === 1}
             className="h-[18px] w-5 p-0"
           >
-            <ChevronsLeft className="h-3 w-3 text-[#898F9B]" />
+            <ChevronsLeft className="h-3 w-3 text-muted-foreground" />
           </Button>
           <Button
             variant="ghost"
@@ -76,11 +76,11 @@ export function InstructorCoursesPagination({
             disabled={pagination.currentPage === 1}
             className="h-[18px] w-5 p-0"
           >
-            <ChevronLeft className="h-3 w-3 text-[#898F9B]" />
+            <ChevronLeft className="h-3 w-3 text-muted-foreground" />
           </Button>
         </div>
 
-        <span className="text-xs text-[#333] px-4">
+        <span className="text-xs text-foreground px-4">
           Page {pagination.currentPage} of {pagination.totalPages}
         </span>
 
@@ -116,7 +116,7 @@ export function InstructorCoursesPagination({
       </div>
 
       {/* Entries count */}
-      <div className="text-xs text-[#333]">
+      <div className="text-xs text-foreground">
         Showing {startEntry}-{endEntry} of {pagination.totalEntries} entries
       </div>
     </div>

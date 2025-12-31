@@ -49,7 +49,7 @@ export function InstructorCoursesFilters({
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
           }
-          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-border text-foreground placeholder:text-muted-foreground h-[30px]"
         />
       </div>
 

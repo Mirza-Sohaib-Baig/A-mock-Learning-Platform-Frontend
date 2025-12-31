@@ -281,6 +281,25 @@ export function OrganizationsRouteGuard({
   );
 }
 
+export function CaseManagementRouteGuard({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  return (
+    <WhoamiRouteGuard
+      module="Case"
+      functionName="CaseManagement"
+      action="View"
+      fallback={fallback}
+    >
+      {children}
+    </WhoamiRouteGuard>
+  );
+}
+
 /**
  * Admin Dashboard Guard
  * Allows access for users with either Dashboard.Admin.View or Dashboard.Superadmin.View permissions
