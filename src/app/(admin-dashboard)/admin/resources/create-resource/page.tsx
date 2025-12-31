@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -45,9 +45,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 import { useAllOrganizations } from "@/hooks/use-organizations";
 import { useCourseById } from "@/hooks/use-courses";
+import { getResourcesBasePath } from "@/lib/route-utils";
 
 export default function CreateResource() {
   const router = useRouter();
+  const pathname = usePathname();
+  const resourcesBasePath = getResourcesBasePath(pathname);
   const { whoamiUser } = useAuth();
   const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
   
@@ -281,7 +284,7 @@ export default function CreateResource() {
     createResource.mutate(requestData, {
       onSuccess: () => {
         toast.success("Resource created successfully!");
-        router.push("/admin/resources");
+        router.push(resourcesBasePath);
           },
           onError: (error: any) => {
             toast.error(error?.response?.data?.message || "Failed to create resource");
@@ -443,7 +446,7 @@ export default function CreateResource() {
             toast.success("Resource created successfully!");
           }
           
-          router.push("/admin/resources");
+          router.push(resourcesBasePath);
         },
         onError: (error: any) => {
           setUploadProgress({
@@ -506,7 +509,7 @@ export default function CreateResource() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/resources")}
+            onClick={() => router.push(resourcesBasePath)}
             className="text-gray-600 hover:text-gray-900"
           >
             <CircleChevronLeft className="h-4 w-4" />
@@ -1141,7 +1144,7 @@ export default function CreateResource() {
                 <Button 
                   type="button" 
                   variant="outline"
-                  onClick={() => router.push("/admin/resources")}
+                  onClick={() => router.push(resourcesBasePath)}
                   disabled={createResource.isPending}
                 >
                   Cancel

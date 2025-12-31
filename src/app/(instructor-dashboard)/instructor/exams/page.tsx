@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
 import { ExamsQueryParams } from "@/services/exams-api";
-import { Exam, convertApiExamToFrontend, getApiExamType } from "@/types/exam";
+import { Exam, convertApiExamToFrontend } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,8 @@ import { DeleteExamDialog } from "./_components/delete-exam-dialog";
 import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
 import { ExamCard } from "./_components/exam-card";
 import { ExamsHeader } from "./_components/exams-header";
+// Import filter panel from admin - same component for both roles
+import { ExamsFilterPanel } from "../../../(admin-dashboard)/admin/exams/_components/exams-filter-panel";
 
 export default function InstructorExams() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -22,6 +24,12 @@ export default function InstructorExams() {
     page: 1,
     limit: 10,
   });
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<{
+    examCategory?: string;
+    examSubtype?: string;
+    status?: string;
+  }>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
@@ -36,7 +44,7 @@ export default function InstructorExams() {
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
 
-  // Update filters when debounced search or page changes
+  // Update filters when debounced search, page, or applied filters change
   useEffect(() => {
     const newFilters: ExamsQueryParams = {
       page: currentPage,
@@ -47,24 +55,45 @@ export default function InstructorExams() {
       newFilters.search = debouncedValue.trim();
     }
 
-    setFilters(newFilters);
-  }, [debouncedValue, currentPage]);
+    // Add filter parameters
+    if (appliedFilters.examCategory) {
+      newFilters.examCategory = appliedFilters.examCategory;
+    }
+    if (appliedFilters.examSubtype) {
+      newFilters.examSubtype = appliedFilters.examSubtype;
+    }
+    if (appliedFilters.status) {
+      newFilters.status = appliedFilters.status as "draft" | "published" | "scheduled" | "archived";
+    }
 
-  // Reset to first page when search changes
+    setFilters(newFilters);
+  }, [debouncedValue, currentPage, appliedFilters]);
+
+  // Reset to first page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedValue]);
+  }, [debouncedValue, appliedFilters]);
 
   const handleEdit = (exam: Exam) => {
-    // Navigate to instructor routes instead of admin routes
-    const examType = getApiExamType(exam.type);
+    // Check if it's a pre or post assessment first
+    if (exam.examCategory === "pre_assessment") {
+      router.push(`/instructor/assessments/pre_assessment/${exam.id}`);
+      return;
+    } else if (exam.examCategory === "post_assessment") {
+      router.push(`/instructor/assessments/post_assessment/${exam.id}`);
+      return;
+    }
     
-    if (examType === 'proctored') {
+    // For regular exams, navigate based on examCategory
+    if (exam.examCategory === 'proctored') {
       router.push(`/instructor/exams/proctored/${exam.id}`);
-    } else if (examType === 'practice_assignment') {
+    } else if (exam.examCategory === 'practice_assignment') {
       router.push(`/instructor/exams/practice-assignment/${exam.id}`);
+    } else if (exam.examCategory === 'practicum') {
+      router.push(`/instructor/exams/practicum/${exam.id}`);
     } else {
-      router.push(`/instructor/exams/${examType}/${exam.id}`);
+      // Fallback
+      router.push(`/instructor/exams/${exam.examCategory}/${exam.id}`);
     }
   };
 
@@ -103,11 +132,16 @@ export default function InstructorExams() {
   };
 
   const handleCreateExam = (type: ExamType) => {
-    // Navigate to instructor routes
     if (type === ExamType.PROCTORED) {
       router.push(`/instructor/exams/proctored`);
     } else if (type === ExamType.PRACTICE_ASSIGNMENT) {
       router.push(`/instructor/exams/practice-assignment`);
+    } else if (type === ExamType.PRE_POST_ASSESSMENT) {
+      router.push(`/instructor/assessments/create`);
+    } else if (type === ExamType.PRE_ASSESSMENT) {
+      router.push(`/instructor/assessments/pre_assessment`);
+    } else if (type === ExamType.POST_ASSESSMENT) {
+      router.push(`/instructor/assessments/post_assessment`);
     } else {
       router.push(`/instructor/exams/${type}`);
     }
@@ -120,6 +154,20 @@ export default function InstructorExams() {
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage);
   };
+
+  const handleFiltersChange = (newFilters: {
+    examCategory?: string;
+    examSubtype?: string;
+    status?: string;
+  }) => {
+    setAppliedFilters(newFilters);
+  };
+
+  const handleClearFilters = () => {
+    setAppliedFilters({});
+  };
+
+  const hasActiveFilters = !!(appliedFilters.examCategory || appliedFilters.examSubtype || appliedFilters.status);
 
   // Convert API data to frontend format
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
@@ -158,6 +206,8 @@ export default function InstructorExams() {
             onSearchChange={setSearchValue}
             onCreateExam={handleCreateExam}
             onQuickSchedule={handleQuickSchedule}
+            onFilterClick={() => setFilterPanelOpen(true)}
+            hasActiveFilters={hasActiveFilters}
           />
 
           {isLoading && (
@@ -266,6 +316,14 @@ export default function InstructorExams() {
         onOpenChange={setDuplicateDialogOpen}
         onConfirm={handleDuplicateConfirm}
         isLoading={duplicateExamMutation.isPending}
+      />
+
+      <ExamsFilterPanel
+        open={filterPanelOpen}
+        onOpenChange={setFilterPanelOpen}
+        filters={appliedFilters}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
       />
     </>
   );

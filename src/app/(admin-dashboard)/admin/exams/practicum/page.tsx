@@ -10,10 +10,11 @@ import { usePracticumExam } from "@/hooks/use-practicum-exam";
 import { ExamType } from "@/types/exam-type";
 import { CreatePracticumExamRequest } from "@/types/practicum-exam";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useRef, useState } from "react";
 import { toast } from "sonner";
+import { getExamsBasePath } from "@/lib/route-utils";
 import { ActionButtons } from "../_components/action-buttons";
 import { DetailForm } from "../_components/detail-form";
 import { EditorRepeater } from "../_components/editor-repeater";
@@ -32,6 +33,8 @@ export default function PracticumExamPage() {
   const assessmentEditorRef = useRef<{ submit: () => void } | null>(null);
   const rubricsEditorRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  const examsBasePath = getExamsBasePath(pathname);
 
   // State for repeater items
   const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean; marks?: number }>>([]);
@@ -471,8 +474,8 @@ export default function PracticumExamPage() {
       },
     }, {
       onSuccess: () => {
-        // Redirect to exams list page after successful publish
-        router.push("/admin/exams");
+        // Redirect to exams list page after successful publish - use role-aware path
+        router.push(examsBasePath);
       },
       onError: (error) => {
         console.error("Failed to publish exam:", error);
@@ -488,7 +491,7 @@ export default function PracticumExamPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/exams")}
+            onClick={() => router.push(examsBasePath)}
             className="text-gray-600 hover:text-gray-900"
           >
             <CircleChevronLeft className="h-4 w-4" />

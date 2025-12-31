@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Search, ChevronDown} from "lucide-react";
+import { Search, ChevronDown, Filter} from "lucide-react";
 import { ExamType } from "@/types/exam-type";
 
 interface ExamsHeaderProps {
@@ -16,13 +16,17 @@ interface ExamsHeaderProps {
   onSearchChange: (query: string) => void;
   onCreateExam: (type: ExamType) => void;
   onQuickSchedule?: () => void;
+  onFilterClick?: () => void;
+  hasActiveFilters?: boolean;
 }
 
 export function ExamsHeader({
   searchQuery,
   onSearchChange,
   onCreateExam,
-  onQuickSchedule
+  onQuickSchedule,
+  onFilterClick,
+  hasActiveFilters = false,
 }: ExamsHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
@@ -35,13 +39,27 @@ export function ExamsHeader({
             placeholder="Search exams..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-4 h-8 text-xs border-gray-200 bg-white"
+            className="pl-10 pr-4 h-8 text-xs border-gray-200 dark:border-border bg-white dark:bg-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2">
+        {/* Filter Button */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onFilterClick}
+          className={hasActiveFilters ? "border-blue-500 bg-blue-50" : ""}
+        >
+          <Filter className="h-4 w-4 mr-2" />
+          <span className="text-xs">Filter</span>
+          {hasActiveFilters && (
+            <span className="ml-2 h-2 w-2 rounded-full bg-blue-500" />
+          )}
+        </Button>
+
         {/* Quick Schedule Button */}
         <Button
           variant="outline"
@@ -70,6 +88,9 @@ export function ExamsHeader({
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
               Practice Assignment
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_POST_ASSESSMENT)}>
+              Pre/Post Assessment
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
