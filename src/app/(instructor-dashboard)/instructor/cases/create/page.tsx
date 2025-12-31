@@ -16,7 +16,7 @@ function CreateCasePageContent() {
       await createCaseMutation.mutateAsync({
         learnerId: data.learnerId,
         courseId: data.courseId,
-        flagType: data.flagType,
+        flagTypeId: data.flagType,
         assignedTo: data.assignToId,
         description: data.description,
       });

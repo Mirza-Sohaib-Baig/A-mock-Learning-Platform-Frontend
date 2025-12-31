@@ -69,16 +69,24 @@ function CaseManagementPageContent() {
         ? formatDistanceToNow(new Date(caseItem.updatedAt), { addSuffix: true })
         : "Unknown";
 
-      // Get flag type label from API or fallback to formatted value
-      const flagType = flagTypes.find((ft: { value: string; label: string }) => ft.value === caseItem.flagType);
-      const flagTypeLabel = flagType
-        ? flagType.label
-        : caseItem.flagType
-        ? caseItem.flagType
+      // Get flag type label from API or fallback
+      const flagType = flagTypes.find((ft: any) => ft.flagTypeId === caseItem.flagType || ft.name === caseItem.flagType);
+      let flagTypeLabel = "Unknown";
+      
+      if (flagType) {
+        flagTypeLabel = flagType.label;
+      } else if (caseItem.flagType) {
+        // If it's a name string (contains underscores), format it
+        if (typeof caseItem.flagType === "string" && caseItem.flagType.includes("_")) {
+          flagTypeLabel = caseItem.flagType
             .split("_")
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(" ")
-        : "Unknown";
+            .join(" ");
+        } else {
+          // Otherwise it's likely a UUID, just show "Unknown"
+          flagTypeLabel = "Unknown";
+        }
+      }
 
       return {
         id: caseItem.caseId,

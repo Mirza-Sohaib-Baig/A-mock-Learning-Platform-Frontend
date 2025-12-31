@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useLearners, useCoaches, useCoursesForCases, useFlagTypes } from "@/hooks/use-case-data";
 import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
 
 const caseFormSchema = z.object({
   learnerId: z.string().min(1, "Learner is required"),
@@ -73,6 +74,23 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
     label: course.title || course.name,
   }));
 
+  // Map old flagType name to new flagTypeId when loading existing cases
+  useEffect(() => {
+    if (flagTypes.length > 0 && initialData?.flagType) {
+      const currentFlagType = form.getValues("flagType");
+      // Check if current value is a UUID (new format) or a name (old format)
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(currentFlagType);
+      
+      if (!isUUID) {
+        // Try to find flag type by name (old format)
+        const flagType = flagTypes.find((ft: any) => ft.name === currentFlagType);
+        if (flagType && flagType.flagTypeId) {
+          form.setValue("flagType", flagType.flagTypeId);
+        }
+      }
+    }
+  }, [flagTypes, initialData, form]);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -87,7 +105,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
                 <FormLabel>Learner Name</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                   disabled={isLoading || isLoadingLearners}
                 >
                   <FormControl>
@@ -127,7 +145,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
                 <FormLabel>Course</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                   disabled={isLoading || isLoadingCourses}
                 >
                   <FormControl>
@@ -167,7 +185,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
                 <FormLabel>Flag Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                   disabled={isLoading || isLoadingFlagTypes}
                 >
                   <FormControl>
@@ -185,11 +203,13 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
                         No flag types available
                       </SelectItem>
                     ) : (
-                      flagTypes.map((flag: { value: string; label: string }) => (
-                        <SelectItem key={flag.value} value={flag.value}>
-                          {flag.label}
-                        </SelectItem>
-                      ))
+                      flagTypes
+                        .filter((flag: any) => flag.isActive !== false) // Only show active flag types
+                        .map((flag: any) => (
+                          <SelectItem key={flag.flagTypeId} value={flag.flagTypeId}>
+                            {flag.label}
+                          </SelectItem>
+                        ))
                     )}
                   </SelectContent>
                 </Select>
@@ -210,7 +230,7 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
                 <FormLabel>Assign To</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                   disabled={isLoading || isLoadingCoaches}
                 >
                   <FormControl>

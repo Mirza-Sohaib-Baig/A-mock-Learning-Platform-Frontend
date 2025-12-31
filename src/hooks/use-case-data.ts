@@ -107,7 +107,8 @@ export function useFlagTypes() {
     queryKey: ["flag-types"],
     queryFn: async () => {
       const response = await httpClient.get("/cases/options/flag-types");
-      return response.data?.data?.flagTypes || response.data?.flagTypes || [];
+      // New API response is a direct array in data
+      return response.data?.data || response.data || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

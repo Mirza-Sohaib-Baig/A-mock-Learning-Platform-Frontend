@@ -4,7 +4,7 @@ import { ApiResponse } from "@/types/api";
 export interface CreateCaseRequest {
   learnerId: string;
   courseId: string;
-  flagType: string;
+  flagTypeId: string;
   assignedTo: string;
   description: string;
 }
@@ -69,7 +69,7 @@ export interface GetCasesParams {
 export interface UpdateCaseRequest {
   learnerId?: string;
   courseId?: string;
-  flagType?: string;
+  flagTypeId?: string;
   assignedTo?: string;
   description?: string;
   status?: "open" | "in_progress" | "resolved" | "closed";

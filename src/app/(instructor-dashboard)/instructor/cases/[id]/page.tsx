@@ -188,15 +188,23 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
 
   const course = caseData.course?.title || "Unknown Course";
 
-  const flagType = flagTypes.find((ft: { value: string; label: string }) => ft.value === caseData.flagType);
-  const flagTypeLabel = flagType
-    ? flagType.label
-    : caseData.flagType
-    ? caseData.flagType
+  const flagType = flagTypes.find((ft: any) => ft.flagTypeId === caseData.flagType || ft.name === caseData.flagType);
+  let flagTypeLabel = "Unknown";
+  
+  if (flagType) {
+    flagTypeLabel = flagType.label;
+  } else if (caseData.flagType) {
+    // If it's a name string (contains underscores), format it
+    if (typeof caseData.flagType === "string" && caseData.flagType.includes("_")) {
+      flagTypeLabel = caseData.flagType
         .split("_")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
-    : "Unknown";
+        .join(" ");
+    } else {
+      // Otherwise it's likely a UUID, just show "Unknown"
+      flagTypeLabel = "Unknown";
+    }
+  }
 
   const dateOpened = caseData.createdAt
     ? format(new Date(caseData.createdAt), "MMM, dd yyyy")
