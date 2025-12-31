@@ -1,16 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { useRoles } from "@/hooks/use-roles";
 import { UserFilters } from "@/types/user";
 import { Download, Search } from "lucide-react";
-import { useEffect, useState } from "react";
 import { AdvanceFilter } from "./advance-filter";
 
 interface UsersFiltersProps {
@@ -32,21 +23,6 @@ interface UsersFiltersProps {
   selectedUsersCount?: number;
 }
 
-// Client-side only wrapper to prevent hydration issues
-function ClientOnly({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
-  return <>{children}</>;
-}
-
 export function UsersFilters({
   filters,
   onFiltersChange,
@@ -56,18 +32,6 @@ export function UsersFilters({
   isExportingCsv = false,
   selectedUsersCount = 0,
 }: UsersFiltersProps) {
-  const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
-
-  // Fetch roles when component mounts
-  useEffect(() => {
-    refetchRoles();
-  }, [refetchRoles]);
-
-  // Debug logging
-  useEffect(() => {
-    console.log("UsersFilters - roles:", roles);
-    console.log("UsersFilters - rolesLoading:", rolesLoading);
-  }, [roles, rolesLoading]);
 
   return (
     <div className="flex items-center gap-4 mb-6">
@@ -87,42 +51,6 @@ export function UsersFilters({
       </div>
 
       <div className="flex items-center gap-4 ml-auto">
-        {/* Role Filter */}
-        <ClientOnly>
-          <Select
-            value={filters.role}
-            onValueChange={(value) =>
-              onFiltersChange({ ...filters, role: value })
-            }
-          >
-            <SelectTrigger className="w-[165px] h-[30px] bg-[#FAFAFA] dark:bg-muted border-[#EEEEEE] dark:border-border text-[#666666] dark:text-foreground">
-              <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Role"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              {rolesLoading ? (
-                <SelectItem value="loading" disabled>
-                  Loading roles...
-                </SelectItem>
-              ) : roles && roles.length > 0 ? (
-                roles
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((role) => (
-                    <SelectItem key={role.id} value={role.name}>
-                      {role.name}
-                    </SelectItem>
-                  ))
-              ) : (
-                <SelectItem value="no-roles" disabled>
-                  No roles available
-                </SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-        </ClientOnly>
-
-
-
         {/* Filter & Export Buttons */}
         <div className="flex items-center gap-1">
           <Button

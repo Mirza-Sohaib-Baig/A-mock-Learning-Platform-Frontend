@@ -197,14 +197,14 @@ export function useUserById(id: string, options?: { enabled?: boolean }) {
   return { user, loading, error };
 }
 
-export function useInstructors(enabled: boolean = true) {
+export function useInstructors(enabled: boolean = true, organizationId?: string) {
   const {
     data: usersData,
     isLoading: loading,
     error,
   } = useQuery({
-    queryKey: ["instructors"],
-    queryFn: () => UsersApiService.getUsersByRole("Instructor"),
+    queryKey: ["instructors", organizationId],
+    queryFn: () => UsersApiService.getUsersByRole("Instructor", organizationId),
     staleTime: 5 * 60 * 1000,
     enabled: enabled, // Only fetch when enabled is true
   });

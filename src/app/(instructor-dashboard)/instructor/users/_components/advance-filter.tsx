@@ -75,11 +75,11 @@ export function AdvanceFilter() {
           <Filter className="h-4 w-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[400px] sm:w-[540px]">
-        <SheetHeader className="border-b">
+      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col p-0">
+        <SheetHeader className="border-b px-6 py-4 flex-shrink-0">
           <SheetTitle>Advanced Filter</SheetTitle>
         </SheetHeader>
-        <div className="mt-6 px-4 pb-4">
+        <div className="flex-1 overflow-y-auto px-6 py-6">
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(onSubmit)}
@@ -275,22 +275,27 @@ export function AdvanceFilter() {
                 )}
               />
 
-              {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onCancel}
-                  className="px-6"
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" className="px-6">
-                  Apply
-                </Button>
-              </div>
             </form>
           </Form>
+        </div>
+        <div className="border-t px-6 py-4 flex-shrink-0 bg-background">
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              className="px-6"
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="button"
+              onClick={form.handleSubmit(onSubmit)}
+              className="px-6"
+            >
+              Apply
+            </Button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>
