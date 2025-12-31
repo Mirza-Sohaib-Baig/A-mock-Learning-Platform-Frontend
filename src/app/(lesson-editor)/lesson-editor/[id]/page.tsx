@@ -14,8 +14,9 @@ import { useCourseById } from "@/hooks/use-courses";
 import { useScheduledCourseByCourseId } from "@/hooks/use-scheduled-courses";
 // Removed buildCourseContext import - no longer needed
 import { Bot, CircleChevronLeft, Edit3, FileText, Share2 } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 import { CourseContentSidebar } from "../../_components/course-content-sidebar";
 import { ExamContent } from "../../_components/exam-content";
 import { LessonEditor } from "../../_components/lesson-editor";
@@ -37,10 +38,12 @@ import { toast } from "sonner";
 
 export default function CourseContentPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useParams();
   const courseId = params.id as string;
   const { course, updateCourse, loading, error } = useCourseById(courseId);
   const { data: scheduledCourseData } = useScheduledCourseByCourseId(courseId);
+  const { isInstructor } = useAuth();
   
   // Check if there's a scheduled course for this course
   const hasScheduledCourse = scheduledCourseData?.data && (
@@ -394,9 +397,13 @@ export default function CourseContentPage() {
   const handleAIHelp = () => {
     if (!course) return;
 
+    // Determine base path based on user role
+    // Check if user is instructor to route to instructor content generator
+    const basePath = isInstructor() ? "/instructor/courses" : "/admin/courses";
+    
     // Navigate to AI course generation page with just the courseId
     // The backend will fetch the course outline internally
-    router.push(`/admin/courses/content-generator?courseId=${courseId}`);
+    router.push(`${basePath}/content-generator?courseId=${courseId}`);
   };
 
   // Handle AI text content generation

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -32,36 +32,51 @@ export function WhoamiRouteGuard({
 }: WhoamiRouteGuardProps) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+  const hasRedirected = useRef(false);
+
+  // Calculate permission before any conditional returns
+  const hasPermission = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, module, functionName, action)
+    : false;
+
+  // Handle unauthenticated redirect
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && !whoamiUser && !hasRedirected.current) {
+      hasRedirected.current = true;
+      router.push("/signin");
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, router]);
+
+  // Handle unauthorized redirect
+  useEffect(() => {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      whoamiUser &&
+      !hasPermission &&
+      !hasRedirected.current
+    ) {
+      hasRedirected.current = true;
+      if (redirectTo) {
+        router.push(redirectTo);
+      } else {
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        if (dashboardRoute) {
+          router.push(dashboardRoute);
+        }
+      }
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, redirectTo, router]);
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
   if (!isAuthenticated || !whoamiUser) {
-    router.push("/signin");
     return null;
   }
 
-  const hasPermission = hasWhoamiPermission(
-    whoamiUser,
-    module,
-    functionName,
-    action
-  );
-
   if (!hasPermission) {
-    if (redirectTo) {
-      router.push(redirectTo);
-      return null;
-    }
-
-    // Default redirect to user's dashboard
-    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
-    if (dashboardRoute) {
-      router.push(dashboardRoute);
-      return null;
-    }
-
     return <>{fallback}</>;
   }
 
@@ -123,44 +138,55 @@ export function LearnerDashboardGuard({
 }) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+  const hasRedirected = useRef(false);
+
+  // Calculate permissions before any conditional returns
+  const hasLearnerPermission = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Learner", "View")
+    : false;
+  const hasCoachPermission = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Coach", "View")
+    : false;
+  const hasAccess = hasLearnerPermission || hasCoachPermission;
+
+  // Handle unauthenticated redirect
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && !whoamiUser && !hasRedirected.current) {
+      hasRedirected.current = true;
+      router.push("/signin");
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, router]);
+
+  // Handle unauthorized redirect
+  useEffect(() => {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      whoamiUser &&
+      !hasAccess &&
+      !hasRedirected.current
+    ) {
+      hasRedirected.current = true;
+      if (redirectTo) {
+        router.push(redirectTo);
+      } else {
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        if (dashboardRoute) {
+          router.push(dashboardRoute);
+        }
+      }
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router]);
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
   if (!isAuthenticated || !whoamiUser) {
-    router.push("/signin");
     return null;
   }
 
-  const hasLearnerPermission = hasWhoamiPermission(
-    whoamiUser,
-    "Dashboard",
-    "Learner",
-    "View"
-  );
-  const hasCoachPermission = hasWhoamiPermission(
-    whoamiUser,
-    "Dashboard",
-    "Coach",
-    "View"
-  );
-
-  const hasAccess = hasLearnerPermission || hasCoachPermission;
-
   if (!hasAccess) {
-    if (redirectTo) {
-      router.push(redirectTo);
-      return null;
-    }
-
-    // Default redirect to user's dashboard (prevents loops)
-    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
-    if (dashboardRoute) {
-      router.push(dashboardRoute);
-      return null;
-    }
-
     return <>{fallback}</>;
   }
 
@@ -316,45 +342,55 @@ export function AdminDashboardGuard({
 }) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+  const hasRedirected = useRef(false);
+
+  // Calculate permissions before any conditional returns
+  const hasAdminPermission = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Admin", "View")
+    : false;
+  const hasSuperadminPermission = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Superadmin", "View")
+    : false;
+  const hasAccess = hasAdminPermission || hasSuperadminPermission;
+
+  // Handle unauthenticated redirect
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && !whoamiUser && !hasRedirected.current) {
+      hasRedirected.current = true;
+      router.push("/signin");
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, router]);
+
+  // Handle unauthorized redirect
+  useEffect(() => {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      whoamiUser &&
+      !hasAccess &&
+      !hasRedirected.current
+    ) {
+      hasRedirected.current = true;
+      if (redirectTo) {
+        router.push(redirectTo);
+      } else {
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        if (dashboardRoute) {
+          router.push(dashboardRoute);
+        }
+      }
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router]);
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
   if (!isAuthenticated || !whoamiUser) {
-    router.push("/signin");
     return null;
   }
 
-  // Check for either Admin or Superadmin dashboard permission
-  const hasAdminPermission = hasWhoamiPermission(
-    whoamiUser,
-    "Dashboard",
-    "Admin",
-    "View"
-  );
-  const hasSuperadminPermission = hasWhoamiPermission(
-    whoamiUser,
-    "Dashboard",
-    "Superadmin",
-    "View"
-  );
-
-  const hasAccess = hasAdminPermission || hasSuperadminPermission;
-
   if (!hasAccess) {
-    if (redirectTo) {
-      router.push(redirectTo);
-      return null;
-    }
-
-    // Default redirect to user's dashboard
-    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
-    if (dashboardRoute) {
-      router.push(dashboardRoute);
-      return null;
-    }
-
     return <>{fallback}</>;
   }
 

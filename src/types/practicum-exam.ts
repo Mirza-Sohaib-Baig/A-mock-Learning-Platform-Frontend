@@ -93,6 +93,7 @@ export interface AssessmentQuestionDto {
   content: string;
   required: boolean;
   order?: number;
+  marks?: number;
 }
 
 export interface UpdateProblemRequest {

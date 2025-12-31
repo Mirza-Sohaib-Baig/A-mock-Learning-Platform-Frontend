@@ -10,10 +10,11 @@ import { usePracticumExam } from "@/hooks/use-practicum-exam";
 import { ExamType } from "@/types/exam-type";
 import { CreatePracticumExamRequest } from "@/types/practicum-exam";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React, { useRef, useState } from "react";
 import { toast } from "sonner";
+import { getExamsBasePath } from "@/lib/route-utils";
 import { ActionButtons } from "../_components/action-buttons";
 import { DetailForm } from "../_components/detail-form";
 import { EditorRepeater } from "../_components/editor-repeater";
@@ -32,12 +33,15 @@ export default function PracticumExamPage() {
   const assessmentEditorRef = useRef<{ submit: () => void } | null>(null);
   const rubricsEditorRef = useRef<{ submit: () => void } | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  const examsBasePath = getExamsBasePath(pathname);
 
   // State for repeater items
-  const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean }>>([]);
+  const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean; marks?: number }>>([]);
   const [rubricsItems, setRubricsItems] = useState<Array<{ id: string; content: string }>>([]);
   const [assessmentInitialized, setAssessmentInitialized] = useState(false);
   const [rubricsInitialized, setRubricsInitialized] = useState(false);
+  const [isAssessmentValid, setIsAssessmentValid] = useState(false);
 
   // Debug refs and examId
   React.useEffect(() => {
@@ -94,6 +98,7 @@ export default function PracticumExamPage() {
             id: q.id || `editor-${Date.now()}-${Math.random()}`,
             content: q.content || "",
             isRequired: q.required || false,
+            marks: q.marks,
           }))
         );
       } else {
@@ -103,6 +108,7 @@ export default function PracticumExamPage() {
             id: `editor-${Date.now()}`,
             content: "",
             isRequired: false,
+            marks: undefined,
           },
         ]);
       }
@@ -114,6 +120,7 @@ export default function PracticumExamPage() {
           id: `editor-${Date.now()}`,
           content: exam.problem.description,
           isRequired: false,
+          marks: undefined,
         },
       ]);
       setAssessmentInitialized(true);
@@ -124,6 +131,7 @@ export default function PracticumExamPage() {
           id: `editor-${Date.now()}`,
           content: "",
           isRequired: false,
+          marks: undefined,
         },
       ]);
       setAssessmentInitialized(true);
@@ -393,18 +401,20 @@ export default function PracticumExamPage() {
   };
 
   // Handle assessment content updates
-  const handleUpdateAssessment = (items: Array<{ id: string; content: string; isRequired?: boolean }>) => {
+  const handleUpdateAssessment = (items: Array<{ id: string; content: string; isRequired?: boolean; marks?: number }>) => {
     if (!examId) {
       console.error("No exam ID found for updating assessment");
       return;
     }
 
     // Format items according to the new DTO structure
+    // marks is required, so ensure it's always a valid number
     const questions = items.map((item, index) => ({
       id: item.id,
       content: item.content,
       required: item.isRequired || false,
       order: index + 1,
+      marks: item.marks !== undefined && item.marks !== null && !isNaN(item.marks) ? item.marks : 0,
     }));
 
     const problemData = {
@@ -464,8 +474,8 @@ export default function PracticumExamPage() {
       },
     }, {
       onSuccess: () => {
-        // Redirect to exams list page after successful publish
-        router.push("/admin/exams");
+        // Redirect to exams list page after successful publish - use role-aware path
+        router.push(examsBasePath);
       },
       onError: (error) => {
         console.error("Failed to publish exam:", error);
@@ -481,7 +491,7 @@ export default function PracticumExamPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/exams")}
+            onClick={() => router.push(examsBasePath)}
             className="text-gray-600 hover:text-gray-900"
           >
             <CircleChevronLeft className="h-4 w-4" />
@@ -553,6 +563,8 @@ export default function PracticumExamPage() {
               showRequiredToggle={true}
               isLoading={isUpdatingProblem}
               editorRef={assessmentEditorRef}
+              examScore={exam?.examScore}
+              onValidationChange={setIsAssessmentValid}
             />
           </TabsContent>
 
@@ -613,7 +625,12 @@ export default function PracticumExamPage() {
                       handleNext();
                     }
                   } else if (currentIndex === 1) {
-                    // Assessment tab - trigger editor submission and move to next tab
+                    // Assessment tab - validate marks match exactly before proceeding
+                    if (!isAssessmentValid) {
+                      toast.error("Total marks must exactly match exam score before proceeding");
+                      return;
+                    }
+                    // Trigger editor submission and move to next tab
                     console.log("Triggering assessment editor submission");
                     handleUpdateAssessment(assessmentItems);
                       // Move to next tab after submission
@@ -643,7 +660,8 @@ export default function PracticumExamPage() {
             isUpdatingProblem ||
             isUpdatingRubric ||
             isPublishing ||
-            (isLastTab && (!examId || !hasTimeslots))
+            (isLastTab && (!examId || !hasTimeslots)) ||
+            (activeTab === "assessment" && !isAssessmentValid)
           }
         />
       </div>
