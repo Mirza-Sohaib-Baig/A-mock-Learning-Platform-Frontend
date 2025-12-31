@@ -315,8 +315,8 @@ export default function ExamsPage() {
 
           {activeTab === "all" && (
             <>
-              {/* Original Header with Search and Action Buttons */}
-              <ExamsHeader
+          {/* Original Header with Search and Action Buttons */}
+          <ExamsHeader
             searchQuery={searchValue}
             onSearchChange={setSearchValue}
             onCreateExam={handleCreateExam}

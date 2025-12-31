@@ -565,7 +565,7 @@ function generateInstructorMenu(user: UserPermissions): MenuItem[] {
     {
       name: "Assessments",
       icon: "ClipboardCheck",
-      path: "/instructor/assessments",
+      path: "/instructor/exams",
     },
     {
       name: "Resources",

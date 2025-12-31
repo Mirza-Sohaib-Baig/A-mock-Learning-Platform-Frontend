@@ -49,7 +49,7 @@ export const instructorMenues: Menu[] = [
   {
     name: "Assessments",
     icon: <ClipboardCheck className="size-4" />,
-    path: "/instructor/assessments",
+    path: "/instructor/exams",
   },
   {
     name: "Resources",
