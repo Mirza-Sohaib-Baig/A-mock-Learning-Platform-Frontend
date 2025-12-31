@@ -74,6 +74,7 @@ function CaseManagementPageContent() {
       let flagTypeLabel = "Unknown";
       
       if (flagType) {
+        console.log(flagType);
         flagTypeLabel = flagType.label;
       } else if (caseItem.flagType) {
         // If it's a name string (contains underscores), format it
