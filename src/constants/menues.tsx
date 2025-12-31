@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   ClipboardCheck,
   FileText,
+  Files,
   FolderOpen,
   Home,
   MessageCircle,
@@ -65,6 +66,11 @@ export const instructorMenues: Menu[] = [
     icon: <BarChart3 className="size-4" />,
     path: "/instructor/reports",
   },
+  {
+    name: "Case Management",
+    icon: <Files className="size-4" />,
+    path: "/instructor/cases",
+  },
 ];
 
 export const adminMenues: Menu[] = [
@@ -118,6 +124,11 @@ export const adminMenues: Menu[] = [
     icon: <BarChart3 className="size-4" />,
     path: "/admin/reports",
   },
+  {
+    name: "Case Management",
+    icon: <Files className="size-4" />,
+    path: "/admin/cases",
+  },
 ];
 
 export const superadminMenues: Menu[] = [
@@ -169,6 +180,11 @@ export const superadminMenues: Menu[] = [
     name: "Reports & Analytics",
     icon: <BarChart3 className="size-4" />,
     path: "/admin/reports",
+  },
+  {
+    name: "Case Management",
+    icon: <Files className="size-4" />,
+    path: "/admin/cases",
   },
 ];
 

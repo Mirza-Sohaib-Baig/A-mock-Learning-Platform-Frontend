@@ -7,6 +7,7 @@ import {
   CalendarCheck, 
   ClipboardCheck, 
   FileText,
+  Files,
   FolderOpen, 
   Home, 
   MessageCircle, 
@@ -31,6 +32,7 @@ export const iconMap = {
   MessageCircle: MessageCircle,
   Settings: Settings,
   FileText: FileText,
+  Files: Files,
   Bookmark: Bookmark,
   Shield: Shield,
 } as const;

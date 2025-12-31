@@ -33,7 +33,6 @@ steps:
       npm | "$(Agent.OS)"
     path: '$(Build.SourcesDirectory)/node_modules'
 
-
 - task: Cache@2
   displayName: "Restoring Next.js build cache"
   inputs:
@@ -42,16 +41,13 @@ steps:
       nextcache | "$(Agent.OS)"
     path: '.next/cache'
 
-
 - script: |
     echo "Installing dependencies..."
     npm ci 
 
-
     echo "Building Next.js project..."
     npm run build
   displayName: 'Installing dependencies and building Next.js Frontend App'
-
 
 
 - ${{ if ne(variables['PRODUCTION'], 'true') }}:
@@ -60,7 +56,6 @@ steps:
       echo "NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL)" >> .env
       echo "NEXT_PUBLIC_TINYMCE_API_KEY=$(NEXT_PUBLIC_TINYMCE_API_KEY)" >> .env
     displayName: "Creating .env file"
-
 
 - task: ArchiveFiles@2
   inputs:
@@ -72,7 +67,6 @@ steps:
 
     verbose: true
   displayName: 'Archiving build files'
-
 
 - task: AzureWebApp@1
   inputs:

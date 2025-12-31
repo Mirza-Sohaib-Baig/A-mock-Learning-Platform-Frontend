@@ -227,6 +227,21 @@ export function useStudents(enabled: boolean = true) {
   return { students: (usersData?.items as Instructor[]) || [], loading, error };
 }
 
+export function useCoaches(enabled: boolean = true) {
+  const {
+    data: usersData,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["coaches"],
+    queryFn: () => UsersApiService.getUsersByRole("Coach"),
+    staleTime: 5 * 60 * 1000,
+    enabled: enabled, // Only fetch when enabled is true
+  });
+
+  return { coaches: (usersData?.items as Instructor[]) || [], loading, error };
+}
+
 export function useQuickStats() {
   return useQuery({
     queryKey: ['quick-stats'],

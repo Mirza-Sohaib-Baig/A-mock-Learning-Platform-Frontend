@@ -303,6 +303,13 @@ export function generateDynamicMenu(user: UserPermissions): MenuItem[] {
     });
   }
 
+  // Case Management
+  menuItems.push({
+    name: "Case Management",
+    icon: "Files",
+    path: "/instructor/cases",
+  });
+
   return menuItems;
 }
 
@@ -449,6 +456,11 @@ function generateSuperAdminMenu(user: UserPermissions): MenuItem[] {
       icon: "BarChart3",
       path: "/admin/reports",
     },
+    {
+      name: "Case Management",
+      icon: "Files",
+      path: "/admin/cases",
+    },
   ];
 }
 
@@ -507,6 +519,11 @@ function generateAdminMenu(user: UserPermissions): MenuItem[] {
       icon: "BarChart3",
       path: "/admin/reports",
     },
+    {
+      name: "Case Management",
+      icon: "Files",
+      path: "/admin/cases",
+    },
   ];
 }
 
@@ -564,6 +581,11 @@ function generateInstructorMenu(user: UserPermissions): MenuItem[] {
       name: "Reports & Analytics",
       icon: "BarChart3",
       path: "/instructor/reports",
+    },
+    {
+      name: "Case Management",
+      icon: "Files",
+      path: "/instructor/cases",
     },
   ];
 }
