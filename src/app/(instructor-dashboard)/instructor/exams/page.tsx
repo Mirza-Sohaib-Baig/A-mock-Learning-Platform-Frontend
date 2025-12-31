@@ -41,6 +41,7 @@ export default function InstructorExams() {
   const [submissionFilters, setSubmissionFilters] = useState<ExamSubmissionsQueryParams>({
     page: 1,
     limit: 10,
+    examCategory: 'practicum',
   });
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<{
@@ -99,6 +100,7 @@ export default function InstructorExams() {
     const newFilters: ExamSubmissionsQueryParams = {
       page: submissionPage,
       limit: 10,
+      examCategory: 'practicum',
     };
 
     if (debouncedSubmissionSearch.trim()) {
@@ -513,14 +515,6 @@ export default function InstructorExams() {
                               </TableCell>
                               <TableCell className="px-6 py-4 text-right">
                                 {s.status === "Graded" ? (
-                                  <Button
-                                    size="sm"
-                                    className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
-                                    onClick={() => handleGradeSubmission(s.instanceId)}
-                                  >
-                                    Grade
-                                  </Button>
-                                ) : (
                                   <button
                                     type="button"
                                     onClick={() => handleViewSubmission(s.instanceId)}
@@ -528,6 +522,14 @@ export default function InstructorExams() {
                                   >
                                     View
                                   </button>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
+                                    onClick={() => handleGradeSubmission(s.instanceId)}
+                                  >
+                                    Grade
+                                  </Button>
                                 )}
                               </TableCell>
                             </TableRow>

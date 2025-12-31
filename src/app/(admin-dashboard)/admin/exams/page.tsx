@@ -540,14 +540,6 @@ export default function ExamsPage() {
                               </TableCell>
                               <TableCell className="px-6 py-4 text-right">
                                 {s.status === "Graded" ? (
-                                  <Button
-                                    size="sm"
-                                    className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
-                                    onClick={() => handleGradeSubmission(s.instanceId)}
-                                  >
-                                    Grade
-                                  </Button>
-                                ) : (
                                   <button
                                     type="button"
                                     onClick={() => handleViewSubmission(s.instanceId)}
@@ -555,6 +547,14 @@ export default function ExamsPage() {
                                   >
                                     View
                                   </button>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
+                                    onClick={() => handleGradeSubmission(s.instanceId)}
+                                  >
+                                    Grade
+                                  </Button>
                                 )}
                               </TableCell>
                             </TableRow>
