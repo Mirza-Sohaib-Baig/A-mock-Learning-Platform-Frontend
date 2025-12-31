@@ -58,9 +58,9 @@ export default function InstructorExams() {
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
   const { searchValue: submissionSearchQuery, debouncedValue: debouncedSubmissionSearch, setSearchValue: setSubmissionSearchValue } = useDebouncedSearch("", 3000);
 
-  // API hooks
-  const { data: examsResponse, isLoading, error, refetch } = useExams(filters);
-  const { data: submissionsResponse, isLoading: isLoadingSubmissions, error: submissionsError, refetch: refetchSubmissions } = useExamSubmissions(submissionFilters);
+  // API hooks - only fetch when respective tab is active
+  const { data: examsResponse, isLoading, error, refetch } = useExams(filters, activeTab === "all");
+  const { data: submissionsResponse, isLoading: isLoadingSubmissions, error: submissionsError, refetch: refetchSubmissions } = useExamSubmissions(submissionFilters, activeTab === "submissions");
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
 
@@ -209,16 +209,24 @@ export default function InstructorExams() {
   const hasActiveFilters = !!(appliedFilters.examCategory || appliedFilters.examSubtype || appliedFilters.status);
 
   // Get submissions from API response
-  const submissions = submissionsResponse?.data?.data?.items || [];
-  const submissionTotalPages = Math.ceil((submissionsResponse?.data?.data?.total || 0) / 10);
+  // Try both possible data paths since API structure might vary
+  const submissions = 
+    submissionsResponse?.data?.data?.items ||  // Standard nested structure
+    submissionsResponse?.data?.items ||         // Alternative flat structure
+    [];
+  const submissionTotalPages = Math.ceil(
+    (submissionsResponse?.data?.data?.total || 
+     submissionsResponse?.data?.total || 
+     0) / 10
+  );
 
   const handleViewSubmission = (instanceId: string) => {
-    router.push(`/instructor/assessments/submissions/${instanceId}`);
+    router.push(`/instructor/exams/submissions/${instanceId}`);
   };
 
   const handleGradeSubmission = (instanceId: string) => {
     // Until grading flow is implemented, route to the same detail view
-    router.push(`/instructor/assessments/submissions/${instanceId}`);
+    router.push(`/instructor/exams/submissions/${instanceId}`);
   };
 
   const handleSubmissionPageChange = (newPage: number) => {
@@ -287,103 +295,103 @@ export default function InstructorExams() {
 
           {activeTab === "all" && (
             <>
-              <ExamsHeader
-                searchQuery={searchValue}
-                onSearchChange={setSearchValue}
-                onCreateExam={handleCreateExam}
-                onQuickSchedule={handleQuickSchedule}
-                onFilterClick={() => setFilterPanelOpen(true)}
-                hasActiveFilters={hasActiveFilters}
-              />
+          <ExamsHeader
+            searchQuery={searchValue}
+            onSearchChange={setSearchValue}
+            onCreateExam={handleCreateExam}
+            onQuickSchedule={handleQuickSchedule}
+            onFilterClick={() => setFilterPanelOpen(true)}
+            hasActiveFilters={hasActiveFilters}
+          />
 
-              {isLoading && (
-                <div className="space-y-4">
-                  {Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="bg-white rounded-lg shadow p-6">
-                      <div className="flex justify-between items-start mb-4">
-                        <div className="space-y-2 flex-1">
-                          <Skeleton className="h-6 w-3/4" />
-                          <Skeleton className="h-4 w-1/2" />
-                        </div>
-                        <div className="flex gap-2">
-                          <Skeleton className="h-8 w-16" />
-                          <Skeleton className="h-8 w-16" />
-                          <Skeleton className="h-8 w-16" />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                      </div>
+          {isLoading && (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="space-y-2 flex-1">
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
                     </div>
-                  ))}
+                    <div className="flex gap-2">
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="h-8 w-16" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
                 </div>
-              )}
+              ))}
+            </div>
+          )}
 
-              {!isLoading && (
-                <div className="space-y-4">
-                  {exams.length > 0 ? (
-                    <>
-                      <div className="text-sm text-gray-500">
-                        Showing {exams.length} of {examsResponse?.data?.total || 0} exams
-                      </div>
+          {!isLoading && (
+            <div className="space-y-4">
+              {exams.length > 0 ? (
+                <>
+                  <div className="text-sm text-gray-500">
+                    Showing {exams.length} of {examsResponse?.data?.total || 0} exams
+                  </div>
 
-                      {exams.map((exam) => (
-                        <ExamCard
-                          key={exam.id}
-                          exam={exam}
-                          onEdit={handleEdit}
-                          onDuplicate={handleDuplicate}
-                          onDelete={handleDelete}
-                          isDeleting={deleteExamMutation.isPending}
-                          isDuplicating={duplicateExamMutation.isPending}
-                        />
-                      ))}
+                  {exams.map((exam) => (
+                    <ExamCard
+                      key={exam.id}
+                      exam={exam}
+                      onEdit={handleEdit}
+                      onDuplicate={handleDuplicate}
+                      onDelete={handleDelete}
+                      isDeleting={deleteExamMutation.isPending}
+                      isDuplicating={duplicateExamMutation.isPending}
+                    />
+                  ))}
 
-                      {totalPages > 1 && (
-                        <div className="flex justify-center items-center gap-2 mt-6">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePageChange(currentPage - 1)}
-                            disabled={currentPage === 1}
-                          >
-                            Previous
-                          </Button>
-                          
-                          <span className="text-sm text-gray-600">
-                            Page {currentPage} of {totalPages}
-                          </span>
-                          
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePageChange(currentPage + 1)}
-                            disabled={currentPage === totalPages}
-                          >
-                            Next
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-12">
-                      <div className="text-gray-400 mb-2">
-                        <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </div>
-                      <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
-                      <p className="text-xs text-gray-500 text-center max-w-sm">
-                        {searchValue 
-                          ? "No exams match your search criteria." 
-                          : "Get started by creating your first exam."}
-                      </p>
+                  {totalPages > 1 && (
+                    <div className="flex justify-center items-center gap-2 mt-6">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                      >
+                        Previous
+                      </Button>
+                      
+                      <span className="text-sm text-gray-600">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                      >
+                        Next
+                      </Button>
                     </div>
                   )}
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="text-gray-400 mb-2">
+                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-sm font-medium text-gray-900 mb-1">No exams found</h3>
+                  <p className="text-xs text-gray-500 text-center max-w-sm">
+                    {searchValue 
+                      ? "No exams match your search criteria." 
+                      : "Get started by creating your first exam."}
+                  </p>
                 </div>
+              )}
+            </div>
               )}
             </>
           )}
@@ -474,20 +482,10 @@ export default function InstructorExams() {
                           submissions.map((s) => (
                             <TableRow
                               key={s.instanceId}
-                              className="border-b border-gray-100 dark:border-gray-800 cursor-pointer"
-                              onClick={() => handleViewSubmission(s.instanceId)}
+                              className="border-b border-gray-100 dark:border-gray-800"
                             >
-                              <TableCell className="px-6 py-4">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleViewSubmission(s.instanceId);
-                                  }}
-                                  className="text-gray-900 dark:text-white underline underline-offset-4 font-medium"
-                                >
-                                  {s.learnerName}
-                                </button>
+                              <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                {s.learnerName}
                               </TableCell>
                               <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
                                 {s.courseName}
@@ -515,27 +513,21 @@ export default function InstructorExams() {
                               </TableCell>
                               <TableCell className="px-6 py-4 text-right">
                                 {s.status === "Graded" ? (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleViewSubmission(s.instanceId);
-                                    }}
-                                    className="text-gray-900 dark:text-white underline underline-offset-4 font-medium"
-                                  >
-                                    View
-                                  </button>
-                                ) : (
                                   <Button
                                     size="sm"
                                     className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleGradeSubmission(s.instanceId);
-                                    }}
+                                    onClick={() => handleGradeSubmission(s.instanceId)}
                                   >
                                     Grade
                                   </Button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleViewSubmission(s.instanceId)}
+                                    className="text-gray-900 dark:text-white underline underline-offset-4 font-medium hover:text-gray-700 dark:hover:text-gray-300"
+                                  >
+                                    View
+                                  </button>
                                 )}
                               </TableCell>
                             </TableRow>

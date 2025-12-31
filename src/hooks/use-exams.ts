@@ -2,12 +2,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExamsApiService, ExamsQueryParams, ExamApiResponse } from "@/services/exams-api";
 import { toast } from "sonner";
 
-export function useExams(params: ExamsQueryParams = {}) {
+export function useExams(params: ExamsQueryParams = {}, enabled: boolean = true) {
   return useQuery({
     queryKey: ["exams", params],
     queryFn: () => ExamsApiService.getExams(params),
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
+    enabled,
   });
 }
 
