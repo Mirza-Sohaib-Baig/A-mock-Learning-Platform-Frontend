@@ -10,10 +10,11 @@ import { usePracticeAssignment } from "@/hooks/use-practice-assignment";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
 import { getCourseInfo } from "@/lib/course-utils";
 import { ExamType } from "@/types/exam-type";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useQueryState } from "nuqs";
 import React from "react";
 import { toast } from "sonner";
+import { getExamsBasePath } from "@/lib/route-utils";
 import { ActionButtons } from "../_components/action-buttons";
 import { DetailForm } from "../_components/detail-form";
 import { ExamQuestionsSection } from "../_components/exam-questions-section";
@@ -24,6 +25,8 @@ import { TimeslotsSection } from "../_components/timeslots-section";
 
 export default function PracticeAssignmentPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const examsBasePath = getExamsBasePath(pathname);
   const type = ExamType.PRACTICE_ASSIGNMENT;
 
   // State management
@@ -254,7 +257,7 @@ export default function PracticeAssignmentPage() {
       {
         onSuccess: () => {
           toast.success("Practice assignment exam published successfully!");
-          router.push("/admin/exams");
+          router.push(examsBasePath);
         },
         onError: (error: any) => {
           console.error("Failed to publish practice assignment exam:", error);
@@ -271,7 +274,7 @@ export default function PracticeAssignmentPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/admin/exams")}
+            onClick={() => router.push(examsBasePath)}
             className="text-gray-600 hover:text-gray-900"
           >
             <CircleChevronLeft className="h-4 w-4" />
