@@ -34,10 +34,11 @@ export default function PracticumExamPage() {
   const router = useRouter();
 
   // State for repeater items
-  const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean }>>([]);
+  const [assessmentItems, setAssessmentItems] = useState<Array<{ id: string; content: string; isRequired?: boolean; marks?: number }>>([]);
   const [rubricsItems, setRubricsItems] = useState<Array<{ id: string; content: string }>>([]);
   const [assessmentInitialized, setAssessmentInitialized] = useState(false);
   const [rubricsInitialized, setRubricsInitialized] = useState(false);
+  const [isAssessmentValid, setIsAssessmentValid] = useState(false);
 
   // Debug refs and examId
   React.useEffect(() => {
@@ -94,6 +95,7 @@ export default function PracticumExamPage() {
             id: q.id || `editor-${Date.now()}-${Math.random()}`,
             content: q.content || "",
             isRequired: q.required || false,
+            marks: q.marks,
           }))
         );
       } else {
@@ -103,6 +105,7 @@ export default function PracticumExamPage() {
             id: `editor-${Date.now()}`,
             content: "",
             isRequired: false,
+            marks: undefined,
           },
         ]);
       }
@@ -114,6 +117,7 @@ export default function PracticumExamPage() {
           id: `editor-${Date.now()}`,
           content: exam.problem.description,
           isRequired: false,
+          marks: undefined,
         },
       ]);
       setAssessmentInitialized(true);
@@ -124,6 +128,7 @@ export default function PracticumExamPage() {
           id: `editor-${Date.now()}`,
           content: "",
           isRequired: false,
+          marks: undefined,
         },
       ]);
       setAssessmentInitialized(true);
@@ -393,18 +398,20 @@ export default function PracticumExamPage() {
   };
 
   // Handle assessment content updates
-  const handleUpdateAssessment = (items: Array<{ id: string; content: string; isRequired?: boolean }>) => {
+  const handleUpdateAssessment = (items: Array<{ id: string; content: string; isRequired?: boolean; marks?: number }>) => {
     if (!examId) {
       console.error("No exam ID found for updating assessment");
       return;
     }
 
     // Format items according to the new DTO structure
+    // marks is required, so ensure it's always a valid number
     const questions = items.map((item, index) => ({
       id: item.id,
       content: item.content,
       required: item.isRequired || false,
       order: index + 1,
+      marks: item.marks !== undefined && item.marks !== null && !isNaN(item.marks) ? item.marks : 0,
     }));
 
     const problemData = {
@@ -553,6 +560,8 @@ export default function PracticumExamPage() {
               showRequiredToggle={true}
               isLoading={isUpdatingProblem}
               editorRef={assessmentEditorRef}
+              examScore={exam?.examScore}
+              onValidationChange={setIsAssessmentValid}
             />
           </TabsContent>
 
@@ -613,7 +622,12 @@ export default function PracticumExamPage() {
                       handleNext();
                     }
                   } else if (currentIndex === 1) {
-                    // Assessment tab - trigger editor submission and move to next tab
+                    // Assessment tab - validate marks match exactly before proceeding
+                    if (!isAssessmentValid) {
+                      toast.error("Total marks must exactly match exam score before proceeding");
+                      return;
+                    }
+                    // Trigger editor submission and move to next tab
                     console.log("Triggering assessment editor submission");
                     handleUpdateAssessment(assessmentItems);
                       // Move to next tab after submission
@@ -643,7 +657,8 @@ export default function PracticumExamPage() {
             isUpdatingProblem ||
             isUpdatingRubric ||
             isPublishing ||
-            (isLastTab && (!examId || !hasTimeslots))
+            (isLastTab && (!examId || !hasTimeslots)) ||
+            (activeTab === "assessment" && !isAssessmentValid)
           }
         />
       </div>
