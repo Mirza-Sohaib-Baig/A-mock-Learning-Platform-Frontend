@@ -135,10 +135,10 @@ export default function Courses() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">Courses</h5>
+          <h5 className="font-semibold text-base text-foreground">Courses</h5>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <CoursesFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}
@@ -151,11 +151,11 @@ export default function Courses() {
 
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">Loading courses...</div>
+            <div className="text-gray-500 dark:text-muted-foreground">Loading courses...</div>
           </div>
         ) : courses.length === 0 ? (
           <div className="flex items-center justify-center py-8">
-            <div className="text-gray-500">No courses found</div>
+            <div className="text-gray-500 dark:text-muted-foreground">No courses found</div>
           </div>
         ) : (
           <>

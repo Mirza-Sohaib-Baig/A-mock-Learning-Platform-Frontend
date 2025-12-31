@@ -463,7 +463,7 @@ Category: ${question.category}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
-        className="w-full sm:max-w-4xl h-[90vh] mx-4 p-0 bg-white rounded-[10px] overflow-hidden flex flex-col"
+        className="w-full sm:max-w-4xl h-[90vh] mx-4 p-0 bg-white dark:bg-card rounded-[10px] overflow-hidden flex flex-col"
         showCloseButton={false}
       >
         <VisuallyHidden>

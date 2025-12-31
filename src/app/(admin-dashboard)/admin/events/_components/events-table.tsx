@@ -29,26 +29,26 @@ export function EventsTable({
     events.length > 0 && selectedEvents.length === events.length;
 
   return (
-    <div className="border border-[#E4E4E4] rounded-[10px] bg-white mb-4">
+    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card mb-4">
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-[#E4E4E4]">
+          <TableRow className="border-b border-[#E4E4E4] dark:border-border">
             <TableHead className="w-12 pl-4">
               <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Session Name
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Type
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Date & Time
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Attendees
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Status
             </TableHead>
             <TableHead className="w-12"></TableHead>
@@ -57,7 +57,7 @@ export function EventsTable({
         <TableBody>
           {events.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-sm text-gray-500">
+              <TableCell colSpan={7} className="text-center py-8 text-sm text-gray-500 dark:text-muted-foreground">
                 No events found
               </TableCell>
             </TableRow>
@@ -140,8 +140,8 @@ function EventTableRow({
           // For any other status, show it as-is with proper capitalization
           return { 
             label: apiStatus.charAt(0).toUpperCase() + apiStatus.slice(1), 
-            bgColor: "bg-gray-100",
-            textColor: "text-gray-700"
+            bgColor: "bg-gray-100 dark:bg-gray-800",
+            textColor: "text-gray-700 dark:text-gray-400"
           };
       }
     }
@@ -165,29 +165,29 @@ function EventTableRow({
 
   return (
     <TableRow
-      className="border-b border-[#E4E4E4] last:border-b-0"
+      className="border-b border-[#E4E4E4] dark:border-border last:border-b-0"
     >
       <TableCell className="pl-4">
         <Checkbox checked={isSelected} onCheckedChange={onSelect} />
       </TableCell>
-      <TableCell className="text-[#333] text-xs font-medium leading-[13px]">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px]">
         <Link
           href={`/admin/events/${event.webinarId}`}
-          className="text-[#333] hover:text-blue-600 hover:underline cursor-pointer transition-colors"
+          className="text-[#333] dark:text-foreground hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition-colors"
         >
           {event.title}
         </Link>
       </TableCell>
-      <TableCell className="text-[#333] text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
         {typeLabel}
       </TableCell>
-      <TableCell className="text-[#333] text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
         {date}, {time}
       </TableCell>
-      <TableCell className="text-[#333] text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
         {attendeesCount}
       </TableCell>
-      <TableCell className="text-[#333] text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.bgColor} ${status.textColor}`}>
           {status.label}
         </span>

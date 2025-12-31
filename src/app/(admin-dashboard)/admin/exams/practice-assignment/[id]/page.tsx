@@ -262,7 +262,7 @@ export default function EditPracticeAssignmentPage({
             variant="ghost"
             size="sm"
             onClick={() => router.push("/admin/exams")}
-            className="text-gray-600 hover:text-gray-900"
+            className="text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground"
           >
             <CircleChevronLeft className="h-4 w-4" />
           </Button>
@@ -272,10 +272,10 @@ export default function EditPracticeAssignmentPage({
 
       {/* Loading state when exam data is being fetched */}
       {(isLoadingExam || isLoadingQuestions) && (
-        <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-50">
+        <div className="absolute inset-0 bg-white/80 dark:bg-background/80 flex items-center justify-center z-50">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-            <p className="text-sm text-gray-600">Loading exam data...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-primary mx-auto mb-2"></div>
+            <p className="text-sm text-gray-600 dark:text-muted-foreground">Loading exam data...</p>
           </div>
         </div>
       )}
@@ -288,7 +288,7 @@ export default function EditPracticeAssignmentPage({
                 key={tab.value}
                 value={tab.value}
                 className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? "text-blue-600" : ""
+                  index <= currentTabIndex ? "text-blue-600 dark:text-primary" : ""
                 }`}
                 disabled={index > currentTabIndex + 1}
               >
@@ -358,9 +358,9 @@ export default function EditPracticeAssignmentPage({
             <div>
               {isLoadingPreview ? (
                 <div className="space-y-4">
-                  <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-8 bg-gray-200 dark:bg-muted rounded animate-pulse"></div>
+                  <div className="h-32 bg-gray-200 dark:bg-muted rounded animate-pulse"></div>
+                  <div className="h-32 bg-gray-200 dark:bg-muted rounded animate-pulse"></div>
                 </div>
               ) : (
                 <Preview exam={exam} questions={questions} preview={preview} />

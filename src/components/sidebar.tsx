@@ -47,95 +47,101 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "w-[230px] h-screen bg-gray-100 dark:bg-gray-800 transition-all duration-300 ease-in-out text-gray-600 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 flex-shrink-0",
+        "w-[230px] h-screen bg-gray-100 dark:bg-gray-800 transition-all duration-300 ease-in-out text-gray-600 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 flex-shrink-0 flex flex-col",
         {
           "w-15": isCollapsed,
         }
       )}
     >
-      <div className="flex flex-col justify-center items-center">
-        <Image
-          src="/images/logo.png"
-          alt="logo"
-          width={140}
-          height={29}
-          className={cn("py-4 px-6 w-full", { hidden: isCollapsed })}
-        />
-        {!isCollapsed && orgDisplay ? (
-          <div className="w-full px-6 -mt-1 pb-3 flex justify-center">
-            <div className="inline-flex max-w-full items-center justify-center rounded-md bg-white/70 dark:bg-gray-700/60 px-2.5 py-1 text-sm font-semibold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200/70 dark:border-gray-600/50">
-              <span className="text-gray-500 dark:text-gray-400 font-medium mr-1">
-                Org:
-              </span>
-              <span className="truncate">{orgDisplay}</span>
+      <div className="flex-shrink-0">
+        <div className="flex flex-col justify-center items-center">
+          <Image
+            src="/images/logo.png"
+            alt="logo"
+            width={140}
+            height={29}
+            className={cn("py-4 px-6 w-full", { hidden: isCollapsed })}
+          />
+          {!isCollapsed && orgDisplay ? (
+            <div className="w-full px-6 -mt-1 pb-3 flex justify-center">
+              <div className="inline-flex max-w-full items-center justify-center rounded-md bg-white/70 dark:bg-gray-700/60 px-2.5 py-1 text-sm font-semibold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200/70 dark:border-gray-600/50">
+                <span className="text-gray-500 dark:text-gray-400 font-medium mr-1">
+                  Org:
+                </span>
+                <span className="truncate">{orgDisplay}</span>
+              </div>
             </div>
-          </div>
-        ) : null}
-        <Image
-          src="/images/icon.png"
-          alt="logo"
-          width={50}
-          height={50}
-          className={cn("size-10 mt-4", { hidden: !isCollapsed })}
-        />
-      </div>
-      <div className="relative h-8">
-        <button
-          className={cn(
-            "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
-            { "rotate-180": isCollapsed }
-          )}
-          onClick={toggleSidebar}
-        >
-          <ChevronLeft size={16} />
-        </button>
-      </div>
-      <nav className="flex flex-col gap-2 px-3 h-[calc(100vh-120px)]">
-        <ul className="space-y-1">
-          {menues.map((menu) => (
-            <MenueItem menu={menu} key={menu.name} />
-          ))}
-        </ul>
-        <Separator className="bg-gray-300 dark:bg-gray-600" />
-        <Link
-          className={cn("flex items-center gap-3 px-3 py-2 rounded-md", {
-            "bg-gray-800 dark:bg-gray-700 text-white":
-              pathname === "/account-settings",
-            "justify-center": isCollapsed,
-          })}
-          href="/account-settings"
-        >
-          <div
-            className={cn("flex items-center justify-center", {
-              "size-4": isCollapsed,
-            })}
+          ) : null}
+          <Image
+            src="/images/icon.png"
+            alt="logo"
+            width={50}
+            height={50}
+            className={cn("size-10 mt-4", { hidden: !isCollapsed })}
+          />
+        </div>
+        <div className="relative h-8">
+          <button
+            className={cn(
+              "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
+              { "rotate-180": isCollapsed }
+            )}
+            onClick={toggleSidebar}
           >
-            <Settings className="size-4" />
-          </div>
-          <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
-        </Link>
+            <ChevronLeft size={16} />
+          </button>
+        </div>
+      </div>
+      <nav className="flex flex-col gap-2 px-3 flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
+          <ul className="space-y-1">
+            {menues.map((menu) => (
+              <MenueItem menu={menu} key={menu.name} />
+            ))}
+          </ul>
+        </div>
+        <div className="flex-shrink-0 pt-2 pb-2">
+          <Separator className="bg-gray-300 dark:bg-gray-600" />
+          <Link
+            className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
+              "bg-gray-800 dark:bg-gray-700 text-white":
+                pathname === "/account-settings",
+              "justify-center": isCollapsed,
+            })}
+            href="/account-settings"
+          >
+            <div
+              className={cn("flex items-center justify-center", {
+                "size-4": isCollapsed,
+              })}
+            >
+              <Settings className="size-4" />
+            </div>
+            <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
+          </Link>
 
-        <Button
-          variant="ghost"
-          className="w-full justify-start mt-auto text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-          onClick={async () => {
-            try {
-              console.log("Logout button clicked in sidebar");
-              logout();
-              // Force redirect to signin page
-              window.location.href = "/signin";
-            } catch (error) {
-              console.error("Logout error:", error);
-              // Fallback: clear everything and redirect
-              localStorage.removeItem("access_token");
-              sessionStorage.clear();
-              window.location.href = "/signin";
-            }
-          }}
-        >
-          <LogOut className="size-4" />
-          <span className={cn({ hidden: isCollapsed })}>Logout</span>
-        </Button>
+          <Button
+            variant="ghost"
+            className="w-full justify-start mt-2 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+            onClick={async () => {
+              try {
+                console.log("Logout button clicked in sidebar");
+                logout();
+                // Force redirect to signin page
+                window.location.href = "/signin";
+              } catch (error) {
+                console.error("Logout error:", error);
+                // Fallback: clear everything and redirect
+                localStorage.removeItem("access_token");
+                sessionStorage.clear();
+                window.location.href = "/signin";
+              }
+            }}
+          >
+            <LogOut className="size-4" />
+            <span className={cn({ hidden: isCollapsed })}>Logout</span>
+          </Button>
+        </div>
       </nav>
     </aside>
   );

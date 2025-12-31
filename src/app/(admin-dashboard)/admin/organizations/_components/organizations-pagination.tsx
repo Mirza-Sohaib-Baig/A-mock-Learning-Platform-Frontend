@@ -32,7 +32,7 @@ export function OrganizationsPagination({
     <div className="flex items-center justify-between pt-6">
       {/* Entries per page selector */}
       <div className="flex items-center gap-2">
-        <span className="text-[#333] text-xs">No. of entries</span>
+        <span className="text-[#333] dark:text-foreground text-xs">No. of entries</span>
         <div className="relative">
           <Select
             value={entriesPerPage.toString()}
@@ -43,7 +43,7 @@ export function OrganizationsPagination({
               })
             }
           >
-            <SelectTrigger className="h-[26px] border border-[#F5F6FB] bg-[#F5F5F5] text-xs">
+            <SelectTrigger className="h-[26px] border border-[#F5F6FB] dark:border-border bg-[#F5F5F5] dark:bg-muted text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -60,7 +60,7 @@ export function OrganizationsPagination({
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 text-[#898F9B] hover:bg-gray-100 disabled:opacity-50"
+          className="h-6 w-6 p-0 text-[#898F9B] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted disabled:opacity-50"
           onClick={() => onPaginationChange({ currentPage: 1 })}
           disabled={currentPage === 1}
         >
@@ -69,7 +69,7 @@ export function OrganizationsPagination({
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 text-[#898F9B] hover:bg-gray-100 disabled:opacity-50"
+          className="h-6 w-6 p-0 text-[#898F9B] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted disabled:opacity-50"
           onClick={() =>
             onPaginationChange({ currentPage: Math.max(1, currentPage - 1) })
           }
@@ -78,14 +78,14 @@ export function OrganizationsPagination({
           <ChevronLeft className="h-4 w-4" />
         </Button>
 
-        <span className="text-[#333] text-xs px-4">
+        <span className="text-[#333] dark:text-foreground text-xs px-4">
           Page {currentPage} of {totalPages}
         </span>
 
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 text-[#898F9B] hover:bg-gray-100 disabled:opacity-50"
+          className="h-6 w-6 p-0 text-[#898F9B] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted disabled:opacity-50"
           onClick={() =>
             onPaginationChange({
               currentPage: Math.min(totalPages, currentPage + 1),
@@ -98,7 +98,7 @@ export function OrganizationsPagination({
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 text-[#898F9B] hover:bg-gray-100 disabled:opacity-50"
+          className="h-6 w-6 p-0 text-[#898F9B] dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-muted disabled:opacity-50"
           onClick={() => onPaginationChange({ currentPage: totalPages })}
           disabled={currentPage === totalPages}
         >
@@ -107,7 +107,7 @@ export function OrganizationsPagination({
       </div>
 
       {/* Entries info */}
-      <div className="text-[#333] text-xs text-center">
+      <div className="text-[#333] dark:text-foreground text-xs text-center">
         Showing {startEntry}-{endEntry} of {totalEntries} entries
       </div>
     </div>

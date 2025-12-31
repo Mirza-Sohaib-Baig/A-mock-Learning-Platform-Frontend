@@ -78,7 +78,7 @@ function QuestionCard({ question, onDelete, index }: { question: Question; onDel
   };
 
   return (
-    <div className="flex w-full items-center rounded-[5.732px] border-[1.146px] border-[#E4E4E4] bg-white px-5 py-4">
+    <div className="flex w-full items-center rounded-[5.732px] border-[1.146px] border-[#E4E4E4] dark:border-border bg-white dark:bg-card px-5 py-4">
       <div className="flex-1">
         <div className="flex items-center gap-2 mb-3">
           {/* Question Number */}
@@ -182,7 +182,7 @@ export function ExamQuestionsSection({
         </div>
         <div className="space-y-5">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="flex w-full items-center rounded-[5.732px] border-[1.146px] border-[#E4E4E4] bg-white px-5 py-4 animate-pulse">
+            <div key={index} className="flex w-full items-center rounded-[5.732px] border-[1.146px] border-[#E4E4E4] dark:border-border bg-white dark:bg-card px-5 py-4 animate-pulse">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="h-4 w-8 bg-gray-200 rounded"></div>

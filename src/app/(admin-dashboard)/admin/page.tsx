@@ -29,21 +29,21 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg">Welcome back!</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
               <WavingHandIcon size={23} />
             </div>
-            <p className="text-gray-500 text-sm">
+            <p className="text-gray-500 dark:text-muted-foreground text-sm">
               All your admin insights are below.
             </p>
           </div>
         </Header>
 
-        <div className="w-full min-h-screen bg-white">
+        <div className="w-full min-h-screen bg-white dark:bg-background">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex items-center gap-2">
-                <Loader2 className="h-6 w-6 animate-spin" />
-                <span className="text-gray-600">Loading dashboard data...</span>
+                <Loader2 className="h-6 w-6 animate-spin text-gray-600 dark:text-muted-foreground" />
+                <span className="text-gray-600 dark:text-muted-foreground">Loading dashboard data...</span>
               </div>
             </div>
           </div>
@@ -59,16 +59,16 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg">Welcome back!</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
               <WavingHandIcon size={23} />
             </div>
-            <p className="text-gray-500 text-sm">
+            <p className="text-gray-500 dark:text-muted-foreground text-sm">
               All your admin insights are below.
             </p>
           </div>
         </Header>
 
-        <div className="w-full min-h-screen bg-white">
+        <div className="w-full min-h-screen bg-white dark:bg-background">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Alert variant="destructive">
               <AlertDescription>
@@ -151,16 +151,16 @@ export default function Admin() {
       <Header>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-lg">Welcome back!</h1>
+            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
             <WavingHandIcon size={23} />
           </div>
-          <p className="text-gray-500 text-sm">
+          <p className="text-gray-500 dark:text-muted-foreground text-sm">
             All your admin insights are below.
           </p>
         </div>
       </Header>
 
-      <div className="w-full min-h-screen bg-white">
+      <div className="w-full min-h-screen bg-white dark:bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Main Content */}
@@ -168,7 +168,7 @@ export default function Admin() {
               {/* Key Metrics */}
               <section>
                 <div className="mb-6">
-                  <h2 className="text-black font-semibold text-sm">
+                  <h2 className="text-black dark:text-foreground font-semibold text-sm">
                     Key Metrics
                   </h2>
                 </div>
@@ -227,7 +227,7 @@ export default function Admin() {
             </div>
 
             {/* Popular Courses Sidebar */}
-            <div className="xl:col-span-1 flex flex-col border-l border-gray-200 pl-6">
+            <div className="xl:col-span-1 flex flex-col border-l border-gray-200 dark:border-border pl-6">
               <div className="flex-1 xl:sticky xl:top-6 h-full">
                 <PopularCourses courses={popularCourses.courses} />
               </div>

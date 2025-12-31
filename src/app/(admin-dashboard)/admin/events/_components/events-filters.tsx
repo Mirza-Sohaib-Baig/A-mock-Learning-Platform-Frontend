@@ -24,6 +24,7 @@ interface EventsFiltersProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   instructors?: string[];
+  basePath?: string; // Base path for navigation (defaults to "/admin/events")
 }
 
 export function EventsFilters({
@@ -31,11 +32,12 @@ export function EventsFilters({
   onFiltersChange,
   searchValue,
   onSearchChange,
+  basePath = "/admin/events",
 }: EventsFiltersProps) {
   const router = useRouter();
 
   const handleNewSchedule = () => {
-    router.push("/admin/events/new");
+    router.push(`${basePath}/new`);
   };
 
   return (
@@ -49,7 +51,7 @@ export function EventsFilters({
           placeholder="Search Session & Events"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-[37px] border-[#E4E4E4] text-black placeholder:text-[#989898] h-[30px]"
+          className="pl-[37px] border-[#E4E4E4] dark:border-border text-black dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground h-[30px] dark:bg-input"
         />
       </div>
 

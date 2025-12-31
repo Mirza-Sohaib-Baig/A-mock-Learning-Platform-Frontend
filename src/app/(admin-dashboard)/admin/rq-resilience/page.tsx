@@ -127,7 +127,7 @@ export default function RQResiliencePage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <h1 className="font-semibold text-lg">Resilience Readiness Index™</h1>
+          <h1 className="font-semibold text-lg text-foreground">Resilience Readiness Index™</h1>
         </div>
       </Header>
 
@@ -143,7 +143,7 @@ export default function RQResiliencePage() {
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
-            <p className="text-sm text-gray-500">Loading assessments...</p>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground">Loading assessments...</p>
           </div>
         )}
 
@@ -153,7 +153,7 @@ export default function RQResiliencePage() {
             {assessments.length > 0 ? (
               <>
                 {/* Results count */}
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-gray-500 dark:text-muted-foreground">
                   Showing {assessments.length} of{" "}
                   {assessmentsResponse?.total || 0} assessments
                 </div>
@@ -181,7 +181,7 @@ export default function RQResiliencePage() {
                       Previous
                     </Button>
 
-                    <span className="text-sm text-gray-600">
+                    <span className="text-sm text-gray-600 dark:text-muted-foreground">
                       Page {currentPage} of {totalPages}
                     </span>
 
@@ -197,12 +197,12 @@ export default function RQResiliencePage() {
                 )}
               </>
             ) : (
-              <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-                <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <div className="text-center py-12 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border">
+                <Shield className="h-12 w-12 text-gray-400 dark:text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-foreground mb-2">
                   No assessments found
                 </h3>
-                <p className="text-gray-500 mb-6">
+                <p className="text-gray-500 dark:text-muted-foreground mb-6">
                   {searchValue
                     ? "Try adjusting your search criteria"
                     : "Get started by creating your first RQ Resilience assessment"}

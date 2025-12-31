@@ -137,9 +137,15 @@ export function canViewAssessments(user: WhoamiResponse | null): boolean {
 
 /**
  * Check if user can view Resources module
+ * Supports both permission patterns:
+ * - Resource.Resources.View (for admin/learner)
+ * - Course.Resources.View (for instructors)
  */
 export function canViewResources(user: WhoamiResponse | null): boolean {
-  return hasWhoamiPermission(user, "Resource", "Resources", "View");
+  return (
+    hasWhoamiPermission(user, "Resource", "Resources", "View") ||
+    hasWhoamiPermission(user, "Course", "Resources", "View")
+  );
 }
 
 /**
@@ -198,6 +204,13 @@ export function canViewOwnProfile(user: WhoamiResponse | null): boolean {
  */
 export function canEditOwnProfile(user: WhoamiResponse | null): boolean {
   return hasWhoamiPermission(user, "User", "Profile", "Edit");
+}
+
+/**
+ * Check if user can view Case Management module
+ */
+export function canViewCaseManagement(user: WhoamiResponse | null): boolean {
+  return hasWhoamiPermission(user, "Case", "CaseManagement", "View");
 }
 
 /**

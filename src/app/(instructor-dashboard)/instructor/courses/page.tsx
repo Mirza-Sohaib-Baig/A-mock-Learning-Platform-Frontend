@@ -99,11 +99,11 @@ export default function InstructorCourses() {
     <>
       <InstructorHeader>
         <div>
-          <h5 className="font-semibold text-base text-black">My Courses</h5>
-          <p className="text-sm text-gray-600">Manage and track your courses</p>
+          <h5 className="font-semibold text-base text-foreground">My Courses</h5>
+          <p className="text-sm text-muted-foreground">Manage and track your courses</p>
         </div>
       </InstructorHeader>
-      <div className="flex flex-col h-[calc(100vh-64px)] bg-gray-50">
+      <div className="flex flex-col min-h-[calc(100vh-64px)] bg-background">
         {/* Fixed Header Section */}
         <div className="p-6 pb-0">
           <InstructorCoursesFilters
@@ -121,16 +121,16 @@ export default function InstructorCourses() {
         <div className="flex-1 flex flex-col px-6 pb-6">
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <div className="text-gray-500">Loading courses...</div>
+              <div className="text-muted-foreground">Loading courses...</div>
             </div>
           ) : courses.length === 0 ? (
             <div className="flex items-center justify-center py-8">
-              <div className="text-gray-500">No courses found</div>
+              <div className="text-muted-foreground">No courses found</div>
             </div>
           ) : (
             <>
               {/* Table Container - Takes available space */}
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-hidden min-h-0">
                 <InstructorCoursesTable
                   courses={courses}
                   selectedCourses={selectedCourses}
@@ -142,7 +142,7 @@ export default function InstructorCourses() {
               </div>
 
               {/* Fixed Bottom Pagination */}
-              <div className="mt-4">
+              <div className="mt-4 flex-shrink-0">
                 <InstructorCoursesPagination
                   pagination={pagination}
                   onPaginationChange={handlePaginationChange}

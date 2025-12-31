@@ -136,10 +136,10 @@ export default function OrganizationsPage() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-black">Organizations</h5>
+          <h5 className="font-semibold text-base text-foreground">Organizations</h5>
         </div>
       </Header>
-      <div className="p-6 bg-gray-50">
+      <div className="p-6 bg-gray-50 dark:bg-background">
         <OrganizationsFilters
           filters={{ ...filters, search: searchValue }}
           onFiltersChange={handleFiltersChange}

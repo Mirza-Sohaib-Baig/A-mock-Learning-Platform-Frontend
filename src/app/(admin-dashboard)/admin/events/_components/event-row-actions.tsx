@@ -118,12 +118,12 @@ export function EventRowActions({ event }: EventRowActionsProps) {
                 </div>
               </div>
               <div>
-                <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                <AlertDialogTitle className="text-lg font-semibold text-foreground">
                   Delete Event
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-gray-600">
+                <AlertDialogDescription className="text-muted-foreground">
                   Are you sure you want to delete{" "}
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-foreground">
                     {event.title}
                   </span>
                   ? This action cannot be undone and will permanently remove the
@@ -134,7 +134,7 @@ export function EventRowActions({ event }: EventRowActionsProps) {
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-3">
             <AlertDialogCancel
-              className="border-gray-300 text-gray-700 hover:bg-gray-50"
+              className="border-border text-foreground hover:bg-muted"
               disabled={deleteEventMutation.isPending}
             >
               Cancel

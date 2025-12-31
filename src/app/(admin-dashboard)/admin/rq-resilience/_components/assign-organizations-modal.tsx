@@ -128,7 +128,7 @@ export function AssignOrganizationsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle(org.organizationId)}
-                      className="ml-1 hover:bg-gray-200 rounded-full p-0.5"
+                      className="ml-1 hover:bg-gray-200 dark:hover:bg-muted rounded-full p-0.5"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -175,12 +175,12 @@ export function AssignOrganizationsModal({
                     </CommandEmpty>
                     <CommandGroup>
                       {isLoadingOrganizations ? (
-                        <div className="text-center text-gray-500 py-4">
+                        <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
                           <Loader2 className="h-4 w-4 animate-spin mx-auto mb-2" />
                           Loading organizations...
                         </div>
                       ) : organizations.length === 0 ? (
-                        <div className="text-center text-gray-500 py-4">
+                        <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
                           No organizations available
                         </div>
                       ) : (

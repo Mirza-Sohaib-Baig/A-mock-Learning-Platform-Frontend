@@ -30,29 +30,29 @@ export function UsersTable({
   const { user: currentUser } = useAuth();
 
   return (
-    <div className="border border-[#E4E4E4] rounded-[10px] bg-white">
+    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card">
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-[#E4E4E4]">
+          <TableRow className="border-b border-[#E4E4E4] dark:border-border">
             <TableHead className="w-12 pl-4">
               <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Name
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Email
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Role
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Organization
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Last Active
             </TableHead>
-            <TableHead className="text-[#989898] text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
               Status
             </TableHead>
             <TableHead className="w-12"></TableHead>
@@ -62,7 +62,7 @@ export function UsersTable({
           {users.map((user) => (
             <TableRow
               key={user.id}
-              className="border-b border-[#E4E4E4] last:border-b-0"
+              className="border-b border-[#E4E4E4] dark:border-border last:border-b-0"
             >
               <TableCell className="pl-4">
                 <Checkbox
@@ -70,10 +70,10 @@ export function UsersTable({
                   onCheckedChange={(checked) => onSelectUser(user.id)}
                 />
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
+              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
                 {user.name || user.fullName}
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
+              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
                 {user.email}
               </TableCell>
               <TableCell>
@@ -84,15 +84,15 @@ export function UsersTable({
                 ) : user.roleName ? (
                   <RoleBadge role={user.roleName} />
                 ) : (
-                  <span className="text-gray-400 text-xs">No role assigned</span>
+                  <span className="text-gray-400 dark:text-muted-foreground text-xs">No role assigned</span>
                 )}
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
+              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
                 {user.userOrganizations && user.userOrganizations.length > 0
                   ? user.userOrganizations[0].organizationName
                   : "-"}
               </TableCell>
-              <TableCell className="text-[#333] text-xs font-medium">
+              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
                 {(() => {
                   const dateString = user.lastActive || user.dateCreated;
                   if (!dateString) return "-";
