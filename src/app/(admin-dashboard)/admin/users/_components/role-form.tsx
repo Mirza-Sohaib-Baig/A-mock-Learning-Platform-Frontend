@@ -148,17 +148,40 @@ export default function RoleForm({
         if (rolePermissionsFromApi && rolePermissionsFromApi.length > 0) {
           rolePermissionsFromApi.forEach((perm) => {
             const module = perm.module;
-            const functionName = perm.function;
+            let functionName = perm.function;
             const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
             
-            // Only mark as checked if this permission exists in availablePermissions structure
-            if (initialPerms[module] && initialPerms[module][functionName]) {
-              if (initialPerms[module][functionName].hasOwnProperty(action)) {
-                // Mark as checked only if it exists in availablePermissions
-                initialPerms[module][functionName][action] = true;
+            // Normalize function name for Case module
+            // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
+            // This handles the mismatch between API response and availablePermissions structure
+            if (module === "Case") {
+              if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
+                functionName = "CaseManagement";
               }
             }
-            // Don't add extra permissions that are not in availablePermissions
+            
+            // Ensure the structure exists before marking as checked
+            if (!initialPerms[module]) {
+              initialPerms[module] = {};
+            }
+            if (!initialPerms[module][functionName]) {
+              initialPerms[module][functionName] = {};
+            }
+            
+            // Check if this action exists in availablePermissions
+            const actionExists = availablePermissions.some(
+              (ap) => ap.module === module && 
+                      ap.function === functionName && 
+                      ap.action.charAt(0).toLowerCase() + ap.action.slice(1) === action
+            );
+            
+            // Mark as checked if it exists in availablePermissions
+            if (actionExists) {
+              initialPerms[module][functionName][action] = true;
+            } else if (initialPerms[module][functionName].hasOwnProperty(action)) {
+              // If action already exists in structure (from initializeEmptyPermissions), mark it
+              initialPerms[module][functionName][action] = true;
+            }
           });
           processedRolePermissions.current = true;
         }
@@ -223,17 +246,35 @@ export default function RoleForm({
           // Only mark permissions as checked if they exist in availablePermissions AND in API response
           rolePermissionsFromApi.forEach((perm) => {
             const module = perm.module;
-            const functionName = perm.function;
+            let functionName = perm.function;
             const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
             
-            // Only mark as checked if this permission exists in availablePermissions structure
-            if (updatedPerms[module] && updatedPerms[module][functionName]) {
-              if (updatedPerms[module][functionName].hasOwnProperty(action)) {
-                // Mark as checked only if it exists in availablePermissions
-                updatedPerms[module][functionName][action] = true;
+            // Normalize function name for Case module
+            // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
+            // This handles the mismatch between API response and availablePermissions structure
+            if (module === "Case") {
+              if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
+                functionName = "CaseManagement";
               }
             }
-            // Don't add extra permissions that are not in availablePermissions
+            
+            // Ensure the structure exists before marking as checked
+            if (updatedPerms[module] && updatedPerms[module][functionName]) {
+              // If action exists in structure, mark it as checked
+              if (updatedPerms[module][functionName].hasOwnProperty(action)) {
+                updatedPerms[module][functionName][action] = true;
+              } else {
+                // If action doesn't exist in structure but exists in availablePermissions, add it
+                const actionExists = availablePermissions.some(
+                  (ap) => ap.module === module && 
+                          ap.function === functionName && 
+                          ap.action.charAt(0).toLowerCase() + ap.action.slice(1) === action
+                );
+                if (actionExists) {
+                  updatedPerms[module][functionName][action] = true;
+                }
+              }
+            }
           });
           
           processedRolePermissions.current = true;
