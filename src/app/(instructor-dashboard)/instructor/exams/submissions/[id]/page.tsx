@@ -22,6 +22,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import { usePracticumSubmissionDetail, useGradeSubmission } from "@/hooks/use-exam-submissions";
 import { QuestionGrade } from "@/services/exam-submissions-api";
+import { toast } from "sonner";
 
 export default function ExamSubmissionViewPage({
   params,
@@ -155,21 +156,59 @@ export default function ExamSubmissionViewPage({
   const handlePublishGrade = async () => {
     if (!instanceId || !submissionData) return;
 
-    // Build question grades array
-    const questionGradesArray: QuestionGrade[] = submissionData.questions
-      .filter((q) => q.required !== false) // Only include required questions
-      .map((q) => ({
+    // Validate all required questions have marks assigned
+    const requiredQuestions = submissionData.questions.filter((q) => q.required !== false);
+    const missingMarks: string[] = [];
+    
+    for (const q of requiredQuestions) {
+      const grade = questionGrades[q.id];
+      if (!grade || grade.marks === undefined || grade.marks === null) {
+        missingMarks.push(q.id);
+      }
+    }
+
+    if (missingMarks.length > 0) {
+      const questionNumbers = missingMarks.map((id) => {
+        const q = submissionData.questions.find((q) => q.id === id);
+        return submissionData.questions.indexOf(q!) + 1;
+      });
+      toast.error(`Please assign marks for required question(s): ${questionNumbers.join(", ")}`);
+      return;
+    }
+
+    // Validate marks are within range (0 to maxMarks)
+    const invalidMarks: string[] = [];
+    for (const q of submissionData.questions) {
+      const grade = questionGrades[q.id];
+      if (grade && grade.marks !== undefined && grade.marks !== null) {
+        if (grade.marks < 0 || grade.marks > q.maxMarks) {
+          const questionNum = submissionData.questions.indexOf(q) + 1;
+          invalidMarks.push(`Question ${questionNum} (must be between 0 and ${q.maxMarks})`);
+        }
+      }
+    }
+
+    if (invalidMarks.length > 0) {
+      toast.error(`Invalid marks:\n${invalidMarks.join("\n")}`);
+      return;
+    }
+
+    // Build question grades array - include ALL questions, not just required ones
+    const questionGradesArray: QuestionGrade[] = submissionData.questions.map((q) => {
+      const grade = questionGrades[q.id];
+      return {
         questionId: q.id,
-        awardedMarks: questionGrades[q.id]?.marks ?? 0,
-        feedback: questionGrades[q.id]?.feedback || undefined,
-      }));
+        awardedMarks: grade?.marks ?? 0,
+        feedback: grade?.feedback?.trim() || undefined,
+      };
+    });
 
     try {
       await gradeSubmissionMutation.mutateAsync({
         instanceId,
         request: {
           questionGrades: questionGradesArray,
-          overallFeedback: overallFeedback || undefined,
+          overallFeedback: overallFeedback?.trim() || undefined,
         },
       });
       // Refetch to get updated data
@@ -443,10 +482,10 @@ export default function ExamSubmissionViewPage({
                 <div className="h-full min-h-0 flex flex-col">
                   <div className="p-6 border-b border-gray-200 dark:border-gray-700">
                     <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                      Grading
+                      {isGraded ? "Grading Details" : "Grading"}
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-300">
-                      Provide a score and feedback for the learner.
+                      {isGraded ? "View the graded submission details." : "Provide a score and feedback for the learner."}
                     </div>
                   </div>
 
@@ -540,7 +579,7 @@ export default function ExamSubmissionViewPage({
                       </div>
                       <div className="flex items-center gap-3">
                         <Input
-                          value={totalScore.toFixed(2)}
+                          value={isGraded ? (submissionData.submission.score?.toFixed(2) || totalScore.toFixed(2)) : totalScore.toFixed(2)}
                           readOnly
                           className="h-12 border-[#3B73FF] focus-visible:ring-0 focus-visible:ring-offset-0 bg-gray-50 dark:bg-gray-800"
                         />
@@ -548,6 +587,14 @@ export default function ExamSubmissionViewPage({
                           / {submissionData.exam.examScore}
                         </div>
                       </div>
+                      {isGraded && (
+                        <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                          Percentage: {submissionData.submission.percentage?.toFixed(2) || percentage.toFixed(2)}%
+                          {submissionData.submission.passed !== null && (
+                            submissionData.submission.passed ? " ✓ Passed" : " ✗ Failed"
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Overall Feedback */}
@@ -570,21 +617,19 @@ export default function ExamSubmissionViewPage({
                   {!isGraded && (
                     <div className="p-6 pt-4 border-t border-gray-200 dark:border-gray-700 space-y-3">
                       <Button
+                        variant="outline"
+                        onClick={() => router.push("/instructor/exams")}
+                        className="w-full h-12 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
                         onClick={handlePublishGrade}
                         disabled={gradeSubmissionMutation.isPending}
                         className="w-full h-12 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] hover:from-[#155BE9]/90 hover:to-[#BD23EF]/90 text-white"
                       >
-                        <CheckCircle2 className="h-4 w-4 mr-2" />
-                        {gradeSubmissionMutation.isPending ? "Publishing..." : "Publish Grade"}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="w-full h-12 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200"
-                        onClick={handlePublishGrade}
-                        disabled={gradeSubmissionMutation.isPending}
-                      >
                         <Save className="h-4 w-4 mr-2" />
-                        Save & Publish
+                        {gradeSubmissionMutation.isPending ? "Publishing..." : "Save & Publish"}
                       </Button>
                     </div>
                   )}
