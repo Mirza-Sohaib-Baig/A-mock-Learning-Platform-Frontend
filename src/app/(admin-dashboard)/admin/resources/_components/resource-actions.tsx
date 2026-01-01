@@ -39,49 +39,30 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
     });
   };
 
-  // Enhanced download function that forces direct download to downloads folder
+  // Download function using backend API endpoint
   const handleDirectDownload = async () => {
-    if (!resource.directUrl) {
-      toast.error("Download URL not available for this resource");
-      return;
-    }
-
     setIsDownloading(true);
     
     try {
       // For video resources, check if it's a Mux video (JSON metadata file)
-      if (resource.format.toLowerCase() === 'video' && resource.directUrl.toLowerCase().endsWith('.json')) {
+      if (resource.format.toLowerCase() === 'video' && resource.directUrl?.toLowerCase().endsWith('.json')) {
         await handleVideoDownload();
         return;
       }
 
-      // For non-video or direct video files, use standard download
-      // Fetch the file as blob to ensure we can control the download
-      const response = await fetch(resource.directUrl, {
-        method: 'GET',
-        mode: 'cors',
-        credentials: 'omit', // Don't send credentials to avoid CORS issues
-      });
+      const { httpClient } = await import('@/config/http-client');
       
-      if (!response.ok) {
-        throw new Error(`Failed to fetch file: ${response.status}`);
-      }
-      
-      // Get the blob data with correct MIME type
-      const blob = await response.blob();
-      
-      // Create blob URL
-      const blobUrl = URL.createObjectURL(blob);
-      
-      // Get file extension from URL or default based on format
+      // Get file extension from URL or format
       const getFileExtension = () => {
-        if (resource.directUrl) {
-          const urlExtension = resource.directUrl.split('.').pop()?.toLowerCase();
-          if (urlExtension) return urlExtension;
+        // Try to get from downloadUrl first if available
+        const urlToCheck = (resource as any).downloadUrl || resource.directUrl;
+        if (urlToCheck) {
+          const urlExtension = urlToCheck.split('.').pop()?.split('?')[0].toLowerCase();
+          if (urlExtension && urlExtension.length < 10) return urlExtension;
         }
         
         // Fallback based on format
-        switch (resource.format) {
+        switch (resource.format.toLowerCase()) {
           case 'pdf': return 'pdf';
           case 'audio': return 'mp3';
           case 'video': return 'mp4';
@@ -90,43 +71,46 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
           default: return 'file';
         }
       };
-      
+
       const fileExtension = getFileExtension();
       const filename = `${resource.title}.${fileExtension}`;
       
-      // Create download link with specific attributes to force download
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      link.style.display = 'none';
-      link.setAttribute('download', filename); // Explicitly set download attribute
+      // Use backend API endpoint to download file (using httpClient with blob response)
+      const response = await httpClient.get(`/resources/${resource.resourceId}/download`, {
+        responseType: 'blob',
+      });
       
-      // Add to DOM temporarily
-      document.body.appendChild(link);
+      // Get the blob data
+      const blob = response.data;
       
-      // Force click event
-      link.dispatchEvent(new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        view: window
-      }));
+      // Verify blob is not empty
+      if (blob.size === 0) {
+        throw new Error('Downloaded file is empty');
+      }
+      
+      // Create blob URL and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
       
       // Clean up
-      document.body.removeChild(link);
-      
-      // Clean up blob URL after a short delay
       setTimeout(() => {
-        URL.revokeObjectURL(blobUrl);
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
       }, 100);
       
       // Increment download count
       incrementDownload.mutate(resource.resourceId);
       
-      toast.success("File downloaded to your downloads folder!");
+      toast.success("File downloaded successfully!");
       
     } catch (error: any) {
-      console.error('Direct download failed:', error);
-      toast.error("Download failed. Please try opening the resource detail page.");
+      console.error('Download failed:', error);
+      toast.error(error.message || "Download failed. Please try opening the resource detail page.");
       
       // Fallback: open resource detail page
       router.push(`/admin/resources/detail/${resource.resourceId}`);
