@@ -288,7 +288,7 @@ export function ScheduledCourseModal({
     setValue,
     formState: { errors },
   } = useForm<ScheduledCourseFormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as any,
     defaultValues: {
       courseName: defaultCourseName || "",
       instructor: defaultInstructorId || "",
@@ -379,8 +379,8 @@ export function ScheduledCourseModal({
         
         // Populate day schedules
         Object.entries(sc.daySchedules).forEach(([day, schedule]) => {
-          setValue(`daySchedules.${day}.startTime`, schedule.startTime || "");
-          setValue(`daySchedules.${day}.endTime`, schedule.endTime || "");
+          setValue(`daySchedules.${day}.startTime` as any, schedule.startTime || "");
+          setValue(`daySchedules.${day}.endTime` as any, schedule.endTime || "");
         });
         
         // Set custom interval if available
@@ -432,11 +432,11 @@ export function ScheduledCourseModal({
     if (newSelectedDays.has(dayKey)) {
       newSelectedDays.delete(dayKey);
       // Clear the schedule for this day
-      setValue(`daySchedules.${dayKey}`, undefined);
+      setValue(`daySchedules.${dayKey}` as any, undefined);
     } else {
       newSelectedDays.add(dayKey);
       // Initialize with default times
-      setValue(`daySchedules.${dayKey}`, {
+      setValue(`daySchedules.${dayKey}` as any, {
         startTime: "09:00",
         endTime: "17:00",
       });
@@ -491,7 +491,10 @@ export function ScheduledCourseModal({
 
   const onSubmit = async (data: ScheduledCourseFormData) => {
     try {
+      console.log("🔵 Form submitted with data:", data);
       console.log("🔵 Modal courseId prop:", courseId);
+      console.log("🔵 Selected days:", selectedDays);
+      console.log("🔵 Bi-weekly selected days:", biWeeklySelectedDays);
 
       // Convert day schedules to the format expected by the API
       const daySchedules: {
@@ -507,8 +510,8 @@ export function ScheduledCourseModal({
           };
         });
       } else if (data.recurrence === "custom" && data.daySchedules) {
-      Object.entries(data.daySchedules).forEach(([day, schedule]) => {
-        if (schedule && selectedDays.has(day)) {
+        Object.entries(data.daySchedules).forEach(([day, schedule]) => {
+          if (schedule && selectedDays.has(day)) {
             // Time input already returns 24-hour format (HH:MM)
             daySchedules[day] = {
               startTime: schedule.startTime,
@@ -524,7 +527,15 @@ export function ScheduledCourseModal({
             endTime: data.biWeeklyEndTime!,
           };
         });
-        }
+      }
+
+      console.log("🔵 Day schedules:", daySchedules);
+
+      // Validate that daySchedules is not empty
+      if (Object.keys(daySchedules).length === 0) {
+        toast.error("Please select at least one day with valid start and end times");
+        return;
+      }
 
       // Always POST to /scheduled-courses API with courseId in payload
       const payload = {
@@ -536,13 +547,13 @@ export function ScheduledCourseModal({
         recurrence: data.recurrence,
         daySchedules,
         ...(data.registrationStartDate && data.registrationStartDate.trim() && {
-        registrationStartDate: data.registrationStartDate,
+          registrationStartDate: data.registrationStartDate,
         }),
         ...(data.registrationEndDate && data.registrationEndDate.trim() && {
-        registrationEndDate: data.registrationEndDate,
+          registrationEndDate: data.registrationEndDate,
         }),
         ...(data.totalCourseDurationWeeks !== undefined && {
-        totalCourseDurationWeeks: data.totalCourseDurationWeeks,
+          totalCourseDurationWeeks: data.totalCourseDurationWeeks,
         }),
         ...(data.recurrence === "custom" &&
           data.customInterval && {
@@ -552,6 +563,8 @@ export function ScheduledCourseModal({
             },
           }),
       };
+
+      console.log("🔵 Final payload:", payload);
 
       if (isEditMode && existingScheduledCourse) {
         // Update existing scheduled course
@@ -565,10 +578,10 @@ export function ScheduledCourseModal({
         });
       } else {
         // Create new scheduled course
-      console.log("🔵 POST /scheduled-courses");
-      console.log("🔵 Payload:", payload);
+        console.log("🔵 POST /scheduled-courses");
+        console.log("🔵 Payload:", payload);
 
-      await createScheduledCourseMutation.mutateAsync(payload);
+        await createScheduledCourseMutation.mutateAsync(payload);
       }
 
       // Reset form and close modal
@@ -584,6 +597,10 @@ export function ScheduledCourseModal({
       // Error is already handled by the mutation's onError handler
       // This catch block is just to prevent unhandled promise rejection
       console.error("Error in onSubmit:", error);
+      // Show additional error message if mutation error handler didn't catch it
+      if (!error?.response) {
+        toast.error("Failed to save scheduled course. Please check all required fields and try again.");
+      }
     }
   };
 
@@ -607,7 +624,13 @@ export function ScheduledCourseModal({
           </p>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-4">
+        <form 
+          onSubmit={handleSubmit(onSubmit as any, (errors) => {
+            console.log("🔴 Form validation errors:", errors);
+            toast.error("Please fill in all required fields correctly");
+          })} 
+          className="space-y-6 py-4"
+        >
           {/* Course Details */}
           <div className="grid grid-cols-2 gap-6">
             <div>
