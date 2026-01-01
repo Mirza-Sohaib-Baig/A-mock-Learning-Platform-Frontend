@@ -20,7 +20,10 @@ const organizationSchema = z.object({
     .url("Please enter a valid website URL")
     .optional()
     .or(z.literal("")),
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(300, "Description must not exceed 300 characters")
+    .optional(),
   logoUrl: z
     .string()
     .url("Please enter a valid logo URL")
@@ -184,7 +187,18 @@ export function OrganizationForm({
             placeholder="Enter organization description"
             {...form.register("description")}
             rows={3}
+            maxLength={300}
           />
+          <div className="flex justify-between items-center">
+            {form.formState.errors.description && (
+              <p className="text-sm text-red-600">
+                {form.formState.errors.description.message}
+              </p>
+            )}
+            <p className="text-sm text-gray-500 dark:text-gray-400 ml-auto">
+              {form.watch("description")?.length || 0}/300
+            </p>
+          </div>
         </div>
 
         <div className="flex justify-end gap-3 pt-4">
