@@ -105,6 +105,8 @@ export default function RoleForm({
   const processedRolePermissions = useRef<boolean>(false);
   const previousRoleId = useRef<string>("");
   const lastProcessedPermissionsLength = useRef<number>(0);
+  // Track initial permissions from API to determine which ones should be editable
+  const initialPermissionsFromApi = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
   
   // Reset refs when roleId changes
   useEffect(() => {
@@ -113,6 +115,7 @@ export default function RoleForm({
       processedRolePermissions.current = false;
       previousRoleId.current = roleId;
       lastProcessedPermissionsLength.current = 0;
+      initialPermissionsFromApi.current = {}; // Reset initial permissions
     }
   }, [mode, roleId]);
 
@@ -140,56 +143,30 @@ export default function RoleForm({
         // Initialize all available permissions as empty (false)
         const initialPerms = initializeEmptyPermissions(availablePermissions);
         
-        // First, mark permissions from role.permissions (pehli API - proper permissions)
-        if (role.permissions) {
-          Object.entries(role.permissions).forEach(([module, functions]) => {
-            if (initialPerms[module]) {
-              Object.entries(functions).forEach(([functionName, actions]) => {
-                if (initialPerms[module][functionName]) {
-                  // Convert all actions dynamically and merge
-                  Object.entries(actions as Record<string, boolean>).forEach(([action, value]) => {
-                    const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
-                    // Only set if the action exists in available permissions
-                    if (initialPerms[module][functionName].hasOwnProperty(lowercasedAction)) {
-                      initialPerms[module][functionName][lowercasedAction] = value || false;
-                    }
-                  });
-                }
-              });
-            }
-          });
-        }
-        
-        // Then, mark permissions from rolePermissionsFromApi (nayi API - extra permissions)
-        // Process rolePermissionsFromApi if it's already loaded
+        // Use permissions from /roles/XXXX/permissions API only
+        // Only mark permissions as checked if they exist in availablePermissions AND in API response
         if (rolePermissionsFromApi && rolePermissionsFromApi.length > 0) {
           rolePermissionsFromApi.forEach((perm) => {
             const module = perm.module;
             const functionName = perm.function;
             const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
             
-            // Check if this permission exists in availablePermissions structure
+            // Only mark as checked if this permission exists in availablePermissions structure
             if (initialPerms[module] && initialPerms[module][functionName]) {
               if (initialPerms[module][functionName].hasOwnProperty(action)) {
-                // Mark as checked (override if already set from role.permissions)
+                // Mark as checked only if it exists in availablePermissions
                 initialPerms[module][functionName][action] = true;
               }
-            } else {
-              // Handle extra permissions that might not be in availablePermissions
-              // Add them to the structure
-              if (!initialPerms[module]) {
-                initialPerms[module] = {};
-              }
-              if (!initialPerms[module][functionName]) {
-                initialPerms[module][functionName] = {};
-              }
-              initialPerms[module][functionName][action] = true;
             }
+            // Don't add extra permissions that are not in availablePermissions
           });
           processedRolePermissions.current = true;
         }
         
         setPermissions(initialPerms);
+        
+        // Store initial permissions from API to track which ones were originally true
+        initialPermissionsFromApi.current = JSON.parse(JSON.stringify(initialPerms));
         
         // Mark initial load as complete and store the initial baseRoleId
         isInitialLoad.current = false;
@@ -220,24 +197,6 @@ export default function RoleForm({
         if (Object.keys(prevPerms).length === 0) {
             // Initialize all available permissions as empty (false)
             updatedPerms = initializeEmptyPermissions(availablePermissions);
-            
-            // First, mark permissions from role.permissions (pehli API - proper permissions)
-            if (role.permissions) {
-              Object.entries(role.permissions).forEach(([module, functions]) => {
-                if (updatedPerms[module]) {
-                  Object.entries(functions).forEach(([functionName, actions]) => {
-                    if (updatedPerms[module][functionName]) {
-                      Object.entries(actions as Record<string, boolean>).forEach(([action, value]) => {
-                        const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
-                        if (updatedPerms[module][functionName].hasOwnProperty(lowercasedAction)) {
-                          updatedPerms[module][functionName][lowercasedAction] = value || false;
-                        }
-                      });
-                    }
-                  });
-                }
-              });
-            }
           } else {
             // Deep copy existing permissions
             updatedPerms = JSON.parse(JSON.stringify(prevPerms));
@@ -260,37 +219,31 @@ export default function RoleForm({
             });
           }
           
-          // Now mark all permissions from rolePermissionsFromApi as checked
+          // Use permissions from /roles/XXXX/permissions API only
+          // Only mark permissions as checked if they exist in availablePermissions AND in API response
           rolePermissionsFromApi.forEach((perm) => {
             const module = perm.module;
             const functionName = perm.function;
             const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
             
-            // Check if this permission exists in availablePermissions structure
+            // Only mark as checked if this permission exists in availablePermissions structure
             if (updatedPerms[module] && updatedPerms[module][functionName]) {
               if (updatedPerms[module][functionName].hasOwnProperty(action)) {
-                // Mark as checked
-                updatedPerms[module][functionName][action] = true;
-              } else {
-                // Add action if it doesn't exist
+                // Mark as checked only if it exists in availablePermissions
                 updatedPerms[module][functionName][action] = true;
               }
-            } else {
-              // Handle extra permissions that might not be in availablePermissions
-              // Add them to the structure
-              if (!updatedPerms[module]) {
-                updatedPerms[module] = {};
-              }
-              if (!updatedPerms[module][functionName]) {
-                updatedPerms[module][functionName] = {};
-              }
-              updatedPerms[module][functionName][action] = true;
             }
+            // Don't add extra permissions that are not in availablePermissions
           });
           
           processedRolePermissions.current = true;
           lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
           setPermissions(updatedPerms);
+          
+          // Store initial permissions from API if not already stored
+          if (Object.keys(initialPermissionsFromApi.current).length === 0) {
+            initialPermissionsFromApi.current = JSON.parse(JSON.stringify(updatedPerms));
+          }
       }
     }
   }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions]);
@@ -358,6 +311,9 @@ export default function RoleForm({
     });
     
     setPermissions(initialPerms);
+    
+    // Update initial permissions from API when base role changes (so new base role permissions become editable)
+    initialPermissionsFromApi.current = JSON.parse(JSON.stringify(initialPerms));
   }, [mode, selectedBaseRole, availablePermissions, setPermissions, baseRoleId]);
 
   // Clear permissions when base role is deselected
@@ -559,8 +515,9 @@ export default function RoleForm({
         {/* Permission Sections - Only show if base role is selected (create mode) or always show (edit mode) */}
         {(mode === "edit" || (mode === "create" && baseRoleId)) && modulesToRender.map((module) => {
           // Disable all interactions for system roles
-          const isDisabled = isSystemRole;
+          // Disable Dashboard section in edit mode
           const isDashboardModule = module === "Dashboard";
+          const isDisabled = isSystemRole || (mode === "edit" && isDashboardModule);
           
           // Get all unique actions for this module across all functions
           // Always use availablePermissions to get ALL possible actions (both checked and unchecked)
@@ -583,6 +540,13 @@ export default function RoleForm({
           
           return (
             <div key={module} className="w-full">
+              {mode === "edit" && isDashboardModule && (
+                <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-3">
+                  <p className="text-sm text-blue-800">
+                    Dashboard section is disabled and cannot be updated in edit mode.
+                  </p>
+                </div>
+              )}
               <h3 className="text-sm font-semibold text-black dark:text-foreground mb-4 flex justify-between items-center gap-2">
                 <span className="text-gray-500 dark:text-muted-foreground">{module}</span>
                 {!isDashboardModule && (
@@ -598,7 +562,7 @@ export default function RoleForm({
                   </div>
                 )}
               </h3>
-              <div className="bg-white dark:bg-card rounded-lg border border-gray-300 dark:border-border">
+              <div className={`bg-white dark:bg-card rounded-lg border border-gray-300 dark:border-border ${isDisabled ? 'opacity-60 pointer-events-none' : ''}`}>
                 {/* Header */}
                 <div className={`grid border-b border-gray-300`} style={{ gridTemplateColumns: `200px repeat(${sortedActions.length}, 1fr)` }}>
                   <div className="p-4">
@@ -722,11 +686,16 @@ export default function RoleForm({
                         </div>
                         {sortedActions.map((action) => {
                           const hasAction = functionActionsLowercased.includes(action);
+                          const isChecked = permissions[module]?.[functionName]?.[action] ?? false;
+                          // Check if this permission was initially true from API
+                          const wasInitiallyTrue = initialPermissionsFromApi.current[module]?.[functionName]?.[action] === true;
+                          
                           return (
                             <div key={action} className="p-4 border-l border-gray-300 flex justify-center">
-                              {hasAction ? (
+                              {hasAction && wasInitiallyTrue ? (
+                                // Show checkbox if it was initially true from API (whether checked or unchecked)
                                 <Checkbox
-                                  checked={permissions[module]?.[functionName]?.[action] ?? false}
+                                  checked={isChecked}
                                   onCheckedChange={(checked) =>
                                     updatePermission(module, functionName, action, checked as boolean)
                                   }
@@ -734,7 +703,8 @@ export default function RoleForm({
                                   className="w-4 h-4"
                                 />
                               ) : (
-                                <span className="text-gray-300">-</span>
+                                // Show non-clickable "-" for permissions that were never true from API
+                                <span className="text-gray-300 dark:text-muted-foreground">-</span>
                               )}
                             </div>
                           );
