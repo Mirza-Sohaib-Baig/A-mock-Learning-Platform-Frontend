@@ -2,16 +2,20 @@ import { httpClient } from "@/config/http-client";
 import { useQuery } from "@tanstack/react-query";
 
 // Fetch learners
-export function useLearners() {
+// If organizationId is provided (for superadmin), it will be included in the API call
+// If organizationId is undefined, API will be called without it (normal behavior)
+export function useLearners(organizationId?: string) {
   return useQuery({
-    queryKey: ["learners"],
+    queryKey: ["learners", organizationId],
     queryFn: async () => {
-      const response = await httpClient.get("/users", {
-        params: {
-          role: "learner",
-          limit: 100,
-        },
-      });
+      const params: any = {
+        role: "learner",
+        limit: 100,
+      };
+      if (organizationId) {
+        params.organizationId = organizationId;
+      }
+      const response = await httpClient.get("/users", { params });
       return response.data?.data?.items || response.data?.items || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -39,16 +43,20 @@ export function useLearnersByCourseId(courseId: string | null | undefined) {
 }
 
 // Fetch coaches
-export function useCoaches() {
+// If organizationId is provided (for superadmin), it will be included in the API call
+// If organizationId is undefined, API will be called without it (normal behavior)
+export function useCoaches(organizationId?: string) {
   return useQuery({
-    queryKey: ["coaches"],
+    queryKey: ["coaches", organizationId],
     queryFn: async () => {
-      const response = await httpClient.get("/users", {
-        params: {
-          role: "coach",
-          limit: 100,
-        },
-      });
+      const params: any = {
+        role: "coach",
+        limit: 100,
+      };
+      if (organizationId) {
+        params.organizationId = organizationId;
+      }
+      const response = await httpClient.get("/users", { params });
       return response.data?.data?.items || response.data?.items || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -76,11 +84,17 @@ export function useCoachesByCourseId(courseId: string | null | undefined) {
 }
 
 // Fetch courses (for admin - shows all courses in organization)
-export function useCoursesForCases() {
+// If organizationId is provided (for superadmin), it will be included in the API call
+// If organizationId is undefined, API will be called without it (normal behavior)
+export function useCoursesForCases(organizationId?: string) {
   return useQuery({
-    queryKey: ["courses-list"],
+    queryKey: ["courses-list", organizationId],
     queryFn: async () => {
-      const response = await httpClient.get("/courses/list");
+      const params: any = {};
+      if (organizationId) {
+        params.organizationId = organizationId;
+      }
+      const response = await httpClient.get("/courses/list", { params });
       return response.data?.data || response.data || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes

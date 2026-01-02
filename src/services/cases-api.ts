@@ -1,5 +1,4 @@
 import { httpClient } from "@/config/http-client";
-import { ApiResponse } from "@/types/api";
 
 export interface CreateCaseRequest {
   learnerId: string;
@@ -7,6 +6,7 @@ export interface CreateCaseRequest {
   flagTypeId: string;
   assignedTo: string;
   description: string;
+  organizationId?: string;
 }
 
 export interface Case {
@@ -23,7 +23,12 @@ export interface Case {
     courseId: string;
     title: string;
   };
-  flagType: string;
+  flagType: string | {
+    flagTypeId?: string;
+    id?: string;
+    name?: string;
+    label?: string;
+  };
   assignedTo: string;
   assignedCoach: {
     userId: string;
@@ -74,6 +79,7 @@ export interface UpdateCaseRequest {
   description?: string;
   status?: "open" | "in_progress" | "resolved" | "closed";
   note?: string;
+  organizationId?: string;
 }
 
 export interface AddNoteRequest {

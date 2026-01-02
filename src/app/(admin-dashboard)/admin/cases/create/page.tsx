@@ -19,6 +19,7 @@ function CreateCasePageContent() {
         flagTypeId: data.flagType,
         assignedTo: data.assignToId,
         description: data.description,
+        ...(data.organizationId && { organizationId: data.organizationId }),
       });
       router.push("/admin/cases");
     } catch (error) {

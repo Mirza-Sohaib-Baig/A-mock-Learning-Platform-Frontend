@@ -70,14 +70,31 @@ function CaseManagementPageContent() {
         : "Unknown";
 
       // Get flag type label from API or fallback
-      const flagType = flagTypes.find((ft: any) => ft.flagTypeId === caseItem.flagType || ft.name === caseItem.flagType);
+      // Handle both string (id/name) and object (with id and name) formats
+      const flagTypeValue = typeof caseItem.flagType === 'object' 
+        ? (caseItem.flagType.flagTypeId || caseItem.flagType.id || caseItem.flagType.name || "")
+        : caseItem.flagType;
+      
+      const flagType = flagTypes.find((ft: any) => 
+        ft.flagTypeId === flagTypeValue || 
+        ft.name === flagTypeValue ||
+        (typeof caseItem.flagType === 'object' && (
+          ft.flagTypeId === caseItem.flagType.flagTypeId ||
+          ft.flagTypeId === caseItem.flagType.id ||
+          ft.name === caseItem.flagType.name
+        ))
+      );
+      
       let flagTypeLabel = "Unknown";
       
       if (flagType) {
         flagTypeLabel = flagType.label;
       } else if (caseItem.flagType) {
-        // If it's a name string (contains underscores), format it
-        if (typeof caseItem.flagType === "string" && caseItem.flagType.includes("_")) {
+        // If it's an object, try to use the name or label
+        if (typeof caseItem.flagType === 'object') {
+          flagTypeLabel = caseItem.flagType.label || caseItem.flagType.name || "Unknown";
+        } else if (typeof caseItem.flagType === "string" && caseItem.flagType.includes("_")) {
+          // If it's a name string (contains underscores), format it
           flagTypeLabel = caseItem.flagType
             .split("_")
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

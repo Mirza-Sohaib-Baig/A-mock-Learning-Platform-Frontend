@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCaseById, useUpdateCase } from "@/hooks/use-cases";
 import { useState, useEffect } from "react";
 import { CircleChevronLeft } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 
 interface EditCasePageProps {
   params: Promise<{ id: string }>;
@@ -15,6 +17,9 @@ export default function EditCasePage({ params }: EditCasePageProps) {
   const router = useRouter();
   const [caseId, setCaseId] = useState<string>("");
   const updateCaseMutation = useUpdateCase();
+  const { whoamiUser } = useAuth();
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>("");
 
   useEffect(() => {
     params.then((resolvedParams) => {
@@ -26,13 +31,23 @@ export default function EditCasePage({ params }: EditCasePageProps) {
 
   const initialData: Partial<CaseFormData> | undefined = caseData
     ? {
+        organizationId: caseData.organizationId || "",
         learnerId: caseData.learnerId,
         courseId: caseData.courseId,
-        flagType: caseData.flagType,
+        flagType: typeof caseData.flagType === 'object' 
+          ? (caseData.flagType.flagTypeId || caseData.flagType.id || caseData.flagType.name || "")
+          : caseData.flagType,
         assignToId: caseData.assignedTo,
         description: caseData.description,
       }
     : undefined;
+
+  // Set selectedOrganizationId when caseData loads
+  useEffect(() => {
+    if (caseData?.organizationId) {
+      setSelectedOrganizationId(caseData.organizationId);
+    }
+  }, [caseData]);
 
   const handleSubmit = async (data: CaseFormData) => {
     if (!caseId) return;
@@ -46,6 +61,7 @@ export default function EditCasePage({ params }: EditCasePageProps) {
           flagTypeId: data.flagType,
           assignedTo: data.assignToId,
           description: data.description,
+          ...(data.organizationId && { organizationId: data.organizationId }),
         },
       });
       router.push("/admin/cases");
@@ -106,6 +122,9 @@ export default function EditCasePage({ params }: EditCasePageProps) {
               onSubmit={handleSubmit}
               isLoading={updateCaseMutation.isPending}
               initialData={initialData}
+              isSuperAdmin={isSuperAdmin}
+              selectedOrganizationId={selectedOrganizationId}
+              setSelectedOrganizationId={setSelectedOrganizationId}
             />
           </div>
         </div>

@@ -193,14 +193,31 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
 
   const course = caseData.course?.title || "Unknown Course";
 
-  const flagType = flagTypes.find((ft: any) => ft.flagTypeId === caseData.flagType || ft.name === caseData.flagType);
+  // Handle both string (id/name) and object (with id and name) formats
+  const flagTypeValue = typeof caseData.flagType === 'object' 
+    ? (caseData.flagType.flagTypeId || caseData.flagType.id || caseData.flagType.name || "")
+    : caseData.flagType;
+  
+  const flagType = flagTypes.find((ft: any) => 
+    ft.flagTypeId === flagTypeValue || 
+    ft.name === flagTypeValue ||
+    (typeof caseData.flagType === 'object' && (
+      ft.flagTypeId === caseData.flagType.flagTypeId ||
+      ft.flagTypeId === caseData.flagType.id ||
+      ft.name === caseData.flagType.name
+    ))
+  );
+  
   let flagTypeLabel = "Unknown";
   
   if (flagType) {
     flagTypeLabel = flagType.label;
   } else if (caseData.flagType) {
-    // If it's a name string (contains underscores), format it
-    if (typeof caseData.flagType === "string" && caseData.flagType.includes("_")) {
+    // If it's an object, try to use the name or label
+    if (typeof caseData.flagType === 'object') {
+      flagTypeLabel = caseData.flagType.label || caseData.flagType.name || "Unknown";
+    } else if (typeof caseData.flagType === "string" && caseData.flagType.includes("_")) {
+      // If it's a name string (contains underscores), format it
       flagTypeLabel = caseData.flagType
         .split("_")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
