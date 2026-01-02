@@ -57,9 +57,9 @@ export function AssessmentSubmissionCard({
             </span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Grade:</span>
+            <span className="text-gray-600">Marks Obtained:</span>
             <span className="font-medium text-gray-900">
-              {submission.grade ? `Grade ${submission.grade}` : "-"}
+              {submission.grade || "-"}
             </span>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">

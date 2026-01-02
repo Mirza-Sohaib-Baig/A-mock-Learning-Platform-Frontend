@@ -32,8 +32,8 @@ export function AssignmentSubmissionCard({
   const displayScore = submission.grade || "-";
   const displayGrade = submission.grade
     ? submission.grade.includes("Grade")
-      ? submission.grade
-      : `Grade ${submission.grade}`
+      ? submission.grade.replace("Grade ", "")
+      : submission.grade
     : "-";
 
   return (
@@ -63,7 +63,7 @@ export function AssignmentSubmissionCard({
             <span className="font-medium text-gray-900">{displayScore}</span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Grade:</span>
+            <span className="text-gray-600">Marks Obtained:</span>
             <span className="font-medium text-gray-900">{displayGrade}</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
