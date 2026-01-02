@@ -76,9 +76,17 @@ export function useUsers(options: UseUsersOptions = {}) {
       toast.success("User created successfully");
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create user:", error);
-      toast.error("Failed to create user. Please try again.");
+      // Try to extract error message from various possible API response formats
+      const errorMessage = 
+        error?.response?.data?.message || 
+        (Array.isArray(error?.response?.data?.errors) && error.response.data.errors.length > 0 
+          ? error.response.data.errors[0] 
+          : null) ||
+        error?.message || 
+        "Failed to create user. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
