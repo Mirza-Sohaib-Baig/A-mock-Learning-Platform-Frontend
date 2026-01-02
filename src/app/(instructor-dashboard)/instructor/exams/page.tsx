@@ -15,8 +15,10 @@ import {
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useDeleteExam, useDuplicateExam, useExams } from "@/hooks/use-exams";
 import { useExamSubmissions } from "@/hooks/use-exam-submissions";
+import { useAssignmentSubmissions } from "@/hooks/use-assignment-submissions";
 import { ExamsQueryParams } from "@/services/exams-api";
 import { ExamSubmissionsQueryParams } from "@/services/exam-submissions-api";
+import { AssignmentSubmissionsQueryParams } from "@/services/assignment-submissions-api";
 import { Exam, convertApiExamToFrontend } from "@/types/exam";
 import { ExamType } from "@/types/exam-type";
 import { AlertCircle, Search } from "lucide-react";
@@ -31,7 +33,7 @@ import { ExamsHeader } from "./_components/exams-header";
 import { ExamsFilterPanel } from "../../../(admin-dashboard)/admin/exams/_components/exams-filter-panel";
 
 export default function InstructorExams() {
-  const [activeTab, setActiveTab] = useState<"all" | "submissions">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "submissions" | "assignment-submissions">("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [submissionPage, setSubmissionPage] = useState(1);
   const [filters, setFilters] = useState<ExamsQueryParams>({
@@ -43,6 +45,12 @@ export default function InstructorExams() {
     limit: 10,
     examCategory: 'practicum',
   });
+  const [assignmentSubmissionPage, setAssignmentSubmissionPage] = useState(1);
+  const [assignmentSubmissionFilters, setAssignmentSubmissionFilters] = useState<AssignmentSubmissionsQueryParams>({
+    page: 1,
+    limit: 10,
+  });
+  const { searchValue: assignmentSearchQuery, debouncedValue: debouncedAssignmentSearch, setSearchValue: setAssignmentSearchValue } = useDebouncedSearch("", 3000);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState<{
     examCategory?: string;
@@ -62,6 +70,7 @@ export default function InstructorExams() {
   // API hooks - only fetch when respective tab is active
   const { data: examsResponse, isLoading, error, refetch } = useExams(filters, activeTab === "all");
   const { data: submissionsResponse, isLoading: isLoadingSubmissions, error: submissionsError, refetch: refetchSubmissions } = useExamSubmissions(submissionFilters, activeTab === "submissions");
+  const { data: assignmentSubmissionsResponse, isLoading: isLoadingAssignmentSubmissions, error: assignmentSubmissionsError, refetch: refetchAssignmentSubmissions } = useAssignmentSubmissions(assignmentSubmissionFilters, activeTab === "assignment-submissions");
   const deleteExamMutation = useDeleteExam();
   const duplicateExamMutation = useDuplicateExam();
 
@@ -114,6 +123,25 @@ export default function InstructorExams() {
   useEffect(() => {
     setSubmissionPage(1);
   }, [debouncedSubmissionSearch]);
+
+  // Update assignment submission filters when debounced search or page changes
+  useEffect(() => {
+    const newFilters: AssignmentSubmissionsQueryParams = {
+      page: assignmentSubmissionPage,
+      limit: 10,
+    };
+
+    if (debouncedAssignmentSearch.trim()) {
+      newFilters.search = debouncedAssignmentSearch.trim();
+    }
+
+    setAssignmentSubmissionFilters(newFilters);
+  }, [debouncedAssignmentSearch, assignmentSubmissionPage]);
+
+  // Reset assignment submission page when search changes
+  useEffect(() => {
+    setAssignmentSubmissionPage(1);
+  }, [debouncedAssignmentSearch]);
 
   const handleEdit = (exam: Exam) => {
     // Check if it's a pre or post assessment first
@@ -235,6 +263,18 @@ export default function InstructorExams() {
     setSubmissionPage(newPage);
   };
 
+  const handleAssignmentSubmissionPageChange = (newPage: number) => {
+    setAssignmentSubmissionPage(newPage);
+  };
+
+  const handleViewAssignmentSubmission = (instanceId: string) => {
+    router.push(`/instructor/exams/assignment-submissions/${instanceId}`);
+  };
+
+  const handleGradeAssignmentSubmission = (instanceId: string) => {
+    router.push(`/instructor/exams/assignment-submissions/${instanceId}`);
+  };
+
   // Convert API data to frontend format
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
   const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
@@ -291,6 +331,17 @@ export default function InstructorExams() {
                 ].join(" ")}
               >
                 Learner Submissions
+              </button>
+              <button
+                onClick={() => setActiveTab("assignment-submissions")}
+                className={[
+                  "px-6 py-2 text-sm font-medium rounded-md transition-colors",
+                  activeTab === "assignment-submissions"
+                    ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+                    : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
+                ].join(" ")}
+              >
+                Assignment Submissions
               </button>
             </div>
           </div>
@@ -589,6 +640,232 @@ export default function InstructorExams() {
                       Showing {submissions.length} of {submissionsResponse?.data?.data?.total || 0} submissions
                     </div>
                   )}
+                </>
+              )}
+            </>
+          )}
+
+          {activeTab === "assignment-submissions" && (
+            <>
+              {/* Search Bar (right aligned) */}
+              <div className="flex justify-end mb-6">
+                <div className="relative w-full max-w-[280px]">
+                  <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-8 h-8 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] rounded-md flex items-center justify-center">
+                    <Search className="h-4 w-4 text-white" />
+                  </div>
+                  <Input
+                    placeholder="Search by learner or Course...."
+                    value={assignmentSearchQuery}
+                    onChange={(e) => setAssignmentSearchValue(e.target.value)}
+                    className="pl-[44px] border-[#E4E4E4] dark:border-gray-700 text-black dark:text-white placeholder:text-[#989898] h-[38px] bg-white dark:bg-gray-900"
+                  />
+                </div>
+              </div>
+
+              {assignmentSubmissionsError && (
+                <div className="flex flex-col items-center justify-center py-12 mb-4">
+                  <div className="text-center max-w-md">
+                    <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to load assignment submissions</h3>
+                    <p className="text-sm text-gray-500 mb-4">
+                      {assignmentSubmissionsError?.message || "An error occurred while loading assignment submissions"}
+                    </p>
+                    <Button onClick={() => refetchAssignmentSubmissions()}>Try Again</Button>
+                  </div>
+                </div>
+              )}
+
+              {isLoadingAssignmentSubmissions && (
+                <div className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 overflow-hidden">
+                  <div className="p-6">
+                    <div className="space-y-4">
+                      {Array.from({ length: 5 }).map((_, index) => (
+                        <div key={index} className="flex items-center gap-4">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-4 w-40" />
+                          <Skeleton className="h-4 w-24" />
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-4 w-16" />
+                          <Skeleton className="h-4 w-20" />
+                          <Skeleton className="h-4 w-16" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isLoadingAssignmentSubmissions && !assignmentSubmissionsError && (
+                <>
+                  {/* Assignment Submissions Table */}
+                  <div className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 overflow-hidden">
+                    <Table>
+                      <TableHeader className="border-b border-gray-200 dark:border-gray-700">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Learner Name
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Course Name
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Assignment Title
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Submitted At
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Grade
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4">
+                            Status
+                          </TableHead>
+                          <TableHead className="text-[#9B9B9B] font-medium px-6 py-4 text-right">
+                            Actions
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+
+                      <TableBody>
+                        {(() => {
+                          const assignmentSubmissions = 
+                            assignmentSubmissionsResponse?.data?.data?.items || 
+                            assignmentSubmissionsResponse?.data?.items || 
+                            [];
+                          const assignmentSubmissionTotalPages = Math.ceil(
+                            (assignmentSubmissionsResponse?.data?.data?.total || 
+                             assignmentSubmissionsResponse?.data?.total || 
+                             0) / 10
+                          );
+
+                          return assignmentSubmissions.length > 0 ? (
+                            assignmentSubmissions.map((s) => (
+                              <TableRow
+                                key={s.instanceId}
+                                className="border-b border-gray-100 dark:border-gray-800"
+                              >
+                                <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                  {s.learnerName}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                  {s.courseName}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                  {s.assignmentTitle}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                  {format(new Date(s.submittedAt), "MMM dd, yyyy hh:mm a")}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-gray-900 dark:text-white">
+                                  {s.grade || "-"}
+                                </TableCell>
+                                <TableCell className="px-6 py-4">
+                                  <span
+                                    className={[
+                                      "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold",
+                                      s.status === "Graded"
+                                        ? "bg-[#EAF7EF] text-[#4AA46A]"
+                                        : "bg-[#FFF4D6] text-[#F0B429]",
+                                    ].join(" ")}
+                                  >
+                                    {s.status}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-right">
+                                  {s.status === "Graded" ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleViewAssignmentSubmission(s.instanceId)}
+                                      className="text-gray-900 dark:text-white underline underline-offset-4 font-medium hover:text-gray-700 dark:hover:text-gray-300"
+                                    >
+                                      View
+                                    </button>
+                                  ) : (
+                                    <Button
+                                      size="sm"
+                                      className="h-8 px-8 bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white"
+                                      onClick={() => handleGradeAssignmentSubmission(s.instanceId)}
+                                    >
+                                      Grade
+                                    </Button>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          ) : (
+                            <TableRow>
+                              <TableCell colSpan={7} className="px-6 py-12 text-center">
+                                <div className="flex flex-col items-center justify-center">
+                                  <div className="text-gray-400 mb-2">
+                                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                  </div>
+                                  <h3 className="text-sm font-medium text-gray-900 mb-1">No assignment submissions found</h3>
+                                  <p className="text-xs text-gray-500 text-center max-w-sm">
+                                    {assignmentSearchQuery
+                                      ? "No assignment submissions match your search criteria."
+                                      : "No learner assignment submissions available."}
+                                  </p>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })()}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Pagination */}
+                  {(() => {
+                    const assignmentSubmissions = 
+                      assignmentSubmissionsResponse?.data?.data?.items || 
+                      assignmentSubmissionsResponse?.data?.items || 
+                      [];
+                    const assignmentSubmissionTotalPages = Math.ceil(
+                      (assignmentSubmissionsResponse?.data?.data?.total || 
+                       assignmentSubmissionsResponse?.data?.total || 
+                       0) / 10
+                    );
+
+                    return assignmentSubmissionTotalPages > 1 ? (
+                      <div className="flex justify-center items-center gap-2 mt-6">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAssignmentSubmissionPageChange(assignmentSubmissionPage - 1)}
+                          disabled={assignmentSubmissionPage === 1}
+                        >
+                          Previous
+                        </Button>
+                        
+                        <span className="text-sm text-gray-600">
+                          Page {assignmentSubmissionPage} of {assignmentSubmissionTotalPages}
+                        </span>
+                        
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAssignmentSubmissionPageChange(assignmentSubmissionPage + 1)}
+                          disabled={assignmentSubmissionPage === assignmentSubmissionTotalPages}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    ) : null;
+                  })()}
+
+                  {(() => {
+                    const assignmentSubmissions = 
+                      assignmentSubmissionsResponse?.data?.data?.items || 
+                      assignmentSubmissionsResponse?.data?.items || 
+                      [];
+                    return assignmentSubmissions.length > 0 ? (
+                      <div className="text-sm text-gray-500 mt-4">
+                        Showing {assignmentSubmissions.length} of {assignmentSubmissionsResponse?.data?.data?.total || 0} assignment submissions
+                      </div>
+                    ) : null;
+                  })()}
                 </>
               )}
             </>

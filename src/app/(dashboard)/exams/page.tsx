@@ -9,6 +9,8 @@ import { ExamTips, ExamTipsItem } from "./_components/exam-tips";
 import { Evaluations } from "./_components/evaluations";
 import { PastExams } from "./_components/past-exams";
 import { UpcomingExams } from "./_components/upcomming-exams";
+import { AssessmentSubmissionsTab } from "./_components/assessment-submissions-tab";
+import { AssignmentSubmissionsTab } from "./_components/assignment-submissions-tab";
 
 export default function ExamsPage() {
   const [activeTab, setActiveTab] = useState("Upcoming");
@@ -22,11 +24,11 @@ export default function ExamsPage() {
       <div className="grid grid-cols-6 px-8 gap-4 min-h-[calc(100vh-3.4rem)]">
         <div
           className={cn("lg:col-span-4 col-span-6 pt-5 pb-3", {
-            "lg:col-span-6": activeTab === "Past" || activeTab === "Evaluations",
+            "lg:col-span-6": activeTab === "Past" || activeTab === "Evaluations" || activeTab === "Assessment Submissions" || activeTab === "Assignment Submissions",
           })}
         >
           <Tabs defaultValue="Upcoming" onValueChange={setActiveTab}>
-            <TabsList className="w-full h-11 rounded-sm justify-start">
+            <TabsList className="w-fit h-11 rounded-sm justify-start">
               <TabsTrigger
                 value="Upcoming"
                 className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
@@ -45,6 +47,18 @@ export default function ExamsPage() {
               >
                 Evaluations
               </TabsTrigger>
+              <TabsTrigger
+                value="Assessment Submissions"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Assessment Submissions
+              </TabsTrigger>
+              <TabsTrigger
+                value="Assignment Submissions"
+                className="h-9 flex-initial rounded px-4 data-[state=active]:shadow-none"
+              >
+                Assignment Submissions
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="Upcoming">
               <UpcomingExams />
@@ -55,13 +69,19 @@ export default function ExamsPage() {
             <TabsContent value="Evaluations">
               <Evaluations />
             </TabsContent>
+            <TabsContent value="Assessment Submissions">
+              <AssessmentSubmissionsTab />
+            </TabsContent>
+            <TabsContent value="Assignment Submissions">
+              <AssignmentSubmissionsTab />
+            </TabsContent>
           </Tabs>
         </div>
         <div
           className={cn(
             "lg:col-span-2 col-span-6 lg:border-l border-input lg:px-4 pt-5",
             {
-              hidden: activeTab === "Past" || activeTab === "Evaluations",
+              hidden: activeTab === "Past" || activeTab === "Evaluations" || activeTab === "Assessment Submissions" || activeTab === "Assignment Submissions",
             }
           )}
         >
