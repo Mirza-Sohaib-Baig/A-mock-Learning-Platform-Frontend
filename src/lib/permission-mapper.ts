@@ -61,9 +61,13 @@ export function mapPermissionsToIds(
 
 /**
  * Convert frontend permissions structure to backend permissions object format
+ * Includes ALL permissions (both true and false) to ensure complete permission state is sent
+ * This includes permissions that show "-" in the UI (which are false)
+ * Optionally accepts availablePermissions to ensure all permissions are included even if not in state
  */
 export function mapPermissionsToBackendFormat(
-  permissions: FrontendPermissions
+  permissions: FrontendPermissions,
+  availablePermissions?: ApiPermission[]
 ): {
   [module: string]: {
     [functionName: string]: {
@@ -79,14 +83,47 @@ export function mapPermissionsToBackendFormat(
     };
   } = {};
 
+  // If availablePermissions is provided, ensure all permissions are included
+  if (availablePermissions && availablePermissions.length > 0) {
+    // First, initialize all available permissions as false
+    availablePermissions.forEach((permission) => {
+      if (!backendPermissions[permission.module]) {
+        backendPermissions[permission.module] = {};
+      }
+      if (!backendPermissions[permission.module][permission.function]) {
+        backendPermissions[permission.module][permission.function] = {};
+      }
+      // Initialize as false - will be overwritten if found in permissions state
+      backendPermissions[permission.module][permission.function][permission.action] = false;
+    });
+  }
+
+  // Iterate through all modules in permissions and update with actual values
   Object.entries(permissions).forEach(([module, functions]) => {
-    backendPermissions[module] = {};
+    if (!functions || typeof functions !== 'object') {
+      return;
+    }
+    
+    if (!backendPermissions[module]) {
+      backendPermissions[module] = {};
+    }
+    
+    // Iterate through all functions in the module
     Object.entries(functions).forEach(([functionName, permissionState]) => {
-      backendPermissions[module][functionName] = {};
-      // Convert all actions dynamically (capitalize first letter to match backend format)
+      if (!permissionState || typeof permissionState !== 'object') {
+        return;
+      }
+      
+      if (!backendPermissions[module][functionName]) {
+        backendPermissions[module][functionName] = {};
+      }
+      
+      // Iterate through all actions and include ALL permissions (both true and false)
       Object.entries(permissionState).forEach(([action, value]) => {
+        // Convert action to backend format (capitalize first letter)
         const capitalizedAction = action.charAt(0).toUpperCase() + action.slice(1);
-        backendPermissions[module][functionName][capitalizedAction] = value || false;
+        // Include all permissions - checked as true, unchecked as false
+        backendPermissions[module][functionName][capitalizedAction] = value === true;
       });
     });
   });

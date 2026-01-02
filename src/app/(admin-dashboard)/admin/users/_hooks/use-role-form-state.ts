@@ -139,7 +139,9 @@ export function useRoleFormState({
       createRole(createData);
     } else {
       // For editing, we need to convert the frontend permissions back to the backend format
-      const backendPermissions = mapPermissionsToBackendFormat(permissions);
+      // Pass availablePermissions to ensure ALL permissions are included (including "-" ones as false)
+      const backendPermissions = mapPermissionsToBackendFormat(permissions, availablePermissions);
+      
       const updateData: any = {
         name: roleName.trim(),
         permissions: backendPermissions,
