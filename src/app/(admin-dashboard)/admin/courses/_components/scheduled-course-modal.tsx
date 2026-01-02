@@ -34,10 +34,10 @@ import { z } from "zod";
 
 const formSchema = z
   .object({
-    courseName: z.string().min(1, "Course name is required"),
-    instructor: z.string().min(1, "Instructor is required"),
-    startDate: z.string().min(1, "Start date is required"),
-    endDate: z.string().min(1, "End date is required"),
+    courseName: z.string().trim().min(1, "Course name is required"),
+    instructor: z.string().trim().min(1, "Instructor is required"),
+    startDate: z.string().trim().min(1, "Start date is required"),
+    endDate: z.string().trim().min(1, "End date is required"),
     recurrence: z.enum(["weekly", "bi-weekly", "custom"]),
     daySchedules: z
       .object({
@@ -113,7 +113,7 @@ const formSchema = z
     (data) => {
       // For weekly recurrence, require start and end times
       if (data.recurrence === "weekly") {
-        return data.weeklyStartTime && data.weeklyEndTime;
+        return !!(data.weeklyStartTime && data.weeklyEndTime && data.weeklyStartTime.trim() && data.weeklyEndTime.trim());
       }
       // For custom recurrence, require at least one day with valid times
       if (data.recurrence === "custom") {
@@ -121,7 +121,7 @@ const formSchema = z
           return false;
         }
         const hasSelectedDay = Object.values(data.daySchedules).some(
-          (schedule) => schedule && schedule.startTime && schedule.endTime
+          (schedule) => schedule && schedule.startTime && schedule.endTime && schedule.startTime.trim() && schedule.endTime.trim()
         );
         return hasSelectedDay;
       }
@@ -129,31 +129,40 @@ const formSchema = z
     },
     {
       message: "Start time and end time are required",
-      path: ["daySchedules"],
+      path: ["weeklyStartTime"], // Better error path for weekly
     }
   )
   .refine(
     (data) => {
       // Validate weekly end time > start time
       if (data.recurrence === "weekly" && data.weeklyStartTime && data.weeklyEndTime) {
-        const startTime = data.weeklyStartTime.split(":").map(Number);
-        const endTime = data.weeklyEndTime.split(":").map(Number);
-        const startMinutes = startTime[0] * 60 + startTime[1];
-        const endMinutes = endTime[0] * 60 + endTime[1];
-        return endMinutes > startMinutes;
+        try {
+          const startTime = data.weeklyStartTime.split(":").map(Number);
+          const endTime = data.weeklyEndTime.split(":").map(Number);
+          if (startTime.length !== 2 || endTime.length !== 2) return false;
+          const startMinutes = startTime[0] * 60 + startTime[1];
+          const endMinutes = endTime[0] * 60 + endTime[1];
+          return endMinutes > startMinutes;
+        } catch {
+          return false;
+        }
       }
       // Validate that end time > start time for each selected day (for custom)
       if (data.recurrence === "custom" && data.daySchedules) {
-      const days = Object.entries(data.daySchedules);
-      for (const [day, schedule] of days) {
-        if (schedule && schedule.startTime && schedule.endTime) {
-          const startTime = schedule.startTime.split(":").map(Number);
-          const endTime = schedule.endTime.split(":").map(Number);
-          const startMinutes = startTime[0] * 60 + startTime[1];
-          const endMinutes = endTime[0] * 60 + endTime[1];
-
-          if (endMinutes <= startMinutes) {
-            return false;
+        const days = Object.entries(data.daySchedules);
+        for (const [day, schedule] of days) {
+          if (schedule && schedule.startTime && schedule.endTime) {
+            try {
+              const startTime = schedule.startTime.split(":").map(Number);
+              const endTime = schedule.endTime.split(":").map(Number);
+              if (startTime.length !== 2 || endTime.length !== 2) return false;
+              const startMinutes = startTime[0] * 60 + startTime[1];
+              const endMinutes = endTime[0] * 60 + endTime[1];
+              if (endMinutes <= startMinutes) {
+                return false;
+              }
+            } catch {
+              return false;
             }
           }
         }
@@ -162,18 +171,21 @@ const formSchema = z
     },
     {
       message: "End time must be after start time",
-      path: ["daySchedules"],
+      path: ["weeklyEndTime"], // Better error path
     }
   )
   .refine(
     (data) => {
-      // Validate weekly duration dates if weekly recurrence
+      // Validate weekly duration dates if weekly recurrence and both dates are provided
       if (data.recurrence === "weekly") {
-        if (data.weeklyDurationEndDate && data.weeklyDurationStartDate) {
-          return (
-            new Date(data.weeklyDurationEndDate) >=
-            new Date(data.weeklyDurationStartDate)
-          );
+        if (data.weeklyDurationEndDate && data.weeklyDurationStartDate && 
+            data.weeklyDurationEndDate.trim() && data.weeklyDurationStartDate.trim()) {
+          const startDate = new Date(data.weeklyDurationStartDate);
+          const endDate = new Date(data.weeklyDurationEndDate);
+          if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+            return false;
+          }
+          return endDate >= startDate;
         }
       }
       return true;
@@ -627,7 +639,65 @@ export function ScheduledCourseModal({
         <form 
           onSubmit={handleSubmit(onSubmit as any, (errors) => {
             console.log("🔴 Form validation errors:", errors);
-            toast.error("Please fill in all required fields correctly");
+            
+            // Show specific error messages for better user experience
+            const errorMessages: string[] = [];
+            
+            // Check for field-level errors
+            if (errors.courseName) {
+              errorMessages.push(`Course Name: ${errors.courseName.message || "Required"}`);
+            }
+            if (errors.instructor) {
+              errorMessages.push(`Instructor: ${errors.instructor.message || "Required"}`);
+            }
+            if (errors.startDate) {
+              errorMessages.push(`Start Date: ${errors.startDate.message || "Required"}`);
+            }
+            if (errors.endDate) {
+              errorMessages.push(`End Date: ${errors.endDate.message || "Required"}`);
+            }
+            if (errors.recurrence) {
+              errorMessages.push(`Recurrence: ${errors.recurrence.message || "Required"}`);
+            }
+            
+            // Check for recurrence-specific errors
+            if (errors.weeklyStartTime) {
+              errorMessages.push(`Weekly Start Time: ${errors.weeklyStartTime.message || "Required"}`);
+            }
+            if (errors.weeklyEndTime) {
+              errorMessages.push(`Weekly End Time: ${errors.weeklyEndTime.message || "Required"}`);
+            }
+            if (errors.biWeeklyStartTime) {
+              errorMessages.push(`Bi-weekly Start Time: ${errors.biWeeklyStartTime.message || "Required"}`);
+            }
+            if (errors.biWeeklyEndTime) {
+              errorMessages.push(`Bi-weekly End Time: ${errors.biWeeklyEndTime.message || "Required"}`);
+            }
+            if (errors.biWeeklySelectedDays) {
+              errorMessages.push(`Bi-weekly Days: ${errors.biWeeklySelectedDays.message || "Exactly 2 days required"}`);
+            }
+            if (errors.daySchedules) {
+              errorMessages.push(`Day Schedules: ${errors.daySchedules.message || "At least one day with times required"}`);
+            }
+            if (errors.weeklyDurationStartDate) {
+              errorMessages.push(`Weekly Duration Start: ${errors.weeklyDurationStartDate.message || "Required"}`);
+            }
+            if (errors.weeklyDurationEndDate) {
+              errorMessages.push(`Weekly Duration End: ${errors.weeklyDurationEndDate.message || "Required"}`);
+            }
+            if (errors.registrationStartDate) {
+              errorMessages.push(`Registration Start: ${errors.registrationStartDate.message || "Required"}`);
+            }
+            if (errors.registrationEndDate) {
+              errorMessages.push(`Registration End: ${errors.registrationEndDate.message || "Required"}`);
+            }
+            
+            // Show the first error or a generic message
+            if (errorMessages.length > 0) {
+              toast.error(errorMessages[0] || "Please fill in all required fields correctly");
+            } else {
+              toast.error("Please fill in all required fields correctly");
+            }
           })} 
           className="space-y-6 py-4"
         >
@@ -641,7 +711,12 @@ export function ScheduledCourseModal({
                 name="courseName"
                 control={control}
                 render={({ field }) => (
-                  <Input {...field} value={field.value || ""} placeholder="Enter" className="mt-1" />
+                  <>
+                    <Input {...field} value={field.value || ""} placeholder="Enter" className="mt-1" />
+                    {errors.courseName && (
+                      <p className="text-sm text-red-500 mt-1">{errors.courseName.message}</p>
+                    )}
+                  </>
                 )}
               />
               {errors.courseName && (
@@ -654,25 +729,30 @@ export function ScheduledCourseModal({
               <Label htmlFor="instructor" className="text-sm font-medium">
                 Instructor
               </Label>
-              <Controller
+                <Controller
                 name="instructor"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="mt-1 w-full">
-                      <SelectValue placeholder="Enter Instructor Name" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {instructors?.map((instructor) => (
-                        <SelectItem
-                          key={instructor.userId}
-                          value={instructor.userId}
-                        >
-                          {instructor.fullName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="mt-1 w-full">
+                        <SelectValue placeholder="Enter Instructor Name" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {instructors?.map((instructor) => (
+                          <SelectItem
+                            key={instructor.userId}
+                            value={instructor.userId}
+                          >
+                            {instructor.fullName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.instructor && (
+                      <p className="text-sm text-red-500 mt-1">{errors.instructor.message}</p>
+                    )}
+                  </>
                 )}
               />
               {errors.instructor && (
