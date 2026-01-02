@@ -28,7 +28,9 @@ export default function EditCasePage({ params }: EditCasePageProps) {
     ? {
         learnerId: caseData.learnerId,
         courseId: caseData.courseId,
-        flagType: caseData.flagType,
+        flagType: typeof caseData.flagType === 'object' 
+          ? (caseData.flagType.flagTypeId || caseData.flagType.id || caseData.flagType.name || "")
+          : caseData.flagType,
         assignToId: caseData.assignedTo,
         description: caseData.description,
       }

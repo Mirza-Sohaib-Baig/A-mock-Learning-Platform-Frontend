@@ -61,34 +61,88 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
   const { data: learners = [], isLoading: isLoadingLearners } = useLearnersByCourseId(selectedCourseId);
   const { data: coaches = [], isLoading: isLoadingCoaches } = useCoachesByCourseId(selectedCourseId);
 
-  // Map old flagType name to new flagTypeId when loading existing cases
+  // Reset form when initialData changes (for edit mode)
   useEffect(() => {
-    if (flagTypes.length > 0 && initialData?.flagType) {
-      const currentFlagType = form.getValues("flagType");
-      // Check if current value is a UUID (new format) or a name (old format)
-      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(currentFlagType);
+    if (initialData) {
+      // Extract flagType value - handle both string and object formats
+      let flagTypeValue = initialData.flagType || "";
+      if (typeof flagTypeValue === 'object' && flagTypeValue !== null) {
+        flagTypeValue = (flagTypeValue as any).flagTypeId || (flagTypeValue as any).id || (flagTypeValue as any).name || "";
+      }
       
-      if (!isUUID) {
-        // Try to find flag type by name (old format)
-        const flagType = flagTypes.find((ft: any) => ft.name === currentFlagType);
+      // Reset form with initial data
+      form.reset({
+        learnerId: initialData.learnerId || "",
+        courseId: initialData.courseId || "",
+        flagType: flagTypeValue,
+        assignToId: initialData.assignToId || "",
+        description: initialData.description || "",
+      });
+    }
+  }, [initialData, form]);
+
+  // Map flagType to flagTypeId when loading existing cases
+  // This handles: UUID format (flagTypeId), name format (old format), and object format (with id and name)
+  useEffect(() => {
+    if (flagTypes.length > 0 && initialData?.flagType && !isLoadingFlagTypes) {
+      // Extract flagType value - handle both string and object formats
+      let flagTypeValue = initialData.flagType;
+      if (typeof flagTypeValue === 'object' && flagTypeValue !== null) {
+        flagTypeValue = (flagTypeValue as any).flagTypeId || (flagTypeValue as any).id || (flagTypeValue as any).name || "";
+      }
+      
+      const currentFormValue = form.getValues("flagType");
+      
+      // Check if the value from API is a UUID (flagTypeId format)
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(flagTypeValue));
+      
+      let targetFlagTypeId: string | null = null;
+      
+      if (isUUID) {
+        // If it's already a UUID, verify it exists in flagTypes
+        const flagType = flagTypes.find((ft: any) => ft.flagTypeId === flagTypeValue);
+        if (flagType) {
+          targetFlagTypeId = String(flagTypeValue);
+        }
+      } else {
+        // If it's a name (old format), find the corresponding flagTypeId
+        // Try matching by name, label, or flagTypeId
+        const flagType = flagTypes.find((ft: any) => 
+          ft.name === flagTypeValue || 
+          ft.label === flagTypeValue ||
+          ft.flagTypeId === flagTypeValue ||
+          ft.name?.toLowerCase() === String(flagTypeValue)?.toLowerCase() ||
+          ft.label?.toLowerCase() === String(flagTypeValue)?.toLowerCase()
+        );
         if (flagType && flagType.flagTypeId) {
-          form.setValue("flagType", flagType.flagTypeId);
+          targetFlagTypeId = flagType.flagTypeId;
         }
       }
+      
+      // Set the flagType if we found a valid one and it's different from current value
+      if (targetFlagTypeId && currentFormValue !== targetFlagTypeId) {
+        form.setValue("flagType", targetFlagTypeId, { shouldValidate: false, shouldDirty: false });
+      }
     }
-  }, [flagTypes, initialData, form]);
+  }, [flagTypes, initialData, form, isLoadingFlagTypes]);
 
-  // Clear learner and assignTo selections when course changes
+  // Clear learner and assignTo selections when course changes (user-initiated)
+  // But preserve values when initialData is being loaded
   useEffect(() => {
+    // Skip if we're in the middle of loading initialData
+    if (initialData && !selectedCourseId) {
+      return;
+    }
+    
     const currentLearnerId = form.getValues("learnerId");
     const currentAssignToId = form.getValues("assignToId");
     
     if (!selectedCourseId) {
-      // Clear selections when no course is selected
-      if (currentLearnerId) {
+      // Clear selections when no course is selected (unless we're loading initialData)
+      if (currentLearnerId && !initialData?.learnerId) {
         form.setValue("learnerId", "");
       }
-      if (currentAssignToId) {
+      if (currentAssignToId && !initialData?.assignToId) {
         form.setValue("assignToId", "");
       }
     } else {
@@ -97,7 +151,8 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
         const learnerExists = learners.some(
           (learner: any) => (learner.userId || learner.id) === currentLearnerId
         );
-        if (!learnerExists) {
+        // Only clear if learner doesn't exist AND this is not the initial load
+        if (!learnerExists && !initialData?.learnerId) {
           form.setValue("learnerId", "");
         }
       }
@@ -107,12 +162,13 @@ export function CaseForm({ onSubmit, isLoading = false, initialData, onCancel }:
         const coachExists = coaches.some(
           (coach: any) => (coach.userId || coach.id) === currentAssignToId
         );
-        if (!coachExists) {
+        // Only clear if coach doesn't exist AND this is not the initial load
+        if (!coachExists && !initialData?.assignToId) {
           form.setValue("assignToId", "");
         }
       }
     }
-  }, [selectedCourseId, learners.length, coaches.length, form]);
+  }, [selectedCourseId, learners, coaches, form, initialData]);
 
   // Transform data for dropdowns
   const learnerOptions = learners.map((learner: any) => {
