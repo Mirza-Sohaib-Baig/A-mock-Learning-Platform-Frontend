@@ -1,9 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic'
-import { CKEditor } from '@ckeditor/ckeditor5-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface CKEditorComponentProps {
   value?: string
@@ -68,6 +66,27 @@ export function CKEditorComponent({
   placeholder = 'Start typing...'
 }: CKEditorComponentProps) {
   const editorRef = useRef<any>(null)
+  const [CKEditor, setCKEditor] = useState<any>(null)
+  const [ClassicEditor, setClassicEditor] = useState<any>(null)
+  const [isClient, setIsClient] = useState(false)
+
+  // Dynamically load CKEditor only on client side
+  useEffect(() => {
+    setIsClient(true)
+    const loadCKEditor = async () => {
+      try {
+        const [ckeditorModule, classicEditorModule] = await Promise.all([
+          import('@ckeditor/ckeditor5-react'),
+          import('@ckeditor/ckeditor5-build-classic')
+        ])
+        setCKEditor(() => ckeditorModule.CKEditor)
+        setClassicEditor(() => classicEditorModule.default)
+      } catch (error) {
+        console.error('Failed to load CKEditor:', error)
+      }
+    }
+    loadCKEditor()
+  }, [])
 
   // Update editor data when value changes externally
   useEffect(() => {
@@ -89,10 +108,21 @@ export function CKEditorComponent({
     }
   }, [value])
 
+  // Don't render until we're on the client and CKEditor is loaded
+  if (!isClient || !CKEditor || !ClassicEditor) {
+    return (
+      <div className={cn('ckeditor-container', className)}>
+        <div className="h-64 flex items-center justify-center text-gray-400">
+          Loading editor...
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={cn('ckeditor-container', className)}>
       <CKEditor
-        editor={ClassicEditor as any}
+        editor={ClassicEditor}
         disabled={disabled}
         onReady={(editor: any) => {
           // Store editor reference
