@@ -43,6 +43,7 @@ interface AssignmentRequirement {
   maxLength?: number;
   fileTypes?: string[];
   maxFileSize?: number;
+  marks?: number;
 }
 
 export function AssignmentEditor({ 
@@ -58,6 +59,7 @@ export function AssignmentEditor({
   const [title, setTitle] = useState(file?.title || "");
   const [description, setDescription] = useState(file?.description || "");
   const [instructions, setInstructions] = useState(file?.instructions || "");
+  const [totalMarks, setTotalMarks] = useState<number>(0);
   const [requirements, setRequirements] = useState<AssignmentRequirement[]>([]);
   const [assignmentSettings, setAssignmentSettings] = useState({
     dueDate: '',
@@ -73,26 +75,67 @@ export function AssignmentEditor({
   const [showAIDialog, setShowAIDialog] = useState(false);
 
   useEffect(() => {
-    if (file) {
-      setTitle(file.title || "");
-    }
-    
     // Load assignment data from initialContent if available
-    if (initialContent && initialContent.description) {
-      console.log('Loading assignment data from initialContent:', initialContent);
-      setDescription(initialContent.description || "");
-      setInstructions(initialContent.instructions || "");
-      if (initialContent.requirements) {
-        setRequirements(initialContent.requirements);
+    if (initialContent) {
+      console.log('AssignmentEditor - initialContent received:', initialContent);
+      
+      // Handle different structures - check direct first (most common after extraction)
+      let contentData: any;
+      
+      // Check if initialContent is already the extracted assignment data (most common case)
+      if (initialContent.type === "assignment" || (initialContent.title && (initialContent.description !== undefined || initialContent.instructions !== undefined))) {
+        // Direct structure: already extracted assignment data
+        contentData = initialContent;
+        console.log('Loading assignment data from initialContent (direct/extracted):', contentData);
+      } else if (initialContent.content?.content?.type === "assignment") {
+        // New API format: content.content.content (raw API response)
+        contentData = initialContent.content.content;
+        console.log('Loading assignment data from initialContent (deeply nested):', contentData);
+      } else if (initialContent.content?.type === "assignment") {
+        // Nested structure: content.content
+        contentData = initialContent.content;
+        console.log('Loading assignment data from initialContent (nested):', contentData);
+      } else {
+        // Fallback: try content.content or just content
+        contentData = initialContent.content || initialContent;
+        console.log('Loading assignment data from initialContent (fallback):', contentData);
       }
-      if (initialContent.settings) {
-        setAssignmentSettings(initialContent.settings);
+      
+      console.log('AssignmentEditor - extracted contentData:', contentData);
+      
+      // Set title - prioritize contentData.title over file.title
+      if (contentData.title) {
+        setTitle(contentData.title);
+      } else if (file?.title) {
+        setTitle(file.title);
+      } else {
+        setTitle("");
+      }
+      
+      setDescription(contentData.description || "");
+      setInstructions(contentData.instructions || "");
+      setTotalMarks(contentData.totalMarks || 0);
+      if (contentData.requirements && Array.isArray(contentData.requirements)) {
+        setRequirements(contentData.requirements);
+      }
+      if (contentData.settings) {
+        setAssignmentSettings({
+          dueDate: contentData.settings.dueDate || '',
+          timeLimit: contentData.settings.timeLimit || 0,
+          maxAttempts: contentData.settings.maxAttempts || 1,
+          allowLateSubmission: contentData.settings.allowLateSubmission ?? false,
+          latePenalty: contentData.settings.latePenalty || 0,
+          groupAssignment: contentData.settings.groupAssignment ?? false,
+          maxGroupSize: contentData.settings.maxGroupSize || 1
+        });
       }
     } else if (file) {
       // Fallback to file data if initialContent is not available
       console.log('Loading assignment data from file:', file);
+      setTitle(file.title || "");
       setDescription(file.description || "");
       setInstructions(file.instructions || "");
+      setTotalMarks(file.totalMarks || 0);
       if (file.requirements) {
         setRequirements(file.requirements);
       }
@@ -108,7 +151,8 @@ export function AssignmentEditor({
       required: true,
       maxLength: type === 'text' ? 500 : undefined,
       fileTypes: type === 'file' ? ['pdf', 'doc', 'docx'] : undefined,
-      maxFileSize: type === 'file' ? 10 : undefined
+      maxFileSize: type === 'file' ? 10 : undefined,
+      marks: 0
     };
     setRequirements([...requirements, newRequirement]);
   };
@@ -123,14 +167,41 @@ export function AssignmentEditor({
     setRequirements(requirements.filter(r => r.id !== requirementId));
   };
 
+  // Calculate sum of requirement marks
+  const calculateTotalRequirementMarks = () => {
+    return requirements.reduce((sum, req) => sum + (req.marks || 0), 0);
+  };
+
+  // Validate marks
+  const validateMarks = () => {
+    const totalRequirementMarks = calculateTotalRequirementMarks();
+    const epsilon = 0.01;
+    return Math.abs(totalRequirementMarks - totalMarks) < epsilon;
+  };
+
   const handleSave = () => {
+    // Validate marks before saving
+    if (!validateMarks()) {
+      const totalRequirementMarks = calculateTotalRequirementMarks();
+      toast.error(`Sum of requirement marks (${totalRequirementMarks}) must equal total marks (${totalMarks})`);
+      return;
+    }
+
     if (onSave) {
+      // Wrap content in the structure expected by backend
       onSave(title, {
-        type: 'assignment',
-        description,
-        instructions,
-        requirements,
-        settings: assignmentSettings
+        content: {
+          type: 'assignment',
+          title: title,
+          description,
+          instructions,
+          totalMarks,
+          requirements: requirements.map(req => ({
+            ...req,
+            marks: req.marks || 0
+          })),
+          settings: assignmentSettings
+        }
       });
     }
   };
@@ -204,15 +275,29 @@ export function AssignmentEditor({
               />
             </div>
             
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Maximum Length (characters)</Label>
-              <Input
-                type="number"
-                placeholder="500"
-                value={requirement.maxLength || ''}
-                onChange={(e) => updateRequirement(requirement.id, { maxLength: parseInt(e.target.value) || undefined })}
-                className="w-32"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Marks</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0"
+                  value={requirement.marks || ''}
+                  onChange={(e) => updateRequirement(requirement.id, { marks: parseFloat(e.target.value) || 0 })}
+                  className="w-32"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Maximum Length (characters)</Label>
+                <Input
+                  type="number"
+                  placeholder="500"
+                  value={requirement.maxLength || ''}
+                  onChange={(e) => updateRequirement(requirement.id, { maxLength: parseInt(e.target.value) || undefined })}
+                  className="w-32"
+                />
+              </div>
             </div>
           </div>
         );
@@ -239,7 +324,18 @@ export function AssignmentEditor({
               />
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Marks</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0"
+                  value={requirement.marks || ''}
+                  onChange={(e) => updateRequirement(requirement.id, { marks: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Maximum File Size (MB)</Label>
                 <Input
@@ -290,6 +386,19 @@ export function AssignmentEditor({
                 className="min-h-[60px]"
               />
             </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Marks</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0"
+                value={requirement.marks || ''}
+                onChange={(e) => updateRequirement(requirement.id, { marks: parseFloat(e.target.value) || 0 })}
+                className="w-32"
+              />
+            </div>
           </div>
         );
 
@@ -314,18 +423,45 @@ export function AssignmentEditor({
                 className="min-h-[60px]"
               />
             </div>
+            
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Marks</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0"
+                value={requirement.marks || ''}
+                onChange={(e) => updateRequirement(requirement.id, { marks: parseFloat(e.target.value) || 0 })}
+                className="w-32"
+              />
+            </div>
           </div>
         );
 
       default:
         return (
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Title</Label>
-            <Input
-              placeholder="Requirement title"
-              value={requirement.title}
-              onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
-            />
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Title</Label>
+              <Input
+                placeholder="Requirement title"
+                value={requirement.title}
+                onChange={(e) => updateRequirement(requirement.id, { title: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Marks</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0"
+                value={requirement.marks || ''}
+                onChange={(e) => updateRequirement(requirement.id, { marks: parseFloat(e.target.value) || 0 })}
+                className="w-32"
+              />
+            </div>
           </div>
         );
     }
@@ -377,6 +513,18 @@ export function AssignmentEditor({
             <Label className="text-sm font-medium text-gray-700">Assignment Settings</Label>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
+                <Label className="text-xs text-gray-600">Total Marks</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="100"
+                  value={totalMarks || ''}
+                  onChange={(e) => setTotalMarks(parseFloat(e.target.value) || 0)}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Due Date</Label>
                 <Input
                   type="datetime-local"
@@ -385,6 +533,8 @@ export function AssignmentEditor({
                   className="h-8"
                 />
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-xs text-gray-600">Estimated time (hours)</Label>
                 <Input
@@ -556,6 +706,20 @@ export function AssignmentEditor({
                     {renderRequirementEditor(requirement)}
                   </div>
                 ))}
+                {/* Marks Summary */}
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg border">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Total Requirement Marks:</span>
+                    <span className={`text-sm font-semibold ${validateMarks() ? 'text-green-600' : 'text-red-600'}`}>
+                      {calculateTotalRequirementMarks().toFixed(2)} / {totalMarks.toFixed(2)}
+                    </span>
+                  </div>
+                  {!validateMarks() && (
+                    <p className="text-xs text-red-600 mt-1">
+                      Sum of requirement marks must equal total marks
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -607,7 +771,7 @@ export function AssignmentEditor({
         <Button 
           type="button" 
           onClick={handleSave}
-          disabled={!title.trim() || isUploading}
+          disabled={!title.trim() || isUploading || !validateMarks()}
           className="px-6"
         >
           {isUploading ? (
