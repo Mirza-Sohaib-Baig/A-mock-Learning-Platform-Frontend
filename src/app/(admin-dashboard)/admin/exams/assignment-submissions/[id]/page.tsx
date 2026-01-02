@@ -308,10 +308,7 @@ export default function AssignmentSubmissionViewPage({
       <div className="p-6 min-h-[calc(100dvh-56px)] lg:h-[calc(100dvh-56px)] overflow-auto lg:overflow-hidden flex flex-col gap-6">
         {/* Summary */}
         <div>
-          <div className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-            Summary
-          </div>
-          <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 shadow-none">
+          <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 shadow-none py-0">
             <CardContent className="p-0">
               <div className="flex flex-col md:flex-row">
                 <div className="flex items-center gap-3 p-5 flex-1">
@@ -754,7 +751,7 @@ export default function AssignmentSubmissionViewPage({
 
                   {/* Bottom actions - Only show if not graded */}
                   {!isGraded && (
-                    <div className="px-6 pt-3 pb-2 border-t border-gray-200 dark:border-gray-700 flex gap-3">
+                    <div className="px-6 py-2 border-t border-gray-200 dark:border-gray-700 flex gap-3">
                       <Button
                         variant="outline"
                         onClick={() => router.push("/admin/exams")}
