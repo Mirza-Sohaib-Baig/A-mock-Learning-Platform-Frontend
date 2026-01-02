@@ -107,6 +107,10 @@ export default function RoleForm({
   const lastProcessedPermissionsLength = useRef<number>(0);
   // Track initial permissions from API to determine which ones should be editable
   const initialPermissionsFromApi = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
+  // Track if permissions have been initialized in create mode (to prevent infinite loops)
+  const createModeInitialized = useRef<boolean>(false);
+  // Track the last processed baseRoleId to prevent re-processing
+  const lastProcessedBaseRoleId = useRef<string>("");
   
   // Reset refs when roleId changes
   useEffect(() => {
@@ -117,18 +121,27 @@ export default function RoleForm({
       lastProcessedPermissionsLength.current = 0;
       initialPermissionsFromApi.current = {}; // Reset initial permissions
     }
+    // Reset create mode flag when switching modes
+    if (mode === "create") {
+      createModeInitialized.current = false;
+      lastProcessedBaseRoleId.current = ""; // Reset base role tracking
+    }
   }, [mode, roleId]);
 
   // Initialize permissions when data is available
+  // This is the PRIMARY effect that handles permission initialization from /roles/XXX/permissions API
   useEffect(() => {
-    if (availablePermissions && availablePermissions.length > 0) {
-      // Skip initialization in create mode if base role is selected (handled by base role effect)
-      if (mode === "create" && baseRoleId) {
-        return;
-      }
-      
-      // For edit mode, only initialize on initial load (when role data is first loaded)
-      // Don't re-run when baseRoleId changes - that's handled by the base role effect
+    // Only proceed if we have available permissions
+    if (!availablePermissions || availablePermissions.length === 0) {
+      return;
+    }
+    
+    // Skip initialization in create mode if base role is selected (handled by base role effect)
+    if (mode === "create" && baseRoleId) {
+      return;
+    }
+    
+    // For edit mode, wait for ALL required data to be available
       if (mode === "edit") {
         // Only run on initial load (when isInitialLoad is true)
         if (!isInitialLoad.current) {
@@ -140,154 +153,143 @@ export default function RoleForm({
           return;
         }
         
-        // Initialize all available permissions as empty (false)
-        const initialPerms = initializeEmptyPermissions(availablePermissions);
-        
-        // Use permissions from /roles/XXXX/permissions API only
-        // Only mark permissions as checked if they exist in availablePermissions AND in API response
-        if (rolePermissionsFromApi && rolePermissionsFromApi.length > 0) {
-          rolePermissionsFromApi.forEach((perm) => {
-            const module = perm.module;
-            let functionName = perm.function;
-            const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
-            
-            // Normalize function name for Case module
-            // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
-            // This handles the mismatch between API response and availablePermissions structure
-            if (module === "Case") {
-              if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
-                functionName = "CaseManagement";
-              }
-            }
-            
-            // Ensure the structure exists before marking as checked
-            if (!initialPerms[module]) {
-              initialPerms[module] = {};
-            }
-            if (!initialPerms[module][functionName]) {
-              initialPerms[module][functionName] = {};
-            }
-            
-            // Check if this action exists in availablePermissions
-            const actionExists = availablePermissions.some(
-              (ap) => ap.module === module && 
-                      ap.function === functionName && 
-                      ap.action.charAt(0).toLowerCase() + ap.action.slice(1) === action
-            );
-            
-            // Mark as checked if it exists in availablePermissions
-            if (actionExists) {
-              initialPerms[module][functionName][action] = true;
-            } else if (initialPerms[module][functionName].hasOwnProperty(action)) {
-              // If action already exists in structure (from initializeEmptyPermissions), mark it
-              initialPerms[module][functionName][action] = true;
-            }
-          });
-          processedRolePermissions.current = true;
+        // CRITICAL: Wait for rolePermissionsFromApi to load from /roles/XXX/permissions API
+        // This is the source of truth for which permissions should be checked
+        if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
+          return;
         }
         
+        // Initialize all available permissions as empty (false) first
+        const initialPerms = initializeEmptyPermissions(availablePermissions);
+        
+        // Use permissions from /roles/XXXX/permissions API ONLY
+        // Mark permissions as checked based on what the API returns
+        rolePermissionsFromApi.forEach((perm) => {
+          const module = perm.module;
+          let functionName = perm.function;
+          const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
+          
+          // Normalize function name for Case module
+          // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
+          if (module === "Case") {
+            if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
+              functionName = "CaseManagement";
+            }
+          }
+          
+          // Ensure the structure exists before marking as checked
+          if (!initialPerms[module]) {
+            initialPerms[module] = {};
+          }
+          if (!initialPerms[module][functionName]) {
+            initialPerms[module][functionName] = {};
+          }
+          
+          // Mark as checked - API response is the source of truth
+          initialPerms[module][functionName][action] = true;
+        });
+        
+        // Mark as processed to prevent re-processing
+        processedRolePermissions.current = true;
+        lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
+        
+        // Set permissions state
         setPermissions(initialPerms);
         
-        // Store initial permissions from API to track which ones were originally true
+        // Store initial permissions from API
         initialPermissionsFromApi.current = JSON.parse(JSON.stringify(initialPerms));
         
-        // Mark initial load as complete and store the initial baseRoleId
+        // Mark initial load as complete
         isInitialLoad.current = false;
         previousBaseRoleId.current = baseRoleId;
         return;
       }
       
       // For create mode (when base role is not selected), initialize empty permissions
-      const initialPerms = initializeEmptyPermissions(availablePermissions);
-      setPermissions(initialPerms);
-    }
-  }, [mode, availablePermissions, role, setPermissions]);
-  
-  // Separate effect to handle rolePermissionsFromApi when it loads (edit mode only)
-  // This handles the case when rolePermissionsFromApi loads after the initial effect
-  useEffect(() => {
-    if (mode === "edit" && rolePermissionsFromApi && rolePermissionsFromApi.length > 0 && role && availablePermissions && availablePermissions.length > 0) {
-      // Check if we've already processed these permissions by comparing length
-      // Only process if the length has changed (new data loaded) or we haven't processed yet
-      const currentLength = rolePermissionsFromApi.length;
-      const shouldProcess = !processedRolePermissions.current || currentLength !== lastProcessedPermissionsLength.current;
-      
-      if (shouldProcess) {
-        // If prevPerms is empty, initialize with availablePermissions first
-        let updatedPerms: Record<string, Record<string, Record<string, boolean>>> = {};
-        const prevPerms = permissions;
-        
-        if (Object.keys(prevPerms).length === 0) {
-            // Initialize all available permissions as empty (false)
-            updatedPerms = initializeEmptyPermissions(availablePermissions);
-          } else {
-            // Deep copy existing permissions
-            updatedPerms = JSON.parse(JSON.stringify(prevPerms));
-            
-            // Ensure all available permissions structure exists
-            availablePermissions.forEach((perm) => {
-              const module = perm.module;
-              const functionName = perm.function;
-              const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
-              
-              if (!updatedPerms[module]) {
-                updatedPerms[module] = {};
-              }
-              if (!updatedPerms[module][functionName]) {
-                updatedPerms[module][functionName] = {};
-              }
-              if (!updatedPerms[module][functionName].hasOwnProperty(action)) {
-                updatedPerms[module][functionName][action] = false;
-              }
-            });
-          }
-          
-          // Use permissions from /roles/XXXX/permissions API only
-          // Only mark permissions as checked if they exist in availablePermissions AND in API response
-          rolePermissionsFromApi.forEach((perm) => {
-            const module = perm.module;
-            let functionName = perm.function;
-            const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
-            
-            // Normalize function name for Case module
-            // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
-            // This handles the mismatch between API response and availablePermissions structure
-            if (module === "Case") {
-              if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
-                functionName = "CaseManagement";
-              }
-            }
-            
-            // Ensure the structure exists before marking as checked
-            if (updatedPerms[module] && updatedPerms[module][functionName]) {
-              // If action exists in structure, mark it as checked
-              if (updatedPerms[module][functionName].hasOwnProperty(action)) {
-                updatedPerms[module][functionName][action] = true;
-              } else {
-                // If action doesn't exist in structure but exists in availablePermissions, add it
-                const actionExists = availablePermissions.some(
-                  (ap) => ap.module === module && 
-                          ap.function === functionName && 
-                          ap.action.charAt(0).toLowerCase() + ap.action.slice(1) === action
-                );
-                if (actionExists) {
-                  updatedPerms[module][functionName][action] = true;
-                }
-              }
-            }
-          });
-          
-          processedRolePermissions.current = true;
-          lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
-          setPermissions(updatedPerms);
-          
-          // Store initial permissions from API if not already stored
-          if (Object.keys(initialPermissionsFromApi.current).length === 0) {
-            initialPermissionsFromApi.current = JSON.parse(JSON.stringify(updatedPerms));
-          }
+      // Only initialize once to prevent infinite loops
+      if (mode === "create" && !baseRoleId && !createModeInitialized.current) {
+        const initialPerms = initializeEmptyPermissions(availablePermissions);
+        setPermissions(initialPerms);
+        createModeInitialized.current = true;
       }
+  }, [mode, availablePermissions, role, rolePermissionsFromApi, baseRoleId]);
+  
+  // Fallback effect: Handle case where rolePermissionsFromApi loads after other dependencies
+  // This ensures permissions are set even if the first effect didn't catch it
+  useEffect(() => {
+    // Only run in edit mode
+    if (mode !== "edit") {
+      return;
     }
-  }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions]);
+    
+    // Wait for all required data
+    if (!role || !availablePermissions || availablePermissions.length === 0) {
+      return;
+    }
+    
+    // Wait for rolePermissionsFromApi from /roles/XXX/permissions API
+    if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
+      return;
+    }
+    
+    // Only process if we haven't processed these permissions yet
+    // Check by comparing length to avoid re-processing
+    const currentLength = rolePermissionsFromApi.length;
+    if (processedRolePermissions.current && currentLength === lastProcessedPermissionsLength.current) {
+      return;
+    }
+    
+    // If we've already processed and initial load is complete, skip
+    if (!isInitialLoad.current && processedRolePermissions.current) {
+      return;
+    }
+    
+    // Initialize all available permissions as empty (false)
+    const updatedPerms = initializeEmptyPermissions(availablePermissions);
+    
+    // Use permissions from /roles/XXXX/permissions API ONLY
+    rolePermissionsFromApi.forEach((perm) => {
+      const module = perm.module;
+      let functionName = perm.function;
+      const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
+      
+      // Normalize function name for Case module
+      if (module === "Case") {
+        if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
+          functionName = "CaseManagement";
+        }
+      }
+      
+      // Ensure the structure exists
+      if (!updatedPerms[module]) {
+        updatedPerms[module] = {};
+      }
+      if (!updatedPerms[module][functionName]) {
+        updatedPerms[module][functionName] = {};
+      }
+      
+      // Mark as checked - API response is the source of truth
+      updatedPerms[module][functionName][action] = true;
+    });
+    
+    // Mark as processed
+    processedRolePermissions.current = true;
+    lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
+    
+    // Set permissions state
+    setPermissions(updatedPerms);
+    
+    // Store initial permissions from API if not already stored
+    if (Object.keys(initialPermissionsFromApi.current).length === 0) {
+      initialPermissionsFromApi.current = JSON.parse(JSON.stringify(updatedPerms));
+    }
+    
+    // Mark initial load as complete if it wasn't already
+    if (isInitialLoad.current) {
+      isInitialLoad.current = false;
+      previousBaseRoleId.current = baseRoleId;
+    }
+  }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions, baseRoleId]);
 
   // Populate permissions from selected base role (works in both create and edit mode)
   useEffect(() => {
@@ -296,17 +298,34 @@ export default function RoleForm({
       return;
     }
 
-    // In edit mode, skip on initial load to preserve saved permissions
+    // CRITICAL: Only process if baseRoleId has actually changed
+    // This prevents infinite loops when the effect runs multiple times
+    if (baseRoleId === lastProcessedBaseRoleId.current) {
+      return;
+    }
+
+    // In edit mode, skip on initial load to preserve saved permissions from API
     // Only run when baseRoleId actually changes (user-initiated change)
     if (mode === "edit") {
+      // CRITICAL: In edit mode, wait for API permissions to load first
+      // Don't let base role overwrite permissions until API has loaded
       if (isInitialLoad.current) {
-        // Store the initial baseRoleId and skip
-        previousBaseRoleId.current = baseRoleId;
-        return;
-      }
-      // Only update if baseRoleId has actually changed
-      if (baseRoleId === previousBaseRoleId.current) {
-        return;
+        // Wait for rolePermissionsFromApi to load
+        if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
+          // Store the initial baseRoleId and skip until API loads
+          previousBaseRoleId.current = baseRoleId;
+          return;
+        }
+        // If API has loaded and we've processed it, then we can proceed
+        // But only if baseRoleId has changed from what was stored
+        if (baseRoleId === previousBaseRoleId.current) {
+          return;
+        }
+      } else {
+        // After initial load, only update if baseRoleId has actually changed
+        if (baseRoleId === previousBaseRoleId.current) {
+          return;
+        }
       }
       // Update the previous baseRoleId
       previousBaseRoleId.current = baseRoleId;
@@ -316,6 +335,9 @@ export default function RoleForm({
     if (!selectedBaseRole || !selectedBaseRole.permissions || !availablePermissions || availablePermissions.length === 0) {
       return;
     }
+
+    // Mark that we're processing this baseRoleId to prevent re-processing
+    lastProcessedBaseRoleId.current = baseRoleId;
 
     // Update permissions from selected base role
     // Convert base role permissions to frontend format
@@ -355,7 +377,11 @@ export default function RoleForm({
     
     // Update initial permissions from API when base role changes (so new base role permissions become editable)
     initialPermissionsFromApi.current = JSON.parse(JSON.stringify(initialPerms));
-  }, [mode, selectedBaseRole, availablePermissions, setPermissions, baseRoleId]);
+    // Mark as initialized in create mode when base role is selected
+    if (mode === "create") {
+      createModeInitialized.current = true;
+    }
+  }, [mode, selectedBaseRole, availablePermissions, baseRoleId, rolePermissionsFromApi]);
 
   // Clear permissions when base role is deselected
   useEffect(() => {
@@ -364,6 +390,21 @@ export default function RoleForm({
       if (mode === "edit" && isInitialLoad.current) {
         return;
       }
+      
+      // In create mode, only clear if permissions were already initialized
+      // This prevents infinite loops when baseRoleId is empty on initial load
+      if (mode === "create" && !createModeInitialized.current) {
+        return;
+      }
+      
+      // Only clear if we had a baseRoleId before (user deselected it)
+      // Don't clear if baseRoleId was never set
+      if (lastProcessedBaseRoleId.current === "") {
+        return;
+      }
+      
+      // Reset the last processed baseRoleId
+      lastProcessedBaseRoleId.current = "";
       
       // Clear permissions when base role is deselected (works in both create and edit mode)
       const emptyPerms: any = {};
@@ -380,7 +421,7 @@ export default function RoleForm({
       });
       setPermissions(emptyPerms);
     }
-  }, [mode, selectedBaseRole, availablePermissions, setPermissions, baseRoleId]);
+  }, [mode, availablePermissions, baseRoleId]);
 
   if (!isClient) {
     return (
