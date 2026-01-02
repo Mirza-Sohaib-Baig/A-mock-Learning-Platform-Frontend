@@ -107,6 +107,8 @@ export default function RoleForm({
   const lastProcessedPermissionsLength = useRef<number>(0);
   // Track initial permissions from API to determine which ones should be editable
   const initialPermissionsFromApi = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
+  // Track base role permissions to determine which checkboxes to show
+  const baseRolePermissions = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
   // Track if permissions have been initialized in create mode (to prevent infinite loops)
   const createModeInitialized = useRef<boolean>(false);
   // Track the last processed baseRoleId to prevent re-processing
@@ -120,6 +122,7 @@ export default function RoleForm({
       previousRoleId.current = roleId;
       lastProcessedPermissionsLength.current = 0;
       initialPermissionsFromApi.current = {}; // Reset initial permissions
+      baseRolePermissions.current = {}; // Reset base role permissions
     }
     // Reset create mode flag when switching modes
     if (mode === "create") {
@@ -153,11 +156,20 @@ export default function RoleForm({
           return;
         }
         
+        // Wait for base role to be available (from /roles?system_roles=true)
+        if (!selectedBaseRole || !selectedBaseRole.permissions) {
+          return;
+        }
+        
         // CRITICAL: Wait for rolePermissionsFromApi to load from /roles/XXX/permissions API
         // This is the source of truth for which permissions should be checked
         if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
           return;
         }
+        
+        // Store base role permissions to determine which checkboxes to show
+        const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
+        baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
         
         // Initialize all available permissions as empty (false) first
         const initialPerms = initializeEmptyPermissions(availablePermissions);
@@ -212,7 +224,7 @@ export default function RoleForm({
         setPermissions(initialPerms);
         createModeInitialized.current = true;
       }
-  }, [mode, availablePermissions, role, rolePermissionsFromApi, baseRoleId]);
+  }, [mode, availablePermissions, role, rolePermissionsFromApi, baseRoleId, selectedBaseRole]);
   
   // Fallback effect: Handle case where rolePermissionsFromApi loads after other dependencies
   // This ensures permissions are set even if the first effect didn't catch it
@@ -224,6 +236,11 @@ export default function RoleForm({
     
     // Wait for all required data
     if (!role || !availablePermissions || availablePermissions.length === 0) {
+      return;
+    }
+    
+    // Wait for base role to be available (from /roles?system_roles=true)
+    if (!selectedBaseRole || !selectedBaseRole.permissions) {
       return;
     }
     
@@ -243,6 +260,10 @@ export default function RoleForm({
     if (!isInitialLoad.current && processedRolePermissions.current) {
       return;
     }
+    
+    // Store base role permissions to determine which checkboxes to show
+    const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
+    baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
     
     // Initialize all available permissions as empty (false)
     const updatedPerms = initializeEmptyPermissions(availablePermissions);
@@ -289,7 +310,7 @@ export default function RoleForm({
       isInitialLoad.current = false;
       previousBaseRoleId.current = baseRoleId;
     }
-  }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions, baseRoleId]);
+  }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions, baseRoleId, selectedBaseRole]);
 
   // Populate permissions from selected base role (works in both create and edit mode)
   useEffect(() => {
@@ -341,7 +362,10 @@ export default function RoleForm({
 
     // Update permissions from selected base role
     // Convert base role permissions to frontend format
-    const baseRolePermissions = mapPermissionsToFrontend(selectedBaseRole.permissions);
+    const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
+    
+    // Store base role permissions in ref to determine which checkboxes to show
+    baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
     
     // Initialize with available permissions structure, then populate from base role
     const initialPerms: any = {};
@@ -360,7 +384,7 @@ export default function RoleForm({
     });
     
     // Then, populate from base role permissions
-    Object.entries(baseRolePermissions).forEach(([module, functions]) => {
+    Object.entries(baseRolePerms).forEach(([module, functions]) => {
       if (initialPerms[module]) {
         Object.entries(functions).forEach(([functionName, permissionState]) => {
           if (initialPerms[module][functionName]) {
@@ -769,13 +793,15 @@ export default function RoleForm({
                         {sortedActions.map((action) => {
                           const hasAction = functionActionsLowercased.includes(action);
                           const isChecked = permissions[module]?.[functionName]?.[action] ?? false;
-                          // Check if this permission was initially true from API
-                          const wasInitiallyTrue = initialPermissionsFromApi.current[module]?.[functionName]?.[action] === true;
+                          // Check if this permission exists in base role (from /roles?system_roles=true)
+                          // This determines which checkboxes to show
+                          const existsInBaseRole = baseRolePermissions.current[module]?.[functionName]?.[action] === true;
                           
                           return (
                             <div key={action} className="p-4 border-l border-gray-300 flex justify-center">
-                              {hasAction && wasInitiallyTrue ? (
-                                // Show checkbox if it was initially true from API (whether checked or unchecked)
+                              {hasAction && existsInBaseRole ? (
+                                // Show checkbox if it exists in base role (from /roles?system_roles=true)
+                                // Checked state comes from /roles/XXXXX/permissions API
                                 <Checkbox
                                   checked={isChecked}
                                   onCheckedChange={(checked) =>
@@ -785,7 +811,7 @@ export default function RoleForm({
                                   className="w-4 h-4"
                                 />
                               ) : (
-                                // Show non-clickable "-" for permissions that were never true from API
+                                // Show non-clickable "-" for permissions that don't exist in base role
                                 <span className="text-gray-300 dark:text-muted-foreground">-</span>
                               )}
                             </div>
