@@ -14,9 +14,10 @@ import { ApiOrganizationAdmin } from "@/services/organization-admins-api";
 import { useSystemRoles } from "@/hooks/use-system-roles";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Eye, EyeOff } from "lucide-react";
 
 const organizationAdminSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -67,6 +68,7 @@ export function OrganizationAdminForm({
   const params = useParams();
   const orgId = params.orgId as string;
   const { data: roleOptions = [], isLoading: isLoadingRoles } = useSystemRoles(orgId);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Use different schema based on whether we're editing or creating
   const schema = isEdit
@@ -232,15 +234,29 @@ export function OrganizationAdminForm({
               </span>
             )}
           </Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder={
-              isEdit ? "Enter new password (optional)" : "Enter password"
-            }
-            {...form.register("password")}
-            className={form.formState.errors.password ? "border-red-500" : ""}
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder={
+                isEdit ? "Enter new password (optional)" : "Enter password"
+              }
+              {...form.register("password")}
+              className={`pr-10 ${form.formState.errors.password ? "border-red-500" : ""}`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
+          </div>
           {form.formState.errors.password && (
             <p className="text-sm text-red-600">
               {form.formState.errors.password.message}
