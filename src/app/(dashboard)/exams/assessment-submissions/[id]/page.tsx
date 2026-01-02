@@ -26,6 +26,29 @@ function calculateGrade(percentage: number): string {
   return "F";
 }
 
+// Helper function to strip HTML tags and decode HTML entities
+function stripHtmlTags(html: string): string {
+  if (!html || typeof html !== 'string') return '';
+  
+  // Create a temporary div element to parse HTML
+  if (typeof document !== 'undefined') {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    return tempDiv.textContent || tempDiv.innerText || '';
+  }
+  
+  // Fallback for SSR: use regex to strip tags and decode common entities
+  return html
+    .replace(/<[^>]*>/g, '') // Remove HTML tags
+    .replace(/&nbsp;/g, ' ') // Replace &nbsp; with space
+    .replace(/&amp;/g, '&') // Decode &amp;
+    .replace(/&lt;/g, '<') // Decode &lt;
+    .replace(/&gt;/g, '>') // Decode &gt;
+    .replace(/&quot;/g, '"') // Decode &quot;
+    .replace(/&#39;/g, "'") // Decode &#39;
+    .trim();
+}
+
 export default function AssessmentSubmissionDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -215,12 +238,27 @@ export default function AssessmentSubmissionDetailPage() {
 
                       {/* Question Content */}
                       <div className="rounded-lg px-5 py-4 bg-[#F5F5F5] border border-[#EAEAEA]">
-                        <div className="text-gray-700">{question.content}</div>
+                        <div className="text-gray-700">
+                          {question.content 
+                            ? stripHtmlTags(String(question.content))
+                            : "No question content"}
+                        </div>
                       </div>
 
                       {/* User Answer */}
                       <div className="rounded-lg px-5 py-4 bg-[#F5F5F5] border border-[#EAEAEA]">
-                        <div className="text-gray-700">{question.userAnswer || "No answer provided"}</div>
+                        <div className="text-gray-700">
+                          {(() => {
+                            let answerText = "";
+                            if (typeof question.userAnswer === 'string') {
+                              answerText = question.userAnswer;
+                            } else if (typeof question.userAnswer === 'object' && question.userAnswer !== null) {
+                              answerText = question.userAnswer.answer || "";
+                            }
+                            
+                            return answerText ? stripHtmlTags(answerText) : "No answer provided";
+                          })()}
+                        </div>
                       </div>
 
                       {/* Grading Info (if graded) */}
