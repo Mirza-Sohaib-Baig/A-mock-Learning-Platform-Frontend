@@ -543,6 +543,82 @@ export default function AssignmentSubmissionViewPage({
                                       {req.userSubmission.textContent || "No text content provided"}
                                     </div>
                                   )}
+                                  {req.userSubmission.type === "code" && (
+                                    <div className="space-y-3">
+                                      {req.userSubmission.codeContent ? (
+                                        <pre className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap bg-gray-50 dark:bg-gray-800 p-3 rounded border">
+                                          {req.userSubmission.codeContent}
+                                        </pre>
+                                      ) : req.userSubmission.fileName && req.userSubmission.downloadUrl ? (
+                                        <div className="flex items-center gap-3">
+                                          <FileText className="h-5 w-5 text-gray-500" />
+                                          <div className="flex-1">
+                                            <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                              {req.userSubmission.fileName}
+                                            </div>
+                                            {req.userSubmission.fileSize && (
+                                              <div className="text-xs text-gray-500">
+                                                {(typeof req.userSubmission.fileSize === 'string' 
+                                                  ? parseInt(req.userSubmission.fileSize) 
+                                                  : req.userSubmission.fileSize) / 1024} KB
+                                              </div>
+                                            )}
+                                          </div>
+                                          <button
+                                            onClick={async () => {
+                                              try {
+                                                let blob: Blob;
+                                                
+                                                // If downloadUrl is provided, extract the path and use httpClient
+                                                if (req.userSubmission.downloadUrl) {
+                                                  // Extract the path from the downloadUrl (remove domain if present)
+                                                  const urlPath = req.userSubmission.downloadUrl.startsWith('http')
+                                                    ? new URL(req.userSubmission.downloadUrl).pathname
+                                                    : req.userSubmission.downloadUrl;
+                                                  
+                                                  // Use httpClient to call backend directly
+                                                  const response = await httpClient.get(urlPath, {
+                                                    responseType: 'blob',
+                                                  });
+                                                  
+                                                  blob = response.data;
+                                                } else {
+                                                  // Otherwise, use the API service to download
+                                                  blob = await AssignmentSubmissionsApiService.downloadRequirementFile(
+                                                    instanceId!,
+                                                    req.id
+                                                  );
+                                                }
+                                                
+                                                // Create download link
+                                                const url = window.URL.createObjectURL(blob);
+                                                const link = document.createElement('a');
+                                                link.href = url;
+                                                link.download = req.userSubmission.fileName || 'download';
+                                                document.body.appendChild(link);
+                                                link.click();
+                                                document.body.removeChild(link);
+                                                window.URL.revokeObjectURL(url);
+                                                
+                                                toast.success('File download started');
+                                              } catch (error) {
+                                                console.error('Download error:', error);
+                                                toast.error('Failed to download file');
+                                              }
+                                            }}
+                                            className="flex items-center gap-2 px-3 py-2 bg-[#0C5FED] text-white rounded-md hover:bg-[#0C5FED]/90 text-sm"
+                                          >
+                                            <Download className="h-4 w-4" />
+                                            Download
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <div className="text-sm text-gray-500 dark:text-gray-400 italic">
+                                          No code submission provided
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               ) : (
                                 <div className="text-gray-500 dark:text-gray-400 italic">
