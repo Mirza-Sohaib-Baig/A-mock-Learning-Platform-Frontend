@@ -12,6 +12,7 @@ import { useCases } from "@/hooks/use-cases";
 import { useFlagTypes } from "@/hooks/use-case-data";
 import { formatDistanceToNow } from "date-fns";
 import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
+import { usePermission } from "@/hooks/use-permission";
 
 type FilterTab = "all" | "flagged" | "inprogress" | "resolved";
 
@@ -30,6 +31,7 @@ function CaseManagementPageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const limit = 10;
+  const { canCreate } = usePermission("Case", "CaseManagement");
 
   // Map tab to API status
   const apiStatus = useMemo(() => {
@@ -152,13 +154,15 @@ function CaseManagementPageContent() {
                   className="pl-10 w-64"
                 />
               </div>
-              <Button
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-                onClick={() => router.push("/admin/cases/create")}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Create New Case
-              </Button>
+              {canCreate && (
+                <Button
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  onClick={() => router.push("/admin/cases/create")}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create New Case
+                </Button>
+              )}
             </div>
           </div>
 
@@ -172,7 +176,7 @@ function CaseManagementPageContent() {
               <p className="text-red-500">Failed to load cases. Please try again.</p>
             </div>
           ) : (
-            <CasesTable cases={transformedCases} />
+            <CasesTable cases={transformedCases} basePath="/admin/cases" />
           )}
         </div>
       </div>

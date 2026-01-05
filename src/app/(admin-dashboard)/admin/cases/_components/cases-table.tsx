@@ -20,6 +20,7 @@ import { MoreVertical } from "lucide-react";
 import { CaseStatusBadge } from "./case-status-badge";
 import { AddNoteModal } from "./add-note-modal";
 import Link from "next/link";
+import { usePermission } from "@/hooks/use-permission";
 
 export interface Case {
   id: string;
@@ -33,11 +34,13 @@ export interface Case {
 
 interface CasesTableProps {
   cases: Case[];
+  basePath?: string;
 }
 
-export function CasesTable({ cases }: CasesTableProps) {
+export function CasesTable({ cases, basePath = "/admin/cases" }: CasesTableProps) {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
+  const { canView, canEdit, canDelete } = usePermission("Case", "CaseManagement");
 
   const handleAddNote = (caseId: string) => {
     setSelectedCaseId(caseId);
@@ -87,12 +90,18 @@ export function CasesTable({ cases }: CasesTableProps) {
                 className="border-b border-gray-200 dark:border-gray-700 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/30"
               >
                 <TableCell>
-                  <Link
-                    href={`/admin/cases/${caseItem.id}`}
-                    className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
-                  >
-                    {caseItem.learnerName}
-                  </Link>
+                  {canView ? (
+                    <Link
+                      href={`${basePath}/${caseItem.id}`}
+                      className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      {caseItem.learnerName}
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-gray-900 dark:text-gray-100">
+                      {caseItem.learnerName}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-sm text-gray-900 dark:text-gray-100">
                   {caseItem.course}
@@ -110,32 +119,42 @@ export function CasesTable({ cases }: CasesTableProps) {
                   <CaseStatusBadge status={caseItem.status} />
                 </TableCell>
                 <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreVertical className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem asChild>
-                        <Link href={`/admin/cases/${caseItem.id}`}>
-                          View Details
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href={`/admin/cases/${caseItem.id}/edit`}>
-                          Edit Case
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleAddNote(caseItem.id)}>
-                        Add Note
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-red-600 dark:text-red-400">
-                        Delete Case
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {(canView || canEdit || canDelete) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreVertical className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        {canView && (
+                          <DropdownMenuItem asChild>
+                            <Link href={`${basePath}/${caseItem.id}`}>
+                              View Details
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {canEdit && (
+                          <DropdownMenuItem asChild>
+                            <Link href={`${basePath}/${caseItem.id}/edit`}>
+                              Edit Case
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {canEdit && (
+                          <DropdownMenuItem onClick={() => handleAddNote(caseItem.id)}>
+                            Add Note
+                          </DropdownMenuItem>
+                        )}
+                        {canDelete && (
+                          <DropdownMenuItem className="text-red-600 dark:text-red-400">
+                            Delete Case
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </TableCell>
               </TableRow>
             ))
