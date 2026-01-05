@@ -72,3 +72,5 @@ export function checkPermission(
   return hasWhoamiPermission(whoamiUser, module, functionName, action);
 }
 
+
+
