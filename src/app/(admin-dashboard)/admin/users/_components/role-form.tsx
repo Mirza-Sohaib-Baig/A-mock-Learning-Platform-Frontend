@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -62,6 +62,10 @@ export default function RoleForm({
     initialPermissions,
   });
 
+  // Track base role permissions to determine which checkboxes to show (use state so hook can react to changes)
+  // Must be declared before usePermissionManagement hook
+  const [baseRolePermissions, setBaseRolePermissions] = useState<Record<string, Record<string, Record<string, boolean>>>>({});
+
   const {
     permissions,
     updatePermission,
@@ -72,6 +76,7 @@ export default function RoleForm({
     mode,
     availablePermissions,
     initialPermissions,
+    baseRolePermissions,
   });
 
   const {
@@ -107,8 +112,6 @@ export default function RoleForm({
   const lastProcessedPermissionsLength = useRef<number>(0);
   // Track initial permissions from API to determine which ones should be editable
   const initialPermissionsFromApi = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
-  // Track base role permissions to determine which checkboxes to show
-  const baseRolePermissions = useRef<Record<string, Record<string, Record<string, boolean>>>>({});
   // Track if permissions have been initialized in create mode (to prevent infinite loops)
   const createModeInitialized = useRef<boolean>(false);
   // Track the last processed baseRoleId to prevent re-processing
@@ -122,7 +125,7 @@ export default function RoleForm({
       previousRoleId.current = roleId;
       lastProcessedPermissionsLength.current = 0;
       initialPermissionsFromApi.current = {}; // Reset initial permissions
-      baseRolePermissions.current = {}; // Reset base role permissions
+      setBaseRolePermissions({}); // Reset base role permissions
     }
     // Reset create mode flag when switching modes
     if (mode === "create") {
@@ -169,7 +172,7 @@ export default function RoleForm({
         
         // Store base role permissions to determine which checkboxes to show
         const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
-        baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
+        setBaseRolePermissions(JSON.parse(JSON.stringify(baseRolePerms)));
         
         // Initialize all available permissions as empty (false) first
         const initialPerms = initializeEmptyPermissions(availablePermissions);
@@ -364,8 +367,8 @@ export default function RoleForm({
     // Convert base role permissions to frontend format
     const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
     
-    // Store base role permissions in ref to determine which checkboxes to show
-    baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
+    // Store base role permissions in state to determine which checkboxes to show
+    setBaseRolePermissions(JSON.parse(JSON.stringify(baseRolePerms)));
     
     // Initialize with available permissions structure, then populate from base role
     const initialPerms: any = {};
@@ -795,7 +798,7 @@ export default function RoleForm({
                           const isChecked = permissions[module]?.[functionName]?.[action] ?? false;
                           // Check if this permission exists in base role (from /roles?system_roles=true)
                           // This determines which checkboxes to show
-                          const existsInBaseRole = baseRolePermissions.current[module]?.[functionName]?.[action] === true;
+                          const existsInBaseRole = baseRolePermissions[module]?.[functionName]?.[action] === true;
                           
                           return (
                             <div key={action} className="p-4 border-l border-gray-300 flex justify-center">

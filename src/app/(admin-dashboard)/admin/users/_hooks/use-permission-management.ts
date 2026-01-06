@@ -16,12 +16,14 @@ interface UsePermissionManagementProps {
   mode: "create" | "edit";
   availablePermissions: ApiPermission[];
   initialPermissions?: Permissions;
+  baseRolePermissions?: Permissions; // Permissions from base role to determine which ones should be checkboxes
 }
 
 export function usePermissionManagement({
   mode,
   availablePermissions,
   initialPermissions = {},
+  baseRolePermissions = {},
 }: UsePermissionManagementProps) {
   const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
 
@@ -49,21 +51,41 @@ export function usePermissionManagement({
       const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
       actions.forEach((action) => {
         const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
-        updatePermission(module, functionName, lowercasedAction, checked);
+        // Only set permissions that exist in base role (have checkboxes, not dashes)
+        const existsInBaseRole = baseRolePermissions[module]?.[functionName]?.[lowercasedAction] === true;
+        if (existsInBaseRole) {
+          updatePermission(module, functionName, lowercasedAction, checked);
+        }
       });
     });
-  }, [availablePermissions, updatePermission]);
+  }, [availablePermissions, updatePermission, baseRolePermissions]);
 
   const isAllChecked = useCallback((module: string) => {
     const functions = getFunctionsForModule(availablePermissions, module);
-    return functions.every((functionName) => {
+    // Get all permissions that should be checked (only ones that exist in base role)
+    const checkablePermissions: Array<{ functionName: string; action: string }> = [];
+    functions.forEach((functionName) => {
       const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
-      return actions.every((action) => {
+      actions.forEach((action) => {
         const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
-        return permissions[module]?.[functionName]?.[lowercasedAction] === true;
+        // Only check permissions that exist in base role (have checkboxes)
+        const existsInBaseRole = baseRolePermissions[module]?.[functionName]?.[lowercasedAction] === true;
+        if (existsInBaseRole) {
+          checkablePermissions.push({ functionName, action: lowercasedAction });
+        }
       });
     });
-  }, [permissions, availablePermissions]);
+    
+    // If no checkable permissions, return false
+    if (checkablePermissions.length === 0) {
+      return false;
+    }
+    
+    // Check if all checkable permissions are checked
+    return checkablePermissions.every(({ functionName, action }) => {
+      return permissions[module]?.[functionName]?.[action] === true;
+    });
+  }, [permissions, availablePermissions, baseRolePermissions]);
 
   const setPermissionsState = useCallback((newPermissions: Permissions) => {
     setPermissions(newPermissions);

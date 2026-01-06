@@ -35,9 +35,10 @@ export function useRoles(options: UseRolesOptions = {}) {
       toast.success("Role created successfully");
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create role:", error);
-      toast.error("Failed to create role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to create role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -61,9 +62,10 @@ export function useRoles(options: UseRolesOptions = {}) {
       toast.success("Role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -156,9 +158,10 @@ export function useRoleById(id: string) {
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -169,9 +172,10 @@ export function useRoleById(id: string) {
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
