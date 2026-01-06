@@ -36,6 +36,7 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
 
   const deleteCourseMutation = useDeleteCourse();
   const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
+  const { canEdit: canEditContent } = usePermission("Course", "Content");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -78,7 +79,7 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
   };
 
   // Only show dropdown if user has at least one permission
-  if (!canView && !canEdit && !canDelete) {
+  if (!canView && !canEdit && !canEditContent && !canDelete) {
     return null;
   }
 
@@ -97,17 +98,17 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
             View Details
           </DropdownMenuItem>
         )}
+        {canEditContent && (
+          <DropdownMenuItem onClick={handleEditContent}>
+            <Edit className="h-4 w-4 mr-2" />
+            Edit Content
+          </DropdownMenuItem>
+        )}
         {canEdit && (
-          <>
-            <DropdownMenuItem onClick={handleEditContent}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Content
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleEdit}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit course
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem onClick={handleEdit}>
+            <Edit className="h-4 w-4 mr-2" />
+            Edit course
+          </DropdownMenuItem>
         )}
         {canDelete && (
           <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
