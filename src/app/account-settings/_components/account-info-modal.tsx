@@ -30,6 +30,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { usePermission } from "@/hooks/use-permission";
 
 // User info schema with timezone for all users
 const userInfoSchema = z.object({
@@ -85,6 +86,7 @@ export function AccountInfoModal() {
   const user = useUser((state) => state.user);
   const { fetchUser } = useAuth();
   const queryClient = useQueryClient();
+  const { canEdit } = usePermission("User", "Profile");
 
   // Check if user is admin (for display purposes only)
   const learnerRoles = ["Learner", "Student", "learner", "student"];
@@ -203,6 +205,7 @@ export function AccountInfoModal() {
 
   // Show loading state if profile is loading
   if (profileLoading) {
+    if (!canEdit) return null;
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
@@ -216,6 +219,7 @@ export function AccountInfoModal() {
 
   // Show error state if profile failed to load
   if (profileError) {
+    if (!canEdit) return null;
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
@@ -241,11 +245,13 @@ export function AccountInfoModal() {
         }
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="ghost">
-          <Pencil /> Edit
-        </Button>
-      </DialogTrigger>
+      {canEdit && (
+        <DialogTrigger asChild>
+          <Button variant="ghost">
+            <Pencil /> Edit
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Edit Account Information</DialogTitle>

@@ -7,6 +7,7 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { getIconComponent } from "@/lib/icon-mapper";
 import { cn } from "@/lib/utils";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 import {
   ChevronLeft,
   LogOut,
@@ -67,10 +68,15 @@ function MenuItem({ menu }: MenuItemProps) {
 
 export function InstructorSidebar() {
   const { isCollapsed, toggleSidebar, menues } = useSidebar();
-  const { logout } = useAuth();
+  const { logout, whoamiUser } = useAuth();
   const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
+  
+  // Check if user has permission to view profile/account settings
+  const canViewProfile = whoamiUser
+    ? hasWhoamiPermission(whoamiUser, "User", "Profile", "View")
+    : false;
 
   const orgs = user?.userOrganizations || [];
   const orgDisplay =
@@ -154,23 +160,25 @@ export function InstructorSidebar() {
         </div>
         <div className="flex-shrink-0 pt-2 pb-2">
           <Separator className="bg-gray-300 dark:bg-gray-600" />
-          <Link
-            className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
-              "bg-gray-800 dark:bg-gray-700 text-white":
-                pathname === "/account-settings",
-              "justify-center": isCollapsed,
-            })}
-            href="/account-settings"
-          >
-            <div
-              className={cn("flex items-center justify-center", {
-                "size-4": isCollapsed,
+          {canViewProfile && (
+            <Link
+              className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
+                "bg-gray-800 dark:bg-gray-700 text-white":
+                  pathname === "/account-settings" || pathname.startsWith("/account-settings/"),
+                "justify-center": isCollapsed,
               })}
+              href="/account-settings"
             >
-              <Settings className="size-4" />
-            </div>
-            <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
-          </Link>
+              <div
+                className={cn("flex items-center justify-center", {
+                  "size-4": isCollapsed,
+                })}
+              >
+                <Settings className="size-4" />
+              </div>
+              <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
+            </Link>
+          )}
 
           <Button
             variant="ghost"

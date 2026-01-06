@@ -84,6 +84,11 @@ export function InstructorRouteGuard({ children }: { children: ReactNode }) {
       return canViewCaseManagement(whoamiUser);
     }
 
+    // Account Settings routes - require User.Profile.View
+    if (path.startsWith("/account-settings")) {
+      return hasWhoamiPermission(whoamiUser, "User", "Profile", "View");
+    }
+
     // Default: allow if user has instructor dashboard access
     // This handles routes that don't have specific permission checks
     return hasWhoamiPermission(whoamiUser, "Dashboard", "Instructor", "View");
