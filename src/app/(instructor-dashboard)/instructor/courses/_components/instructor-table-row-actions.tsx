@@ -21,6 +21,7 @@ import { Course } from "@/types/course";
 import { AlertTriangle, Edit, Eye, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface InstructorTableRowActionsProps {
   course: Course;
@@ -34,6 +35,7 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const deleteCourseMutation = useDeleteCourse();
+  const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -75,6 +77,11 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
     setDeleteDialogOpen(open);
   };
 
+  // Only show dropdown if user has at least one permission
+  if (!canView && !canEdit && !canDelete) {
+    return null;
+  }
+
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
       <DropdownMenuTrigger asChild>
@@ -84,74 +91,82 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleViewDetails}>
-          <Eye className="h-4 w-4 mr-2" />
-          View Details
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleEditContent}>
-          <Edit className="h-4 w-4 mr-2" />
-          Edit Content
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleEdit}>
-          <Edit className="h-4 w-4 mr-2" />
-          Edit course
-        </DropdownMenuItem>
-        <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
-          <AlertDialogTrigger asChild>
-            <DropdownMenuItem
-              className="text-red-600 hover:text-red-600"
-              onSelect={e => e.preventDefault()}
-              onClick={() => setDeleteDialogOpen(true)}
-              disabled={deleteCourseMutation.isPending}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              {deleteCourseMutation.isPending ? "Deleting..." : "Delete course"}
+        {canView && (
+          <DropdownMenuItem onClick={handleViewDetails}>
+            <Eye className="h-4 w-4 mr-2" />
+            View Details
+          </DropdownMenuItem>
+        )}
+        {canEdit && (
+          <>
+            <DropdownMenuItem onClick={handleEditContent}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit Content
             </DropdownMenuItem>
-          </AlertDialogTrigger>
-          <AlertDialogContent className="sm:max-w-[425px]">
-            <AlertDialogHeader>
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0">
-                  <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
+            <DropdownMenuItem onClick={handleEdit}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit course
+            </DropdownMenuItem>
+          </>
+        )}
+        {canDelete && (
+          <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
+            <AlertDialogTrigger asChild>
+              <DropdownMenuItem
+                className="text-red-600 hover:text-red-600"
+                onSelect={e => e.preventDefault()}
+                onClick={() => setDeleteDialogOpen(true)}
+                disabled={deleteCourseMutation.isPending}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                {deleteCourseMutation.isPending ? "Deleting..." : "Delete course"}
+              </DropdownMenuItem>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="sm:max-w-[425px]">
+              <AlertDialogHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex-shrink-0">
+                    <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                      <AlertTriangle className="w-5 h-5 text-red-600" />
+                    </div>
+                  </div>
+                  <div>
+                    <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+                      Delete Course
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="text-gray-600">
+                      Are you sure you want to delete <span className="font-medium text-gray-900">
+                        {course.title}
+                      </span>? This action cannot be undone and will permanently remove the course from the system.
+                    </AlertDialogDescription>
                   </div>
                 </div>
-                <div>
-                  <AlertDialogTitle className="text-lg font-semibold text-gray-900">
-                    Delete Course
-                  </AlertDialogTitle>
-                  <AlertDialogDescription className="text-gray-600">
-                    Are you sure you want to delete <span className="font-medium text-gray-900">
-                      {course.title}
-                    </span>? This action cannot be undone and will permanently remove the course from the system.
-                  </AlertDialogDescription>
-                </div>
-              </div>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="gap-3">
-              <AlertDialogCancel
-                className="border-gray-300 text-gray-700 hover:bg-gray-50"
-                disabled={deleteCourseMutation.isPending}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDelete}
-                className="bg-red-600 hover:bg-red-700 text-white"
-                disabled={deleteCourseMutation.isPending}
-              >
-                {deleteCourseMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Deleting course...
-                  </>
-                ) : (
-                  "Delete Course"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="gap-3">
+                <AlertDialogCancel
+                  className="border-gray-300 text-gray-700 hover:bg-gray-50"
+                  disabled={deleteCourseMutation.isPending}
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                  disabled={deleteCourseMutation.isPending}
+                >
+                  {deleteCourseMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Deleting course...
+                    </>
+                  ) : (
+                    "Delete Course"
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
