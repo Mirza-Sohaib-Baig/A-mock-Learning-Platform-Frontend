@@ -17,6 +17,7 @@ interface EventsTableProps {
   selectedEvents: string[];
   onSelectEvent: (eventId: string) => void;
   onSelectAll: (selected: boolean) => void;
+  basePath?: string;
 }
 
 export function EventsTable({
@@ -24,6 +25,7 @@ export function EventsTable({
   selectedEvents,
   onSelectEvent,
   onSelectAll,
+  basePath = "/admin/events",
 }: EventsTableProps) {
   const allSelected =
     events.length > 0 && selectedEvents.length === events.length;
@@ -68,6 +70,7 @@ export function EventsTable({
                 event={event}
                 isSelected={selectedEvents.includes(event.webinarId)}
                 onSelect={() => onSelectEvent(event.webinarId)}
+                basePath={basePath}
               />
             ))
           )}
@@ -81,10 +84,12 @@ function EventTableRow({
   event,
   isSelected,
   onSelect,
+  basePath = "/admin/events",
 }: {
   event: EventCard;
   isSelected: boolean;
   onSelect: () => void;
+  basePath?: string;
 }) {
   const { date, time } = useMemo(() => {
     try {
@@ -172,7 +177,7 @@ function EventTableRow({
       </TableCell>
       <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px]">
         <Link
-          href={`/admin/events/${event.webinarId}`}
+          href={`${basePath}/${event.webinarId}`}
           className="text-[#333] dark:text-foreground hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition-colors"
         >
           {event.title}
@@ -193,7 +198,7 @@ function EventTableRow({
         </span>
       </TableCell>
       <TableCell>
-        <EventRowActions event={event} />
+        <EventRowActions event={event} basePath={basePath} />
       </TableCell>
     </TableRow>
   );
