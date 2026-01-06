@@ -24,6 +24,8 @@ export function useRoles(options: UseRolesOptions = {}) {
     queryKey: ["roles", options],
     queryFn: () => RolesApiService.getRoles(options),
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   // Extract roles array and total from the response
@@ -149,6 +151,8 @@ export function useRoleById(id: string) {
     queryFn: () => RolesApiService.getRoleById(id),
     enabled: !!id,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   const updateRoleMutation = useMutation({
@@ -221,6 +225,8 @@ export function useRolePermissions(roleId: string) {
     queryFn: () => RolesApiService.getRolePermissions(roleId),
     enabled: !!roleId,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   return {

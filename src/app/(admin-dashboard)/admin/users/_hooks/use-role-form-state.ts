@@ -79,28 +79,41 @@ export function useRoleFormState({
   }, [mode, isSuperadmin, userOrganizationId, organizationId]);
 
   // Update form when role data is loaded (edit mode)
+  // This effect sets baseRoleId from the role API response
   useEffect(() => {
     if (mode === "edit" && role) {
       setRoleName(role.name ?? "");
-      // Load base role and organization if they exist on the role object
-      // Note: These fields may not be in the API response, adjust based on actual API structure
-      if ((role as any).baseRoleId) {
-        // Backend may return baseRoleId as a name (e.g. "learner") in some cases.
-        // Store raw value first; we'll normalize to UUID once roles list is available.
-        setBaseRoleId(String((role as any).baseRoleId));
+      
+      // Load base role ID if it exists on the role object
+      if (role.baseRoleId) {
+        const roleBaseRoleId = String(role.baseRoleId);
+        // If it's already a UUID, set it directly
+        if (isUuidLike(roleBaseRoleId)) {
+          setBaseRoleId(roleBaseRoleId);
+        } else {
+          // If it's a name, we'll normalize it in the next effect once allRoles is loaded
+          setBaseRoleId(roleBaseRoleId);
+        }
       }
-      if ((role as any).organizationId) {
-        setOrganizationId(String((role as any).organizationId || ""));
+      
+      // Load organization ID if it exists
+      if (role.organizationId) {
+        setOrganizationId(String(role.organizationId || ""));
       }
     }
   }, [role, mode]);
 
   // Normalize baseRoleId to UUID in edit mode (if API returned a name instead of UUID)
+  // This effect runs after both role and allRoles are loaded
   useEffect(() => {
     if (mode !== "edit") return;
-    if (!baseRoleId || isUuidLike(baseRoleId)) return;
+    if (!baseRoleId) return;
+    // If it's already a UUID, no need to normalize
+    if (isUuidLike(baseRoleId)) return;
+    // Wait for allRoles to be loaded
     if (!allRoles || allRoles.length === 0) return;
 
+    // Try to find a matching role by name or persona
     const raw = baseRoleId.toLowerCase();
     const match = allRoles.find((r) => {
       const candidate = (r.name || (r as any).persona || "").toLowerCase();

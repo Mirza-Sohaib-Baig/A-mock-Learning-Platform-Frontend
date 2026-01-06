@@ -200,6 +200,7 @@ export interface RoleWithPermissions {
   permissionCount?: number; // Permission count from API
   organizationId?: string;
   organizationName?: string;
+  baseRoleId?: string; // Base role ID for role inheritance
   createdAt?: string;
   updatedAt?: string;
 }

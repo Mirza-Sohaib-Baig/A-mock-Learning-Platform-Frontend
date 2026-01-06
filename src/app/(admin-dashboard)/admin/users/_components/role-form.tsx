@@ -147,15 +147,15 @@ export default function RoleForm({
       return;
     }
     
-    // For edit mode, wait for ALL required data to be available
+      // For edit mode, wait for ALL required data to be available
       if (mode === "edit") {
-        // Only run on initial load (when isInitialLoad is true)
-        if (!isInitialLoad.current) {
+        // Only run on initial load (when isInitialLoad is true) or when roleId changes
+        if (!isInitialLoad.current && previousRoleId.current === roleId) {
           return;
         }
         
-        // Wait for role to be available
-        if (!role) {
+        // Wait for role to be available with permissions
+        if (!role || !role.permissions) {
           return;
         }
         
@@ -164,49 +164,35 @@ export default function RoleForm({
           return;
         }
         
-        // CRITICAL: Wait for rolePermissionsFromApi to load from /roles/XXX/permissions API
-        // This is the source of truth for which permissions should be checked
-        if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
-          return;
-        }
-        
         // Store base role permissions to determine which checkboxes to show
         const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
         setBaseRolePermissions(JSON.parse(JSON.stringify(baseRolePerms)));
         
+        // Use permissions from /roles/{id} API (role.permissions) - this is the source of truth
+        // Convert role.permissions to frontend format
+        const rolePerms = mapPermissionsToFrontend(role.permissions);
+        
         // Initialize all available permissions as empty (false) first
         const initialPerms = initializeEmptyPermissions(availablePermissions);
         
-        // Use permissions from /roles/XXXX/permissions API ONLY
-        // Mark permissions as checked based on what the API returns
-        rolePermissionsFromApi.forEach((perm) => {
-          const module = perm.module;
-          let functionName = perm.function;
-          const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
-          
-          // Normalize function name for Case module
-          // API can return "Case" or "Casemanagement" (lowercase m), but UI expects "CaseManagement" (capital M)
-          if (module === "Case") {
-            if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
-              functionName = "CaseManagement";
-            }
-          }
-          
-          // Ensure the structure exists before marking as checked
+        // Merge role permissions into initial permissions
+        Object.entries(rolePerms).forEach(([module, functions]) => {
           if (!initialPerms[module]) {
             initialPerms[module] = {};
           }
-          if (!initialPerms[module][functionName]) {
-            initialPerms[module][functionName] = {};
-          }
-          
-          // Mark as checked - API response is the source of truth
-          initialPerms[module][functionName][action] = true;
+          Object.entries(functions).forEach(([functionName, actions]) => {
+            if (!initialPerms[module][functionName]) {
+              initialPerms[module][functionName] = {};
+            }
+            Object.entries(actions).forEach(([action, value]) => {
+              initialPerms[module][functionName][action] = value;
+            });
+          });
         });
         
         // Mark as processed to prevent re-processing
         processedRolePermissions.current = true;
-        lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
+        lastProcessedPermissionsLength.current = Object.keys(rolePerms).length;
         
         // Set permissions state
         setPermissions(initialPerms);
@@ -214,8 +200,9 @@ export default function RoleForm({
         // Store initial permissions from API
         initialPermissionsFromApi.current = JSON.parse(JSON.stringify(initialPerms));
         
-        // Mark initial load as complete
+        // Mark initial load as complete and track roleId
         isInitialLoad.current = false;
+        previousRoleId.current = roleId || "";
         previousBaseRoleId.current = baseRoleId;
         return;
       }
@@ -227,18 +214,18 @@ export default function RoleForm({
         setPermissions(initialPerms);
         createModeInitialized.current = true;
       }
-  }, [mode, availablePermissions, role, rolePermissionsFromApi, baseRoleId, selectedBaseRole]);
+  }, [mode, availablePermissions, role, roleId, baseRoleId, selectedBaseRole, setPermissions]);
   
-  // Fallback effect: Handle case where rolePermissionsFromApi loads after other dependencies
-  // This ensures permissions are set even if the first effect didn't catch it
+  // Fallback effect: Handle case where role loads after other dependencies
+  // This ensures permissions are set from role.permissions even if the first effect didn't catch it
   useEffect(() => {
     // Only run in edit mode
     if (mode !== "edit") {
       return;
     }
     
-    // Wait for all required data
-    if (!role || !availablePermissions || availablePermissions.length === 0) {
+    // Wait for all required data - prioritize role.permissions from /roles/{id}
+    if (!role || !role.permissions || !availablePermissions || availablePermissions.length === 0) {
       return;
     }
     
@@ -247,58 +234,39 @@ export default function RoleForm({
       return;
     }
     
-    // Wait for rolePermissionsFromApi from /roles/XXX/permissions API
-    if (!rolePermissionsFromApi || rolePermissionsFromApi.length === 0) {
-      return;
-    }
-    
-    // Only process if we haven't processed these permissions yet
-    // Check by comparing length to avoid re-processing
-    const currentLength = rolePermissionsFromApi.length;
-    if (processedRolePermissions.current && currentLength === lastProcessedPermissionsLength.current) {
-      return;
-    }
-    
-    // If we've already processed and initial load is complete, skip
-    if (!isInitialLoad.current && processedRolePermissions.current) {
+    // Skip if we've already processed this roleId
+    if (previousRoleId.current === roleId && processedRolePermissions.current) {
       return;
     }
     
     // Store base role permissions to determine which checkboxes to show
     const baseRolePerms = mapPermissionsToFrontend(selectedBaseRole.permissions);
-    baseRolePermissions.current = JSON.parse(JSON.stringify(baseRolePerms));
+    setBaseRolePermissions(JSON.parse(JSON.stringify(baseRolePerms)));
+    
+    // Use permissions from /roles/{id} API (role.permissions) - this is the source of truth
+    const rolePerms = mapPermissionsToFrontend(role.permissions);
     
     // Initialize all available permissions as empty (false)
     const updatedPerms = initializeEmptyPermissions(availablePermissions);
     
-    // Use permissions from /roles/XXXX/permissions API ONLY
-    rolePermissionsFromApi.forEach((perm) => {
-      const module = perm.module;
-      let functionName = perm.function;
-      const action = perm.action.charAt(0).toLowerCase() + perm.action.slice(1);
-      
-      // Normalize function name for Case module
-      if (module === "Case") {
-        if (functionName === "Case" || functionName.toLowerCase() === "casemanagement") {
-          functionName = "CaseManagement";
-        }
-      }
-      
-      // Ensure the structure exists
+    // Merge role permissions into updated permissions
+    Object.entries(rolePerms).forEach(([module, functions]) => {
       if (!updatedPerms[module]) {
         updatedPerms[module] = {};
       }
-      if (!updatedPerms[module][functionName]) {
-        updatedPerms[module][functionName] = {};
-      }
-      
-      // Mark as checked - API response is the source of truth
-      updatedPerms[module][functionName][action] = true;
+      Object.entries(functions).forEach(([functionName, actions]) => {
+        if (!updatedPerms[module][functionName]) {
+          updatedPerms[module][functionName] = {};
+        }
+        Object.entries(actions).forEach(([action, value]) => {
+          updatedPerms[module][functionName][action] = value;
+        });
+      });
     });
     
     // Mark as processed
     processedRolePermissions.current = true;
-    lastProcessedPermissionsLength.current = rolePermissionsFromApi.length;
+    lastProcessedPermissionsLength.current = Object.keys(rolePerms).length;
     
     // Set permissions state
     setPermissions(updatedPerms);
@@ -313,7 +281,10 @@ export default function RoleForm({
       isInitialLoad.current = false;
       previousBaseRoleId.current = baseRoleId;
     }
-  }, [mode, rolePermissionsFromApi, role, availablePermissions, setPermissions, baseRoleId, selectedBaseRole]);
+    
+    // Track the roleId we processed
+    previousRoleId.current = roleId || "";
+  }, [mode, role, roleId, availablePermissions, setPermissions, baseRoleId, selectedBaseRole]);
 
   // Populate permissions from selected base role (works in both create and edit mode)
   useEffect(() => {
