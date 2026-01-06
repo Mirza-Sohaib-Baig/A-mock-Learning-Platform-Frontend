@@ -31,6 +31,7 @@ import { ReportDto } from "@/types/reports";
 import { useRouter } from "next/navigation";
 import { useDeleteReport } from "@/hooks/use-reports";
 import { useState } from "react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ReportsListProps {
   reports: ReportDto[];
@@ -41,6 +42,7 @@ export function ReportsList({ reports }: ReportsListProps) {
   const deleteReportMutation = useDeleteReport();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [reportToDelete, setReportToDelete] = useState<string | null>(null);
+  const { canView, canDelete } = usePermission("Report", "Reports");
 
   const handleView = (reportId: string) => {
     router.push(`/admin/reports/${reportId}`);
@@ -139,61 +141,75 @@ export function ReportsList({ reports }: ReportsListProps) {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleView(report.reportId)}
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                    >
-                      <Eye className="h-4 w-4 mr-1" />
-                      View
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDownload(report.reportId)}
-                      className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
-                      disabled
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
+                  {(canView || canDelete) && (
+                    <div className="flex items-center gap-2">
+                      {canView && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
-                        <DropdownMenuItem
                           onClick={() => handleView(report.reportId)}
+                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                         >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Report
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                      )}
+
+                      {canView && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleDownload(report.reportId)}
+                          className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
                           disabled
                         >
-                          <Download className="h-4 w-4 mr-2" />
-                          Download
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDeleteClick(report.reportId)}
-                          className="text-red-600 focus:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      )}
+
+                      {(canView || canDelete) && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-gray-600 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-muted"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            {canView && (
+                              <DropdownMenuItem
+                                onClick={() => handleView(report.reportId)}
+                              >
+                                <Eye className="h-4 w-4 mr-2" />
+                                View Report
+                              </DropdownMenuItem>
+                            )}
+                            {canView && (
+                              <DropdownMenuItem
+                                onClick={() => handleDownload(report.reportId)}
+                                disabled
+                              >
+                                <Download className="h-4 w-4 mr-2" />
+                                Download
+                              </DropdownMenuItem>
+                            )}
+                            {canDelete && (
+                              <DropdownMenuItem
+                                onClick={() => handleDeleteClick(report.reportId)}
+                                className="text-red-600 focus:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

@@ -122,6 +122,7 @@ export function EventRowActions({ event, basePath = "/admin/events" }: EventRowA
       </DropdownMenu>
 
       {/* Delete Confirmation Dialog */}
+      {canDelete && (
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="sm:max-w-[425px]">
           <AlertDialogHeader>
@@ -170,6 +171,7 @@ export function EventRowActions({ event, basePath = "/admin/events" }: EventRowA
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      )}
     </>
   );
 }
