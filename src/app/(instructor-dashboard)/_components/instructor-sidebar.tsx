@@ -161,23 +161,23 @@ export function InstructorSidebar() {
         <div className="flex-shrink-0 pt-2 pb-2">
           <Separator className="bg-gray-300 dark:bg-gray-600" />
           {canViewProfile && (
-            <Link
-              className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
-                "bg-gray-800 dark:bg-gray-700 text-white":
+          <Link
+            className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
+              "bg-gray-800 dark:bg-gray-700 text-white":
                   pathname === "/account-settings" || pathname.startsWith("/account-settings/"),
-                "justify-center": isCollapsed,
+              "justify-center": isCollapsed,
+            })}
+            href="/account-settings"
+          >
+            <div
+              className={cn("flex items-center justify-center", {
+                "size-4": isCollapsed,
               })}
-              href="/account-settings"
             >
-              <div
-                className={cn("flex items-center justify-center", {
-                  "size-4": isCollapsed,
-                })}
-              >
-                <Settings className="size-4" />
-              </div>
-              <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
-            </Link>
+              <Settings className="size-4" />
+            </div>
+            <span className={cn({ hidden: isCollapsed })}>Account Settings</span>
+          </Link>
           )}
 
           <Button

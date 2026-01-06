@@ -250,11 +250,11 @@ const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, select
       )}
       
       {canDelete && (
-        <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
-             onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
-             title="Delete file">
-          <Trash2 className="size-3 text-red-500" />
-        </div>
+      <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
+           onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
+           title="Delete file">
+        <Trash2 className="size-3 text-red-500" />
+      </div>
       )}
     </div>
   );
@@ -310,25 +310,25 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
               </DropdownMenu>
             )}
             {(canEdit || canDelete) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
-                    <MoreVertical className="size-3" />
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
+                  <MoreVertical className="size-3" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
                   {canEdit && (
-                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleLessonEdit(moduleIndex, lessonIndex, lesson); }}>
-                      <Edit2 className="h-4 w-4 mr-2" />Rename lesson
-                    </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleLessonEdit(moduleIndex, lessonIndex, lesson); }}>
+                    <Edit2 className="h-4 w-4 mr-2" />Rename lesson
+                  </DropdownMenuItem>
                   )}
                   {onDeleteLesson && canDelete && (
                     <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteLesson(moduleIndex, lessonIndex, e); }} className="text-red-600 focus:text-red-600">
                       <Trash2 className="h-4 w-4 mr-2" />Delete lesson
                     </DropdownMenuItem>
                   )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
             )}
           </div>
           {/* Chevron for expand/collapse */}
@@ -395,25 +395,25 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
               </DropdownMenu>
             )}
             {(canEdit || canDelete) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
-                    <MoreVertical className="size-3" />
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
+                  <MoreVertical className="size-3" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
                   {canEdit && (
-                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleModuleEdit(moduleIndex, module.title); }}>
-                      <Edit2 className="h-4 w-4 mr-2" />Rename module
-                    </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleModuleEdit(moduleIndex, module.title); }}>
+                  <Edit2 className="h-4 w-4 mr-2" />Rename module
+                </DropdownMenuItem>
                   )}
                   {onDeleteModule && canDelete && (
-                    <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteModule(moduleIndex, e); }} className="text-red-600 focus:text-red-600">
-                      <Trash2 className="h-4 w-4 mr-2" />Delete module
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteModule(moduleIndex, e); }} className="text-red-600 focus:text-red-600">
+                    <Trash2 className="h-4 w-4 mr-2" />Delete module
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
             )}
           </div>
           {/* Chevron for expand/collapse */}

@@ -10,14 +10,14 @@ export default function InstructorDashboardLayout({
   return (
     <InstructorOnlyRoute>
       <InstructorRouteGuard>
-        <div className="flex h-screen bg-background">
-          {/* sidebar */}
-          <InstructorSidebar />
-          {/* main content */}
-          <main className="flex-1 min-w-0 overflow-auto bg-background">
-            {children}
-          </main>
-        </div>
+      <div className="flex h-screen bg-background">
+        {/* sidebar */}
+        <InstructorSidebar />
+        {/* main content */}
+        <main className="flex-1 min-w-0 overflow-auto bg-background">
+          {children}
+        </main>
+      </div>
       </InstructorRouteGuard>
     </InstructorOnlyRoute>
   );

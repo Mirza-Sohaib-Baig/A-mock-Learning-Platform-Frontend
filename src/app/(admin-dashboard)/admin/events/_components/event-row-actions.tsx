@@ -98,25 +98,25 @@ export function EventRowActions({ event, basePath = "/admin/events" }: EventRowA
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canView && (
-            <DropdownMenuItem onClick={handleView} className="cursor-pointer">
-              <Eye className="h-4 w-4 mr-2" />
-              View Details
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleView} className="cursor-pointer">
+            <Eye className="h-4 w-4 mr-2" />
+            View Details
+          </DropdownMenuItem>
           )}
           {canEdit && (
-            <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
+            <Edit className="h-4 w-4 mr-2" />
+            Edit
+          </DropdownMenuItem>
           )}
           {canDelete && (
-            <DropdownMenuItem
-              onClick={handleDelete}
-              className="cursor-pointer text-red-600"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={handleDelete}
+            className="cursor-pointer text-red-600"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete
+          </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

@@ -64,20 +64,20 @@ export function InstructorCoursesFilters({
 
         {/* Course Dropdown */}
         {canCreate && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 w-[110px] text-xs gap-2">
-                Course
-                <ChevronDown className="h-3 w-3" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleImportCourse}>Import course</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
-                Create course
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 w-[110px] text-xs gap-2">
+              Course
+              <ChevronDown className="h-3 w-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleImportCourse}>Import course</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
+              Create course
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         )}
       </div>
 

@@ -93,7 +93,7 @@ export function useRoleFormState({
         } else {
           // If it's a name, we'll normalize it in the next effect once allRoles is loaded
           setBaseRoleId(roleBaseRoleId);
-        }
+      }
       }
       
       // Load organization ID if it exists

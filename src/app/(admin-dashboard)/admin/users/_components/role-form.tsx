@@ -117,7 +117,7 @@ export default function RoleForm({
   // Track the last processed baseRoleId to prevent re-processing
   const lastProcessedBaseRoleId = useRef<string>("");
   
-  // Reset refs when roleId changes
+  // Reset refs when roleId changes and invalidate query cache
   useEffect(() => {
     if (mode === "edit" && roleId && roleId !== previousRoleId.current) {
       isInitialLoad.current = true;
@@ -126,13 +126,16 @@ export default function RoleForm({
       lastProcessedPermissionsLength.current = 0;
       initialPermissionsFromApi.current = {}; // Reset initial permissions
       setBaseRolePermissions({}); // Reset base role permissions
+      // Reset permissions state to empty to prevent showing stale data
+      const emptyPerms = initializeEmptyPermissions(availablePermissions);
+      setPermissions(emptyPerms);
     }
     // Reset create mode flag when switching modes
     if (mode === "create") {
       createModeInitialized.current = false;
       lastProcessedBaseRoleId.current = ""; // Reset base role tracking
     }
-  }, [mode, roleId]);
+  }, [mode, roleId, availablePermissions, setPermissions]);
 
   // Initialize permissions when data is available
   // This is the PRIMARY effect that handles permission initialization from /roles/XXX/permissions API
@@ -225,7 +228,13 @@ export default function RoleForm({
     }
     
     // Wait for all required data - prioritize role.permissions from /roles/{id}
+    // Ensure it's the correct role by checking role.id matches roleId
     if (!role || !role.permissions || !availablePermissions || availablePermissions.length === 0) {
+      return;
+    }
+    
+    // Ensure we're processing the correct role
+    if (!roleId || role.id !== roleId) {
       return;
     }
     

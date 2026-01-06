@@ -246,11 +246,11 @@ export function AccountInfoModal() {
       }}
     >
       {canEdit && (
-        <DialogTrigger asChild>
-          <Button variant="ghost">
-            <Pencil /> Edit
-          </Button>
-        </DialogTrigger>
+      <DialogTrigger asChild>
+        <Button variant="ghost">
+          <Pencil /> Edit
+        </Button>
+      </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

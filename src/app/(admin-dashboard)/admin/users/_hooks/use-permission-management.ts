@@ -54,7 +54,7 @@ export function usePermissionManagement({
         // Only set permissions that exist in base role (have checkboxes, not dashes)
         const existsInBaseRole = baseRolePermissions[module]?.[functionName]?.[lowercasedAction] === true;
         if (existsInBaseRole) {
-          updatePermission(module, functionName, lowercasedAction, checked);
+        updatePermission(module, functionName, lowercasedAction, checked);
         }
       });
     });

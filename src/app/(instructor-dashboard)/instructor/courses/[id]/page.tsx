@@ -284,18 +284,18 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
           <div className="flex items-center gap-3">
             {canEdit && (
               <>
-                <Button
-                  variant="outline"
-                  onClick={() => router.push(`/lesson-editor/${course.courseId}`)}
-                  className="flex items-center gap-2"
-                >
-                  <Edit3 className="h-4 w-4" />
-                  Edit Content
-                </Button>
-                <Button className="bg-blue-600 hover:bg-blue-700">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Module
-                </Button>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/lesson-editor/${course.courseId}`)}
+              className="flex items-center gap-2"
+            >
+              <Edit3 className="h-4 w-4" />
+              Edit Content
+            </Button>
+            <Button className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Module
+            </Button>
               </>
             )}
           </div>

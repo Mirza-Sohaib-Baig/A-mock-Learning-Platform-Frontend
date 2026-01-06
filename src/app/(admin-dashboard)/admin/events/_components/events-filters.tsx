@@ -169,13 +169,13 @@ export function EventsFilters({
 
         {/* New Schedule Button */}
         {canCreate && (
-          <Button
-            type="button"
-            onClick={handleNewSchedule}
-            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-[30px] px-4 text-xs"
-          >
-            + New Schedule
-          </Button>
+        <Button
+          type="button"
+          onClick={handleNewSchedule}
+          className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-[30px] px-4 text-xs"
+        >
+          + New Schedule
+        </Button>
         )}
       </div>
     </div>

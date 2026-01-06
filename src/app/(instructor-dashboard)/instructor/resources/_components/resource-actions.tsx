@@ -70,16 +70,16 @@ export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-32">
           {canView && (
-            <DropdownMenuItem onClick={handleView} className="cursor-pointer">
-              <Eye className="h-4 w-4 mr-2" />
-              View
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleView} className="cursor-pointer">
+            <Eye className="h-4 w-4 mr-2" />
+            View
+          </DropdownMenuItem>
           )}
           {canEdit && (
-            <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
+            <Edit className="h-4 w-4 mr-2" />
+            Edit
+          </DropdownMenuItem>
           )}
           <DropdownMenuItem 
             onClick={handleDownload} 
@@ -99,13 +99,13 @@ export function ResourceActions({ resource, onEdit }: ResourceActionsProps) {
             {downloadPackage.isPending ? "Downloading..." : "Download"}
           </DropdownMenuItem>
           {canDelete && (
-            <DropdownMenuItem 
-              onClick={() => setShowDeleteDialog(true)} 
-              className="cursor-pointer text-red-600"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </DropdownMenuItem>
+          <DropdownMenuItem 
+            onClick={() => setShowDeleteDialog(true)} 
+            className="cursor-pointer text-red-600"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete
+          </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
