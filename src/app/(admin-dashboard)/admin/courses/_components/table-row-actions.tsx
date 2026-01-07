@@ -21,6 +21,7 @@ import { Course } from "@/types/course";
 import { AlertTriangle, Edit, Eye, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface TableRowActionsProps {
   course: Course;
@@ -32,6 +33,8 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
+  const { canEdit: canEditContent } = usePermission("Course", "Content");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -75,6 +78,11 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
     setDeleteDialogOpen(open);
   };
 
+  // Only show dropdown if user has at least one permission
+  if (!canView && !canEdit && !canDelete && !canEditContent) {
+    return null;
+  }
+
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
       <DropdownMenuTrigger asChild>
@@ -84,30 +92,37 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleViewCourseDetails}>
-          <Eye className="h-4 w-4 mr-2" />
-          View details
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleViewDetails}>
-          <Edit className="h-4 w-4 mr-2" />
-          Edit content
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleEdit}>
-          <Edit className="h-4 w-4 mr-2" />
-          Edit course
-        </DropdownMenuItem>
-        <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
-          <AlertDialogTrigger asChild>
-            <DropdownMenuItem
-              className="text-red-600 hover:text-red-600"
-              onSelect={e => e.preventDefault()}
-              onClick={() => setDeleteDialogOpen(true)}
-              disabled={deleteCourseMutation.isPending}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              {deleteCourseMutation.isPending ? "Deleting..." : "Delete course"}
-            </DropdownMenuItem>
-          </AlertDialogTrigger>
+        {canView && (
+          <DropdownMenuItem onClick={handleViewCourseDetails}>
+            <Eye className="h-4 w-4 mr-2" />
+            View details
+          </DropdownMenuItem>
+        )}
+        {canEditContent && (
+          <DropdownMenuItem onClick={handleViewDetails}>
+            <Edit className="h-4 w-4 mr-2" />
+            Edit content
+          </DropdownMenuItem>
+        )}
+        {canEdit && (
+          <DropdownMenuItem onClick={handleEdit}>
+            <Edit className="h-4 w-4 mr-2" />
+            Edit course
+          </DropdownMenuItem>
+        )}
+        {canDelete && (
+          <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
+            <AlertDialogTrigger asChild>
+              <DropdownMenuItem
+                className="text-red-600 hover:text-red-600"
+                onSelect={e => e.preventDefault()}
+                onClick={() => setDeleteDialogOpen(true)}
+                disabled={deleteCourseMutation.isPending}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                {deleteCourseMutation.isPending ? "Deleting..." : "Delete course"}
+              </DropdownMenuItem>
+            </AlertDialogTrigger>
           <AlertDialogContent className="sm:max-w-[425px]">
             <AlertDialogHeader>
               <div className="flex items-center gap-3">
@@ -152,6 +167,7 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { usePermission } from "@/hooks/use-permission";
 
 type EventTypeFilter = "" | "coach" | "webinar" | "group coaching";
 type EventStatusFilter = "" | "scheduled" | "completed";
@@ -35,6 +36,7 @@ export function EventsFilters({
   basePath = "/admin/events",
 }: EventsFiltersProps) {
   const router = useRouter();
+  const { canCreate } = usePermission("Event", "Events");
 
   const handleNewSchedule = () => {
     router.push(`${basePath}/new`);
@@ -166,6 +168,7 @@ export function EventsFilters({
         </div>
 
         {/* New Schedule Button */}
+        {canCreate && (
         <Button
           type="button"
           onClick={handleNewSchedule}
@@ -173,6 +176,7 @@ export function EventsFilters({
         >
           + New Schedule
         </Button>
+        )}
       </div>
     </div>
   );

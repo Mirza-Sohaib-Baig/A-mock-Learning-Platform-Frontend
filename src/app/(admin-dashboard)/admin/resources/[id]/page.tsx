@@ -40,6 +40,10 @@ import {
     CreateResourceFormData,
     createResourceSchema,
 } from "../create-resource/schema";
+import {
+    editResourceSchema,
+    EditResourceFormData,
+} from "./schema";
 
 interface EditResourcePageProps {
   params: Promise<{
@@ -198,8 +202,8 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
   const displayFormats = formatsArray.length > 0 ? formatsArray : fallbackFormats;
   const displayCourses = coursesArray.length > 0 ? coursesArray : [];
 
-  const form = useForm<CreateResourceFormData>({
-    resolver: zodResolver(createResourceSchema),
+  const form = useForm<EditResourceFormData>({
+    resolver: zodResolver(editResourceSchema),
     defaultValues: {
       title: "",
       tagCategory: undefined,
@@ -220,7 +224,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
 
   // Update form when resource data is loaded
   useEffect(() => {
-    if (resource && displayCategories.length > 0 && displayFormats.length > 0 && displayCourses.length > 0) {
+    if (resource && displayCategories.length > 0 && displayFormats.length > 0) {
       // Pre-fill form with existing resource data
       // Find the correct course by courseId to ensure proper selection
       const selectedCourseId = resource.courseId || "none";
@@ -240,7 +244,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
       });
       
     }
-  }, [resource, displayCategories, displayFormats, displayCourses, form]);
+  }, [resource, displayCategories, displayFormats, form]);
 
   // Update form values when replacement files are selected
   useEffect(() => {
@@ -264,7 +268,17 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
   }, [imageFiles, form]);
 
 
-  const onSubmit = async (data: CreateResourceFormData) => {
+  const onSubmit = async (data: EditResourceFormData) => {
+    console.log('Form submitted with data:', data);
+    console.log('Form errors:', form.formState.errors);
+    
+    // Check for validation errors
+    if (Object.keys(form.formState.errors).length > 0) {
+      console.error('Form validation errors:', form.formState.errors);
+      toast.error("Please fix the form errors before submitting");
+      return;
+    }
+    
     try {
       setUploadProgress({
         isUploading: true,
@@ -546,7 +560,19 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
       <div className="flex min-h-screen bg-white">
         <div className="flex-1 p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form 
+              onSubmit={form.handleSubmit(
+                (data) => {
+                  console.log('Form submit handler called with data:', data);
+                  onSubmit(data);
+                },
+                (errors) => {
+                  console.error('Form validation errors:', errors);
+                  toast.error("Please fix the form errors before submitting");
+                }
+              )} 
+              className="space-y-6"
+            >
               <div className="grid lg:grid-cols-2 gap-4">
                 <div className="space-y-4 col-span-2">
                   {/* Resource Title */}

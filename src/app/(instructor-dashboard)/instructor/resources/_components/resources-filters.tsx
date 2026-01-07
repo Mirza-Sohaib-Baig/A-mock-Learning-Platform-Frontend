@@ -4,6 +4,7 @@ import { Category } from "@/services/resources-api";
 import { ResourceFilters } from "@/types/resource";
 import { Download, Filter, Search } from "lucide-react";
 import Link from "next/link";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ResourcesFiltersProps {
   filters: ResourceFilters;
@@ -18,6 +19,8 @@ export function ResourcesFilters({
   categories = [],
   isLoadingCategories = false,
 }: ResourcesFiltersProps) {
+  const { canCreate } = usePermission("Course", "Resources");
+
   return (
     <div className="flex items-center gap-4 mb-6">
       {/* Search */}
@@ -55,11 +58,13 @@ export function ResourcesFilters({
         </div>
 
         {/* Add Resource Button */}
+        {canCreate && (
         <Link href="/instructor/resources/create-resource">
           <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
             Add Resource
           </Button>
         </Link>
+        )}
       </div>
     </div>
   );

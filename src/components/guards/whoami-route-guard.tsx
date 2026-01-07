@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
   hasWhoamiPermission,
@@ -31,12 +32,13 @@ export function WhoamiRouteGuard({
   redirectTo,
 }: WhoamiRouteGuardProps) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const { selectedRoleId } = useSidebar();
   const router = useRouter();
   const hasRedirected = useRef(false);
 
   // Calculate permission before any conditional returns
   const hasPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, module, functionName, action)
+    ? hasWhoamiPermission(whoamiUser, module, functionName, action, selectedRoleId)
     : false;
 
   // Handle unauthenticated redirect
@@ -60,13 +62,13 @@ export function WhoamiRouteGuard({
       if (redirectTo) {
         router.push(redirectTo);
       } else {
-        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
         if (dashboardRoute) {
           router.push(dashboardRoute);
         }
       }
     }
-  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, redirectTo, router]);
+  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, redirectTo, router, selectedRoleId]);
 
   if (isLoading) {
     return <LoadingSpinner />;
@@ -137,15 +139,16 @@ export function LearnerDashboardGuard({
   redirectTo?: string;
 }) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const { selectedRoleId } = useSidebar();
   const router = useRouter();
   const hasRedirected = useRef(false);
 
   // Calculate permissions before any conditional returns
   const hasLearnerPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Learner", "View")
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Learner", "View", selectedRoleId)
     : false;
   const hasCoachPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Coach", "View")
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Coach", "View", selectedRoleId)
     : false;
   const hasAccess = hasLearnerPermission || hasCoachPermission;
 
@@ -170,13 +173,13 @@ export function LearnerDashboardGuard({
       if (redirectTo) {
         router.push(redirectTo);
       } else {
-        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
         if (dashboardRoute) {
           router.push(dashboardRoute);
         }
       }
     }
-  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router]);
+  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router, selectedRoleId]);
 
   if (isLoading) {
     return <LoadingSpinner />;
@@ -341,15 +344,16 @@ export function AdminDashboardGuard({
   redirectTo?: string;
 }) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const { selectedRoleId } = useSidebar();
   const router = useRouter();
   const hasRedirected = useRef(false);
 
   // Calculate permissions before any conditional returns
   const hasAdminPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Admin", "View")
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Admin", "View", selectedRoleId)
     : false;
   const hasSuperadminPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Superadmin", "View")
+    ? hasWhoamiPermission(whoamiUser, "Dashboard", "Superadmin", "View", selectedRoleId)
     : false;
   const hasAccess = hasAdminPermission || hasSuperadminPermission;
 
@@ -374,13 +378,13 @@ export function AdminDashboardGuard({
       if (redirectTo) {
         router.push(redirectTo);
       } else {
-        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+        const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
         if (dashboardRoute) {
           router.push(dashboardRoute);
         }
       }
     }
-  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router]);
+  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router, selectedRoleId]);
 
   if (isLoading) {
     return <LoadingSpinner />;

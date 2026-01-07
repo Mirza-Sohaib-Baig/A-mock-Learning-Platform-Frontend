@@ -418,11 +418,14 @@ Python interpreters are available for many operating systems. A global community
   }
 
   // Show AssignmentDisplay for assignment type
-  if (
+  // Handle deeply nested structure: content.content.content (new API format)
+  const isAssignmentType =
     content?.type === "assignment" ||
     contentData?.type === "assignment" ||
-    contentData?.content?.type === "assignment"
-  ) {
+    contentData?.content?.type === "assignment" ||
+    contentData?.content?.content?.type === "assignment";
+
+  if (isAssignmentType) {
     // Debug: Log the contentData to see what we're receiving
     console.log("CourseContentMain - Assignment contentData:", contentData);
     console.log("CourseContentMain - Assignment content:", content);
@@ -430,7 +433,16 @@ Python interpreters are available for many operating systems. A global community
       contentType: content?.type,
       contentDataType: contentData?.type,
       nestedType: contentData?.content?.type,
+      deeplyNestedType: contentData?.content?.content?.type,
     });
+
+    // Extract title from nested structure (new API format)
+    const assignmentTitle =
+      content?.title ||
+      contentData?.content?.content?.title ||
+      contentData?.content?.title ||
+      contentData?.title ||
+      "Assignment";
 
     // Construct assignment path from activeFile data
     const rawPath = activeFile?.file?.path || activeFile?.path || "";
@@ -445,9 +457,26 @@ Python interpreters are available for many operating systems. A global community
       finalPath: assignmentPath,
     });
 
-    // Find moduleSlug from courseContent (same logic as VideoContent)
-    let moduleSlug = "default-module";
-    if (courseContent?.modules && content?.lesson?.slug) {
+    // Find moduleSlug from multiple sources
+    let moduleSlug: string | undefined = undefined;
+    
+    // First, try to extract from file path (most reliable)
+    if (rawPath && rawPath.includes("/")) {
+      const pathParts = rawPath.split("/");
+      if (pathParts.length >= 1) {
+        moduleSlug = pathParts[0]; // Extract "module-X" from the path
+        console.log("Extracted moduleSlug from path:", moduleSlug);
+      }
+    }
+    
+    // Second, try to get from content.lesson.moduleSlug
+    if (!moduleSlug && content?.lesson?.moduleSlug) {
+      moduleSlug = content.lesson.moduleSlug;
+      console.log("Using moduleSlug from content.lesson:", moduleSlug);
+    }
+    
+    // Third, try to find from courseContent (same logic as VideoContent)
+    if (!moduleSlug && courseContent?.modules && content?.lesson?.slug) {
       for (const module of courseContent.modules) {
         if (
           module.lessons?.some(
@@ -455,15 +484,22 @@ Python interpreters are available for many operating systems. A global community
           )
         ) {
           moduleSlug = module.slug;
+          console.log("Found moduleSlug from courseContent:", moduleSlug);
           break;
         }
       }
+    }
+    
+    // Final fallback
+    if (!moduleSlug) {
+      moduleSlug = "default-module";
+      console.warn("Using default moduleSlug - this may cause progress tracking issues");
     }
 
     return (
       <AssignmentDisplay
         content={contentData || {}}
-        title={content?.title || "Assignment"}
+        title={assignmentTitle}
         courseId={courseId || ""}
         assignmentPath={assignmentPath}
         lessonSlug={content?.lesson?.slug}

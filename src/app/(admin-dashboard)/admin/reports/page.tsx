@@ -14,9 +14,11 @@ import { getWidgetIcon } from "./_utils/icon-mapper";
 import { ReportsListSkeleton } from "./_components/shared/report-skeleton";
 import { EmptyState } from "./_components/shared/empty-state";
 import { FileText } from "lucide-react";
+import { usePermission } from "@/hooks/use-permission";
 
 export default function ReportsPage() {
   const router = useRouter();
+  const { canCreate } = usePermission("Report", "Reports");
   
   // Fetch real reports data
   const { data: reportsResponse, isLoading: isLoadingReports } = useReports();
@@ -135,14 +137,16 @@ export default function ReportsPage() {
                     <Download className="h-4 w-4 mr-2" />
                     Export to Excel
                   </Button>
-                  <Button
-                    size="sm"
-                    className="bg-blue-600 hover:bg-blue-700"
-                    onClick={() => router.push("/admin/reports/new")}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Generate New Report
-                  </Button>
+                  {canCreate && (
+                    <Button
+                      size="sm"
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={() => router.push("/admin/reports/new")}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Generate New Report
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -154,14 +158,16 @@ export default function ReportsPage() {
                   description="Create your first report to analyze student progress and engagement"
                   icon={<FileText className="h-12 w-12 text-gray-400" />}
                   action={
-                    <Button
-                      size="sm"
-                      className="bg-blue-600 hover:bg-blue-700"
-                      onClick={() => router.push("/admin/reports/new")}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Generate Your First Report
-                    </Button>
+                    canCreate ? (
+                      <Button
+                        size="sm"
+                        className="bg-blue-600 hover:bg-blue-700"
+                        onClick={() => router.push("/admin/reports/new")}
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Generate Your First Report
+                      </Button>
+                    ) : undefined
                   }
                 />
               ) : (

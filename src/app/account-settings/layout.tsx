@@ -1,9 +1,12 @@
+"use client";
+
 import { Header, HeaderTitle } from "@/components/header";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import React from "react";
 import { BackButton } from "./_components/back-button";
 import { SideMenues } from "./_components/side-menues";
+import { WhoamiRouteGuard } from "@/components/guards/whoami-route-guard";
 
 export default function AccountSettingsLayout({
   children,
@@ -11,7 +14,11 @@ export default function AccountSettingsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <React.Fragment>
+    <WhoamiRouteGuard
+      module="User"
+      functionName="Profile"
+      action="View"
+    >
       <div className="flex min-h-svh relative">
         <aside className="sticky top-0 left-0 h-svh w-64 bg-tertiary p-4">
           <div className="relative h-15 w-50 mb-4">
@@ -35,6 +42,6 @@ export default function AccountSettingsLayout({
           {children}
         </main>
       </div>
-    </React.Fragment>
+    </WhoamiRouteGuard>
   );
 }

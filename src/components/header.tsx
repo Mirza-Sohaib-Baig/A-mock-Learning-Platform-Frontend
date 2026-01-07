@@ -1,7 +1,11 @@
+"use client";
+
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 import { ProfileButton } from "./profile-button";
 import { SupportButton } from "./support-button";
+import { RoleSelector } from "./role-selector";
+import { useAuth } from "@/hooks/use-auth";
 
 interface HeaderProps {
   children: React.ReactNode;
@@ -17,6 +21,8 @@ export function Header({
   showSupport = true,
   className,
 }: HeaderProps) {
+  const { whoamiUser } = useAuth();
+  
   return (
     <header
       className={cn(
@@ -27,6 +33,7 @@ export function Header({
       {children}
       <div className="flex items-center gap-2">
         {showSupport && <SupportButton />}
+        <RoleSelector whoamiUser={whoamiUser} />
         {showThemeToggle && <ThemeToggle />}
         {showProfile && <ProfileButton />}
       </div>

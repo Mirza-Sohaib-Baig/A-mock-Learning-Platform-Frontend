@@ -11,6 +11,7 @@ import { ReportDto, ReportDataDto } from "@/types/reports";
 import { Download, RefreshCw, Trash2, FileText, FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +44,7 @@ export function ReportHeader({
 }: ReportHeaderProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const { canCreate, canDelete } = usePermission("Report", "Reports");
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -127,56 +129,62 @@ export function ReportHeader({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 ml-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onRegenerate}
-              disabled={isRegenerating}
-              className="text-gray-700 border-gray-300"
-            >
-              <RefreshCw
-                className={`h-4 w-4 mr-2 ${isRegenerating ? "animate-spin" : ""}`}
-              />
-              {isRegenerating ? "Regenerating..." : "Regenerate"}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+          {(canCreate || canDelete) && (
+            <div className="flex items-center gap-2 ml-4">
+              {canCreate && (
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={isExporting || !reportData || reportData.rows.length === 0}
+                  onClick={onRegenerate}
+                  disabled={isRegenerating}
                   className="text-gray-700 border-gray-300"
                 >
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
+                  <RefreshCw
+                    className={`h-4 w-4 mr-2 ${isRegenerating ? "animate-spin" : ""}`}
+                  />
+                  {isRegenerating ? "Regenerating..." : "Regenerate"}
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={handleExportPdf} disabled={isExporting}>
-                  <FileText className="h-4 w-4 mr-2" />
-                  Export to PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportExcel} disabled={isExporting}>
-                  <FileSpreadsheet className="h-4 w-4 mr-2" />
-                  Export to Excel
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportCsv} disabled={isExporting}>
-                  <FileText className="h-4 w-4 mr-2" />
-                  Export to CSV
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteDialogOpen(true)}
-              className="text-red-600 border-red-300 hover:bg-red-50"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </Button>
-          </div>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isExporting || !reportData || reportData.rows.length === 0}
+                    className="text-gray-700 border-gray-300"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={handleExportPdf} disabled={isExporting}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Export to PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportExcel} disabled={isExporting}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" />
+                    Export to Excel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportCsv} disabled={isExporting}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Export to CSV
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {canDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteDialogOpen(true)}
+                  className="text-red-600 border-red-300 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

@@ -17,7 +17,7 @@ const baseCreateUserSchema = z.object({
     .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   department: z.string().min(1, "Department is required"),
   joinDate: z.date(),
-  roleId: z.string().min(1, "Please select a role"),
+  roleIds: z.array(z.string()).min(1, "Please select at least one role"),
   assignedTier: z.string().min(1, "Please select a tier"),
   // Optional by default. For superadmin we enforce required via schema variant.
   organizationId: z.string().optional(),
@@ -44,7 +44,7 @@ export const updateUserSchema = z.object({
     .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   department: z.string().min(1, "Department is required"),
   joinDate: z.date(),
-  roleId: z.string().min(1, "Please select a role"),
+  roleIds: z.array(z.string()).min(1, "Please select at least one role"),
   status: z.enum(["active", "inactive"]),
   organizationId: z.string().optional(),  // For super admin to associate user with organization
 });

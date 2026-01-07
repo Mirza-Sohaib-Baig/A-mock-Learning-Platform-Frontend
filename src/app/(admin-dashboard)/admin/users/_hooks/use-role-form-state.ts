@@ -41,7 +41,7 @@ export function useRoleFormState({
   const router = useRouter();
   const [roleName, setRoleName] = useState(initialRoleName);
   const [isClient, setIsClient] = useState(false);
-  const [baseRoleId, setBaseRoleId] = useState<string>("");
+  const [baseRoleIds, setBaseRoleIds] = useState<string[]>([]);
   const [organizationId, setOrganizationId] = useState<string>("");
 
   const isUuidLike = (value?: string) =>
@@ -79,38 +79,54 @@ export function useRoleFormState({
   }, [mode, isSuperadmin, userOrganizationId, organizationId]);
 
   // Update form when role data is loaded (edit mode)
+  // This effect sets baseRoleId from the role API response
   useEffect(() => {
     if (mode === "edit" && role) {
       setRoleName(role.name ?? "");
-      // Load base role and organization if they exist on the role object
-      // Note: These fields may not be in the API response, adjust based on actual API structure
-      if ((role as any).baseRoleId) {
+      // Load base roles and organization if they exist on the role object
+      // Support both baseRoleId (backward compatibility) and baseRoleIds (new format)
+      if ((role as any).baseRoleIds && Array.isArray((role as any).baseRoleIds)) {
+        // New format: array of UUIDs
+        setBaseRoleIds((role as any).baseRoleIds);
+      } else if ((role as any).baseRoleId) {
+        // Backward compatibility: single base role
         // Backend may return baseRoleId as a name (e.g. "learner") in some cases.
         // Store raw value first; we'll normalize to UUID once roles list is available.
-        setBaseRoleId(String((role as any).baseRoleId));
+        setBaseRoleIds([String((role as any).baseRoleId)]);
+      } else {
+        setBaseRoleIds([]);
       }
-      if ((role as any).organizationId) {
-        setOrganizationId(String((role as any).organizationId || ""));
+      
+      // Load organization ID if it exists
+      if (role.organizationId) {
+        setOrganizationId(String(role.organizationId || ""));
       }
     }
   }, [role, mode]);
 
-  // Normalize baseRoleId to UUID in edit mode (if API returned a name instead of UUID)
+  // Normalize baseRoleIds to UUIDs in edit mode (if API returned names instead of UUIDs)
   useEffect(() => {
     if (mode !== "edit") return;
-    if (!baseRoleId || isUuidLike(baseRoleId)) return;
+    if (!baseRoleIds || baseRoleIds.length === 0) return;
     if (!allRoles || allRoles.length === 0) return;
 
-    const raw = baseRoleId.toLowerCase();
-    const match = allRoles.find((r) => {
-      const candidate = (r.name || (r as any).persona || "").toLowerCase();
-      return candidate === raw;
+    const normalizedIds = baseRoleIds.map((id) => {
+      if (isUuidLike(id)) return id;
+      
+      const raw = id.toLowerCase();
+      const match = allRoles.find((r) => {
+        const candidate = (r.name || (r as any).persona || "").toLowerCase();
+        return candidate === raw;
+      });
+
+      return match?.id || id;
     });
 
-    if (match?.id) {
-      setBaseRoleId(match.id);
+    // Only update if something changed
+    if (JSON.stringify(normalizedIds) !== JSON.stringify(baseRoleIds)) {
+      setBaseRoleIds(normalizedIds);
     }
-  }, [mode, baseRoleId, allRoles]);
+  }, [mode, baseRoleIds, allRoles]);
 
   const handleSubmit = useCallback(async (permissions: Permissions, validateForm: () => boolean) => {
     // Validate form before submission
@@ -125,10 +141,17 @@ export function useRoleFormState({
         permissionIds,
       };
       
-      // Include base role id if one was selected
-      // Pass the UUID value to the backend
-      if (baseRoleId && baseRoleId.trim() !== "") {
-        createData.baseRoleId = baseRoleId.trim();
+      // Include base role ids if any were selected
+      // Support both new format (baseRoleIds array) and backward compatibility (baseRoleId)
+      if (baseRoleIds && baseRoleIds.length > 0) {
+        const validIds = baseRoleIds.filter(id => id && id.trim() !== "");
+        if (validIds.length > 0) {
+          createData.baseRoleIds = validIds;
+          // Also include first role as baseRoleId for backward compatibility
+          if (validIds.length === 1) {
+            createData.baseRoleId = validIds[0];
+          }
+        }
       }
       
       // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
@@ -147,10 +170,17 @@ export function useRoleFormState({
         permissions: backendPermissions,
       };
       
-      // Include base role id if one was selected
-      // Ensure we send UUID, not a role name (e.g. "learner")
-      if (baseRoleId && isUuidLike(baseRoleId)) {
-        updateData.baseRoleId = baseRoleId;
+      // Include base role ids if any were selected
+      // Support both new format (baseRoleIds array) and backward compatibility (baseRoleId)
+      if (baseRoleIds && baseRoleIds.length > 0) {
+        const validIds = baseRoleIds.filter(id => id && isUuidLike(id));
+        if (validIds.length > 0) {
+          updateData.baseRoleIds = validIds;
+          // Also include first role as baseRoleId for backward compatibility
+          if (validIds.length === 1) {
+            updateData.baseRoleId = validIds[0];
+          }
+        }
       }
       
       // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
@@ -162,7 +192,7 @@ export function useRoleFormState({
     }
 
     router.push("/admin/users/roles-permissions");
-  }, [mode, roleName, availablePermissions, createRole, patchRole, router, baseRoleId, organizationId]);
+  }, [mode, roleName, availablePermissions, createRole, patchRole, router, baseRoleIds, organizationId]);
 
   const initializePermissions = useCallback((): Permissions => {
     if (mode === "create" && availablePermissions && availablePermissions.length > 0) {
@@ -173,18 +203,44 @@ export function useRoleFormState({
     return initialPermissions;
   }, [mode, availablePermissions, role, initialPermissions]);
 
+  // Calculate loading state - wait for all required data to be loaded
+  // For create mode: need permissions, roles (for base roles), and organizations (if superadmin)
+  // For edit mode: need role, rolePermissions, permissions, roles (for base roles), and organizations (if superadmin)
+  // Also need to ensure that if baseRoleIds exist, we have the corresponding base roles loaded
+  const baseRolesReady = useMemo(() => {
+    if (!baseRoleIds || baseRoleIds.length === 0) {
+      return true; // No base roles needed, so ready
+    }
+    // If baseRoleIds exist, ensure we have the corresponding roles loaded
+    return allRoles && allRoles.length > 0 && 
+           baseRoleIds.every(id => allRoles.some(r => r.id === id));
+  }, [baseRoleIds, allRoles]);
+
   const loading = mode === "create" 
-    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading)) 
-    : (roleLoading || rolePermissionsLoading);
+    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading) || 
+       !availablePermissions || availablePermissions.length === 0 || 
+       !allRoles || allRoles.length === 0 || !baseRolesReady ||
+       (isSuperadmin && (!organizations || organizations.length === 0)))
+    : (roleLoading || rolePermissionsLoading || permissionsLoading || rolesLoading ||
+       (isSuperadmin && organizationsLoading) ||
+       !role || !rolePermissionsFromApi || rolePermissionsFromApi.length === 0 ||
+       !availablePermissions || availablePermissions.length === 0 ||
+       !allRoles || allRoles.length === 0 || !baseRolesReady ||
+       (isSuperadmin && (!organizations || organizations.length === 0)));
   const isSubmitting = mode === "create" ? isCreating : isPatching;
   const submitText = mode === "create" ? (isCreating ? "Creating..." : "Submit") : (isPatching ? "Updating..." : "Update");
   const headerText = mode === "create" ? "Role & Permissions" : "Edit Role & Permissions";
 
-  // Get selected base role for permission population (works in both create and edit mode)
+  // Get selected base roles for permission population (works in both create and edit mode)
+  const selectedBaseRoles = useMemo(() => {
+    if (!baseRoleIds || baseRoleIds.length === 0) return [];
+    return allRoles.filter(role => role.id && baseRoleIds.includes(role.id));
+  }, [baseRoleIds, allRoles]);
+
+  // For backward compatibility, also provide the first selected role
   const selectedBaseRole = useMemo(() => {
-    if (!baseRoleId) return null;
-    return allRoles.find(role => role.id === baseRoleId) || null;
-  }, [baseRoleId, allRoles]);
+    return selectedBaseRoles.length > 0 ? selectedBaseRoles[0] : null;
+  }, [selectedBaseRoles]);
 
   // Get modules to render (both create and edit mode use available permissions to show all modules)
   const modulesToRender = useMemo(() => {
@@ -211,9 +267,10 @@ export function useRoleFormState({
     role,
     availablePermissions,
     rolePermissionsFromApi,
-    baseRoleId,
-    setBaseRoleId,
+    baseRoleIds,
+    setBaseRoleIds,
     selectedBaseRole,
+    selectedBaseRoles,
     allRoles,
     organizationId,
     setOrganizationId,

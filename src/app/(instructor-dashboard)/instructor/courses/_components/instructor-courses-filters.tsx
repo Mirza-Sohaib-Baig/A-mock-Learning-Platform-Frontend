@@ -13,6 +13,7 @@ import { useState } from "react";
 import { AdvanceFilter } from "./advance-filter";
 import { CreateCourseDialog } from "./create-course-dialog";
 import { DownloadCoursesButton } from "./download-courses-button";
+import { usePermission } from "@/hooks/use-permission";
 
 interface InstructorCoursesFiltersProps {
   filters: CourseFilters;
@@ -31,6 +32,7 @@ export function InstructorCoursesFilters({
 }: InstructorCoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const router = useRouter();
+  const { canCreate } = usePermission("Course", "Courses");
 
   const handleImportCourse = () => {
     router.push('/instructor/courses/import');
@@ -61,6 +63,7 @@ export function InstructorCoursesFilters({
         </div>
 
         {/* Course Dropdown */}
+        {canCreate && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 w-[110px] text-xs gap-2">
@@ -75,6 +78,7 @@ export function InstructorCoursesFilters({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </div>
 
       <CreateCourseDialog

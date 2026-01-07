@@ -107,7 +107,7 @@ export const assignmentSubmissionApi = {
 
     try {
       const response = await httpClient.post(
-        `/courses/${request.courseId}/assignments/${encodeURIComponent(request.assignmentPath)}/submit`,
+        `/assignments/${request.courseId}/assignments/${encodeURIComponent(request.assignmentPath)}/submit`,
         formData,
         {
           headers: {
@@ -128,7 +128,7 @@ export const assignmentSubmissionApi = {
       console.log('Fetching assignment with submissions:', { courseId, assignmentPath });
       
       const response = await httpClient.get(
-        `/courses/${courseId}/assignments/${encodeURIComponent(assignmentPath)}`
+        `/assignments/${courseId}/assignments/${encodeURIComponent(assignmentPath)}`
       );
 
       console.log('Assignment API response:', response.data);

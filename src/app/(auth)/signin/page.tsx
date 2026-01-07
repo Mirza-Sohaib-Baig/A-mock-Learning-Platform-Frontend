@@ -22,6 +22,7 @@ import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
 import { flattenWhoamiPermissionsToLegacy } from "@/lib/whoami-flatten";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
+import { getDefaultRole } from "@/lib/role-utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,6 +37,7 @@ export default function SigninPage() {
   const router = useRouter();
   const setMenues = useSidebar((state) => state.setMenues);
   const setUser = useUser((state) => state.setUser);
+  const { selectedRoleId, setSelectedRoleId } = useSidebar();
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SigninFormData>({
     resolver: zodResolver(signinSchema),
@@ -64,12 +66,32 @@ export default function SigninPage() {
             // User is authenticated, redirect to appropriate dashboard
             setUser(user);
 
-            // Generate menu based on new whoami permissions
-            const dynamicMenu = generateMenuFromWhoami(user);
+            // Determine selected role ID
+            let finalSelectedRoleId: string | null = selectedRoleId;
+            
+            // Check if stored role ID is still valid
+            if (finalSelectedRoleId) {
+              const roleExists = user.roles.some((r: any) => r.id === finalSelectedRoleId);
+              if (!roleExists) {
+                finalSelectedRoleId = null; // Invalid role, reset
+              }
+            }
+            
+            // If no valid selected role, determine default based on priority
+            if (!finalSelectedRoleId && user.roles && user.roles.length > 0) {
+              const defaultRole = getDefaultRole(user.roles);
+              if (defaultRole) {
+                finalSelectedRoleId = defaultRole.id;
+                setSelectedRoleId(finalSelectedRoleId);
+              }
+            }
+
+            // Generate menu based on new whoami permissions with selected role
+            const dynamicMenu = generateMenuFromWhoami(user, finalSelectedRoleId);
             setMenues(dynamicMenu);
 
             // Redirect based on dashboard permissions using new whoami structure
-            const dashboardRoute = getDashboardRouteFromWhoami(user);
+            const dashboardRoute = getDashboardRouteFromWhoami(user, finalSelectedRoleId);
             if (dashboardRoute) {
               router.push(dashboardRoute);
             } else {
@@ -129,6 +151,26 @@ export default function SigninPage() {
         const whoamiData = whoamiRes.data.data;
 
         if (whoamiData) {
+          // Determine selected role ID
+          let finalSelectedRoleId: string | null = selectedRoleId;
+          
+          // Check if stored role ID is still valid
+          if (finalSelectedRoleId) {
+            const roleExists = whoamiData.roles.some((r: any) => r.id === finalSelectedRoleId);
+            if (!roleExists) {
+              finalSelectedRoleId = null; // Invalid role, reset
+            }
+          }
+          
+          // If no valid selected role, determine default based on priority
+          if (!finalSelectedRoleId && whoamiData.roles && whoamiData.roles.length > 0) {
+            const defaultRole = getDefaultRole(whoamiData.roles);
+            if (defaultRole) {
+              finalSelectedRoleId = defaultRole.id;
+              setSelectedRoleId(finalSelectedRoleId);
+            }
+          }
+
           // Convert whoami structure to AuthUser for setUser (needs image and access_token)
           const authUser = {
             userId: whoamiData.userId,
@@ -145,12 +187,12 @@ export default function SigninPage() {
           setUser(authUser);
           toast.success(loginMessage || "Login successful");
 
-          // Generate menu based on new whoami permissions
-          const dynamicMenu = generateMenuFromWhoami(whoamiData);
+          // Generate menu based on new whoami permissions with selected role
+          const dynamicMenu = generateMenuFromWhoami(whoamiData, finalSelectedRoleId);
           setMenues(dynamicMenu);
 
           // Redirect based on dashboard permissions using new whoami structure
-          const dashboardRoute = getDashboardRouteFromWhoami(whoamiData);
+          const dashboardRoute = getDashboardRouteFromWhoami(whoamiData, finalSelectedRoleId);
           if (dashboardRoute) {
             router.push(dashboardRoute);
           } else {

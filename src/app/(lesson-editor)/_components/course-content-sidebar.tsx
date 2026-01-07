@@ -46,6 +46,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCourseSidebar } from "../_hooks/use-course-sidebar";
+import { usePermission } from "@/hooks/use-permission";
 
 // Helper function to get icon for content type
 function getContentIcon(type: string) {
@@ -190,7 +191,7 @@ const useModuleDragHandle = (moduleIndex: number) => {
 };
 
 // FileItem component
-const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, selectedFile, onSelectFile, handleDeleteFile, courseId }: any) => {
+const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, selectedFile, onSelectFile, handleDeleteFile, courseId, canDelete }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useFileDragHandle(moduleIndex, lessonIndex, fileIndex);
   
   const handleClick = (e: React.MouseEvent) => {
@@ -248,11 +249,13 @@ const FileItem = React.memo(({ file, fileIndex, moduleIndex, lessonIndex, select
         </div>
       )}
       
+      {canDelete && (
       <div className="size-5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-red-100 rounded flex items-center justify-center"
            onClick={(e) => { e.stopPropagation(); handleDeleteFile(moduleIndex, lessonIndex, fileIndex, e); }}
            title="Delete file">
         <Trash2 className="size-3 text-red-500" />
       </div>
+      )}
     </div>
   );
 });
@@ -261,7 +264,7 @@ FileItem.displayName = 'FileItem';
 
 
 // LessonItem component
-const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile, courseId }: any) => {
+const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, onAddFile, onDeleteLesson, onSelectFile, onDeleteFile, selectedFile, handleDeleteFile, courseId, canCreate, canEdit, canDelete }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useLessonDragHandle(moduleIndex, lessonIndex);
 
   return (
@@ -291,7 +294,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
             )}
           </div>
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-            {onAddFile && (
+            {onAddFile && canCreate && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                   <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
@@ -306,6 +309,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {(canEdit || canDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                 <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
@@ -313,16 +317,19 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
                 </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                  {canEdit && (
                                   <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleLessonEdit(moduleIndex, lessonIndex, lesson); }}>
                     <Edit2 className="h-4 w-4 mr-2" />Rename lesson
                   </DropdownMenuItem>
-                  {onDeleteLesson && (
+                  )}
+                  {onDeleteLesson && canDelete && (
                     <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteLesson(moduleIndex, lessonIndex, e); }} className="text-red-600 focus:text-red-600">
                       <Trash2 className="h-4 w-4 mr-2" />Delete lesson
                     </DropdownMenuItem>
                   )}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
           </div>
           {/* Chevron for expand/collapse */}
           <div className="flex items-center justify-center w-6 h-6">
@@ -333,7 +340,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
           <SortableContext items={lesson.files?.map((_: any, index: number) => `file-${moduleIndex}-${lessonIndex}-${index}`) || []} strategy={verticalListSortingStrategy}>
               <div className="flex flex-col gap-2">
                               {lesson.files && lesson.files.map((file: any, fileIndex: number) => (
-                  <FileItem key={`file-${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} courseId={courseId} />
+                  <FileItem key={`file-${moduleIndex}-${lessonIndex}-${fileIndex}-${file.path || file.title}`} file={file} fileIndex={fileIndex} moduleIndex={moduleIndex} lessonIndex={lessonIndex} selectedFile={selectedFile} onSelectFile={onSelectFile} handleDeleteFile={handleDeleteFile} courseId={courseId} canDelete={canDelete} />
                 ))}
             </div>
           </SortableContext>
@@ -345,7 +352,7 @@ const LessonItem = React.memo(({ lesson, lessonIndex, moduleIndex, editingLesson
 LessonItem.displayName = 'LessonItem';
 
 // ModuleAccordion component
-const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile, courseId }: any) => {
+const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenLessons, onAddLesson, onAddFile, onSelectFile, onDeleteFile, selectedFile, editingLesson, editValue, handleLessonEdit, handleSaveTitle, handleCancelEdit, setEditValue, handleDeleteLesson, editingModule, handleModuleEdit, onDeleteModule, handleDeleteModule, onDeleteLesson, handleDeleteFile, courseId, canCreate, canEdit, canDelete }: any) => {
   const { dragProps, setNodeRef, transform, transition, isDragging } = useModuleDragHandle(moduleIndex);
 
   return (
@@ -375,7 +382,7 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
             )}
           </div>
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-            {onAddLesson && (
+            {onAddLesson && canCreate && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                   <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
@@ -383,10 +390,11 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
                   </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => onAddLesson(moduleIndex)}>Add Lesson</DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onAddLesson(moduleIndex); }}>Add Lesson</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {(canEdit || canDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                 <div className="h-6 w-6 p-0 flex items-center justify-center hover:bg-gray-100 rounded cursor-pointer">
@@ -394,16 +402,19 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
                 </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                  {canEdit && (
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleModuleEdit(moduleIndex, module.title); }}>
                   <Edit2 className="h-4 w-4 mr-2" />Rename module
                 </DropdownMenuItem>
-                {onDeleteModule && (
+                  )}
+                  {onDeleteModule && canDelete && (
                   <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteModule(moduleIndex, e); }} className="text-red-600 focus:text-red-600">
                     <Trash2 className="h-4 w-4 mr-2" />Delete module
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
           </div>
           {/* Chevron for expand/collapse */}
           <div className="flex items-center justify-center w-6 h-6">
@@ -415,7 +426,7 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
             <Accordion type="multiple" value={openLessons.filter((lesson: string) => module.lessons?.some((l: any) => l.slug || l.title === lesson))} onValueChange={(value) => { setOpenLessons(value); }}>
               <div className="flex flex-col gap-2">
                 {module.lessons && module.lessons.map((lesson: any, lessonIndex: number) => (
-                  <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} courseId={courseId} />
+                  <LessonItem key={`${moduleIndex}-${lessonIndex}-${lesson.slug || lesson.title}`} lesson={lesson} lessonIndex={lessonIndex} moduleIndex={moduleIndex} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} onAddFile={onAddFile} onDeleteLesson={onDeleteLesson} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} handleDeleteFile={handleDeleteFile} courseId={courseId} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />
                 ))}
               </div>
             </Accordion>
@@ -431,6 +442,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
   const router = useRouter();
   const { data: manifest, isLoading, error } = useManifest(courseId);
+  const { canCreate, canEdit, canDelete } = usePermission("Course", "Content");
   const [openModules, setOpenModules] = useState<string[]>([]);
   const [openLessons, setOpenLessons] = useState<string[]>([]);
   const [editingModule, setEditingModule] = useState<number | null>(null);
@@ -579,7 +591,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
             <span className="font-semibold text-sm">{manifest?.title || 'Course Content'}</span>
           </div>
           <div className="flex items-center gap-1">
-            {onAddModule && (
+            {onAddModule && canCreate && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button 
@@ -652,7 +664,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
               <SortableContext items={manifest.modules.map((_: any, index: number) => `module-${index}`)} strategy={verticalListSortingStrategy}>
                 <Accordion type="multiple" value={openModules} onValueChange={handleModuleValueChange}>
                   {manifest.modules.map((module: any, moduleIndex: number) => (
-                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} courseId={courseId} />
+                    <ModuleAccordion key={`module-${module.slug || module.title}`} module={module} moduleIndex={moduleIndex} openLessons={openLessons} setOpenLessons={setOpenLessons} onAddLesson={onAddLesson} onAddFile={onAddFile} onSelectFile={onSelectFile} onDeleteFile={onDeleteFile} selectedFile={selectedFile} editingLesson={editingLesson} editValue={editValue} handleLessonEdit={handleLessonEdit} handleSaveTitle={handleSaveTitle} handleCancelEdit={handleCancelEdit} setEditValue={setEditValue} handleDeleteLesson={handleDeleteLesson} editingModule={editingModule} handleModuleEdit={handleModuleEdit} onDeleteModule={onDeleteModule} handleDeleteModule={handleDeleteModule} onDeleteLesson={onDeleteLesson} handleDeleteFile={handleDeleteFile} courseId={courseId} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />
                   ))}
                 </Accordion>
               </SortableContext>
@@ -664,7 +676,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">No Course Content Yet</h3>
               <p className="text-sm text-gray-500 mb-4">This course doesn't have any modules or lessons yet.</p>
-              {onAddModule && (
+              {onAddModule && canCreate && (
                 <Button variant="outline" size="sm" className="mt-4" onClick={onAddModule}>
                   <Plus className="size-3 mr-2" />Create First Module
                 </Button>

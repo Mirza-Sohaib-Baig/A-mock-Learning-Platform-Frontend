@@ -1,4 +1,5 @@
 import { InstructorOnlyRoute } from "@/components/auth/protected-route";
+import { InstructorRouteGuard } from "@/components/guards/instructor-route-guard";
 import { InstructorSidebar } from "./_components/instructor-sidebar";
 
 export default function InstructorDashboardLayout({
@@ -8,6 +9,7 @@ export default function InstructorDashboardLayout({
 }) {
   return (
     <InstructorOnlyRoute>
+      <InstructorRouteGuard>
       <div className="flex h-screen bg-background">
         {/* sidebar */}
         <InstructorSidebar />
@@ -16,6 +18,7 @@ export default function InstructorDashboardLayout({
           {children}
         </main>
       </div>
+      </InstructorRouteGuard>
     </InstructorOnlyRoute>
   );
 }
