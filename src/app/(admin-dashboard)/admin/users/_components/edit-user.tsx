@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useRoles } from "@/hooks/use-roles";
+import { RoleMultiSelect } from "./role-multi-select";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
 import { isSuperadminRole } from "@/lib/role-utils";
@@ -97,7 +98,7 @@ export function EditUser({
       phoneNumber: "",
       department: "",
       joinDate: undefined,
-      roleId: "",
+      roleIds: [],
       status: "active",
       organizationId: "",
     },
@@ -115,21 +116,18 @@ export function EditUser({
         `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
         "";
 
-      // Determine roleId from various possible sources
-      let roleId = user?.roleId || "";
+      // Determine roleIds from various possible sources
+      let roleIds: string[] = [];
 
-      // If roleId is not available, try to find it from roles array
-      if (!roleId && user?.roles && user.roles.length > 0) {
-        roleId = user.roles[0].id;
-        console.log("EditUser - Found roleId from roles array:", roleId);
+      // If roles array is available, use it (preferred - supports multiple roles)
+      if (user?.roles && user.roles.length > 0) {
+        roleIds = user.roles.map((role) => role.id).filter((id): id is string => !!id);
+        console.log("EditUser - Found roleIds from roles array:", roleIds);
       }
-
-      // If still no roleId but we have roleName, we'll need to find the role by name
-      if (!roleId && user?.roleName) {
-        console.log(
-          "EditUser - Have roleName but no roleId, will need to find role by name:",
-          user.roleName
-        );
+      // Fallback to single roleId if roles array is not available
+      else if (user?.roleId) {
+        roleIds = [user.roleId];
+        console.log("EditUser - Using single roleId:", user.roleId);
       }
 
       // Convert status to proper format (1/0 -> active/inactive)
@@ -168,15 +166,15 @@ export function EditUser({
         phoneNumber: user?.phoneNumber || "",
         department: user?.department || "",
         joinDate: joinDate,
-        roleId: roleId,
+        roleIds: roleIds,
         status: status,
         organizationId: currentOrganizationId,
       };
 
       console.log("EditUser - Form data to set:", formData);
       console.log(
-        "EditUser - Role debugging - roleId:",
-        roleId,
+        "EditUser - Role debugging - roleIds:",
+        roleIds,
         "roleName:",
         user?.roleName,
         "roles array:",
@@ -186,8 +184,8 @@ export function EditUser({
     }
   }, [user, open, form]);
 
-  // Watch for roleId changes to show/hide assigned tier field
-  const selectedRoleId = form.watch("roleId");
+  // Watch for roleIds changes (not used for tier in edit mode, but kept for consistency)
+  const selectedRoleIds = form.watch("roleIds");
 
   // Fetch roles when dialog opens
   useEffect(() => {
@@ -196,7 +194,7 @@ export function EditUser({
     }
   }, [open, refetchRoles]);
 
-  // Find roleId by roleName when roles are loaded
+  // Find roleIds by roleName when roles are loaded (fallback for backward compatibility)
   useEffect(() => {
     if (
       open &&
@@ -204,16 +202,17 @@ export function EditUser({
       roles.length > 0 &&
       user?.roleName &&
       !user?.roleId &&
-      !user?.roles
+      !user?.roles &&
+      (!selectedRoleIds || selectedRoleIds.length === 0)
     ) {
       // Find role by name
       const matchingRole = roles.find((role) => role.name === user.roleName);
       if (matchingRole) {
         console.log("EditUser - Found matching role by name:", matchingRole);
-        form.setValue("roleId", matchingRole.id);
+        form.setValue("roleIds", [matchingRole.id]);
       }
     }
-  }, [open, roles, user?.roleName, user?.roleId, user?.roles, form]);
+  }, [open, roles, user?.roleName, user?.roleId, user?.roles, form, selectedRoleIds]);
 
   // Debug logging
   useEffect(() => {
@@ -228,7 +227,7 @@ export function EditUser({
       console.log("EditUser - user.roles:", user?.roles);
       console.log("EditUser - available roles:", roles);
       console.log("EditUser - rolesLoading:", rolesLoading);
-      console.log("EditUser - current form roleId:", form.getValues("roleId"));
+      console.log("EditUser - current form roleIds:", form.getValues("roleIds"));
       console.log("EditUser - form values:", form.getValues());
     }
   }, [open, user, roles, rolesLoading, form]);
@@ -404,40 +403,22 @@ export function EditUser({
 
               <FormField
                 control={form.control}
-                name="roleId"
+                name="roleIds"
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Role
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled={isUpdating || rolesLoading}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
-                          <SelectValue
-                            placeholder={
-                              rolesLoading ? "Loading roles..." : "Select role"
-                            }
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {availableRoles && availableRoles.length > 0 ? (
-                          availableRoles.map((role) => (
-                            <SelectItem key={role.id} value={role.id}>
-                              {role.name || "Unnamed Role"}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="" disabled>
-                            {rolesLoading ? "Loading..." : "No roles available"}
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RoleMultiSelect
+                        roles={availableRoles || []}
+                        selectedIds={field.value || []}
+                        onSelectionChange={field.onChange}
+                        disabled={isUpdating || rolesLoading}
+                        error={form.formState.errors.roleIds?.message}
+                        placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

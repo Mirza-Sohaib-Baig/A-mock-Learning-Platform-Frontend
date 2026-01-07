@@ -206,3 +206,74 @@ export const canViewAnalytics = (user: User): boolean => {
     isAdminRole(user.roles)
   );
 };
+
+/**
+ * Role priority for multi-role selection
+ * Lower number = higher priority
+ */
+const rolePriority: Record<string, number> = {
+  'superadmin': 1,  // Highest priority
+  'admin': 2,
+  'instructor': 3,
+  'coach': 4,
+  'learner': 5,
+};
+
+/**
+ * Get priority for a role name
+ * Returns 999 for unknown roles (lowest priority)
+ */
+export const getRolePriority = (roleName: string): number => {
+  const normalized = roleName.toLowerCase();
+  return rolePriority[normalized] ?? 999; // Unknown roles get lowest priority
+};
+
+/**
+ * Count total permissions in a role
+ */
+export const countPermissions = (role: { permissions?: { [module: string]: { [functionName: string]: { [action: string]: boolean } } } }): number => {
+  if (!role.permissions) return 0;
+  
+  let count = 0;
+  for (const module in role.permissions) {
+    for (const func in role.permissions[module]) {
+      for (const action in role.permissions[module][func]) {
+        if (role.permissions[module][func][action] === true) {
+          count++;
+        }
+      }
+    }
+  }
+  return count;
+};
+
+/**
+ * Sort roles by priority (first by priority, then by permission count)
+ */
+export const sortRolesByPriority = <T extends { name: string; permissions?: { [module: string]: { [functionName: string]: { [action: string]: boolean } } } }>(roles: T[]): T[] => {
+  return [...roles].sort((a, b) => {
+    const priorityA = getRolePriority(a.name);
+    const priorityB = getRolePriority(b.name);
+    
+    // First sort by priority (lower number = higher priority)
+    if (priorityA !== priorityB) {
+      return priorityA - priorityB;
+    }
+    
+    // If same priority, sort by permission count (more permissions = higher priority)
+    const countA = countPermissions(a);
+    const countB = countPermissions(b);
+    return countB - countA; // Descending order
+  });
+};
+
+/**
+ * Get default role based on priority order
+ * Returns the first role after sorting by priority
+ */
+export const getDefaultRole = <T extends { id: string; name: string; permissions?: { [module: string]: { [functionName: string]: { [action: string]: boolean } } } }>(roles: T[]): T | null => {
+  if (!roles || roles.length === 0) return null;
+  
+  const sorted = sortRolesByPriority(roles);
+  return sorted[0] || null;
+};

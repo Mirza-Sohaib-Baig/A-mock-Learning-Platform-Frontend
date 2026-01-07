@@ -7,10 +7,28 @@ type SidebarState = {
   isProfileMode: boolean;
   isImportMode: boolean;
   originalMenues: Menu[];
+  selectedRoleId: string | null;
   toggleSidebar: () => void;
   setMenues: (menues: SidebarState["menues"]) => void;
   setProfileMode: (isProfileMode: boolean) => void;
   setImportMode: (isImportMode: boolean) => void;
+  setSelectedRoleId: (roleId: string | null) => void;
+};
+
+// Get selected role ID from localStorage
+const getStoredSelectedRoleId = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('selectedRoleId');
+};
+
+// Save selected role ID to localStorage
+const saveSelectedRoleId = (roleId: string | null) => {
+  if (typeof window === 'undefined') return;
+  if (roleId) {
+    localStorage.setItem('selectedRoleId', roleId);
+  } else {
+    localStorage.removeItem('selectedRoleId');
+  }
 };
 
 export const useSidebar = create<SidebarState>((set, get) => ({
@@ -19,6 +37,7 @@ export const useSidebar = create<SidebarState>((set, get) => ({
   isProfileMode: false,
   isImportMode: false,
   originalMenues: [],
+  selectedRoleId: getStoredSelectedRoleId(),
   toggleSidebar: () => set((state) => ({ isCollapsed: !state.isCollapsed })),
   setMenues: (menues: SidebarState["menues"]) => {
     const { isProfileMode, isImportMode } = get();
@@ -62,5 +81,9 @@ export const useSidebar = create<SidebarState>((set, get) => ({
       // Restore original menus
       set({ isImportMode: false, menues: originalMenues });
     }
+  },
+  setSelectedRoleId: (roleId: string | null) => {
+    saveSelectedRoleId(roleId);
+    set({ selectedRoleId: roleId });
   },
 }));

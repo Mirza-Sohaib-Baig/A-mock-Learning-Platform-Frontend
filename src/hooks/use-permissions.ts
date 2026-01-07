@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
 import {
   checkPermission,
   checkAnyPermission,
@@ -17,6 +18,7 @@ import { getDashboardRouteFromWhoami } from "@/lib/whoami-permissions";
  */
 export function usePermissions() {
   const { user, whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
 
   // For backward compatibility, keep old permissions structure
   // But prefer whoami structure for new functionality
@@ -66,7 +68,7 @@ export function usePermissions() {
   const getDashboardRouteForUser = (): string | null => {
     // Prefer new whoami structure
     if (whoamiUser) {
-      return getDashboardRouteFromWhoami(whoamiUser);
+      return getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
     }
     
     // Fallback to old structure (for backward compatibility)

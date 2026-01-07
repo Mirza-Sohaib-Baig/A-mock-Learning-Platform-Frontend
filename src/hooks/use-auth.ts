@@ -28,6 +28,7 @@ import { useSidebar } from "./use-sidebar";
 import { useUser } from "./use-user";
 import { WhoamiResponse } from "@/types/whoami";
 import type { AuthUser } from "@/types/auth";
+import { getDefaultRole, sortRolesByPriority } from "@/lib/role-utils";
 
 interface AuthState {
   user: User | null;
@@ -44,6 +45,7 @@ export function useAuth() {
   const setUser = useUser((state) => state.setUser);
   const clearUser = useUser((state) => state.clearUser);
   const setMenues = useSidebar((state) => state.setMenues);
+  const { selectedRoleId, setSelectedRoleId } = useSidebar();
   const pathname = usePathname();
 
   const [authState, setAuthState] = useState<AuthState>({
@@ -97,8 +99,28 @@ export function useAuth() {
           };
           setUser(authUser);
 
-          // Generate menu based on new whoami permissions
-          const dynamicMenu = generateMenuFromWhoami(whoamiData);
+          // Determine selected role ID
+          let finalSelectedRoleId: string | null = selectedRoleId;
+          
+          // Check if stored role ID is still valid
+          if (finalSelectedRoleId) {
+            const roleExists = whoamiData.roles.some(r => r.id === finalSelectedRoleId);
+            if (!roleExists) {
+              finalSelectedRoleId = null; // Invalid role, reset
+            }
+          }
+          
+          // If no valid selected role, determine default based on priority
+          if (!finalSelectedRoleId && whoamiData.roles.length > 0) {
+            const defaultRole = getDefaultRole(whoamiData.roles);
+            if (defaultRole) {
+              finalSelectedRoleId = defaultRole.id;
+              setSelectedRoleId(finalSelectedRoleId);
+            }
+          }
+
+          // Generate menu based on new whoami permissions with selected role
+          const dynamicMenu = generateMenuFromWhoami(whoamiData, finalSelectedRoleId);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
@@ -146,6 +168,8 @@ export function useAuth() {
 
       // Clear all authentication state immediately
       localStorage.removeItem("access_token");
+      localStorage.removeItem("hasMultipleRoles");
+      localStorage.removeItem("selectedRoleId");
       clearUser();
       setAuthState({
         user: null,
@@ -171,6 +195,8 @@ export function useAuth() {
       console.error("Error during logout:", error);
       // Force clear everything even if there's an error
       localStorage.removeItem("access_token");
+      localStorage.removeItem("hasMultipleRoles");
+      localStorage.removeItem("selectedRoleId");
       sessionStorage.clear();
       router.push("/signin");
     }
@@ -248,8 +274,28 @@ export function useAuth() {
           };
           setUser(authUser);
 
-          // Generate menu based on new whoami permissions
-          const dynamicMenu = generateMenuFromWhoami(whoamiData);
+          // Determine selected role ID
+          let finalSelectedRoleId: string | null = selectedRoleId;
+          
+          // Check if stored role ID is still valid
+          if (finalSelectedRoleId) {
+            const roleExists = whoamiData.roles.some(r => r.id === finalSelectedRoleId);
+            if (!roleExists) {
+              finalSelectedRoleId = null; // Invalid role, reset
+            }
+          }
+          
+          // If no valid selected role, determine default based on priority
+          if (!finalSelectedRoleId && whoamiData.roles.length > 0) {
+            const defaultRole = getDefaultRole(whoamiData.roles);
+            if (defaultRole) {
+              finalSelectedRoleId = defaultRole.id;
+              setSelectedRoleId(finalSelectedRoleId);
+            }
+          }
+
+          // Generate menu based on new whoami permissions with selected role
+          const dynamicMenu = generateMenuFromWhoami(whoamiData, finalSelectedRoleId);
           setMenues(dynamicMenu);
 
           setAuthState((prev) => ({
@@ -279,7 +325,7 @@ export function useAuth() {
     };
 
     fetchUserData();
-  }, [pathname, setUser, setMenues]);
+  }, [pathname, setUser, setMenues, selectedRoleId, setSelectedRoleId]);
 
   // Initialize auth state only once
   useEffect(() => {
@@ -303,7 +349,7 @@ export function useAuth() {
    */
   const getDashboardRouteForUser = (): string | null => {
     if (!authState.whoamiUser) return null;
-    return getDashboardRouteFromWhoami(authState.whoamiUser);
+    return getDashboardRouteFromWhoami(authState.whoamiUser, selectedRoleId);
   };
 
   /**
@@ -337,5 +383,9 @@ export function useAuth() {
         : false,
     getUserOrganizationIds: () =>
       authState.user ? getUserOrganizationIds(authState.user) : [],
+    // Expose whoamiUser for role selector
+    whoamiUser: authState.whoamiUser,
+    // Expose isLoading for loading states
+    isLoading: authState.isLoading,
   };
 }

@@ -9,7 +9,7 @@ export interface CreateUserRequest {
   phoneNumber: string;
   department: string;
   joinDate: string;
-  roleId: string;
+  roleIds: string[];  // Array of role UUIDs
   assignedTier: string;
   organizationId?: string;  // For super admin to associate user with organization
 }
@@ -20,7 +20,8 @@ export interface UpdateUserRequest {
   phoneNumber?: string;
   department?: string;
   joinDate?: string;
-  roleId?: string;
+  roleIds?: string[];  // Array of role UUIDs (preferred)
+  roleId?: string;  // Single role for backward compatibility
   status?: string;
   organizationId?: string;  // For super admin to associate user with organization
 }

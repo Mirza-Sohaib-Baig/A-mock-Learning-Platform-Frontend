@@ -8,7 +8,7 @@ interface ValidationErrors {
 
 interface UseRoleFormValidationProps {
   roleName: string;
-  baseRoleId?: string;
+  baseRoleIds?: string[];
   organizationId?: string;
   mode?: "create" | "edit";
   isSuperadmin?: boolean;
@@ -16,7 +16,7 @@ interface UseRoleFormValidationProps {
 
 export function useRoleFormValidation({ 
   roleName, 
-  baseRoleId = "", 
+  baseRoleIds = [], 
   organizationId = "",
   mode = "create",
   isSuperadmin = false,
@@ -45,9 +45,9 @@ export function useRoleFormValidation({
     return undefined;
   }, []);
 
-  const validateBaseRole = useCallback((id: string, isCreateMode: boolean): string | undefined => {
+  const validateBaseRole = useCallback((ids: string[], isCreateMode: boolean): string | undefined => {
     // Base role is only required in create mode
-    if (isCreateMode && !id.trim()) {
+    if (isCreateMode && (!ids || ids.length === 0)) {
       return "Base role is required";
     }
     return undefined;
@@ -63,7 +63,7 @@ export function useRoleFormValidation({
 
   const validateForm = useCallback((): boolean => {
     const roleNameError = validateRoleName(roleName);
-    const baseRoleError = mode === "create" ? validateBaseRole(baseRoleId, true) : undefined;
+    const baseRoleError = mode === "create" ? validateBaseRole(baseRoleIds, true) : undefined;
     const organizationError = validateOrganization(organizationId, mode === "create", isSuperadmin);
     
     const newErrors: ValidationErrors = {};
@@ -79,7 +79,7 @@ export function useRoleFormValidation({
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [roleName, baseRoleId, organizationId, mode, isSuperadmin, validateRoleName, validateBaseRole, validateOrganization]);
+  }, [roleName, baseRoleIds, organizationId, mode, isSuperadmin, validateRoleName, validateBaseRole, validateOrganization]);
 
   const clearErrors = useCallback(() => {
     setErrors({});
