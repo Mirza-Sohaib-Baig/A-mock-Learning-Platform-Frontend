@@ -42,7 +42,7 @@ export function ReportsList({ reports }: ReportsListProps) {
   const deleteReportMutation = useDeleteReport();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [reportToDelete, setReportToDelete] = useState<string | null>(null);
-  const { canView, canDelete } = usePermission("Report", "Reports");
+  const { canView, canDelete } = usePermission("Reports", "Report");
 
   const handleView = (reportId: string) => {
     router.push(`/admin/reports/${reportId}`);

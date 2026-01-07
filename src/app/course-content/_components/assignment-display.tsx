@@ -29,6 +29,9 @@ import {
 import { AssignmentFileUpload } from "./assignment-file-upload";
 import { AssignmentSubmission } from "./assignment-submission-form";
 import { AssignmentTextSubmission } from "./assignment-text-submission";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface AssignmentItem {
   id?: string;
@@ -98,6 +101,9 @@ export function AssignmentDisplay({
   canGoNext = false,
   canGoPrevious = false,
 }: AssignmentDisplayProps) {
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canSubmitAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "Submit", selectedRoleId);
   const { isFocusMode, setIsFocusMode } = useFocusMode();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSubmissionForm, setShowSubmissionForm] = useState(false);
@@ -1377,15 +1383,19 @@ export function AssignmentDisplay({
                         Not Submitted
                       </span>
                     </div>
-                    <Button
-                      onClick={() => setShowSubmissionForm(true)}
-                      className="px-8"
-                    >
-                      Start Assignment
-                    </Button>
-                    <p className="text-sm text-gray-600 mt-2">
-                      Click to begin working on this assignment
-                    </p>
+                    {canSubmitAssignment && (
+                      <>
+                        <Button
+                          onClick={() => setShowSubmissionForm(true)}
+                          className="px-8"
+                        >
+                          Start Assignment
+                        </Button>
+                        <p className="text-sm text-gray-600 mt-2">
+                          Click to begin working on this assignment
+                        </p>
+                      </>
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -1393,7 +1403,7 @@ export function AssignmentDisplay({
           )}
 
           {/* Start Assignment Button (fallback if no submission stats) */}
-          {!submissionStats && items.length > 0 && !showSubmissionForm && (
+          {!submissionStats && items.length > 0 && !showSubmissionForm && canSubmitAssignment && (
             <div className="text-center py-8">
               <Button
                 onClick={() => setShowSubmissionForm(true)}

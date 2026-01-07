@@ -32,7 +32,7 @@ export function InstructorCoursesFilters({
 }: InstructorCoursesFiltersProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const router = useRouter();
-  const { canCreate } = usePermission("Course", "Courses");
+  const { canCreate } = usePermission("Courses", "Course");
 
   const handleImportCourse = () => {
     router.push('/instructor/courses/import');

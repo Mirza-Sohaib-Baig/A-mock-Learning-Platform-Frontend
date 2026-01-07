@@ -30,8 +30,16 @@ import { DuplicateExamDialog } from "./_components/duplicate-exam-dialog";
 import { ExamCard } from "./_components/exam-card";
 import { ExamsHeader } from "./_components/exams-header";
 import { ExamsFilterPanel } from "./_components/exams-filter-panel";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 export default function ExamsPage() {
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canGradeAssessment = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Grade", selectedRoleId);
+  const canGradeAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "Grade", selectedRoleId);
+  
   const [activeTab, setActiveTab] = useState<"all" | "submissions" | "assignment-submissions">("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [submissionPage, setSubmissionPage] = useState(1);
@@ -102,6 +110,16 @@ export default function ExamsPage() {
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedValue, appliedFilters]);
+
+  // Reset to "all" tab if current tab becomes unavailable due to permissions
+  useEffect(() => {
+    if (activeTab === "submissions" && !canGradeAssessment) {
+      setActiveTab("all");
+    }
+    if (activeTab === "assignment-submissions" && !canGradeAssignment) {
+      setActiveTab("all");
+    }
+  }, [activeTab, canGradeAssessment, canGradeAssignment]);
 
   // Update submission filters when debounced search or page changes
   useEffect(() => {
@@ -339,28 +357,32 @@ export default function ExamsPage() {
               >
                 All Assessments
               </button>
-              <button
-                onClick={() => setActiveTab("submissions")}
-                className={[
-                  "px-6 py-2 text-sm font-medium rounded-md transition-colors",
-                  activeTab === "submissions"
-                    ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
-                    : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
-                ].join(" ")}
-              >
-                Learner Submissions
-              </button>
-              <button
-                onClick={() => setActiveTab("assignment-submissions")}
-                className={[
-                  "px-6 py-2 text-sm font-medium rounded-md transition-colors",
-                  activeTab === "assignment-submissions"
-                    ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
-                    : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
-                ].join(" ")}
-              >
-                Assignment Submissions
-              </button>
+              {canGradeAssessment && (
+                <button
+                  onClick={() => setActiveTab("submissions")}
+                  className={[
+                    "px-6 py-2 text-sm font-medium rounded-md transition-colors",
+                    activeTab === "submissions"
+                      ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+                      : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
+                  ].join(" ")}
+                >
+                  Learner Submissions
+                </button>
+              )}
+              {canGradeAssignment && (
+                <button
+                  onClick={() => setActiveTab("assignment-submissions")}
+                  className={[
+                    "px-6 py-2 text-sm font-medium rounded-md transition-colors",
+                    activeTab === "assignment-submissions"
+                      ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+                      : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
+                  ].join(" ")}
+                >
+                  Assignment Submissions
+                </button>
+              )}
             </div>
           </div>
 

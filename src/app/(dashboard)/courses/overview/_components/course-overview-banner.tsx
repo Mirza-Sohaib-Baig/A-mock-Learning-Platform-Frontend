@@ -6,6 +6,9 @@ import { Eye, Heart, Share2, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface CourseOverviewBannerProps {
   title: string;
@@ -31,6 +34,10 @@ export function CourseOverviewBanner({
   course,
 }: CourseOverviewBannerProps) {
   const [like, setLike] = useState(false);
+  // Check if user has permission to enroll in courses
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canEnroll = hasWhoamiPermission(whoamiUser, "Courses", "Course", "Enroll", selectedRoleId);
 
   return (
     <div className="bg-linear-to-t from-indigo-600 to-blue-500 min-h-[430px] px-6 py-10 flex flex-col">
@@ -52,9 +59,11 @@ export function CourseOverviewBanner({
             </div>
             {/* cta buttons */}
             <div className="flex gap-2 mt-4 items-center flex-wrap">
-              <Button size="lg" asChild>
-                <Link href={`/course-content/${courseId}`}>Get Started</Link>
-              </Button>
+              {canEnroll && (
+                <Button size="lg" asChild>
+                  <Link href={`/course-content/${courseId}`}>Get Started</Link>
+                </Button>
+              )}
               <Button
                 size="icon"
                 variant="secondary"

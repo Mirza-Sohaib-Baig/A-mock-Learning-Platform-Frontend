@@ -103,12 +103,12 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
 
   // Instructor Dashboard Menu Items - Separate from admin for proper paths
   if (isInstructorDashboard) {
-    // Users - Only show if user has User.Account.View (for managing students)
-    if (hasWhoamiPermission(user, "User", "Account", "View", finalSelectedRoleId)) {
+    // Users - Only show if user has Users.Account.View (for managing students)
+    if (hasWhoamiPermission(user, "Users", "Account", "View", finalSelectedRoleId)) {
       const userChildren: MenuItem[] = [];
 
       // Add "Manage Students" if user can view accounts
-      if (hasWhoamiPermission(user, "User", "Account", "View", finalSelectedRoleId)) {
+      if (hasWhoamiPermission(user, "Users", "Account", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Manage Students",
           path: "/instructor/users",
@@ -116,8 +116,8 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       }
 
       // Add "Student Progress" if user can view progress (check for progress-related permissions)
-      if (hasWhoamiPermission(user, "User", "Progress", "View", finalSelectedRoleId) || 
-          hasWhoamiPermission(user, "Learner", "Progress", "View", finalSelectedRoleId)) {
+      // Note: Progress permission might be under Users.Profile or a separate function
+      if (hasWhoamiPermission(user, "Users", "Profile", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Student Progress",
           path: "/instructor/users/progress",
@@ -198,12 +198,12 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
 
   // Admin/Superadmin Dashboard Menu Items
   if (isSuperadminDashboard || isAdminDashboard) {
-    // Users - Check User module View permissions
+    // Users - Check Users module View permissions
     if (canViewUsers(user, finalSelectedRoleId)) {
       const userChildren: MenuItem[] = [];
 
       // Add "Manage Users" if user can view accounts
-      if (hasWhoamiPermission(user, "User", "Account", "View", finalSelectedRoleId)) {
+      if (hasWhoamiPermission(user, "Users", "Account", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Manage Users",
           path: "/admin/users",
@@ -211,7 +211,7 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       }
 
       // Add "Roles & Permissions" if user can view roles
-      if (hasWhoamiPermission(user, "User", "Roles", "View", finalSelectedRoleId)) {
+      if (hasWhoamiPermission(user, "Users", "Roles", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Roles & Permissions",
           path: "/admin/users/roles-permissions",
@@ -318,8 +318,9 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       });
     }
 
-    // Assessments - Check Assessment.Assessments.View or Assessment.Quizzes.View
-    if (canViewAssessments(user, finalSelectedRoleId) || hasWhoamiPermission(user, "Assessment", "Quizzes", "View", finalSelectedRoleId)) {
+    // Assessments - Check Assessments.Assessment.View or Assessments.Assignment.View
+    if (canViewAssessments(user, finalSelectedRoleId) || 
+        hasWhoamiPermission(user, "Assessments", "Assignment", "View", finalSelectedRoleId)) {
       menuItems.push({
         name: "Assessments",
         icon: "FileText",
@@ -348,12 +349,12 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
 
   // Custom Role Dashboard Menu Items - Permissions-based menu generation
   if (isCustomRole) {
-    // Users - Check User module View permissions
+    // Users - Check Users module View permissions
     if (canViewUsers(user, finalSelectedRoleId)) {
       const userChildren: MenuItem[] = [];
 
       // Add "Manage Users" if user can view accounts
-      if (hasWhoamiPermission(user, "User", "Account", "View", finalSelectedRoleId)) {
+      if (hasWhoamiPermission(user, "Users", "Account", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Manage Users",
           path: "/dashboard/users",
@@ -361,7 +362,7 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       }
 
       // Add "Roles & Permissions" if user can view roles
-      if (hasWhoamiPermission(user, "User", "Roles", "View", finalSelectedRoleId)) {
+      if (hasWhoamiPermission(user, "Users", "Roles", "View", finalSelectedRoleId)) {
         userChildren.push({
           name: "Roles & Permissions",
           path: "/dashboard/users/roles-permissions",

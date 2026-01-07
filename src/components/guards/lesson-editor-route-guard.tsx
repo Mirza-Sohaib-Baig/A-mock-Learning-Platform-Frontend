@@ -15,9 +15,9 @@ export function LessonEditorRouteGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const hasRedirected = useRef(false);
 
-  // Check if user has Course.Content.View permission
+  // Check if user has Courses.Content.View permission
   const hasPermission = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "Course", "Content", "View")
+    ? hasWhoamiPermission(whoamiUser, "Courses", "Content", "View")
     : false;
 
   // Handle unauthenticated redirect

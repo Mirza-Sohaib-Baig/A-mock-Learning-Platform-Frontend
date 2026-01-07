@@ -35,8 +35,8 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const deleteCourseMutation = useDeleteCourse();
-  const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
-  const { canEdit: canEditContent } = usePermission("Course", "Content");
+  const { canView, canEdit, canDelete } = usePermission("Courses", "Course");
+  const { canEdit: canEditContent } = usePermission("Courses", "Content");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();

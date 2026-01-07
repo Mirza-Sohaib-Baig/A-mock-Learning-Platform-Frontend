@@ -32,7 +32,7 @@ function LoadingSkeleton() {
 export default function UserInformationPage() {
   const { data: profile, isLoading, error } = useProfile();
   const user = useUser((state) => state.user);
-  const { canEdit } = usePermission("User", "Profile");
+  const { canEdit } = usePermission("Users", "Profile");
   
   // Check if user is admin
   const learnerRoles = ["Learner", "Student", "learner", "student"];

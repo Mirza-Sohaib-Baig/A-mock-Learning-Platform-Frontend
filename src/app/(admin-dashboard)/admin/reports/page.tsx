@@ -18,7 +18,7 @@ import { usePermission } from "@/hooks/use-permission";
 
 export default function ReportsPage() {
   const router = useRouter();
-  const { canCreate } = usePermission("Report", "Reports");
+  const { canCreate } = usePermission("Reports", "Report");
   
   // Fetch real reports data
   const { data: reportsResponse, isLoading: isLoadingReports } = useReports();

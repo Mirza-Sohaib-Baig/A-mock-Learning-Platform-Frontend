@@ -19,6 +19,9 @@ import { useEvent } from "@/hooks/use-events";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Filter } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 type EventTypeFilter = "all" | "coach" | "webinar" | "group coaching";
 type CoachFilter = "all" | "learner" | "instructor" | "company admin";
@@ -636,6 +639,9 @@ function formatTimeRemaining(totalMinutes: number, isUntilStart: boolean): strin
 function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCardType; ctaLabel: string; isCompleted: boolean; onBookNow?: (event: EventCardType) => void }) {
   const router = useRouter();
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canRegister = hasWhoamiPermission(whoamiUser, "Events", "Event", "Register", selectedRoleId);
   
   const { date, time } = useMemo(() => {
     try {
@@ -759,7 +765,7 @@ function EventCard({ event, ctaLabel, isCompleted, onBookNow }: { event: EventCa
                 {timeRemainingInfo && (
                   <div className="text-xs md:text-sm text-gray-400">{timeRemainingInfo.message}</div>
                 )}
-                {event.registrationRequired && (
+                {event.registrationRequired && canRegister && (
                   <Button 
                     size="default" 
                     className="mt-2 w-36 justify-center text-white border-0 transition-colors bg-gradient-to-t from-[#A259FF] to-[#46C6F9] hover:from-[#9147FF] hover:to-[#3BB5E8] disabled:opacity-50 disabled:cursor-not-allowed"

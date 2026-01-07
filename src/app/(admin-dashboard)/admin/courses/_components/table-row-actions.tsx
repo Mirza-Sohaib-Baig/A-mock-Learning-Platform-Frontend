@@ -33,8 +33,8 @@ export function TableRowActions({ course, onDeleted, onEdit }: TableRowActionsPr
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
-  const { canEdit: canEditContent } = usePermission("Course", "Content");
+  const { canView, canEdit, canDelete } = usePermission("Courses", "Course");
+  const { canEdit: canEditContent } = usePermission("Courses", "Content");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();

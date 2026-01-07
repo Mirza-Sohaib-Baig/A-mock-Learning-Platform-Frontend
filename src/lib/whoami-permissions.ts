@@ -161,9 +161,9 @@ export function getDashboardRouteFromWhoami(
  */
 export function canViewUsers(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
   return (
-    hasWhoamiPermission(user, "User", "Account", "View", selectedRoleId) ||
-    hasWhoamiPermission(user, "User", "Profile", "View", selectedRoleId) ||
-    hasWhoamiPermission(user, "User", "Roles", "View", selectedRoleId)
+    hasWhoamiPermission(user, "Users", "Account", "View", selectedRoleId) ||
+    hasWhoamiPermission(user, "Users", "Profile", "View", selectedRoleId) ||
+    hasWhoamiPermission(user, "Users", "Roles", "View", selectedRoleId)
   );
 }
 
@@ -172,7 +172,7 @@ export function canViewUsers(user: WhoamiResponse | null, selectedRoleId?: strin
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewCourses(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Course", "Courses", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Courses", "Course", "View", selectedRoleId);
 }
 
 /**
@@ -180,20 +180,20 @@ export function canViewCourses(user: WhoamiResponse | null, selectedRoleId?: str
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewAssessments(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Assessment", "Assessments", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Assessments", "Assessment", "View", selectedRoleId);
 }
 
 /**
  * Check if user can view Resources module
  * Supports both permission patterns:
- * - Resource.Resources.View (for admin/learner)
- * - Course.Resources.View (for instructors)
+ * - Resources.Resource.View (for admin/learner)
+ * - Courses.Content.View (for instructors - Content is used for resources)
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewResources(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
   return (
-    hasWhoamiPermission(user, "Resource", "Resources", "View", selectedRoleId) ||
-    hasWhoamiPermission(user, "Course", "Resources", "View", selectedRoleId)
+    hasWhoamiPermission(user, "Resources", "Resource", "View", selectedRoleId) ||
+    hasWhoamiPermission(user, "Courses", "Content", "View", selectedRoleId)
   );
 }
 
@@ -202,7 +202,7 @@ export function canViewResources(user: WhoamiResponse | null, selectedRoleId?: s
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewEvents(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Event", "Events", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Events", "Event", "View", selectedRoleId);
 }
 
 /**
@@ -210,15 +210,16 @@ export function canViewEvents(user: WhoamiResponse | null, selectedRoleId?: stri
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewReports(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Report", "Reports", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Reports", "Report", "View", selectedRoleId);
 }
 
 /**
  * Check if user can view RRI module
+ * RRI is under Assessments module with RRI function
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewRRI(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "RRI", "RRI", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Assessments", "RRI", "View", selectedRoleId);
 }
 
 /**
@@ -226,7 +227,7 @@ export function canViewRRI(user: WhoamiResponse | null, selectedRoleId?: string 
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewOrganizations(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Organization", "Organization", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Organizations", "Organization", "View", selectedRoleId);
 }
 
 /**
@@ -275,21 +276,21 @@ export function canViewDashboard(user: WhoamiResponse | null, selectedRoleId?: s
 
 /**
  * Check if user can view their own profile
- * Uses User.Profile.View permission (not User.Account.View)
+ * Uses Users.Profile.View permission (not Users.Account.View)
  * This is the correct permission for viewing one's own profile
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewOwnProfile(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "User", "Profile", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Users", "Profile", "View", selectedRoleId);
 }
 
 /**
  * Check if user can edit their own profile
- * Uses User.Profile.Edit permission
+ * Uses Users.Profile.Update permission
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canEditOwnProfile(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "User", "Profile", "Edit", selectedRoleId);
+  return hasWhoamiPermission(user, "Users", "Profile", "Update", selectedRoleId);
 }
 
 /**
@@ -297,7 +298,7 @@ export function canEditOwnProfile(user: WhoamiResponse | null, selectedRoleId?: 
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewCaseManagement(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return hasWhoamiPermission(user, "Case", "CaseManagement", "View", selectedRoleId);
+  return hasWhoamiPermission(user, "Cases", "Case", "View", selectedRoleId);
 }
 
 /**

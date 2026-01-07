@@ -442,7 +442,7 @@ export function CourseContentSidebar({ courseId, onAddModule, onAddLesson, onAdd
   const { isCollapsed, toggleSidebar } = useCourseSidebar();
   const router = useRouter();
   const { data: manifest, isLoading, error } = useManifest(courseId);
-  const { canCreate, canEdit, canDelete } = usePermission("Course", "Content");
+  const { canCreate, canEdit, canDelete } = usePermission("Courses", "Content");
   const [openModules, setOpenModules] = useState<string[]>([]);
   const [openLessons, setOpenLessons] = useState<string[]>([]);
   const [editingModule, setEditingModule] = useState<number | null>(null);

@@ -75,7 +75,7 @@ export function InstructorSidebar() {
   
   // Check if user has permission to view profile/account settings
   const canViewProfile = whoamiUser
-    ? hasWhoamiPermission(whoamiUser, "User", "Profile", "View")
+    ? hasWhoamiPermission(whoamiUser, "Users", "Profile", "View")
     : false;
 
   const orgs = user?.userOrganizations || [];

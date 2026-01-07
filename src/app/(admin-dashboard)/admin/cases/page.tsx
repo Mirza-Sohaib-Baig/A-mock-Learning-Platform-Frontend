@@ -31,7 +31,7 @@ function CaseManagementPageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const limit = 10;
-  const { canCreate } = usePermission("Case", "CaseManagement");
+  const { canCreate } = usePermission("Cases", "Case");
 
   // Map tab to API status
   const apiStatus = useMemo(() => {

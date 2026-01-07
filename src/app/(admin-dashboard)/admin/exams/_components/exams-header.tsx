@@ -10,6 +10,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Search, ChevronDown, Filter} from "lucide-react";
 import { ExamType } from "@/types/exam-type";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface ExamsHeaderProps {
   searchQuery: string;
@@ -28,6 +31,9 @@ export function ExamsHeader({
   onFilterClick,
   hasActiveFilters = false,
 }: ExamsHeaderProps) {
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canCreate = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Create", selectedRoleId);
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
       {/* Search Bar */}
@@ -70,30 +76,32 @@ export function ExamsHeader({
         </Button>
 
         {/* Create Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="sm"
-            >
-              <span className="text-xs mr-2">Create</span>
-              <ChevronDown className="h-3 w-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICUM)}>
-              Practicum
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PROCTORED)}>
-              Proctored
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
-              Practice Assignment
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_POST_ASSESSMENT)}>
-              Pre/Post Assessment
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {canCreate && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+              >
+                <span className="text-xs mr-2">Create</span>
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICUM)}>
+                Practicum
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onCreateExam(ExamType.PROCTORED)}>
+                Proctored
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRACTICE_ASSIGNMENT)}>
+                Practice Assignment
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onCreateExam(ExamType.PRE_POST_ASSESSMENT)}>
+                Pre/Post Assessment
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </div>
   );

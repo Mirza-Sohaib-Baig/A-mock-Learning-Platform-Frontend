@@ -57,7 +57,7 @@ export function EventDetailContent({ basePath }: EventDetailContentProps) {
   const params = useParams();
   const router = useRouter();
   const eventId = params.id as string;
-  const { canEdit } = usePermission("Event", "Events");
+  const { canEdit } = usePermission("Events", "Event");
 
   const { data: event, isLoading, error } = useQuery({
     queryKey: ["event", eventId],

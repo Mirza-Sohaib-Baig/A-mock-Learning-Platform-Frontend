@@ -40,7 +40,7 @@ interface CasesTableProps {
 export function CasesTable({ cases, basePath = "/admin/cases" }: CasesTableProps) {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
-  const { canView, canEdit, canDelete } = usePermission("Case", "CaseManagement");
+  const { canView, canEdit, canDelete } = usePermission("Cases", "Case");
 
   const handleAddNote = (caseId: string) => {
     setSelectedCaseId(caseId);
