@@ -19,6 +19,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
 import { useAuth } from "@/hooks/use-auth";
@@ -46,7 +50,13 @@ const userInfoSchema = z.object({
       /^[a-zA-Z0-9_]+$/,
       "Username can only contain letters, numbers, and underscores"
     ),
-  phoneNumber: z.string().min(1, "Phone number is required"),
+  phoneNumber: z
+    .string()
+    .min(1, "Phone number is required")
+    .regex(
+      /^[0-9+\-()\s]*$/,
+      "Phone number can only contain numbers, +, -, (, and )"
+    ),
   timezone: z.string().min(1, "Timezone is required"),
 });
 
@@ -310,9 +320,14 @@ export function AccountInfoModal() {
                   <FormLabel>Phone Number</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter your phone number (e.g., +1234567890)"
+                      placeholder="Enter your phone number (e.g., +1 (234) 567-8900)"
                       type="tel"
                       {...field}
+                      onChange={(e) => {
+                        // Only allow numbers, +, -, (, and )
+                        const value = e.target.value.replace(/[^0-9+\-()\s]/g, '');
+                        field.onChange(value);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -324,22 +339,68 @@ export function AccountInfoModal() {
               control={form.control}
               name="timezone"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>Preferred Timezone</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select your timezone" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {timezoneOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value
+                            ? timezoneOptions.find(
+                                (option) => option.value === field.value
+                              )?.label
+                            : "Select your timezone"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0" align="start" onWheel={(e) => e.stopPropagation()}>
+                      <Command shouldFilter={true} filter={(value, search) => {
+                        if (!search) return 1;
+                        const searchLower = search.toLowerCase();
+                        const optionValue = value.toLowerCase();
+                        // Search in both value and label
+                        if (optionValue.includes(searchLower)) return 1;
+                        return 0;
+                      }}>
+                        <CommandInput placeholder="Search timezone..." className="h-9" />
+                        <div className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                          <CommandList>
+                            <CommandEmpty>No timezone found.</CommandEmpty>
+                            <CommandGroup>
+                              {timezoneOptions.map((option) => (
+                                <CommandItem
+                                  value={`${option.label} ${option.value}`}
+                                  key={option.value}
+                                  onSelect={() => {
+                                    field.onChange(option.value);
+                                  }}
+                                  className="cursor-pointer"
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4 shrink-0",
+                                      option.value === field.value
+                                        ? "opacity-100"
+                                        : "opacity-0"
+                                    )}
+                                  />
+                                  {option.label}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </div>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <p className="text-xs text-muted-foreground">
                     All dates and times will be displayed in your preferred timezone.
                   </p>

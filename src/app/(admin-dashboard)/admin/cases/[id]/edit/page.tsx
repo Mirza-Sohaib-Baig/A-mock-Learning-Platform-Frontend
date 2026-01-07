@@ -125,6 +125,7 @@ export default function EditCasePage({ params }: EditCasePageProps) {
               isSuperAdmin={isSuperAdmin}
               selectedOrganizationId={selectedOrganizationId}
               setSelectedOrganizationId={setSelectedOrganizationId}
+              onCancel={() => router.push("/admin/cases")}
             />
           </div>
         </div>
