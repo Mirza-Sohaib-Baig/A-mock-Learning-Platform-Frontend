@@ -6,6 +6,9 @@ import { Exam } from "@/types/exam";
 import { format } from "date-fns";
 import { Calendar, Clock, Edit, Loader2, Users } from "lucide-react";
 import { ExamStatusBadge } from "./exam-status-badge";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface ExamCardProps {
   exam: Exam;
@@ -24,6 +27,11 @@ export function ExamCard({
   isDeleting = false,
   isDuplicating = false,
 }: ExamCardProps) {
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canUpdate = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Update", selectedRoleId);
+  const canDelete = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Delete", selectedRoleId);
+  const canCreate = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Create", selectedRoleId);
   const formatDuration = (minutes: number) => {
     if (minutes < 60) {
       return `${minutes} minutes`;
@@ -111,52 +119,58 @@ export function ExamCard({
 
           {/* Column 3: Edit Button and Action Buttons */}
           <div className="flex-1 p-6 flex flex-col justify-between">
-            <div className="flex justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onEdit?.(exam)}
-                className="text-gray-600 hover:text-gray-900 h-8 px-2"
-                disabled={isAnyActionLoading}
-              >
-                <Edit className="h-3 w-3 mr-1" />
-                <span className="text-xs">Edit</span>
-              </Button>
-            </div>
+            {canUpdate && (
+              <div className="flex justify-end">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEdit?.(exam)}
+                  className="text-gray-600 hover:text-gray-900 h-8 px-2"
+                  disabled={isAnyActionLoading}
+                >
+                  <Edit className="h-3 w-3 mr-1" />
+                  <span className="text-xs">Edit</span>
+                </Button>
+              </div>
+            )}
 
             <div className="flex gap-2 mt-4 lg:mt-0">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onDuplicate?.(exam)}
-                className="px-4 flex-1"
-                disabled={isAnyActionLoading}
-              >
-                {isDuplicating ? (
-                  <>
-                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    <span className="text-xs">Duplicating...</span>
-                  </>
-                ) : (
-                  <span className="text-xs">Duplicate</span>
-                )}
-              </Button>
+              {canCreate && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onDuplicate?.(exam)}
+                  className="px-4 flex-1"
+                  disabled={isAnyActionLoading}
+                >
+                  {isDuplicating ? (
+                    <>
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      <span className="text-xs">Duplicating...</span>
+                    </>
+                  ) : (
+                    <span className="text-xs">Duplicate</span>
+                  )}
+                </Button>
+              )}
 
-              <Button
-                size="sm"
-                onClick={() => onDelete?.(exam)}
-                className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex-1"
-                disabled={isAnyActionLoading}
-              >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    <span className="text-xs">Deleting...</span>
-                  </>
-                ) : (
-                  <span className="text-xs">Delete</span>
-                )}
-              </Button>
+              {canDelete && (
+                <Button
+                  size="sm"
+                  onClick={() => onDelete?.(exam)}
+                  className={`bg-red-50 text-red-600 hover:bg-red-100 border-red-200 ${canCreate ? 'flex-1' : 'w-full'}`}
+                  disabled={isAnyActionLoading}
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      <span className="text-xs">Deleting...</span>
+                    </>
+                  ) : (
+                    <span className="text-xs">Delete</span>
+                  )}
+                </Button>
+              )}
             </div>
           </div>
         </div>

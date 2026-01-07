@@ -8,6 +8,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
   hasWhoamiPermission,
   getDashboardRouteFromWhoami,
+  canViewResources,
 } from "@/lib/whoami-permissions";
 
 interface WhoamiRouteGuardProps {
@@ -95,7 +96,7 @@ export function UsersRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="User"
+      module="Users"
       functionName="Account"
       action="View"
       fallback={fallback}
@@ -114,8 +115,8 @@ export function CoursesRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Course"
-      functionName="Courses"
+      module="Courses"
+      functionName="Course"
       action="View"
       fallback={fallback}
     >
@@ -205,8 +206,8 @@ export function AssessmentsRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Assessment"
-      functionName="Assessments"
+      module="Assessments"
+      functionName="Assessment"
       action="View"
       fallback={fallback}
     >
@@ -222,16 +223,54 @@ export function ResourcesRouteGuard({
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  return (
-    <WhoamiRouteGuard
-      module="Resource"
-      functionName="Resources"
-      action="View"
-      fallback={fallback}
-    >
-      {children}
-    </WhoamiRouteGuard>
-  );
+  const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const router = useRouter();
+  const hasRedirected = useRef(false);
+
+  // Check if user has Resources.Resource.View OR Courses.Content.View (for instructors)
+  const hasPermission = canViewResources(whoamiUser, selectedRoleId);
+
+  // Handle unauthenticated redirect
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && !whoamiUser && !hasRedirected.current) {
+      hasRedirected.current = true;
+      router.push("/signin");
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, router]);
+
+  // Handle unauthorized redirect
+  useEffect(() => {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      whoamiUser &&
+      !hasPermission &&
+      !hasRedirected.current
+    ) {
+      hasRedirected.current = true;
+      const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
+      if (dashboardRoute) {
+        router.push(dashboardRoute);
+      } else {
+        router.push("/signin");
+      }
+    }
+  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, router, selectedRoleId]);
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!isAuthenticated || !whoamiUser) {
+    return null;
+  }
+
+  if (!hasPermission) {
+    return <>{fallback}</>;
+  }
+
+  return <>{children}</>;
 }
 
 export function EventsRouteGuard({
@@ -243,8 +282,8 @@ export function EventsRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Event"
-      functionName="Events"
+      module="Events"
+      functionName="Event"
       action="View"
       fallback={fallback}
     >
@@ -262,8 +301,8 @@ export function ReportsRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Report"
-      functionName="Reports"
+      module="Reports"
+      functionName="Report"
       action="View"
       fallback={fallback}
     >
@@ -281,7 +320,7 @@ export function RRIRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="RRI"
+      module="Assessments"
       functionName="RRI"
       action="View"
       fallback={fallback}
@@ -300,7 +339,7 @@ export function OrganizationsRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Organization"
+      module="Organizations"
       functionName="Organization"
       action="View"
       fallback={fallback}
@@ -319,8 +358,8 @@ export function CaseManagementRouteGuard({
 }) {
   return (
     <WhoamiRouteGuard
-      module="Case"
-      functionName="CaseManagement"
+      module="Cases"
+      functionName="Case"
       action="View"
       fallback={fallback}
     >

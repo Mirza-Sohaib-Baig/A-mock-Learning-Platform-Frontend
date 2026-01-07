@@ -27,7 +27,7 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
   
   const deleteResource = useDeleteResource();
   const incrementDownload = useIncrementDownload();
-  const { canView, canEdit, canDelete } = usePermission("Course", "Resources");
+  const { canView, canEdit, canDelete } = usePermission("Resources", "Resource");
 
   const handleView = () => {
     router.push(`/admin/resources/detail/${resource.resourceId}`);

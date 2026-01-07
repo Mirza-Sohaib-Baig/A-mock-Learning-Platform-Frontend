@@ -96,7 +96,7 @@ export function AccountInfoModal() {
   const user = useUser((state) => state.user);
   const { fetchUser } = useAuth();
   const queryClient = useQueryClient();
-  const { canEdit } = usePermission("User", "Profile");
+  const { canEdit } = usePermission("Users", "Profile");
 
   // Check if user is admin (for display purposes only)
   const learnerRoles = ["Learner", "Student", "learner", "student"];

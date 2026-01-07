@@ -30,7 +30,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
   const updateCaseMutation = useUpdateCase();
   const addNoteMutation = useAddNote();
   const { data: flagTypes = [] } = useFlagTypes();
-  const { canEdit } = usePermission("Case", "CaseManagement");
+  const { canEdit } = usePermission("Cases", "Case");
 
   useEffect(() => {
     params.then((resolvedParams) => {

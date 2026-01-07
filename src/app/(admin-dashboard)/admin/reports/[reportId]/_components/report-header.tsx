@@ -44,7 +44,7 @@ export function ReportHeader({
 }: ReportHeaderProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const { canCreate, canDelete } = usePermission("Report", "Reports");
+  const { canCreate, canDelete } = usePermission("Reports", "Report");
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

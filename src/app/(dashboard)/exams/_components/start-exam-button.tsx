@@ -2,6 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface StartExamButtonProps {
   examId?: string;
@@ -16,18 +19,21 @@ export function StartExamButton({
   disabled = false,
   className,
 }: StartExamButtonProps) {
-  // const startExamMutation = useStartExam();
   const router = useRouter();
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canTake = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Take", selectedRoleId);
 
   const handleStartExam = () => {
-    // if (!disabled && bookingId && examId) {
-    //   startExamMutation.mutate({ bookingId, examId });
-    // }
     router.push(`/exam/${examId}?bookingId=${bookingId}`);
   };
 
-  // const isLoading = startExamMutation.isPending;
   const isDisabled = disabled || !examId;
+
+  // Don't render button if user doesn't have Take permission
+  if (!canTake) {
+    return null;
+  }
 
   return (
     <Button

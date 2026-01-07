@@ -14,6 +14,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { use } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface ExamPageProps {
   params: Promise<{
@@ -78,6 +81,9 @@ function ExamPageContent({ examId }: { examId: string }) {
   const startExamMutation = useStartExam();
   const examBookingMutation = useExamBooking();
   const [isPreAssessment, setIsPreAssessment] = useState(false);
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canTake = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Take", selectedRoleId);
   const [isPostAssessment, setIsPostAssessment] = useState(false);
   const [isCheckingExamType, setIsCheckingExamType] = useState(true);
   const [examCourseId, setExamCourseId] = useState<string | null>(null);
@@ -407,24 +413,26 @@ function ExamPageContent({ examId }: { examId: string }) {
       {/* action buttons */}
       <div className="flex justify-between items-center mt-auto">
         <Button variant="outline">Previous</Button>
-        <Button
-          className="w-23"
-          disabled={
-            (!effectiveBookingId && !canStartWithoutBooking) || 
-            !examId || 
-            startExamMutation.isPending ||
-            isCheckingExamType ||
-            isCheckingBooking
-          }
-          onClick={handleStartExam}
-          title={isAssessment ? "Start your assessment" : "Start your exam"}
-        >
-          {startExamMutation.isPending 
-            ? "Starting..." 
-            : isCheckingExamType || isCheckingBooking
-            ? "Loading..." 
-            : "Begin"}
-        </Button>
+        {canTake && (
+          <Button
+            className="w-23"
+            disabled={
+              (!effectiveBookingId && !canStartWithoutBooking) || 
+              !examId || 
+              startExamMutation.isPending ||
+              isCheckingExamType ||
+              isCheckingBooking
+            }
+            onClick={handleStartExam}
+            title={isAssessment ? "Start your assessment" : "Start your exam"}
+          >
+            {startExamMutation.isPending 
+              ? "Starting..." 
+              : isCheckingExamType || isCheckingBooking
+              ? "Loading..." 
+              : "Begin"}
+          </Button>
+        )}
       </div>
     </div>
   );

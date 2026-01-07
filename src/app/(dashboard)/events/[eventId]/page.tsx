@@ -11,6 +11,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CircleChevronLeft } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 export default function EventDetailsPage() {
     const params = useParams<{ eventId: string }>();
@@ -23,6 +26,9 @@ export default function EventDetailsPage() {
     const fallbackPriceId = process.env.NEXT_PUBLIC_STRIPE_FALLBACK_PRICE_ID ?? "price_1SQssLLv5NejGO8GwjMIrVyv";
     const fallbackSuccessUrl = process.env.NEXT_PUBLIC_STRIPE_SUCCESS_URL;
     const fallbackCancelUrl = process.env.NEXT_PUBLIC_STRIPE_CANCEL_URL;
+    const { whoamiUser } = useAuth();
+    const { selectedRoleId } = useSidebar();
+    const canRegister = hasWhoamiPermission(whoamiUser, "Events", "Event", "Register", selectedRoleId);
 
     const formatDateRange = (startISO?: string, endISO?: string) => {
         try {
@@ -260,14 +266,16 @@ export default function EventDetailsPage() {
                 </div>
 
                 <div className="mt-5 flex items-center gap-3">
-                    <Button
-                        size="default"
-                        className="h-10 px-5 text-sm bg-[#155BE9] hover:bg-[#0F49BC] text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled={isRegistered}
-                        onClick={() => !isRegistered && setIsModalOpen(true)}
-                    >
-                        {isRegistered ? "Registered" : "Register Now"}
-                    </Button>
+                    {canRegister && (
+                        <Button
+                            size="default"
+                            className="h-10 px-5 text-sm bg-[#155BE9] hover:bg-[#0F49BC] text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isRegistered}
+                            onClick={() => !isRegistered && setIsModalOpen(true)}
+                        >
+                            {isRegistered ? "Registered" : "Register Now"}
+                        </Button>
+                    )}
                     <Button
                         size="default"
                         className="h-10 px-5 text-sm"

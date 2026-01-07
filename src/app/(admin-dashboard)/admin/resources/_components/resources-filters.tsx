@@ -19,7 +19,7 @@ export function ResourcesFilters({
   categories = [],
   isLoadingCategories = false,
 }: ResourcesFiltersProps) {
-  const { canCreate } = usePermission("Course", "Resources");
+  const { canCreate } = usePermission("Resources", "Resource");
 
   return (
     <div className="flex items-center gap-4 mb-6">

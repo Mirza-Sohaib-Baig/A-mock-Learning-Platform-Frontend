@@ -48,7 +48,7 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
   const router = useRouter();
   const resolvedParams = use(params);
   const { course, loading, error } = useCourseById(resolvedParams.id);
-  const { canEdit } = usePermission("Course", "Courses");
+  const { canEdit } = usePermission("Courses", "Course");
   
   // Fetch course outline
   const { data: outlineResponse, isLoading: outlineLoading } = useCourseOutline(resolvedParams.id);

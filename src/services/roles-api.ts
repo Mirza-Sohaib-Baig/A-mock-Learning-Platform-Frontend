@@ -40,27 +40,39 @@ export class RolesApiService {
       // Generate id if missing (use persona or name as fallback)
       const roleId = role.id || role.persona || role.name || `role-${index}`;
       
-      // If role has allowedPermissions but no permissions, convert it
-      if (role.allowedPermissions && !role.permissions) {
-        return {
-          ...role,
-          id: roleId,
-          permissions: role.allowedPermissions as any,
-          // Use persona as name if name is not available
-          name: role.name || role.persona,
-          // Preserve permissionCount from API if available
-          permissionCount: (role as any).permissionCount,
-        };
+      // Determine permissions: prefer permissions, fallback to allowedPermissions
+      // The new API response uses allowedPermissions, so convert it to permissions for backward compatibility
+      const permissions = role.permissions || (role.allowedPermissions as any) || {};
+      
+      // Use persona as name if name is not available (new API uses persona)
+      const roleName = role.name || role.persona || "";
+      
+      // Calculate permission count if not provided
+      let permissionCount = (role as any).permissionCount;
+      if (permissionCount === undefined && permissions) {
+        let count = 0;
+        Object.values(permissions).forEach((module: any) => {
+          if (module && typeof module === 'object') {
+            Object.values(module).forEach((func: any) => {
+              if (func && typeof func === 'object') {
+                Object.values(func).forEach((isEnabled: any) => {
+                  if (isEnabled === true) count++;
+                });
+              }
+            });
+          }
+        });
+        permissionCount = count;
       }
       
-      // Ensure id is always present and preserve permissionCount
       return {
         ...role,
         id: roleId,
-        // Use persona as name if name is not available
-        name: role.name || role.persona,
-        // Preserve permissionCount from API if available
-        permissionCount: (role as any).permissionCount,
+        name: roleName,
+        permissions: permissions,
+        // Preserve allowedPermissions for reference (in case needed)
+        allowedPermissions: role.allowedPermissions || role.permissions,
+        permissionCount: permissionCount,
       };
     });
   }

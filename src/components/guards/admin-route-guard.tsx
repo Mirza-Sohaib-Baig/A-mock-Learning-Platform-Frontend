@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
   canViewEvents,
@@ -25,6 +26,7 @@ import {
  */
 export function AdminRouteGuard({ children }: { children: ReactNode }) {
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
+  const { selectedRoleId } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   const hasRedirected = useRef(false);
@@ -34,8 +36,8 @@ export function AdminRouteGuard({ children }: { children: ReactNode }) {
     if (!whoamiUser) return false;
 
     // Check if user has admin or superadmin dashboard access
-    const isSuperadminDashboard = hasWhoamiPermission(whoamiUser, "Dashboard", "Superadmin", "View");
-    const isAdminDashboard = hasWhoamiPermission(whoamiUser, "Dashboard", "Admin", "View");
+    const isSuperadminDashboard = hasWhoamiPermission(whoamiUser, "Dashboard", "Superadmin", "View", selectedRoleId);
+    const isAdminDashboard = hasWhoamiPermission(whoamiUser, "Dashboard", "Admin", "View", selectedRoleId);
     
     if (!isSuperadminDashboard && !isAdminDashboard) {
       return false;
@@ -48,57 +50,57 @@ export function AdminRouteGuard({ children }: { children: ReactNode }) {
 
     // Users routes
     if (path.startsWith("/admin/users")) {
-      // Roles & Permissions requires User.Roles.View
+      // Roles & Permissions requires Users.Roles.View
       if (path.startsWith("/admin/users/roles-permissions") || path.startsWith("/admin/users/edit-role")) {
-        return hasWhoamiPermission(whoamiUser, "User", "Roles", "View");
+        return hasWhoamiPermission(whoamiUser, "Users", "Roles", "View", selectedRoleId);
       }
-      // Other user routes require User.Account.View
-      return canViewUsers(whoamiUser);
+      // Other user routes require Users.Account.View
+      return canViewUsers(whoamiUser, selectedRoleId);
     }
 
     // Organizations routes
     if (path.startsWith("/admin/organizations")) {
-      return canViewOrganizations(whoamiUser);
+      return canViewOrganizations(whoamiUser, selectedRoleId);
     }
 
     // Courses routes
     if (path.startsWith("/admin/courses")) {
-      return canViewCourses(whoamiUser);
+      return canViewCourses(whoamiUser, selectedRoleId);
     }
 
     // Assessments/Exams routes
     if (path.startsWith("/admin/exams") || path.startsWith("/admin/assessments")) {
-      return canViewAssessments(whoamiUser);
+      return canViewAssessments(whoamiUser, selectedRoleId);
     }
 
     // Resources routes
     if (path.startsWith("/admin/resources")) {
-      return canViewResources(whoamiUser);
+      return canViewResources(whoamiUser, selectedRoleId);
     }
 
     // Events routes
     if (path.startsWith("/admin/events")) {
-      return canViewEvents(whoamiUser);
+      return canViewEvents(whoamiUser, selectedRoleId);
     }
 
     // RRI routes
     if (path.startsWith("/admin/rq-resilience")) {
-      return canViewRRI(whoamiUser);
+      return canViewRRI(whoamiUser, selectedRoleId);
     }
 
     // Reports routes
     if (path.startsWith("/admin/reports")) {
-      return canViewReports(whoamiUser);
+      return canViewReports(whoamiUser, selectedRoleId);
     }
 
     // Case Management routes
     if (path.startsWith("/admin/cases")) {
-      return canViewCaseManagement(whoamiUser);
+      return canViewCaseManagement(whoamiUser, selectedRoleId);
     }
 
-    // Account Settings routes - require User.Profile.View
+    // Account Settings routes - require Users.Profile.View
     if (path.startsWith("/account-settings")) {
-      return hasWhoamiPermission(whoamiUser, "User", "Profile", "View");
+      return hasWhoamiPermission(whoamiUser, "Users", "Profile", "View", selectedRoleId);
     }
 
     // Default: allow if user has admin dashboard access
@@ -126,14 +128,14 @@ export function AdminRouteGuard({ children }: { children: ReactNode }) {
       !hasRedirected.current
     ) {
       hasRedirected.current = true;
-      const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser);
+      const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, selectedRoleId);
       if (dashboardRoute) {
         router.push(dashboardRoute);
       } else {
         router.push("/signin");
       }
     }
-  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, router]);
+  }, [isLoading, isAuthenticated, whoamiUser, hasPermission, router, selectedRoleId]);
 
   if (isLoading) {
     return <LoadingSpinner />;

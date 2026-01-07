@@ -36,7 +36,7 @@ export function EventsFilters({
   basePath = "/admin/events",
 }: EventsFiltersProps) {
   const router = useRouter();
-  const { canCreate } = usePermission("Event", "Events");
+  const { canCreate } = usePermission("Events", "Event");
 
   const handleNewSchedule = () => {
     router.push(`${basePath}/new`);

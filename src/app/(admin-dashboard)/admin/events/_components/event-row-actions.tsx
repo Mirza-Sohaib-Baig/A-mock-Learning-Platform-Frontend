@@ -33,7 +33,7 @@ export function EventRowActions({ event, basePath = "/admin/events" }: EventRowA
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { canView, canEdit, canDelete } = usePermission("Event", "Events");
+  const { canView, canEdit, canDelete } = usePermission("Events", "Event");
 
   const deleteEventMutation = useMutation({
     mutationFn: (id: string) => deleteEvent(id),
