@@ -152,13 +152,19 @@ export default function RoleForm({
     
       // For edit mode, wait for ALL required data to be available
       if (mode === "edit") {
+        // CRITICAL: Wait for API loading to complete before initializing permissions
+        // This ensures we don't use stale data from previous navigation
+        if (loading) {
+          return;
+        }
+        
         // Only run on initial load (when isInitialLoad is true) or when roleId changes
         if (!isInitialLoad.current && previousRoleId.current === roleId) {
           return;
         }
         
-        // Wait for role to be available with permissions
-        if (!role || !role.permissions) {
+        // Wait for role to be available with permissions AND ensure it matches current roleId
+        if (!role || !role.permissions || role.id !== roleId) {
           return;
         }
         
@@ -217,13 +223,19 @@ export default function RoleForm({
         setPermissions(initialPerms);
         createModeInitialized.current = true;
       }
-  }, [mode, availablePermissions, role, roleId, baseRoleId, selectedBaseRole, setPermissions]);
+  }, [mode, availablePermissions?.length, role, roleId, baseRoleId, selectedBaseRole, setPermissions, loading]);
   
   // Fallback effect: Handle case where role loads after other dependencies
   // This ensures permissions are set from role.permissions even if the first effect didn't catch it
   useEffect(() => {
     // Only run in edit mode
     if (mode !== "edit") {
+      return;
+    }
+    
+    // CRITICAL: Wait for API loading to complete before initializing permissions
+    // This ensures we don't use stale data from previous navigation
+    if (loading) {
       return;
     }
     
@@ -293,7 +305,7 @@ export default function RoleForm({
     
     // Track the roleId we processed
     previousRoleId.current = roleId || "";
-  }, [mode, role, roleId, availablePermissions, setPermissions, baseRoleId, selectedBaseRole]);
+  }, [mode, role, roleId, availablePermissions?.length, setPermissions, baseRoleId, selectedBaseRole, loading]);
 
   // Populate permissions from selected base role (works in both create and edit mode)
   useEffect(() => {
