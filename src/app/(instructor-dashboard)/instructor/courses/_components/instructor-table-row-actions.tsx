@@ -21,6 +21,7 @@ import { Course } from "@/types/course";
 import { AlertTriangle, Edit, Eye, Loader2, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface InstructorTableRowActionsProps {
   course: Course;
@@ -34,6 +35,8 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const deleteCourseMutation = useDeleteCourse();
+  const { canView, canEdit, canDelete } = usePermission("Course", "Courses");
+  const { canEdit: canEditContent } = usePermission("Course", "Content");
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -75,6 +78,11 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
     setDeleteDialogOpen(open);
   };
 
+  // Only show dropdown if user has at least one permission
+  if (!canView && !canEdit && !canEditContent && !canDelete) {
+    return null;
+  }
+
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
       <DropdownMenuTrigger asChild>
@@ -84,18 +92,25 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {canView && (
         <DropdownMenuItem onClick={handleViewDetails}>
           <Eye className="h-4 w-4 mr-2" />
           View Details
         </DropdownMenuItem>
+        )}
+        {canEditContent && (
         <DropdownMenuItem onClick={handleEditContent}>
           <Edit className="h-4 w-4 mr-2" />
           Edit Content
         </DropdownMenuItem>
+        )}
+        {canEdit && (
         <DropdownMenuItem onClick={handleEdit}>
           <Edit className="h-4 w-4 mr-2" />
           Edit course
         </DropdownMenuItem>
+        )}
+        {canDelete && (
         <AlertDialog open={deleteDialogOpen} onOpenChange={handleDialogOpenChange}>
           <AlertDialogTrigger asChild>
             <DropdownMenuItem
@@ -152,6 +167,7 @@ export function InstructorTableRowActions({ course, onDeleted, onEdit }: Instruc
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { RolesApiService } from "@/services/roles-api";
 import { RoleWithPermissions, Permission, CreateRoleRequest, UpdateRoleRequest, ApiPermission } from "@/types/permission";
@@ -24,6 +25,8 @@ export function useRoles(options: UseRolesOptions = {}) {
     queryKey: ["roles", options],
     queryFn: () => RolesApiService.getRoles(options),
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   // Extract roles array and total from the response
@@ -35,9 +38,10 @@ export function useRoles(options: UseRolesOptions = {}) {
       toast.success("Role created successfully");
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create role:", error);
-      toast.error("Failed to create role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to create role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -61,9 +65,10 @@ export function useRoles(options: UseRolesOptions = {}) {
       toast.success("Role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -142,12 +147,22 @@ export function useRoleById(id: string) {
     data: role,
     isLoading: loading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["role", id],
     queryFn: () => RolesApiService.getRoleById(id),
     enabled: !!id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always consider data stale to force refetch
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
+
+  // Invalidate query cache when id changes to ensure fresh data on navigation
+  useEffect(() => {
+    if (id) {
+      queryClient.invalidateQueries({ queryKey: ["role", id] });
+    }
+  }, [id, queryClient]);
 
   const updateRoleMutation = useMutation({
     mutationFn: (data: CreateRoleRequest) => RolesApiService.updateRole(id, data),
@@ -156,9 +171,10 @@ export function useRoleById(id: string) {
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -169,9 +185,10 @@ export function useRoleById(id: string) {
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to update role:", error);
-      toast.error("Failed to update role. Please try again.");
+      const errorMessage = error?.response?.data?.message || "Failed to update role. Please try again.";
+      toast.error(errorMessage);
     },
   });
 
@@ -217,6 +234,8 @@ export function useRolePermissions(roleId: string) {
     queryFn: () => RolesApiService.getRolePermissions(roleId),
     enabled: !!roleId,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   return {

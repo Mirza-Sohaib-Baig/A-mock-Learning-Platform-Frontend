@@ -79,6 +79,7 @@ export function useRoleFormState({
   }, [mode, isSuperadmin, userOrganizationId, organizationId]);
 
   // Update form when role data is loaded (edit mode)
+  // This effect sets baseRoleId from the role API response
   useEffect(() => {
     if (mode === "edit" && role) {
       setRoleName(role.name ?? "");
@@ -95,8 +96,10 @@ export function useRoleFormState({
       } else {
         setBaseRoleIds([]);
       }
-      if ((role as any).organizationId) {
-        setOrganizationId(String((role as any).organizationId || ""));
+      
+      // Load organization ID if it exists
+      if (role.organizationId) {
+        setOrganizationId(String(role.organizationId || ""));
       }
     }
   }, [role, mode]);
