@@ -428,19 +428,20 @@ export function DetailForm({
   // Fetch course details for organization validation
   const { course: selectedCourse, loading: isLoadingCourse } = useCourseById(selectedCourseId || "");
   
-  // Validate organization matches course's organization when course is selected
+  // Automatically sync organization to match course's organization (silently, no errors)
   React.useEffect(() => {
-    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
-      if (selectedOrganizationId !== selectedCourse.organizationId) {
-        // Reset organization to match course's organization
-        setSelectedOrganizationId(selectedCourse.organizationId);
-        toast.error("Selected organization must match the course's organization");
-      }
-    } else if (selectedCourseId && selectedCourse?.organizationId && !selectedOrganizationId && isSuperAdmin) {
-      // Auto-select course's organization if none selected
-      setSelectedOrganizationId(selectedCourse.organizationId);
+    // Skip if course is loading or we don't have course data
+    if (isLoadingCourse || !selectedCourseId || !selectedCourse?.organizationId) {
+      return;
     }
-  }, [selectedCourseId, selectedCourse?.organizationId, selectedOrganizationId, isSuperAdmin]);
+    
+    // Always sync organization to match course's organization (silently)
+    if (isSuperAdmin) {
+      if (selectedOrganizationId !== selectedCourse.organizationId) {
+        setSelectedOrganizationId(selectedCourse.organizationId);
+      }
+    }
+  }, [selectedCourseId, selectedCourse?.organizationId, selectedOrganizationId, isSuperAdmin, isLoadingCourse]);
 
   const handleSubmit = (data: any) => {
     console.log("DetailForm handleSubmit called", {
@@ -449,28 +450,42 @@ export function DetailForm({
       onSubmit: !!onSubmit,
     });
     
-    // Validate organization matches course's organization if course is selected
-    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
-      if (selectedOrganizationId !== selectedCourse.organizationId) {
-        toast.error("Selected organization must match the course's organization");
-        return;
+    // Ensure organization matches course's organization (silently sync if needed)
+    if (selectedCourseId && selectedCourse?.organizationId && isSuperAdmin) {
+      // Use course's organization if there's a mismatch (shouldn't happen, but ensure it)
+      const orgId = selectedOrganizationId === selectedCourse.organizationId 
+        ? selectedOrganizationId 
+        : selectedCourse.organizationId;
+      
+      // Include organizationId in data only for super admin
+      const submitData = {
+        ...data,
+        ...(orgId && { organizationId: orgId }),
+      };
+      
+      if (onSubmit && !isLoading) {
+        console.log("Calling onSubmit with data:", submitData);
+        onSubmit(submitData);
+      } else {
+        console.log("Form data:", submitData);
+        console.log("onSubmit available:", !!onSubmit);
+        console.log("isLoading:", isLoading);
       }
-    }
-    
-    // Include organizationId in data only for super admin
-    const submitData = {
-      ...data,
-      ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
-    };
-    
-    if (onSubmit && !isLoading) {
-      console.log("Calling onSubmit with data:", submitData);
-      onSubmit(submitData);
     } else {
-      console.log("Form data:", submitData);
-      console.log("onSubmit available:", !!onSubmit);
-      console.log("isLoading:", isLoading);
-      // Handle form submission here
+      // Include organizationId in data only for super admin
+      const submitData = {
+        ...data,
+        ...(isSuperAdmin && selectedOrganizationId && { organizationId: selectedOrganizationId }),
+      };
+      
+      if (onSubmit && !isLoading) {
+        console.log("Calling onSubmit with data:", submitData);
+        onSubmit(submitData);
+      } else {
+        console.log("Form data:", submitData);
+        console.log("onSubmit available:", !!onSubmit);
+        console.log("isLoading:", isLoading);
+      }
     }
   };
 
@@ -697,15 +712,14 @@ export function DetailForm({
                       <Select
                         value={selectedOrganizationId}
                         onValueChange={(value) => {
-                          setSelectedOrganizationId(value);
-                          field.onChange(value);
-                          
-                          // Validate against course's organization if course is selected
+                          // If course is selected, only allow selecting the course's organization
                           if (selectedCourseId && selectedCourse?.organizationId && value !== selectedCourse.organizationId) {
-                            toast.error("Selected organization must match the course's organization");
-                            // Reset to course's organization
+                            // Silently reset to course's organization (no error toast)
                             setSelectedOrganizationId(selectedCourse.organizationId);
                             field.onChange(selectedCourse.organizationId);
+                          } else {
+                            setSelectedOrganizationId(value);
+                            field.onChange(value);
                           }
                         }}
                         disabled={organizationsLoading || isLoadingCourse}
