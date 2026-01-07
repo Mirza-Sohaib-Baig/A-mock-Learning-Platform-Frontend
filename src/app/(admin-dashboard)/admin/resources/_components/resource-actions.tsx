@@ -9,11 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Trash2, Download, Eye } from "lucide-react";
+import { MoreHorizontal, Trash2, Download, Eye, Edit } from "lucide-react";
 import { useDeleteResource, useIncrementDownload } from "@/hooks/use-resources";
 import { toast } from "sonner";
 import { Resource } from "@/services/resources-api";
 import { DeleteResourceDialog } from "./delete-resource-dialog";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ResourceActionsProps {
   resource: Resource;
@@ -26,9 +27,14 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
   
   const deleteResource = useDeleteResource();
   const incrementDownload = useIncrementDownload();
+  const { canView, canEdit, canDelete } = usePermission("Course", "Resources");
 
   const handleView = () => {
     router.push(`/admin/resources/detail/${resource.resourceId}`);
+  };
+
+  const handleEdit = () => {
+    router.push(`/admin/resources/${resource.resourceId}`);
   };
 
   const handleDelete = () => {
@@ -290,6 +296,12 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
     toast.success('Video download started');
   };
 
+  // Only show dropdown if user has at least one permission (View, Edit, or Delete)
+  // Download is always available if user can view the page
+  if (!canView && !canEdit && !canDelete) {
+    return null;
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -303,10 +315,18 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem onClick={handleView} className="cursor-pointer">
-            <Eye className="h-4 w-4 mr-2" />
-            View
-          </DropdownMenuItem>
+          {canView && (
+            <DropdownMenuItem onClick={handleView} className="cursor-pointer">
+              <Eye className="h-4 w-4 mr-2" />
+              View
+            </DropdownMenuItem>
+          )}
+          {canEdit && (
+            <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem 
             onClick={handleDirectDownload} 
             className="cursor-pointer"
@@ -324,13 +344,15 @@ export function ResourceActions({ resource }: ResourceActionsProps) {
             )}
             {isDownloading ? "Downloading..." : "Download"}
           </DropdownMenuItem>
-          <DropdownMenuItem 
-            onClick={() => setShowDeleteDialog(true)} 
-            className="cursor-pointer text-red-600"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Delete
-          </DropdownMenuItem>
+          {canDelete && (
+            <DropdownMenuItem 
+              onClick={() => setShowDeleteDialog(true)} 
+              className="cursor-pointer text-red-600"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

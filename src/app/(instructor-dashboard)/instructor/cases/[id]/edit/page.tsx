@@ -105,6 +105,7 @@ export default function EditCasePage({ params }: EditCasePageProps) {
             onSubmit={handleSubmit}
             isLoading={updateCaseMutation.isPending}
             initialData={initialData}
+            onCancel={() => router.push("/instructor/cases")}
           />
         </div>
       </div>

@@ -21,16 +21,19 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 interface EventRowActionsProps {
   event: EventCard;
+  basePath?: string;
 }
 
-export function EventRowActions({ event }: EventRowActionsProps) {
+export function EventRowActions({ event, basePath = "/admin/events" }: EventRowActionsProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { canView, canEdit, canDelete } = usePermission("Event", "Events");
 
   const deleteEventMutation = useMutation({
     mutationFn: (id: string) => deleteEvent(id),
@@ -59,12 +62,12 @@ export function EventRowActions({ event }: EventRowActionsProps) {
   });
 
   const handleView = () => {
-    router.push(`/admin/events/${event.webinarId}`);
+    router.push(`${basePath}/${event.webinarId}`);
     setDropdownOpen(false);
   };
 
   const handleEdit = () => {
-    router.push(`/admin/events/${event.webinarId}/edit`);
+    router.push(`${basePath}/${event.webinarId}/edit`);
     setDropdownOpen(false);
   };
 
@@ -79,6 +82,11 @@ export function EventRowActions({ event }: EventRowActionsProps) {
     }
   };
 
+  // Only show dropdown if user has at least one permission
+  if (!canView && !canEdit && !canDelete) {
+    return null;
+  }
+
   return (
     <>
       <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
@@ -89,14 +97,19 @@ export function EventRowActions({ event }: EventRowActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {canView && (
           <DropdownMenuItem onClick={handleView} className="cursor-pointer">
             <Eye className="h-4 w-4 mr-2" />
             View Details
           </DropdownMenuItem>
+          )}
+          {canEdit && (
           <DropdownMenuItem onClick={handleEdit} className="cursor-pointer">
             <Edit className="h-4 w-4 mr-2" />
             Edit
           </DropdownMenuItem>
+          )}
+          {canDelete && (
           <DropdownMenuItem
             onClick={handleDelete}
             className="cursor-pointer text-red-600"
@@ -104,10 +117,12 @@ export function EventRowActions({ event }: EventRowActionsProps) {
             <Trash2 className="h-4 w-4 mr-2" />
             Delete
           </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
       {/* Delete Confirmation Dialog */}
+      {canDelete && (
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="sm:max-w-[425px]">
           <AlertDialogHeader>
@@ -156,6 +171,7 @@ export function EventRowActions({ event }: EventRowActionsProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      )}
     </>
   );
 }

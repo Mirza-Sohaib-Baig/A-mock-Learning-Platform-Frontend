@@ -174,6 +174,7 @@ export default function InstructorEventsPage() {
             selectedEvents={selectedEvents}
             onSelectEvent={handleSelectEvent}
             onSelectAll={handleSelectAll}
+            basePath="/instructor/events"
           />
         )}
 

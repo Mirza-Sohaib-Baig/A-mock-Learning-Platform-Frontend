@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface CourseDetailsPageProps {
   params: Promise<{
@@ -47,6 +48,7 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
   const router = useRouter();
   const resolvedParams = use(params);
   const { course, loading, error } = useCourseById(resolvedParams.id);
+  const { canEdit } = usePermission("Course", "Courses");
   
   // Fetch course outline
   const { data: outlineResponse, isLoading: outlineLoading } = useCourseOutline(resolvedParams.id);
@@ -280,6 +282,8 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            {canEdit && (
+              <>
             <Button
               variant="outline"
               onClick={() => router.push(`/lesson-editor/${course.courseId}`)}
@@ -292,6 +296,8 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
               <Plus className="h-4 w-4 mr-2" />
               Add Module
             </Button>
+              </>
+            )}
           </div>
         </div>
       </InstructorHeader>

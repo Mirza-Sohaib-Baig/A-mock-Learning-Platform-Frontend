@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useRoles } from "@/hooks/use-roles";
+import { RoleMultiSelect } from "./role-multi-select";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
 import { isSuperadminRole, getUserOrganizationIds } from "@/lib/role-utils";
@@ -94,7 +95,7 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       phoneNumber: "",
       department: "",
       joinDate: undefined,
-      roleId: "",
+      roleIds: [],
       assignedTier: "",
       organizationId: isCurrentUserSuperAdmin ? "" : userOrganizationId, // Set organization ID for non-superadmin users
     },
@@ -107,8 +108,9 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
     }
   }, [isCurrentUserSuperAdmin, userOrganizationId, form]);
 
-  // Watch for roleId changes to show/hide assigned tier field
-  const selectedRoleId = form.watch("roleId");
+  // Watch for roleIds changes to show/hide assigned tier field
+  const selectedRoleIds = form.watch("roleIds");
+  const hasRoleSelected = selectedRoleIds && selectedRoleIds.length > 0;
 
   // Fetch roles when dialog opens
   useEffect(() => {
@@ -291,47 +293,29 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
 
               <FormField
                 control={form.control}
-                name="roleId"
+                name="roleIds"
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
                       Role <span className="text-red-500">*</span>
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled={rolesLoading || isCreating}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
-                          <SelectValue
-                            placeholder={
-                              rolesLoading ? "Loading roles..." : "Select role"
-                            }
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {availableRoles && availableRoles.length > 0 ? (
-                          availableRoles.map((role) => (
-                            <SelectItem key={role.id} value={role.id}>
-                              {role.name || "Unnamed Role"}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="" disabled>
-                            {rolesLoading ? "Loading..." : "No roles available"}
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <RoleMultiSelect
+                        roles={availableRoles || []}
+                        selectedIds={field.value || []}
+                        onSelectionChange={field.onChange}
+                        disabled={rolesLoading || isCreating}
+                        error={form.formState.errors.roleIds?.message}
+                        placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
               {/* Assigned Tier field - only show when a role is selected */}
-              {selectedRoleId && (
+              {hasRoleSelected && (
                 <FormField
                   control={form.control}
                   name="assignedTier"

@@ -8,6 +8,7 @@ import { AccountInfoModal } from "../_components/account-info-modal";
 import { InfoCard, InfoCardContent } from "../_components/info-card";
 import { PageContentTitle, PageWrapper } from "../_components/page-wrapper";
 import { UploadableAvatar } from "../_components/uploadable-avatar";
+import { usePermission } from "@/hooks/use-permission";
 
 function LoadingSkeleton() {
   return (
@@ -31,6 +32,7 @@ function LoadingSkeleton() {
 export default function UserInformationPage() {
   const { data: profile, isLoading, error } = useProfile();
   const user = useUser((state) => state.user);
+  const { canEdit } = usePermission("User", "Profile");
   
   // Check if user is admin
   const learnerRoles = ["Learner", "Student", "learner", "student"];
@@ -102,7 +104,7 @@ export default function UserInformationPage() {
     <PageWrapper>
       <div className="flex items-center justify-between mb-2">
         <PageContentTitle>Account Information</PageContentTitle>
-        <AccountInfoModal />
+        {canEdit && <AccountInfoModal />}
       </div>
 
       {isLoading ? (

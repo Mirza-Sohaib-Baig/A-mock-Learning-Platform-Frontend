@@ -2,12 +2,15 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { RoleSelector } from "@/components/role-selector";
 import { useUser } from "@/hooks/use-user";
+import { useAuth } from "@/hooks/use-auth";
 import { getProfileImageUrl } from "@/lib/utils";
 import { SupportButton } from "@/components/support-button";
 
 export function InstructorHeader({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
+  const { whoamiUser } = useAuth();
 
   // Get profile image URL - use image property from AuthUser or construct from imageUrl if available
   const profileImageUrl = user?.image 
@@ -52,6 +55,9 @@ export function InstructorHeader({ children }: { children: React.ReactNode }) {
       <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
         {/* Support Button */}
         <SupportButton />
+
+        {/* Role Selector (shows only when user has multiple roles) */}
+        <RoleSelector whoamiUser={whoamiUser} />
 
         {/* Theme Toggle */}
         <ThemeToggle />

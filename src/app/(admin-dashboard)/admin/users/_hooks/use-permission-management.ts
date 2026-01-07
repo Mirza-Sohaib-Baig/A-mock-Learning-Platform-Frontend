@@ -1,6 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { getFunctionsForModule, getActionsForModuleFunction } from "@/lib/permission-mapper";
 import { ApiPermission } from "@/types/permission";
+import React from "react";
 
 interface PermissionState {
   [action: string]: boolean; // Dynamic actions: create, view, edit, list, enroll, delete, take, grade, etc.
@@ -16,14 +17,24 @@ interface UsePermissionManagementProps {
   mode: "create" | "edit";
   availablePermissions: ApiPermission[];
   initialPermissions?: Permissions;
+  baseRolePermissions?: Permissions | React.MutableRefObject<Permissions>; // Permissions from base role to determine which ones should be checkboxes (can be ref to avoid state management)
 }
 
 export function usePermissionManagement({
   mode,
   availablePermissions,
   initialPermissions = {},
+  baseRolePermissions = {},
 }: UsePermissionManagementProps) {
   const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
+  
+  // Helper to get base role permissions (handles both ref and direct value)
+  const getBaseRolePermissions = useCallback((): Permissions => {
+    if (baseRolePermissions && 'current' in baseRolePermissions) {
+      return baseRolePermissions.current || {};
+    }
+    return (baseRolePermissions as Permissions) || {};
+  }, [baseRolePermissions]);
 
   const updatePermission = useCallback((
     module: string,
@@ -49,21 +60,43 @@ export function usePermissionManagement({
       const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
       actions.forEach((action) => {
         const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
+        // Only set permissions that exist in base role (have checkboxes, not dashes)
+        const basePerms = getBaseRolePermissions();
+        const existsInBaseRole = basePerms[module]?.[functionName]?.[lowercasedAction] === true;
+        if (existsInBaseRole) {
         updatePermission(module, functionName, lowercasedAction, checked);
+        }
       });
     });
-  }, [availablePermissions, updatePermission]);
+  }, [availablePermissions, updatePermission, getBaseRolePermissions]);
 
   const isAllChecked = useCallback((module: string) => {
     const functions = getFunctionsForModule(availablePermissions, module);
-    return functions.every((functionName) => {
+    // Get all permissions that should be checked (only ones that exist in base role)
+    const checkablePermissions: Array<{ functionName: string; action: string }> = [];
+    functions.forEach((functionName) => {
       const actions = getActionsForModuleFunction(availablePermissions, module, functionName);
-      return actions.every((action) => {
+      actions.forEach((action) => {
         const lowercasedAction = action.charAt(0).toLowerCase() + action.slice(1);
-        return permissions[module]?.[functionName]?.[lowercasedAction] === true;
+        // Only check permissions that exist in base role (have checkboxes)
+        const basePerms = getBaseRolePermissions();
+        const existsInBaseRole = basePerms[module]?.[functionName]?.[lowercasedAction] === true;
+        if (existsInBaseRole) {
+          checkablePermissions.push({ functionName, action: lowercasedAction });
+        }
       });
     });
-  }, [permissions, availablePermissions]);
+    
+    // If no checkable permissions, return false
+    if (checkablePermissions.length === 0) {
+      return false;
+    }
+    
+    // Check if all checkable permissions are checked
+    return checkablePermissions.every(({ functionName, action }) => {
+      return permissions[module]?.[functionName]?.[action] === true;
+    });
+  }, [permissions, availablePermissions, getBaseRolePermissions]);
 
   const setPermissionsState = useCallback((newPermissions: Permissions) => {
     setPermissions(newPermissions);

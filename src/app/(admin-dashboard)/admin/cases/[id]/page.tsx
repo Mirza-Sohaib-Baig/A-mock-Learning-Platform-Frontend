@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { useFlagTypes } from "@/hooks/use-case-data";
 import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
+import { usePermission } from "@/hooks/use-permission";
 
 interface CaseDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -29,6 +30,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
   const updateCaseMutation = useUpdateCase();
   const addNoteMutation = useAddNote();
   const { data: flagTypes = [] } = useFlagTypes();
+  const { canEdit } = usePermission("Case", "CaseManagement");
 
   useEffect(() => {
     params.then((resolvedParams) => {
@@ -403,83 +405,91 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
             </div>
           </div>
 
-            {/* Add New Note Section */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                Add New Note
-              </h3>
-              <Textarea
-                placeholder="Enter note here..."
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-                className="min-h-[100px]"
-              />
-            </div>
-
-            {/* Status Section */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                Status
-              </h3>
-              <RadioGroup value={status} onValueChange={setStatus} className="space-y-3">
-                <div className="flex items-center space-x-3">
-                  <RadioGroupItem value="In Progress" id="InProgress" />
-                  <Label htmlFor="InProgress" className="cursor-pointer">
-                    In Progress
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <RadioGroupItem value="Resolved" id="Resolved" />
-                  <Label htmlFor="Resolved" className="cursor-pointer">
-                    Resolved
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <RadioGroupItem value="Closed" id="Closed" />
-                  <Label htmlFor="Closed" className="cursor-pointer">
-                    Closed
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            {/* Share Case Detail Checkbox */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
-              <div className="flex items-center space-x-3">
-                <Checkbox
-                  id="share-case"
-                  checked={shareWithInstructor}
-                  onCheckedChange={(checked) => setShareWithInstructor(checked === true)}
+            {/* Add New Note Section - Only show if user can edit */}
+            {canEdit && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Add New Note
+                </h3>
+                <Textarea
+                  placeholder="Enter note here..."
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                  className="min-h-[100px]"
                 />
-                <Label
-                  htmlFor="share-case"
-                  className="text-sm font-semibold text-gray-900 dark:text-gray-100 cursor-pointer"
-                >
-                  Share Case detail with Instructor
-                </Label>
               </div>
-            </div>
+            )}
 
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-3">
-              {newNote.trim() && (
+            {/* Status Section - Only show if user can edit */}
+            {canEdit && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                  Status
+                </h3>
+                <RadioGroup value={status} onValueChange={setStatus} className="space-y-3">
+                  <div className="flex items-center space-x-3">
+                    <RadioGroupItem value="In Progress" id="InProgress" />
+                    <Label htmlFor="InProgress" className="cursor-pointer">
+                      In Progress
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <RadioGroupItem value="Resolved" id="Resolved" />
+                    <Label htmlFor="Resolved" className="cursor-pointer">
+                      Resolved
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <RadioGroupItem value="Closed" id="Closed" />
+                    <Label htmlFor="Closed" className="cursor-pointer">
+                      Closed
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            )}
+
+            {/* Share Case Detail Checkbox - Only show if user can edit */}
+            {canEdit && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
+                <div className="flex items-center space-x-3">
+                  <Checkbox
+                    id="share-case"
+                    checked={shareWithInstructor}
+                    onCheckedChange={(checked) => setShareWithInstructor(checked === true)}
+                  />
+                  <Label
+                    htmlFor="share-case"
+                    className="text-sm font-semibold text-gray-900 dark:text-gray-100 cursor-pointer"
+                  >
+                    Share Case detail with Instructor
+                  </Label>
+                </div>
+              </div>
+            )}
+
+            {/* Action Buttons - Only show if user can edit */}
+            {canEdit && (
+              <div className="flex justify-end gap-3">
+                {newNote.trim() && (
+                  <Button
+                    onClick={handleAddNoteOnly}
+                    disabled={addNoteMutation.isPending}
+                    variant="outline"
+                    className="border-gray-300 dark:border-gray-600"
+                  >
+                    {addNoteMutation.isPending ? "Adding..." : "Add Note"}
+                  </Button>
+                )}
                 <Button
-                  onClick={handleAddNoteOnly}
-                  disabled={addNoteMutation.isPending}
-                  variant="outline"
-                  className="border-gray-300 dark:border-gray-600"
+                  onClick={handleUpdateCase}
+                  disabled={updateCaseMutation.isPending || addNoteMutation.isPending}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
-                  {addNoteMutation.isPending ? "Adding..." : "Add Note"}
+                  {updateCaseMutation.isPending ? "Updating..." : "Update Case"}
                 </Button>
-              )}
-              <Button
-                onClick={handleUpdateCase}
-                disabled={updateCaseMutation.isPending || addNoteMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {updateCaseMutation.isPending ? "Updating..." : "Update Case"}
-              </Button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
