@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -141,6 +142,22 @@ export default function RoleForm({
     }
   }, [mode, roleId, availablePermissions, setPermissions]);
 
+  // Reset processedRolePermissions when rolePermissionsFromApi changes (fresh data from API)
+  // This ensures we process fresh data when navigating back to the same roleId after an update
+  useEffect(() => {
+    if (mode === "edit" && roleId && rolePermissionsFromApi && rolePermissionsFromApi.length > 0) {
+      // If we have fresh permissions data and it's different from what we've processed, reset the flag
+      // This allows the permission processing effect to run again with fresh data
+      const currentPermsLength = rolePermissionsFromApi.length;
+      // Only reset if the data length has changed (indicating fresh data) or if we haven't processed yet
+      // This prevents unnecessary resets when the same data is loaded
+      if (currentPermsLength !== lastProcessedPermissionsLength.current) {
+        processedRolePermissions.current = false;
+        lastProcessedPermissionsLength.current = 0; // Reset to allow processing
+      }
+    }
+  }, [mode, roleId, rolePermissionsFromApi]);
+
   // Initialize permissions when data is available
   // This is the PRIMARY effect that handles permission initialization from /roles/XXX/permissions API
   useEffect(() => {
@@ -163,7 +180,9 @@ export default function RoleForm({
         }
         
         // Only run on initial load (when isInitialLoad is true) or when roleId changes
-        if (!isInitialLoad.current && previousRoleId.current === roleId) {
+        // Also allow running if we haven't processed permissions yet (processedRolePermissions is false)
+        // This ensures we process fresh data when navigating back to the same roleId
+        if (!isInitialLoad.current && previousRoleId.current === roleId && processedRolePermissions.current) {
           return;
         }
         
@@ -526,32 +545,6 @@ export default function RoleForm({
     }
   }, [mode, availablePermissions, baseRoleIds]);
 
-  if (!isClient) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="text-gray-500 dark:text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="text-gray-500">
-          {mode === "create" ? "Loading permissions..." : "Loading role data..."}
-        </div>
-      </div>
-    );
-  }
-
-  if (mode === "edit" && !role) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="text-gray-500">Role not found</div>
-      </div>
-    );
-  }
-
   // Check if this is a system role (edit mode only)
   const isSystemRole = mode === "edit" && role?.isSystemRole === true;
 
@@ -564,16 +557,36 @@ export default function RoleForm({
       </Header>
 
       <div className="flex flex-col gap-5 p-6 bg-gray-50 dark:bg-background min-h-screen">
-        {/* System Role Notice */}
-        {isSystemRole && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4 pointer-events-auto">
-            <p className="text-sm text-yellow-800">
-              This is a system role and cannot be edited. All fields are disabled.
-            </p>
+        {/* Show loading state while data is being fetched */}
+        {(!isClient || loading) && (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
+            <div className="text-gray-500 dark:text-muted-foreground">
+              {mode === "create" ? "Loading permissions..." : "Loading role data..."}
+            </div>
           </div>
         )}
 
-        <div className={isSystemRole ? 'pointer-events-none opacity-50' : ''}>
+        {/* Show error state if role not found in edit mode */}
+        {isClient && !loading && mode === "edit" && !role && (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-gray-500">Role not found</div>
+          </div>
+        )}
+
+        {/* Show form content only when not loading and data is available */}
+        {isClient && !loading && (mode === "create" || (mode === "edit" && role)) && (
+          <>
+            {/* System Role Notice */}
+            {isSystemRole && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4 pointer-events-auto">
+                <p className="text-sm text-yellow-800">
+                  This is a system role and cannot be edited. All fields are disabled.
+                </p>
+              </div>
+            )}
+
+            <div className={isSystemRole ? 'pointer-events-none opacity-50' : ''}>
 
         {/* Role Name, Base Role, and Organization Inputs */}
         <div className="flex gap-4 items-start flex-wrap">
@@ -881,17 +894,19 @@ export default function RoleForm({
           );
         })}
 
-        {/* Submit Button */}
-        <div className="flex justify-end mt-6">
-          <Button
-            onClick={() => handleSubmit(permissions, validateForm)}
-            disabled={loading || isSubmitting || isSystemRole}
-            className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white px-6 py-2 text-sm font-medium"
-          >
-            {submitText}
-          </Button>
-        </div>
-        </div>
+            {/* Submit Button */}
+            <div className="flex justify-end mt-6">
+              <Button
+                onClick={() => handleSubmit(permissions, validateForm)}
+                disabled={loading || isSubmitting || isSystemRole}
+                className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white px-6 py-2 text-sm font-medium"
+              >
+                {submitText}
+              </Button>
+            </div>
+          </div>
+          </>
+        )}
       </div>
     </>
   );

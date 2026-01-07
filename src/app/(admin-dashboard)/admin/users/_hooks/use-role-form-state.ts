@@ -203,9 +203,30 @@ export function useRoleFormState({
     return initialPermissions;
   }, [mode, availablePermissions, role, initialPermissions]);
 
+  // Calculate loading state - wait for all required data to be loaded
+  // For create mode: need permissions, roles (for base roles), and organizations (if superadmin)
+  // For edit mode: need role, rolePermissions, permissions, roles (for base roles), and organizations (if superadmin)
+  // Also need to ensure that if baseRoleIds exist, we have the corresponding base roles loaded
+  const baseRolesReady = useMemo(() => {
+    if (!baseRoleIds || baseRoleIds.length === 0) {
+      return true; // No base roles needed, so ready
+    }
+    // If baseRoleIds exist, ensure we have the corresponding roles loaded
+    return allRoles && allRoles.length > 0 && 
+           baseRoleIds.every(id => allRoles.some(r => r.id === id));
+  }, [baseRoleIds, allRoles]);
+
   const loading = mode === "create" 
-    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading)) 
-    : (roleLoading || rolePermissionsLoading);
+    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading) || 
+       !availablePermissions || availablePermissions.length === 0 || 
+       !allRoles || allRoles.length === 0 || !baseRolesReady ||
+       (isSuperadmin && (!organizations || organizations.length === 0)))
+    : (roleLoading || rolePermissionsLoading || permissionsLoading || rolesLoading ||
+       (isSuperadmin && organizationsLoading) ||
+       !role || !rolePermissionsFromApi || rolePermissionsFromApi.length === 0 ||
+       !availablePermissions || availablePermissions.length === 0 ||
+       !allRoles || allRoles.length === 0 || !baseRolesReady ||
+       (isSuperadmin && (!organizations || organizations.length === 0)));
   const isSubmitting = mode === "create" ? isCreating : isPatching;
   const submitText = mode === "create" ? (isCreating ? "Creating..." : "Submit") : (isPatching ? "Updating..." : "Update");
   const headerText = mode === "create" ? "Role & Permissions" : "Edit Role & Permissions";

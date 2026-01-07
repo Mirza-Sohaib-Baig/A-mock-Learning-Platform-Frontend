@@ -184,6 +184,7 @@ export function useRoleById(id: string) {
       toast.success("Role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
+      queryClient.invalidateQueries({ queryKey: ["role-permissions", id] });
     },
     onError: (error: any) => {
       console.error("Failed to update role:", error);
@@ -224,6 +225,8 @@ export function usePermissions() {
 }
 
 export function useRolePermissions(roleId: string) {
+  const queryClient = useQueryClient();
+
   const {
     data: permissionsData,
     isLoading: loading,
@@ -233,10 +236,17 @@ export function useRolePermissions(roleId: string) {
     queryKey: ["role-permissions", roleId],
     queryFn: () => RolesApiService.getRolePermissions(roleId),
     enabled: !!roleId,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always consider data stale to force refetch
     refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
     refetchOnWindowFocus: false, // Don't refetch on window focus
   });
+
+  // Invalidate query cache when roleId changes to ensure fresh data on navigation
+  useEffect(() => {
+    if (roleId) {
+      queryClient.invalidateQueries({ queryKey: ["role-permissions", roleId] });
+    }
+  }, [roleId, queryClient]);
 
   return {
     permissions: permissionsData || [],
