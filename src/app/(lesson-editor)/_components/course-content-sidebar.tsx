@@ -383,7 +383,7 @@ const ModuleAccordion = React.memo(({ module, moduleIndex, openLessons, setOpenL
                   </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => onAddLesson(moduleIndex)}>Add Lesson</DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onAddLesson(moduleIndex); }}>Add Lesson</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

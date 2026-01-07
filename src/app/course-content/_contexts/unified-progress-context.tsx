@@ -599,23 +599,58 @@ export function UnifiedProgressProvider({
         });
 
         // Extract moduleSlug from fileId (file path) instead of current lesson progress
-        // fileId format: "module-X/lesson-Y/filename.html"
-        let moduleSlug = "default-module";
+        // fileId format: "module-X/lesson-Y/filename.html" or "module-X/lesson-Y/filename"
+        let moduleSlug: string | undefined = undefined;
         if (fileId && fileId.includes("/")) {
           const pathParts = fileId.split("/");
-          if (pathParts.length >= 2) {
+          if (pathParts.length >= 1 && pathParts[0]) {
             moduleSlug = pathParts[0]; // Extract "module-X" from the path
+            // Validate that it looks like a module slug
+            if (moduleSlug.startsWith("module-") || moduleSlug.match(/^module-\d+$/)) {
+              console.log("✅ Extracted valid moduleSlug from fileId:", moduleSlug);
+            } else {
+              console.warn("⚠️ Extracted moduleSlug doesn't look valid:", moduleSlug);
+              // Still use it if it's not "default-module"
+              if (moduleSlug === "default-module") {
+                moduleSlug = undefined;
+              }
+            }
           }
         }
 
-        // Fallback to current lesson progress if fileId doesn't contain module info
-        if (moduleSlug === "default-module" && currentProgress?.moduleSlug) {
-          moduleSlug = currentProgress.moduleSlug;
+        // Fallback 1: Check metadata for moduleSlug (passed from component)
+        if (!moduleSlug && metadata?.moduleSlug) {
+          moduleSlug = metadata.moduleSlug;
+          console.log("📁 Using moduleSlug from metadata:", moduleSlug);
         }
 
-        console.log("📁 Extracted moduleSlug from fileId:", {
+        // Fallback 2: Use current lesson progress if fileId doesn't contain module info
+        if (!moduleSlug && currentProgress?.moduleSlug) {
+          moduleSlug = currentProgress.moduleSlug;
+          console.log("📁 Using moduleSlug from current progress:", moduleSlug);
+        }
+
+        // Final validation - don't use "default-module" if we can't find a real one
+        if (!moduleSlug || moduleSlug === "default-module") {
+          console.error("❌ Cannot determine moduleSlug for file completion tracking:", {
+            fileId,
+            currentLessonSlug,
+            currentProgressModuleSlug: currentProgress?.moduleSlug,
+          });
+          // For assignments, we should have the module in the path - this is an error
+          if (fileType === "assignment") {
+            throw new Error(
+              `Cannot track assignment completion: moduleSlug is required but could not be extracted from fileId: ${fileId}`
+            );
+          }
+          // For other file types, use default but log warning
+          moduleSlug = "default-module";
+          console.warn("⚠️ Using default-module as fallback - this may cause issues");
+        }
+
+        console.log("📁 Final moduleSlug for file completion:", {
           fileId,
-          extractedModuleSlug: moduleSlug,
+          moduleSlug,
           currentLessonSlug,
           currentProgressModuleSlug: currentProgress?.moduleSlug,
         });
@@ -1059,24 +1094,34 @@ export function useAssignmentProgressTracking(
   const { updateLessonProgress } = useUnifiedProgress();
 
   const markAssignmentStarted = useCallback(async () => {
+    if (!moduleSlug) {
+      console.warn("moduleSlug is required for assignment progress tracking");
+      return;
+    }
     await updateLessonProgress({
       completionStatus: "in_progress",
       progressPercentage: 1,
       timeSpent: 1,
+      moduleSlug: moduleSlug,
     });
-  }, [updateLessonProgress]);
+  }, [updateLessonProgress, moduleSlug]);
 
   const markAssignmentCompleted = useCallback(
     async (score?: number, passed?: boolean, timeSpent?: number) => {
+      if (!moduleSlug) {
+        console.warn("moduleSlug is required for assignment progress tracking");
+        return;
+      }
       await updateLessonProgress({
         completionStatus: "completed",
         progressPercentage: 100,
         timeSpent: timeSpent || 1,
         score,
         passed,
+        moduleSlug: moduleSlug,
       });
     },
-    [updateLessonProgress]
+    [updateLessonProgress, moduleSlug]
   );
 
   return {

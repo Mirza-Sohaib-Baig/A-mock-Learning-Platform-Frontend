@@ -322,10 +322,7 @@ export default function ExamSubmissionViewPage({
       <div className="p-6 min-h-[calc(100dvh-56px)] lg:h-[calc(100dvh-56px)] overflow-auto lg:overflow-hidden flex flex-col gap-6">
         {/* Summary */}
         <div>
-          <div className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-            Summary
-          </div>
-          <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 shadow-none">
+          <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 shadow-none py-0">
             <CardContent className="p-0">
               <div className="flex flex-col md:flex-row">
                 <div className="flex items-center gap-3 p-5 flex-1">
@@ -615,18 +612,18 @@ export default function ExamSubmissionViewPage({
 
                   {/* Bottom actions - Only show if not graded */}
                   {!isGraded && (
-                    <div className="p-6 pt-4 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                    <div className="px-6 py-2 border-t border-gray-200 dark:border-gray-700 flex gap-3">
                       <Button
                         variant="outline"
                         onClick={() => router.push("/admin/exams")}
-                        className="w-full h-12 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200"
+                        className="flex-1 h-9 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200"
                       >
                         Cancel
                       </Button>
                       <Button
                         onClick={handlePublishGrade}
                         disabled={gradeSubmissionMutation.isPending}
-                        className="w-full h-12 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] hover:from-[#155BE9]/90 hover:to-[#BD23EF]/90 text-white"
+                        className="flex-1 h-9 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] hover:from-[#155BE9]/90 hover:to-[#BD23EF]/90 text-white"
                       >
                         <Save className="h-4 w-4 mr-2" />
                         {gradeSubmissionMutation.isPending ? "Publishing..." : "Save & Publish"}

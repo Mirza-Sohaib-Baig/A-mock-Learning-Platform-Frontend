@@ -41,6 +41,7 @@ interface AssignmentItem {
   maxLength?: number;
   fileTypes?: string[];
   maxFileSize?: number;
+  marks?: number;
 }
 
 interface AssignmentSettings {
@@ -56,8 +57,10 @@ interface AssignmentSettings {
 interface AssignmentData {
   content?: {
     type?: string;
+    title?: string;
     description?: string;
     instructions?: string;
+    totalMarks?: number;
     requirements?: AssignmentItem[];
     settings?: AssignmentSettings;
   };
@@ -67,6 +70,7 @@ interface AssignmentData {
   title?: string;
   description?: string;
   required?: boolean;
+  totalMarks?: number;
 }
 
 interface AssignmentDisplayProps {
@@ -207,14 +211,33 @@ export function AssignmentDisplay({
   let settings: AssignmentSettings | undefined;
   let description: string = "";
   let instructions: string = "";
+  let totalMarks: number | undefined = undefined;
 
   // Extract content from the structure - handle both nested and direct structures
   const contentData = content as any; // Use any to avoid type inference issues
 
-  if (contentData.content) {
+  // Handle deeply nested structure: content.content.content (new API format)
+  if (contentData.content?.content?.type === "assignment") {
+    const assignmentContent = contentData.content.content;
+    description = assignmentContent.description || "";
+    instructions = assignmentContent.instructions || "";
+    totalMarks = assignmentContent.totalMarks;
+
+    if (
+      assignmentContent.requirements &&
+      Array.isArray(assignmentContent.requirements)
+    ) {
+      items = assignmentContent.requirements;
+    }
+
+    if (assignmentContent.settings) {
+      settings = assignmentContent.settings;
+    }
+  } else if (contentData.content) {
     // Content is nested under 'content' property (from DigitalOcean)
     description = contentData.content.description || "";
     instructions = contentData.content.instructions || "";
+    totalMarks = contentData.content.totalMarks;
 
     if (
       contentData.content.requirements &&
@@ -230,6 +253,7 @@ export function AssignmentDisplay({
     // Direct content structure (content at root level)
     description = contentData.description || "";
     instructions = contentData.instructions || "";
+    totalMarks = contentData.totalMarks;
 
     if (contentData.requirements && Array.isArray(contentData.requirements)) {
       items = contentData.requirements;
@@ -557,10 +581,10 @@ export function AssignmentDisplay({
       setShowSubmissionForm(false);
 
       // Track assignment file completion ONLY after successful submission
-      if (lessonSlug) {
+      if (lessonSlug && assignmentPath) {
         console.log(
           "📝 Assignment submitted successfully - tracking file completion:",
-          lessonSlug
+          { lessonSlug, assignmentPath, moduleSlug }
         );
         try {
           // Extract score and passed status from response if available
@@ -569,10 +593,19 @@ export function AssignmentDisplay({
           const timeSpent =
             Math.floor(Date.now() / 1000) - Math.floor(Date.now() / 1000); // Placeholder - could track actual time
 
-          // Generate file ID for assignment
-          const fileId = `assignment_${lessonSlug}_${title
-            .replace(/\s+/g, "_")
-            .toLowerCase()}`;
+          // Use the assignmentPath as fileId - it already contains module/lesson structure
+          // assignmentPath format: "module-1/lesson-1/test" (without .json extension)
+          // This allows trackFileCompletion to extract moduleSlug correctly
+          let fileId = assignmentPath;
+          
+          // Ensure fileId contains module information
+          // If assignmentPath doesn't have module (shouldn't happen), prepend moduleSlug if available
+          if (!fileId.includes("/") && moduleSlug && lessonSlug) {
+            // Reconstruct path with module: "module-X/lesson-Y/filename"
+            const fileName = assignmentPath.split("/").pop() || assignmentPath;
+            fileId = `${moduleSlug}/${lessonSlug}/${fileName}`;
+            console.log("⚠️ Reconstructed fileId with moduleSlug:", fileId);
+          }
 
           await trackFileCompletion(fileId, "assignment", {
             timeSpent,
@@ -580,6 +613,8 @@ export function AssignmentDisplay({
             passed,
             submissionId: (response as any)?.submissionId,
             completedViaSubmission: true,
+            // Pass moduleSlug in metadata as fallback for extraction
+            moduleSlug: moduleSlug,
           });
           console.log(
             "✅ Assignment file completion tracked successfully (via submission)"
@@ -641,6 +676,20 @@ export function AssignmentDisplay({
                     Assignment Details:
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Total Marks */}
+                    {totalMarks !== undefined && totalMarks !== null && (
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-blue-600" />
+                        <div>
+                          <p className="text-xs font-medium text-blue-700">
+                            Total Marks
+                          </p>
+                          <p className="text-sm text-blue-800 font-semibold">
+                            {totalMarks}
+                          </p>
+                        </div>
+                      </div>
+                    )}
                     {/* Due Date */}
                     {settings.dueDate && (
                       <div className="flex items-center gap-2">
@@ -768,6 +817,11 @@ export function AssignmentDisplay({
                           {item.required && (
                             <Badge variant="destructive" className="text-xs">
                               Required
+                            </Badge>
+                          )}
+                          {item.marks !== undefined && item.marks !== null && (
+                            <Badge variant="secondary" className="text-xs">
+                              {item.marks} marks
                             </Badge>
                           )}
                         </div>
