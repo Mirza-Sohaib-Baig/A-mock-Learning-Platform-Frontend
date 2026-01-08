@@ -30,6 +30,7 @@ import { useRouter } from "next/navigation";
 import { UserDetailsDialog } from "./user-details-dialog";
 import { isAdminRole, isSuperadminRole } from "@/lib/role-utils";
 import type { User as AuthWhoamiUser } from "@/common/enums/role.enum";
+import { usePermission } from "@/hooks/use-permission";
 
 interface TableRowActionsProps {
   user: User | Role | RoleWithPermissions;
@@ -46,6 +47,12 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
   const isRole = "role" in _user && "persona" in _user;
   const isRoleWithPermissions = "permissions" in _user;
   const isUser = !isRole && !isRoleWithPermissions;
+  
+  // Check permissions for Users.Account module (only for user rows, not roles)
+  const { canEdit: canEditUser, canDelete: canDeleteUser } = usePermission("Users", "Account");
+  
+  // Check permissions for Users.Roles module (for role rows)
+  const { canEdit: canEditRole, canDelete: canDeleteRole } = usePermission("Users", "Roles");
   // Check if this is a system role
   const isSystemRole = isRoleWithPermissions && "isSystemRole" in _user && (_user as RoleWithPermissions).isSystemRole === true;
   
@@ -176,19 +183,19 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
             View details
           </DropdownMenuItem>
           
-          {isRoleWithPermissions && "id" in _user ? (
+          {isRoleWithPermissions && "id" in _user && canEditRole ? (
             <DropdownMenuItem asChild>
               <Link href={`/admin/users/edit-role/${_user.id}`}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit role
               </Link>
             </DropdownMenuItem>
-          ) : isUser && ("userId" in _user || "id" in _user) ? (
+          ) : isUser && ("userId" in _user || "id" in _user) && canEditUser ? (
             <DropdownMenuItem onClick={handleEditUser}>
               <Edit className="mr-2 h-4 w-4" />
               Edit user
             </DropdownMenuItem>
-          ) : (
+          ) : isUser && ("userId" in _user || "id" in _user) && !canEditUser ? null : isRoleWithPermissions && "id" in _user && !canEditRole ? null : (
             <DropdownMenuItem>
               <Edit className="mr-2 h-4 w-4" />
               {isRole ? "Edit role" : "Edit user"}
@@ -244,8 +251,8 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
             </DropdownMenuItem>
           )}
           
-          {/* Delete user / role (hide for superadmin self) */}
-          {shouldDisableSelfModification && isUser ? null : isUser && ("userId" in _user || "id" in _user) ? (
+          {/* Delete user / role (hide for superadmin self or if no delete permission) */}
+          {shouldDisableSelfModification && isUser ? null : isUser && ("userId" in _user || "id" in _user) && canDeleteUser ? (
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogTrigger asChild>
                 <DropdownMenuItem 
@@ -298,7 +305,7 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          ) : isRoleWithPermissions && "id" in _user && !isSystemRole ? (
+          ) : isRoleWithPermissions && "id" in _user && !isSystemRole && canDeleteRole ? (
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogTrigger asChild>
                 <DropdownMenuItem 
@@ -349,14 +356,69 @@ export function TableRowActions({ user: _user, currentUser }: TableRowActionsPro
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          ) : !isSystemRole ? (
+          ) : !isSystemRole && isUser && ("userId" in _user || "id" in _user) && canDeleteUser ? (
+            // Fallback delete option for users with permission check
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <AlertDialogTrigger asChild>
+                <DropdownMenuItem 
+                  className="text-red-600 focus:text-red-600"
+                  onSelect={(e) => e.preventDefault()}
+                  onClick={handleDeleteUserClick}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete user
+                </DropdownMenuItem>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="sm:max-w-[425px]">
+                <AlertDialogHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-shrink-0">
+                      <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                        <AlertTriangle className="w-5 h-5 text-red-600" />
+                      </div>
+                    </div>
+                    <div>
+                      <AlertDialogTitle className="text-lg font-semibold text-foreground">
+                        Delete User
+                      </AlertDialogTitle>
+                      <AlertDialogDescription className="text-muted-foreground">
+                        Are you sure you want to delete <span className="font-medium text-foreground">
+                          {_user.fullName || _user.name || `${_user.firstName || ""} ${_user.lastName || ""}`.trim()}
+                        </span>? This action cannot be undone and will permanently remove the user from the system.
+                      </AlertDialogDescription>
+                    </div>
+                  </div>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="gap-3">
+                  <AlertDialogCancel className="border-border text-foreground hover:bg-muted">
+                    Cancel
+                  </AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={handleDeleteUser}
+                    className="bg-red-600 hover:bg-red-700 text-white"
+                    disabled={isDeletingUser}
+                  >
+                    {isDeletingUser ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Deleting...
+                      </>
+                    ) : (
+                      "Delete User"
+                    )}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : !isSystemRole && isRole ? (
+            // Fallback for roles (not users)
             <DropdownMenuItem 
               onClick={handleDeleteRole}
               disabled={isDeletingRole}
               className="text-red-600 focus:text-red-600"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              {isDeletingRole ? "Deleting..." : (isRole ? "Delete role" : "Delete user")}
+              {isDeletingRole ? "Deleting..." : "Delete role"}
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>

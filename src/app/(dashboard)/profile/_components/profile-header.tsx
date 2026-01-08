@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
 import { Pencil } from "lucide-react";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ProfileHeaderProps {
   onEditProfile: () => void;
@@ -19,6 +20,9 @@ interface ProfileHeaderProps {
 export function ProfileHeader({ onEditProfile }: ProfileHeaderProps) {
   const { data: profile, isLoading } = useProfile();
   const { user } = useUser();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   // Get user's display name from profile data
   const displayName =
@@ -49,15 +53,17 @@ export function ProfileHeader({ onEditProfile }: ProfileHeaderProps) {
           {/* Contact Info */}
           <div className="flex flex-col items-end gap-1">
             {/* Edit Profile Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-[#333] gap-1"
-              onClick={onEditProfile}
-            >
-              <Pencil className="size-3" />
-              Edit
-            </Button>
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-[#333] gap-1"
+                onClick={onEditProfile}
+              >
+                <Pencil className="size-3" />
+                Edit
+              </Button>
+            )}
             <div className="flex gap-1">
               <div className="flex items-center gap-2">
                 <EmailIcon className="w-4 h-3 text-muted-foreground" />

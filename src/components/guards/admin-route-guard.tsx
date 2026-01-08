@@ -50,9 +50,23 @@ export function AdminRouteGuard({ children }: { children: ReactNode }) {
 
     // Users routes
     if (path.startsWith("/admin/users")) {
-      // Roles & Permissions requires Users.Roles.View
-      if (path.startsWith("/admin/users/roles-permissions") || path.startsWith("/admin/users/edit-role")) {
+      // Roles & Permissions page requires Users.Roles.View
+      if (path === "/admin/users/roles-permissions") {
         return hasWhoamiPermission(whoamiUser, "Users", "Roles", "View", selectedRoleId);
+      }
+      // Edit role page requires Users.Roles.View
+      if (path.startsWith("/admin/users/edit-role")) {
+        return hasWhoamiPermission(whoamiUser, "Users", "Roles", "View", selectedRoleId);
+      }
+      // New role page requires Users.Roles.Create (to create, you need view + create)
+      if (path === "/admin/users/new-role") {
+        const canView = hasWhoamiPermission(whoamiUser, "Users", "Roles", "View", selectedRoleId);
+        const canCreate = hasWhoamiPermission(whoamiUser, "Users", "Roles", "Create", selectedRoleId);
+        return canView && canCreate;
+      }
+      // Main users page requires Users.Account.View specifically
+      if (path === "/admin/users") {
+        return hasWhoamiPermission(whoamiUser, "Users", "Account", "View", selectedRoleId);
       }
       // Other user routes require Users.Account.View
       return canViewUsers(whoamiUser, selectedRoleId);

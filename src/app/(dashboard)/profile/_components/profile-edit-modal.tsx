@@ -21,6 +21,7 @@ import { getProfileImageUrl } from "@/lib/utils";
 import { Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ProfileEditModalProps {
   open: boolean;
@@ -35,6 +36,9 @@ export function ProfileEditModal({
   const updateProfile = useUpdateProfile();
   const uploadProfileImage = useUploadProfileImage();
   const deleteProfileImage = useDeleteProfileImage();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const [profileEditForm, setProfileEditForm] = useState({
     bio: "",
@@ -314,7 +318,7 @@ export function ProfileEditModal({
             </Button>
             <Button
               onClick={handleSaveProfile}
-              disabled={updateProfile.isPending}
+              disabled={updateProfile.isPending || !canEdit}
               className="flex-1"
             >
               {updateProfile.isPending ? "Saving..." : "Save Changes"}

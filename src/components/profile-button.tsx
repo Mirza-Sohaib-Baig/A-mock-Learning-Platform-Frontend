@@ -5,8 +5,10 @@ import { useProfile } from "@/hooks/use-profile";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { cn, getProfileImageUrl } from "@/lib/utils";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useMemo } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 // Helper function to determine if user should have access to profile features
 const isLearnerRole = (roles: string[]): boolean => {
@@ -16,14 +18,32 @@ const isLearnerRole = (roles: string[]): boolean => {
 
 export function ProfileButton() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user } = useUser();
-  const { setProfileMode } = useSidebar();
+  const { whoamiUser } = useAuth();
+  const { setProfileMode, selectedRoleId } = useSidebar();
+
+  // Check if user has learner dashboard access (either Learner or Coach)
+  const hasLearnerDashboardAccess = useMemo(() => {
+    if (!whoamiUser) return false;
+    return (
+      hasWhoamiPermission(whoamiUser, "Dashboard", "Learner", "View", selectedRoleId) ||
+      hasWhoamiPermission(whoamiUser, "Dashboard", "Coach", "View", selectedRoleId)
+    );
+  }, [whoamiUser, selectedRoleId]);
 
   const isLearner = useMemo(() => user?.roles ? isLearnerRole(user.roles) : false, [user?.roles]);
-  const isAdmin = useMemo(() => user?.roles.includes("admin"), [user?.roles]);
+
+  // Check if we're on learner dashboard routes
+  const isOnLearnerDashboard = useMemo(() => {
+    return pathname?.startsWith("/home") || pathname?.startsWith("/profile") || pathname?.startsWith("/courses");
+  }, [pathname]);
+
+  // Enable profile for learners, users with learner dashboard access, or when on learner dashboard
+  const shouldEnableProfile = isLearner || hasLearnerDashboardAccess || isOnLearnerDashboard;
 
   const { data: profile } = useProfile({
-    enabled: isLearner, // Only enable profile for learners
+    enabled: shouldEnableProfile,
   });
 
   const handleProfileClick = () => {
@@ -44,9 +64,9 @@ export function ProfileButton() {
 
   return (
     <Avatar
-      onClick={isLearner ? handleProfileClick : undefined}
+      onClick={shouldEnableProfile ? handleProfileClick : undefined}
       className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
-        "cursor-default": !isLearner,
+        "cursor-default": !shouldEnableProfile,
       })}
     >
       <AvatarImage 

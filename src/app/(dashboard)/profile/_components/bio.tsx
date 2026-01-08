@@ -6,6 +6,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 export function Bio() {
   const [isEditing, setIsEditing] = useState(false);
@@ -13,6 +14,9 @@ export function Bio() {
 
   const { data: profile, isLoading, error } = useProfile();
   const updateProfile = useUpdateProfile();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const bioText = profile?.bio || "No bio added yet.";
 
@@ -84,7 +88,7 @@ export function Bio() {
         <h3 className="text-sm font-semibold text-black dark:text-white">
           Bio
         </h3>
-        {!isEditing ? (
+        {!isEditing && canEdit ? (
           <Button
             variant="ghost"
             size="sm"
@@ -94,7 +98,7 @@ export function Bio() {
             <Pencil className="size-3" />
             Edit
           </Button>
-        ) : (
+        ) : isEditing ? (
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -117,7 +121,7 @@ export function Bio() {
               Cancel
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Bio Content */}

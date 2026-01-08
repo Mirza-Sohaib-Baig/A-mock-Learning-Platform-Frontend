@@ -10,8 +10,12 @@ import Link from "next/link";
 
 import { RoleFilters, PaginationInfo } from "@/types/role";
 import { useRoles } from "@/hooks/use-roles";
+import { usePermission } from "@/hooks/use-permission";
 
 export default function RolesPermissions() {
+  // Check permissions for Users.Roles module
+  const { canCreate } = usePermission("Users", "Roles");
+  
   const [filters, setFilters] = useState<RoleFilters>({
     search: "",
     role: "all",
@@ -98,11 +102,13 @@ export default function RolesPermissions() {
           isExportingCsv={isExportingCsv}
           selectedRolesCount={selectedRoles.length}
           newRoleButton={
-            <Link href="/admin/users/new-role">
-              <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
-                New Role
-              </Button>
-            </Link>
+            canCreate ? (
+              <Link href="/admin/users/new-role">
+                <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
+                  New Role
+                </Button>
+              </Link>
+            ) : null
           }
         />
         {loading ? (

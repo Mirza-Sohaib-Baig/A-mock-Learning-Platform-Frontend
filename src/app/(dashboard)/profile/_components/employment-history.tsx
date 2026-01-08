@@ -6,12 +6,16 @@ import { CirclePlus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AddEmploymentModal } from "./add-employment-modal";
+import { usePermission } from "@/hooks/use-permission";
 
 export function EmploymentHistory() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { data: employmentHistory, isLoading, error } = useEmploymentHistory();
   const deleteEmployment = useDeleteEmployment();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const handleAddEmployment = () => {
     setIsModalOpen(true);
@@ -101,15 +105,17 @@ export function EmploymentHistory() {
         <h3 className="text-sm font-semibold text-black dark:text-white">
           Employment History
         </h3>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleAddEmployment}
-          disabled={deleteEmployment.isPending}
-        >
-          <Pencil className="size-3" />
-          Edit
-        </Button>
+        {canEdit && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleAddEmployment}
+            disabled={deleteEmployment.isPending}
+          >
+            <Pencil className="size-3" />
+            Edit
+          </Button>
+        )}
       </div>
 
       {/* Employment Content */}
@@ -147,15 +153,17 @@ export function EmploymentHistory() {
                   >
                     See Detail
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-red-600 hover:bg-red-50"
-                    onClick={() => handleDeleteEmployment(job.id)}
-                    disabled={deleteEmployment.isPending}
-                  >
-                    <Trash2 className="size-3" />
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-red-600 hover:bg-red-50"
+                      onClick={() => handleDeleteEmployment(job.id)}
+                      disabled={deleteEmployment.isPending}
+                    >
+                      <Trash2 className="size-3" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

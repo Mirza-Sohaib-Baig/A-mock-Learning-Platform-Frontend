@@ -12,6 +12,7 @@ import { CreateLearningGoalRequest } from "@/types/profile";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 export function LearningGoals() {
   const [isAdding, setIsAdding] = useState(false);
@@ -28,6 +29,9 @@ export function LearningGoals() {
   const createGoal = useCreateLearningGoal();
   const updateGoal = useUpdateLearningGoal();
   const deleteGoal = useDeleteLearningGoal();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const handleAddGoal = () => {
     setIsAdding(true);
@@ -141,7 +145,7 @@ export function LearningGoals() {
         <h3 className="text-sm font-semibold text-black dark:text-white">
           Learning Goals
         </h3>
-        {!isAdding && !editingGoal && (
+        {!isAdding && !editingGoal && canEdit && (
           <Button variant="ghost" size="sm" onClick={handleAddGoal}>
             <Plus className="size-3" />
             Add Goal
@@ -204,24 +208,26 @@ export function LearningGoals() {
             </div>
 
             {/* Action Buttons */}
-            <div className="absolute top-3 right-3 flex gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0"
-                onClick={() => handleEditGoal(goal)}
-              >
-                <Pencil className="size-3" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 text-red-500"
-                onClick={() => handleDeleteGoal(goal.id)}
-              >
-                <Trash2 className="size-3" />
-              </Button>
-            </div>
+            {canEdit && (
+              <div className="absolute top-3 right-3 flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0"
+                  onClick={() => handleEditGoal(goal)}
+                >
+                  <Pencil className="size-3" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 text-red-500"
+                  onClick={() => handleDeleteGoal(goal.id)}
+                >
+                  <Trash2 className="size-3" />
+                </Button>
+              </div>
+            )}
           </div>
         ))}
 

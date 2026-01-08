@@ -6,6 +6,7 @@ import { Pencil, Upload } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 interface BannerImageProps {
   onBannerImageUpload?: () => void;
@@ -18,6 +19,9 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageSrc, setImageSrc] = useState<string>("/images/banner.jpg");
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   // Debug logging
   console.log('Banner image data:', bannerImage);
@@ -103,25 +107,27 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
       />
 
       {/* Edit Banner Button */}
-      <Button
-        variant="transluse"
-        size="sm"
-        className="absolute top-3 right-4 h-8 px-3 gap-2 opacity-80 text-white hover:opacity-100 transition-opacity bg-black/20 hover:bg-black/40"
-        onClick={handleEditClick}
-        disabled={isUploading}
-      >
-        {isUploading ? (
-          <>
-            <Upload className="size-3 animate-pulse" />
-            Uploading...
-          </>
-        ) : (
-          <>
-            <Pencil className="size-3" />
-            Edit Banner
-          </>
-        )}
-      </Button>
+      {canEdit && (
+        <Button
+          variant="transluse"
+          size="sm"
+          className="absolute top-3 right-4 h-8 px-3 gap-2 opacity-80 text-white hover:opacity-100 transition-opacity bg-black/20 hover:bg-black/40"
+          onClick={handleEditClick}
+          disabled={isUploading}
+        >
+          {isUploading ? (
+            <>
+              <Upload className="size-3 animate-pulse" />
+              Uploading...
+            </>
+          ) : (
+            <>
+              <Pencil className="size-3" />
+              Edit Banner
+            </>
+          )}
+        </Button>
+      )}
 
       {/* Upload Progress Indicator */}
       {isUploading && (

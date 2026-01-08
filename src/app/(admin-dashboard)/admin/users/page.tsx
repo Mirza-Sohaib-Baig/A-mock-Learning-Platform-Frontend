@@ -10,8 +10,12 @@ import { CreateNewUser } from "./_components/create-new-user";
 import { UsersFilters } from "./_components/users-filters";
 import { UsersPagination } from "./_components/users-pagination";
 import { UsersTable } from "./_components/users-table";
+import { usePermission } from "@/hooks/use-permission";
 
 export default function Users() {
+  // Check permissions for Users.Account module
+  const { canCreate } = usePermission("Users", "Account");
+  
   // Use debounced search hook
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
   
@@ -141,11 +145,13 @@ export default function Users() {
           isExportingCsv={isExportingCsv}
           selectedUsersCount={selectedUsers.length}
           newUserButton={
-            <CreateNewUser>
-              <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
-                New User
-              </Button>
-            </CreateNewUser>
+            canCreate ? (
+              <CreateNewUser>
+                <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white h-8 px-4 text-xs">
+                  New User
+                </Button>
+              </CreateNewUser>
+            ) : null
           }
         />
 

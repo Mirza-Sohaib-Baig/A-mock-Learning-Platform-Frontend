@@ -7,6 +7,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { Check, Pencil, X } from "lucide-react";
 import { KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 export function SkillsAndInterests() {
   const [isEditing, setIsEditing] = useState(false);
@@ -16,6 +17,9 @@ export function SkillsAndInterests() {
 
   const { data: profile, isLoading, error } = useProfile();
   const updateProfile = useUpdateProfile();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   // Memoize skills to prevent unnecessary re-renders
   const skills = useMemo(() => profile?.skillsAndInterests || [], [profile?.skillsAndInterests]);
@@ -132,7 +136,7 @@ export function SkillsAndInterests() {
         <h3 className="text-sm font-semibold text-black dark:text-white">
           Skills & Interest
         </h3>
-        {!isEditing ? (
+        {!isEditing && canEdit ? (
           <Button
             variant="ghost"
             size="sm"
@@ -142,7 +146,7 @@ export function SkillsAndInterests() {
             <Pencil className="size-3" />
             Edit
           </Button>
-        ) : (
+        ) : isEditing && canEdit ? (
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -165,7 +169,7 @@ export function SkillsAndInterests() {
               Cancel
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Skills Content */}

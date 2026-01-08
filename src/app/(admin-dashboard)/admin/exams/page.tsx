@@ -40,6 +40,9 @@ export default function ExamsPage() {
   const canGradeAssessment = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Grade", selectedRoleId);
   const canGradeAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "Grade", selectedRoleId);
   
+  // Check permission for Assessments.Assessment.List
+  const canListAssessments = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "List", selectedRoleId);
+  
   const [activeTab, setActiveTab] = useState<"all" | "submissions" | "assignment-submissions">("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [submissionPage, setSubmissionPage] = useState(1);
@@ -113,13 +116,31 @@ export default function ExamsPage() {
 
   // Reset to "all" tab if current tab becomes unavailable due to permissions
   useEffect(() => {
-    if (activeTab === "submissions" && !canGradeAssessment) {
-      setActiveTab("all");
+    if (activeTab === "all" && !canListAssessments) {
+      // If no permission for "All Assessments", switch to submissions if available, otherwise assignment-submissions
+      if (canGradeAssessment && canListAssessments) {
+        setActiveTab("submissions");
+      } else if (canGradeAssignment) {
+        setActiveTab("assignment-submissions");
+      }
+    }
+    if (activeTab === "submissions" && (!canGradeAssessment || !canListAssessments)) {
+      // If no permission, switch to "all" if available, otherwise assignment-submissions
+      if (canListAssessments) {
+        setActiveTab("all");
+      } else if (canGradeAssignment) {
+        setActiveTab("assignment-submissions");
+      }
     }
     if (activeTab === "assignment-submissions" && !canGradeAssignment) {
-      setActiveTab("all");
+      // If no permission, switch to "all" if available, otherwise submissions
+      if (canListAssessments) {
+        setActiveTab("all");
+      } else if (canGradeAssessment && canListAssessments) {
+        setActiveTab("submissions");
+      }
     }
-  }, [activeTab, canGradeAssessment, canGradeAssignment]);
+  }, [activeTab, canGradeAssessment, canGradeAssignment, canListAssessments]);
 
   // Update submission filters when debounced search or page changes
   useEffect(() => {
@@ -315,6 +336,26 @@ export default function ExamsPage() {
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
   const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
 
+  // If user has no permissions for any tab, show message
+  if (!canListAssessments && !canGradeAssessment && !canGradeAssignment) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header>
+          <HeaderTitle>All Assessments</HeaderTitle>
+        </Header>
+        <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
+          <div className="text-center max-w-md">
+            <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-foreground mb-2">No Access</h3>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground">
+              You don't have permission to view assessments or submissions.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="flex flex-col h-full">
@@ -346,18 +387,20 @@ export default function ExamsPage() {
           {/* Segmented Control */}
           <div className="mb-4">
             <div className="inline-flex items-center bg-[#FAFAFA] dark:bg-gray-800 border border-[#EEEEEE] dark:border-gray-700 rounded-lg p-1 w-fit">
-              <button
-                onClick={() => setActiveTab("all")}
-                className={[
-                  "px-6 py-2 text-sm font-medium rounded-md transition-colors",
-                  activeTab === "all"
-                    ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
-                    : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
-                ].join(" ")}
-              >
-                All Assessments
-              </button>
-              {canGradeAssessment && (
+              {canListAssessments && (
+                <button
+                  onClick={() => setActiveTab("all")}
+                  className={[
+                    "px-6 py-2 text-sm font-medium rounded-md transition-colors",
+                    activeTab === "all"
+                      ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+                      : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
+                  ].join(" ")}
+                >
+                  All Assessments
+                </button>
+              )}
+              {canGradeAssessment && canListAssessments && (
                 <button
                   onClick={() => setActiveTab("submissions")}
                   className={[
@@ -386,7 +429,7 @@ export default function ExamsPage() {
             </div>
           </div>
 
-          {activeTab === "all" && (
+          {activeTab === "all" && canListAssessments && (
             <>
           {/* Original Header with Search and Action Buttons */}
           <ExamsHeader
@@ -496,7 +539,7 @@ export default function ExamsPage() {
             </>
           )}
 
-          {activeTab === "submissions" && (
+          {activeTab === "submissions" && canListAssessments && (
             <>
               {/* Search Bar (right aligned) */}
               <div className="flex justify-end mb-6">
