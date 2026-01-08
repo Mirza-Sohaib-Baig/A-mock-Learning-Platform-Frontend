@@ -1,6 +1,7 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
+import { WhoamiRouteGuard } from "@/components/guards/whoami-route-guard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import {
@@ -14,7 +15,7 @@ import { LearnerResourcesList } from "./_components/learner-resources-list";
 import { LearnerResourcesPagination } from "./_components/learner-resources-pagination";
 import { TabContentWrapper } from "./_components/tab-content-wrapper";
 
-export default function ResourcesPage() {
+function ResourcesPageContent() {
   const [activeTab, setActiveTab] = useState("all");
   
   // Use debounced search hook
@@ -220,5 +221,17 @@ export default function ResourcesPage() {
         </Tabs>
       </div>
     </React.Fragment>
+  );
+}
+
+export default function ResourcesPage() {
+  return (
+    <WhoamiRouteGuard
+      module="Resources"
+      functionName="Resource"
+      action="View"
+    >
+      <ResourcesPageContent />
+    </WhoamiRouteGuard>
   );
 }

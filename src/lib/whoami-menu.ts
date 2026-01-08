@@ -252,8 +252,8 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       });
     }
 
-    // Resources - Check Resource.Resources.View
-    if (canViewResources(user, finalSelectedRoleId)) {
+    // Resources - For admin, only check Resources.Resource.View (not Courses.Content.View)
+    if (hasWhoamiPermission(user, "Resources", "Resource", "View", finalSelectedRoleId)) {
       menuItems.push({
         name: "Resources",
         icon: "Bookmark",
@@ -309,8 +309,8 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       });
     }
 
-    // Resources - Check Resource.Resources.View
-    if (canViewResources(user, finalSelectedRoleId)) {
+    // Resources - For learners, only check Resources.Resource.View (not Courses.Content.View)
+    if (hasWhoamiPermission(user, "Resources", "Resource", "View", finalSelectedRoleId)) {
       menuItems.push({
         name: "Resources",
         icon: "Bookmark",

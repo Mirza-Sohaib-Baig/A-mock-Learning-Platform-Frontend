@@ -1,6 +1,7 @@
 "use client";
 
 import { Header } from "@/components/header";
+import { WhoamiRouteGuard } from "@/components/guards/whoami-route-guard";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useResourceCategories, useResources } from "@/hooks/use-resources";
 import { ResourcesQueryParams } from "@/services/resources-api";
@@ -11,7 +12,7 @@ import { ResourcesFilters } from "./_components/resources-filters";
 import { ResourcesPagination } from "./_components/resources-pagination";
 import { ResourcesTable } from "./_components/resources-table";
 
-export default function Resources() {
+function ResourcesContent() {
   // Use debounced search hook
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
   
@@ -148,5 +149,17 @@ export default function Resources() {
         />
       </div>
     </>
+  );
+}
+
+export default function Resources() {
+  return (
+    <WhoamiRouteGuard
+      module="Resources"
+      functionName="Resource"
+      action="View"
+    >
+      <ResourcesContent />
+    </WhoamiRouteGuard>
   );
 }
