@@ -11,10 +11,22 @@ import { UsersFilters } from "./_components/users-filters";
 import { UsersPagination } from "./_components/users-pagination";
 import { UsersTable } from "./_components/users-table";
 import { usePermission } from "@/hooks/use-permission";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 export default function Users() {
+  const { whoamiUser, isLoading: isAuthLoading } = useAuth();
+  const { selectedRoleId } = useSidebar();
+
   // Check permissions for Users.Account module
   const { canCreate } = usePermission("Users", "Account");
+
+  // Check List permission for Users.Account
+  const canList = hasWhoamiPermission(whoamiUser, "Users", "Account", "List", selectedRoleId);
+
+  // Show loading while auth is loading or user data is not available
+  const isPermissionLoading = isAuthLoading || !whoamiUser;
   
   // Use debounced search hook
   const { searchValue, debouncedValue, setSearchValue } = useDebouncedSearch("", 3000);
@@ -155,7 +167,23 @@ export default function Users() {
           }
         />
 
-        {loading ? (
+        {isPermissionLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-gray-500 dark:text-muted-foreground">Loading users...</div>
+          </div>
+        ) : !canList ? (
+          <div className="flex flex-col items-center justify-center py-12">
+            <div className="text-center max-w-md">
+              <div className="text-4xl mb-4">🚫</div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-2">
+                List not accessible
+              </h3>
+              <p className="text-sm text-gray-500 dark:text-muted-foreground">
+                You do not have the required permissions to view this data.
+              </p>
+            </div>
+          </div>
+        ) : loading ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-500 dark:text-muted-foreground">Loading users...</div>
           </div>
