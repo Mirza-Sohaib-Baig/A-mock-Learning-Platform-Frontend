@@ -50,7 +50,7 @@ function MenuItem({ menu }: MenuItemProps) {
       <button
         onClick={handleClick}
         className={cn(
-          "w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors",
+          "w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors cursor-pointer",
           {
             "bg-gray-800 dark:bg-gray-700 text-white": isActive,
             "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700":
@@ -58,6 +58,7 @@ function MenuItem({ menu }: MenuItemProps) {
             "justify-center": isCollapsed,
           }
         )}
+        style={{ cursor: 'pointer' }}
       >
         <div className="flex items-center justify-center">{getIconComponent(menu.icon)}</div>
         <span className={cn({ hidden: isCollapsed })}>{menu.name}</span>
@@ -162,11 +163,12 @@ export function InstructorSidebar() {
           <Separator className="bg-gray-300 dark:bg-gray-600" />
           {canViewProfile && (
           <Link
-            className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
+            className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2 cursor-pointer", {
               "bg-gray-800 dark:bg-gray-700 text-white":
                   pathname === "/account-settings" || pathname.startsWith("/account-settings/"),
               "justify-center": isCollapsed,
             })}
+            style={{ cursor: 'pointer' }}
             href="/account-settings"
           >
             <div

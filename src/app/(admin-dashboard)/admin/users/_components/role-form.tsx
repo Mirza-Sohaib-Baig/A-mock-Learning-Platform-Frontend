@@ -204,11 +204,17 @@ export default function RoleForm({
         
         // Store merged base role permissions to determine which checkboxes to show
         // Merge permissions from all selected base roles
+        // EXCEPTION: For Dashboard module, only use the FIRST selected base role's dashboard
         const mergedBaseRolePerms: any = {};
-        selectedBaseRoles.forEach((baseRole: RoleWithPermissions) => {
+        selectedBaseRoles.forEach((baseRole: RoleWithPermissions, index: number) => {
           if (!baseRole.permissions) return;
           const baseRolePerms = mapPermissionsToFrontend(baseRole.permissions);
           Object.entries(baseRolePerms).forEach(([module, functions]) => {
+            // For Dashboard module, only use the first base role's permissions
+            if (module === "Dashboard" && index > 0) {
+              return; // Skip Dashboard permissions from roles after the first one
+            }
+            
             if (!mergedBaseRolePerms[module]) {
               mergedBaseRolePerms[module] = {};
             }
@@ -311,11 +317,17 @@ export default function RoleForm({
     
     // Store merged base role permissions to determine which checkboxes to show
     // Merge permissions from all selected base roles
+    // EXCEPTION: For Dashboard module, only use the FIRST selected base role's dashboard
     const mergedBaseRolePerms: any = {};
-    selectedBaseRoles.forEach((baseRole: RoleWithPermissions) => {
+    selectedBaseRoles.forEach((baseRole: RoleWithPermissions, index: number) => {
       if (!baseRole.permissions) return;
       const baseRolePerms = mapPermissionsToFrontend(baseRole.permissions);
       Object.entries(baseRolePerms).forEach(([module, functions]) => {
+        // For Dashboard module, only use the first base role's permissions
+        if (module === "Dashboard" && index > 0) {
+          return; // Skip Dashboard permissions from roles after the first one
+        }
+        
         if (!mergedBaseRolePerms[module]) {
           mergedBaseRolePerms[module] = {};
         }
@@ -449,9 +461,10 @@ export default function RoleForm({
 
     // Merge permissions from all selected base roles
     // If a permission exists in multiple roles, it will be checked (union of permissions)
+    // EXCEPTION: For Dashboard module, only use the FIRST selected base role's dashboard
     const mergedBaseRolePerms: any = {};
     
-    selectedBaseRoles.forEach((baseRole: RoleWithPermissions) => {
+    selectedBaseRoles.forEach((baseRole: RoleWithPermissions, index: number) => {
       if (!baseRole.permissions) return;
       
       // Convert base role permissions to frontend format
@@ -459,6 +472,11 @@ export default function RoleForm({
       
       // Merge permissions from this base role
       Object.entries(baseRolePerms).forEach(([module, functions]) => {
+        // For Dashboard module, only use the first base role's permissions
+        if (module === "Dashboard" && index > 0) {
+          return; // Skip Dashboard permissions from roles after the first one
+        }
+        
         if (!mergedBaseRolePerms[module]) {
           mergedBaseRolePerms[module] = {};
         }
@@ -467,6 +485,7 @@ export default function RoleForm({
             mergedBaseRolePerms[module][functionName] = {};
           }
           // Merge all actions from this base role (if true in any role, mark as true)
+          // For Dashboard, only first role's permissions are used (already filtered above)
           Object.entries(permissionState).forEach(([action, value]) => {
             if (value === true) {
               mergedBaseRolePerms[module][functionName][action] = true;
@@ -689,9 +708,9 @@ export default function RoleForm({
         {/* Permission Sections - Only show if base roles are selected (create mode) or always show (edit mode) */}
         {(mode === "edit" || (mode === "create" && baseRoleIds && baseRoleIds.length > 0)) && modulesToRender.map((module) => {
           // Disable all interactions for system roles
-          // Disable Dashboard section in edit mode
+          // Disable Dashboard section in both create and edit mode
           const isDashboardModule = module === "Dashboard";
-          const isDisabled = isSystemRole || (mode === "edit" && isDashboardModule);
+          const isDisabled = isSystemRole || isDashboardModule;
           
           // Get all unique actions for this module across all functions
           // Always use availablePermissions to get ALL possible actions (both checked and unchecked)
@@ -714,10 +733,10 @@ export default function RoleForm({
           
           return (
             <div key={module} className="w-full">
-              {mode === "edit" && isDashboardModule && (
+              {isDashboardModule && (
                 <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-3">
                   <p className="text-sm text-blue-800">
-                    Dashboard section is disabled and cannot be updated in edit mode.
+                    Dashboard section is disabled and cannot be updated.
                   </p>
                 </div>
               )}

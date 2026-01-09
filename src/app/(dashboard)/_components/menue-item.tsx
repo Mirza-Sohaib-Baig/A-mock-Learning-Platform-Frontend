@@ -67,7 +67,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
       <div className="relative">
         <Link
           className={cn(
-            "flex items-center gap-3 px-3 py-2 rounded-md transition-colors",
+            "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer",
             {
               // Special styling for "Back to Home" button
               "bg-[#F4F6F8] text-[#7D7D7D] hover:bg-[#EBEBEB] rounded-[5px] mx-0 mb-2 h-7 px-4": 
@@ -81,6 +81,7 @@ export function MenueItem({ menu, level = 0 }: { menu: Menu; level?: number }) {
               "ml-4": level > 0,
             }
           )}
+          style={{ cursor: 'pointer' }}
           href={hasChildren ? "#" : menu.path}
           key={menu.name}
           onClick={handleMenuClick}

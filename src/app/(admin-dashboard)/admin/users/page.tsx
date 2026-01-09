@@ -22,8 +22,8 @@ export default function Users() {
   // Check permissions for Users.Account module
   const { canCreate } = usePermission("Users", "Account");
 
-  // Check List permission for Users.Account
-  const canList = hasWhoamiPermission(whoamiUser, "Users", "Account", "List", selectedRoleId);
+  // Check View permission for Users.Account
+  const canList = hasWhoamiPermission(whoamiUser, "Users", "Account", "View", selectedRoleId);
 
   // Show loading while auth is loading or user data is not available
   const isPermissionLoading = isAuthLoading || !whoamiUser;
@@ -176,7 +176,7 @@ export default function Users() {
             <div className="text-center max-w-md">
               <div className="text-4xl mb-4">🚫</div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-2">
-                List not accessible
+                Access Denied
               </h3>
               <p className="text-sm text-gray-500 dark:text-muted-foreground">
                 You do not have the required permissions to view this data.

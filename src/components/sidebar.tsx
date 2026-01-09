@@ -110,11 +110,12 @@ export function Sidebar() {
           <Separator className="bg-gray-300 dark:bg-gray-600" />
           {canViewProfile && (
             <Link
-              className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2", {
+              className={cn("flex items-center gap-3 px-3 py-2 rounded-md mt-2 cursor-pointer", {
                 "bg-gray-800 dark:bg-gray-700 text-white":
                   pathname === "/account-settings" || pathname.startsWith("/account-settings/"),
                 "justify-center": isCollapsed,
               })}
+              style={{ cursor: 'pointer' }}
               href="/account-settings"
             >
               <div

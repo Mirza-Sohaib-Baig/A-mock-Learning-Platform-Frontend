@@ -185,16 +185,11 @@ export function canViewAssessments(user: WhoamiResponse | null, selectedRoleId?:
 
 /**
  * Check if user can view Resources module
- * Supports both permission patterns:
- * - Resources.Resource.View (for admin/learner)
- * - Courses.Content.View (for instructors - Content is used for resources)
+ * Uses Resources.Resource.View permission for all roles
  * If selectedRoleId is provided, only check that role's permissions
  */
 export function canViewResources(user: WhoamiResponse | null, selectedRoleId?: string | null): boolean {
-  return (
-    hasWhoamiPermission(user, "Resources", "Resource", "View", selectedRoleId) ||
-    hasWhoamiPermission(user, "Courses", "Content", "View", selectedRoleId)
-  );
+  return hasWhoamiPermission(user, "Resources", "Resource", "View", selectedRoleId);
 }
 
 /**

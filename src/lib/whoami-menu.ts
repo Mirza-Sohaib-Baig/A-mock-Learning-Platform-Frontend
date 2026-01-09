@@ -318,9 +318,8 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
       });
     }
 
-    // Assessments - Check Assessments.Assessment.View or Assessments.Assignment.View
-    if (canViewAssessments(user, finalSelectedRoleId) || 
-        hasWhoamiPermission(user, "Assessments", "Assignment", "View", finalSelectedRoleId)) {
+    // Assessments - Check Assessments.Assessment.View
+    if (canViewAssessments(user, finalSelectedRoleId)) {
       menuItems.push({
         name: "Assessments",
         icon: "FileText",
