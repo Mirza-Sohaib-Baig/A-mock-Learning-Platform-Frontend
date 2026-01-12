@@ -119,7 +119,15 @@ export function EditCourseModal({
     isUpdating,
     loading: courseLoading,
   } = useCourseById(course?.courseId || "");
-  const { instructors, loading: instructorsLoading } = useInstructors(open);
+  
+  // Extract organizationId from course data (check both fullCourseData and initial course prop)
+  const organizationId = 
+    fullCourseData?.organizationId || 
+    (fullCourseData as any)?.organization?.organizationId ||
+    (course as any)?.organizationId ||
+    ((course as any)?.organization?.organizationId);
+  
+  const { instructors, loading: instructorsLoading } = useInstructors(open, organizationId);
   const { students, loading: studentsLoading } = useStudents(open);
   const { coaches, loading: coachesLoading } = useCoaches(open);
 
