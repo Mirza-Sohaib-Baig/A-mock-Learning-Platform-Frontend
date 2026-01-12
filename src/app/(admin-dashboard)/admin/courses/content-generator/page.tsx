@@ -447,7 +447,7 @@ export default function ContentGenerator() {
 
           {/* Chat Input */}
           <div className="flex items-center gap-2 border border-input rounded-full p-1 mt-4">
-            <Button size="icon" variant="secondary" className="rounded-full">
+            <Button size="icon" variant="secondary" className="rounded-full hidden">
               <Paperclip />
             </Button>
             <Input

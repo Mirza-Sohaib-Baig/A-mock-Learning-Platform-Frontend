@@ -336,26 +336,6 @@ export default function ExamsPage() {
   const exams = examsResponse?.data?.items?.map(convertApiExamToFrontend) || [];
   const totalPages = Math.ceil((examsResponse?.data?.total || 0) / 10);
 
-  // If user has no permissions for any tab, show message
-  if (!canListAssessments && !canGradeAssessment && !canGradeAssignment) {
-    return (
-      <div className="flex flex-col h-full">
-        <Header>
-          <HeaderTitle>All Assessments</HeaderTitle>
-        </Header>
-        <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
-          <div className="text-center max-w-md">
-            <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-foreground mb-2">No Access</h3>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground">
-              You don't have permission to view assessments or submissions.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="flex flex-col h-full">

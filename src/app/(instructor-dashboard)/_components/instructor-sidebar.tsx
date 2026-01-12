@@ -7,7 +7,7 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import { useUser } from "@/hooks/use-user";
 import { getIconComponent } from "@/lib/icon-mapper";
 import { cn } from "@/lib/utils";
-import { hasWhoamiPermission } from "@/lib/whoami-permissions";
+import { hasWhoamiPermission, isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 import {
   ChevronLeft,
   LogOut,
@@ -16,7 +16,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 interface MenuItemProps {
   menu: {
@@ -75,7 +75,9 @@ export function InstructorSidebar() {
   const router = useRouter();
   
   // Check if user has permission to view profile/account settings
-  const canViewProfile = whoamiUser
+  // Hide for super admin
+  const isSuperAdmin = isSuperadminFromWhoami(whoamiUser);
+  const canViewProfile = whoamiUser && !isSuperAdmin
     ? hasWhoamiPermission(whoamiUser, "Users", "Profile", "View")
     : false;
 
@@ -88,19 +90,48 @@ export function InstructorSidebar() {
         : "";
 
   // Auto-collapse sidebar on mobile screens
+  const resizeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const manualToggleRef = useRef(false);
+  const initialMountRef = useRef(true);
+  
+  // Track manual toggle
+  const handleManualToggle = () => {
+    manualToggleRef.current = true;
+    toggleSidebar();
+    // Reset manual toggle flag after a delay to allow resize handler to work again
+    setTimeout(() => {
+      manualToggleRef.current = false;
+    }, 500);
+  };
+  
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 1024 && !isCollapsed) {
-        // lg breakpoint
-        toggleSidebar();
+      // Debounce resize to prevent multiple rapid toggles
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
       }
+      
+      resizeTimeoutRef.current = setTimeout(() => {
+        const width = window.innerWidth;
+        // Only auto-collapse on small screens (< 1024px) and only on initial mount
+        // Don't interfere if user manually toggled
+        if (width < 1024 && !isCollapsed && initialMountRef.current && !manualToggleRef.current) {
+          toggleSidebar();
+        }
+        initialMountRef.current = false; // Mark initial mount as complete
+      }, 150); // Small debounce to prevent rapid toggles
     };
 
     // Check on mount
     handleResize();
 
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
+      }
+    };
   }, [isCollapsed, toggleSidebar]);
 
   return (
@@ -145,7 +176,7 @@ export function InstructorSidebar() {
               "absolute -right-3 bg-blue-600 h-6 w-6 rounded-full flex items-center justify-center text-white transition-all duration-300 ease-in-out",
               { "rotate-180": isCollapsed }
             )}
-            onClick={toggleSidebar}
+            onClick={handleManualToggle}
           >
             <ChevronLeft size={16} />
           </button>
