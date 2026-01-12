@@ -10,6 +10,7 @@ export interface ApiOrganizationAdmin {
   organizationId: string;
   organizationName: string;
   role: string;
+  roleId?: string; // Role ID from API
   isAdmin: boolean;
   status: "active" | "inactive";
   createdAt: string;

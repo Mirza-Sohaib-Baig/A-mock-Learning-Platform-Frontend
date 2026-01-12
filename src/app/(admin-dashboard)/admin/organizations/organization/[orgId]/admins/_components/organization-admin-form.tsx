@@ -14,35 +14,43 @@ import { ApiOrganizationAdmin } from "@/services/organization-admins-api";
 import { useSystemRoles } from "@/hooks/use-system-roles";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 
-const organizationAdminSchema = z.object({
+const baseSchema = {
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Please enter a valid email address"),
   username: z.string().min(1, "Username is required"),
-  password: z.string().optional(),
   role: z.string().min(1, "Role is required"),
-  isAdmin: z.boolean().default(true),
+  isAdmin: z.boolean(),
   organizationId: z.string().min(1, "Organization ID is required"),
+};
+
+const organizationAdminSchema = z.object({
+  ...baseSchema,
+  password: z.string().optional(),
 });
 
 // Create a separate schema for create (password required)
 const createOrganizationAdminSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  email: z.string().email("Please enter a valid email address"),
-  username: z.string().min(1, "Username is required"),
+  ...baseSchema,
   password: z.string().min(6, "Password must be at least 6 characters"),
-  role: z.string().min(1, "Role is required"),
-  isAdmin: z.boolean().default(true),
-  organizationId: z.string().min(1, "Organization ID is required"),
 });
 
-type OrganizationAdminFormData = z.infer<typeof organizationAdminSchema>;
+// Define a consistent form data type
+type OrganizationAdminFormData = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
+  password?: string;
+  role: string;
+  isAdmin: boolean;
+  organizationId: string;
+};
 
 interface OrganizationAdminFormProps {
   admin?: ApiOrganizationAdmin;
@@ -69,6 +77,8 @@ export function OrganizationAdminForm({
   const orgId = params.orgId as string;
   const { data: roleOptions = [], isLoading: isLoadingRoles } = useSystemRoles(orgId);
   const [showPassword, setShowPassword] = useState(false);
+  const previousAdminIdRef = useRef<string | undefined>(undefined);
+  const previousRoleIdRef = useRef<string | undefined>(undefined);
 
   // Use different schema based on whether we're editing or creating
   const schema = isEdit
@@ -89,8 +99,9 @@ export function OrganizationAdminForm({
     },
   });
 
-  // If roles are loaded, default-select "admin" role (by name) for convenience
+  // If roles are loaded, default-select "admin" role (by name) for convenience (only in create mode)
   useEffect(() => {
+    if (isEdit) return; // Don't set default role in edit mode
     if (!roleOptions.length) return;
     const current = form.getValues("role");
     if (current) return;
@@ -98,38 +109,58 @@ export function OrganizationAdminForm({
     if (adminRole?.name) {
       form.setValue("role", adminRole.name, { shouldValidate: true });
     }
-  }, [roleOptions, form]);
+  }, [roleOptions, form, isEdit]);
 
-  // Populate form with admin data when editing
+  // Main effect: Populate form with admin data when editing - runs when admin or roleOptions change
   useEffect(() => {
-    if (admin) {
+    if (!admin || !isEdit) {
+      if (!admin && isEdit) {
+        // Reset refs when admin is cleared
+        previousAdminIdRef.current = undefined;
+        previousRoleIdRef.current = undefined;
+      }
+      return;
+    }
+
+    const currentAdminId = admin.userId;
+    const adminChanged = previousAdminIdRef.current !== currentAdminId;
+    
+    // Get roleId from admin (API returns roleId in the role field)
+    const adminRoleId = admin.roleId || admin.role;
+    
+    if (adminChanged) {
+      previousAdminIdRef.current = currentAdminId;
+      previousRoleIdRef.current = adminRoleId;
+      
+      // Find role by ID if roleOptions are available
+      let roleName = "";
+      if (adminRoleId && roleOptions.length > 0 && !isLoadingRoles) {
+        const matchedRole = roleOptions.find((r) => r.id === adminRoleId);
+        roleName = matchedRole?.name || "";
+      }
+      
+      // Reset form with all fields including role if available
       form.reset({
         firstName: admin.firstName || "",
         lastName: admin.lastName || "",
         email: admin.email || "",
         username: admin.username || "",
         password: "", // Don't populate password for security
-        // Existing data may store role as name; keep it, we'll normalize after roles load
-        role: admin.role || "",
+        role: roleName, // Set role if roleOptions are loaded, otherwise empty
         isAdmin: admin.isAdmin ?? true,
         organizationId: admin.organizationId || "",
       });
+    } else if (adminRoleId && roleOptions.length > 0 && !isLoadingRoles) {
+      // Admin hasn't changed but roleOptions might have loaded - set role if not already set
+      const currentFormRole = form.getValues("role");
+      const matchedRole = roleOptions.find((r) => r.id === adminRoleId);
+      
+      if (matchedRole && currentFormRole !== matchedRole.name) {
+        form.setValue("role", matchedRole.name, { shouldValidate: false, shouldDirty: false });
+        previousRoleIdRef.current = adminRoleId;
+      }
     }
-  }, [admin, form]);
-
-  // Normalize role to NAME if backend stored it as a UUID
-  useEffect(() => {
-    if (!isEdit) return;
-    if (!roleOptions.length) return;
-    const current = form.getValues("role");
-    if (!current) return;
-    const isUuidLike = current.includes("-") && current.length >= 36;
-    if (!isUuidLike) return;
-    const match = roleOptions.find((r) => r.id === current);
-    if (match?.name) {
-      form.setValue("role", match.name, { shouldValidate: true });
-    }
-  }, [isEdit, roleOptions, form]);
+  }, [admin?.userId, admin?.roleId, admin?.role, isEdit, form, roleOptions, isLoadingRoles]);
 
   const handleSubmit = async (data: OrganizationAdminFormData) => {
     await onSubmit(data);
@@ -270,7 +301,8 @@ export function OrganizationAdminForm({
               Role <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={form.watch("role")}
+              key={`role-select-${admin?.userId || 'new'}-${form.watch("role")}`}
+              value={form.watch("role") || ""}
               onValueChange={(value) => form.setValue("role", value)}
             >
               <SelectTrigger
