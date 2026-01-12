@@ -15,7 +15,7 @@ export default function AccountSettingsLayout({
 }) {
   return (
     <WhoamiRouteGuard
-      module="User"
+      module="Users"
       functionName="Profile"
       action="View"
     >

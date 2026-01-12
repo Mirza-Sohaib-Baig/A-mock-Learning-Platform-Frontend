@@ -78,7 +78,7 @@ export function EditOrganizationAdminDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Edit Organization Admin</DialogTitle>
+          <DialogTitle>Edit Organization User</DialogTitle>
         </DialogHeader>
         <OrganizationAdminForm
           admin={admin}
@@ -87,7 +87,7 @@ export function EditOrganizationAdminDialog({
           isSubmitting={isSubmitting}
           submitButtonText="Update Admin"
           title=""
-          description="Update the organization admin information below."
+          description="Update the organization user information below."
           isEdit={true}
         />
       </DialogContent>
