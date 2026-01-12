@@ -32,32 +32,32 @@ export function ResourcesTable({
     resources.length > 0 && selectedResources.length === resources.length;
 
   return (
-    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card">
-      <Table>
+    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card overflow-hidden">
+      <Table className="table-fixed w-full">
         <TableHeader>
-          <TableRow className="border-b border-[#E4E4E4] dark:border-border">
-            <TableHead className="w-12 pl-[22px] hidden">
+          <TableRow className="border-b border-[#E4E4E4] dark:border-border h-12">
+            <TableHead className="w-12 pl-[22px] hidden h-12">
               <Checkbox
                 checked={allSelected}
                 onCheckedChange={onSelectAll}
               />
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Name
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Related to (Course)
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Uploaded by
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Tag
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Format
             </TableHead>
-            <TableHead className="w-12"></TableHead>
+            <TableHead className="w-12 h-12"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -85,30 +85,30 @@ export function ResourcesTable({
               return (
                 <TableRow
                   key={resource.id}
-                  className="border-b border-[#E4E4E4] dark:border-border last:border-b-0 hover:bg-gray-50 dark:hover:bg-muted"
+                  className="border-b border-[#E4E4E4] dark:border-border last:border-b-0 hover:bg-gray-50 dark:hover:bg-muted h-12"
                 >
-                  <TableCell className="pl-[22px] hidden">
+                  <TableCell className="pl-[22px] hidden h-12 py-0">
                     <Checkbox
                       checked={selectedResources.includes(resource.id)}
                       onCheckedChange={() => onSelectResource(resource.id)}
                     />
                   </TableCell>
-                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px]">
-                    {resource.name}
+                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] h-12 py-0">
+                    <div className="truncate">{resource.name}</div>
                   </TableCell>
-                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px]">
-                    {resource.relatedToCourse}
+                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] h-12 py-0">
+                    <div className="truncate">{resource.relatedToCourse}</div>
                   </TableCell>
-                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
-                    {resource.uploadedBy}
+                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
+                    <div className="truncate">{resource.uploadedBy}</div>
                   </TableCell>
-                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
-                    {resource.tag}
+                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
+                    <div className="truncate">{resource.tag}</div>
                   </TableCell>
-                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
+                  <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
                     {resource.format}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="h-12 py-0">
                     {apiResource && (
                       <ResourceActions
                         resource={apiResource}

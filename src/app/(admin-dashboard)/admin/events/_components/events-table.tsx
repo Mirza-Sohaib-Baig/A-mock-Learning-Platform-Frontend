@@ -31,35 +31,35 @@ export function EventsTable({
     events.length > 0 && selectedEvents.length === events.length;
 
   return (
-    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card mb-4">
-      <Table>
+    <div className="border border-[#E4E4E4] dark:border-border rounded-[10px] bg-white dark:bg-card mb-4 overflow-hidden">
+      <Table className="table-fixed w-full">
         <TableHeader>
-          <TableRow className="border-b border-[#E4E4E4] dark:border-border">
-            <TableHead className="w-12 pl-4">
+          <TableRow className="border-b border-[#E4E4E4] dark:border-border h-12">
+            <TableHead className="w-12 pl-4 h-12">
               <Checkbox checked={allSelected} onCheckedChange={onSelectAll} />
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Session Name
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Type
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Date & Time
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Attendees
             </TableHead>
-            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium">
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium h-12">
               Status
             </TableHead>
-            <TableHead className="w-12"></TableHead>
+            <TableHead className="w-12 h-12"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {events.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-sm text-gray-500 dark:text-muted-foreground">
+            <TableRow className="h-12">
+              <TableCell colSpan={7} className="text-center py-8 text-sm text-gray-500 dark:text-muted-foreground h-12">
                 No events found
               </TableCell>
             </TableRow>
@@ -170,34 +170,34 @@ function EventTableRow({
 
   return (
     <TableRow
-      className="border-b border-[#E4E4E4] dark:border-border last:border-b-0"
+      className="border-b border-[#E4E4E4] dark:border-border last:border-b-0 h-12"
     >
-      <TableCell className="pl-4">
+      <TableCell className="pl-4 h-12 py-0">
         <Checkbox checked={isSelected} onCheckedChange={onSelect} />
       </TableCell>
-      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px]">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] h-12 py-0">
         <Link
           href={`${basePath}/${event.webinarId}`}
-          className="text-[#333] dark:text-foreground hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition-colors"
+          className="text-[#333] dark:text-foreground hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition-colors truncate block"
         >
           {event.title}
         </Link>
       </TableCell>
-      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
-        {typeLabel}
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
+        <div className="truncate">{typeLabel}</div>
       </TableCell>
-      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
-        {date}, {time}
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
+        <div className="truncate">{date}, {time}</div>
       </TableCell>
-      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
         {attendeesCount}
       </TableCell>
-      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium">
+      <TableCell className="text-[#333] dark:text-foreground text-xs font-medium h-12 py-0">
         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.bgColor} ${status.textColor}`}>
           {status.label}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className="h-12 py-0">
         <EventRowActions event={event} basePath={basePath} />
       </TableCell>
     </TableRow>
