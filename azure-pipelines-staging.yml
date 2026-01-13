@@ -4,102 +4,67 @@ trigger:
       - staging
 
 pool:
-  name: 'Default'
-  demands:
-    - npm
-    - node.js
+  vmImage: "ubuntu-latest"
 
 variables:
-- group: stellar-frontend-env-grp
-- name: node_version
-  value: '22.x'
-- name: app_name
-  value: 'stellar-dev-frontend'
-- name: service_connection
-  value: 'azure-frontend-servconn'
+  - group: stellar-frontend-env-grp
+  - name: node_version
+    value: "22.x"
+  - name: app_name
+    value: "stellar-dev-frontend"
+  - name: service_connection
+    value: "azure-frontend-servconn"
 
 steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "$(node_version)"
+    displayName: "Use Node.js $(node_version)"
 
-- task: NodeTool@0
-  inputs:
-    versionSpec: '$(node_version)'
-  displayName: 'Use Node.js $(node_version)'
+  - task: Cache@2
+    displayName: "Restoring node_modules cache"
+    inputs:
+      key: 'npm | "$(Agent.OS)" | package-lock.json'
+      restoreKeys: |
+        npm | "$(Agent.OS)"
+      path: "$(Build.SourcesDirectory)/node_modules"
 
-- script: |
-    echo "=== CLEANUP: Freeing disk space before build ==="
-    echo "Current disk space:"
-    df -h
-    
-    echo "Cleaning up old build artifacts (older than 3 days)..."
-    # Clean work directories older than 3 days (adjust as needed)
-    # This targets the agent's _work directory where old builds are stored
-    find $(Agent.WorkFolder)/_work -maxdepth 1 -type d -mtime +3 -not -path "$(Agent.WorkFolder)/_work" -exec rm -rf {} \; 2>/dev/null || true
-    
-    echo "Cleaning npm cache..."
-    npm cache clean --force
-    
-    echo "Cleaning temporary files..."
-    rm -rf /tmp/* 2>/dev/null || true
-    rm -rf /var/tmp/* 2>/dev/null || true
-    
-    echo "Disk space after cleanup:"
-    df -h
-    echo "=== CLEANUP COMPLETE ==="
-  displayName: 'Cleanup old builds and free disk space'
-  continueOnError: true
+  - task: Cache@2
+    displayName: "Restoring Next.js build cache"
+    inputs:
+      key: 'nextcache | "$(Agent.OS)" | package-lock.json'
+      restoreKeys: |
+        nextcache | "$(Agent.OS)"
+      path: ".next/cache"
 
-- task: Cache@2
-  displayName: "Restoring node_modules cache"
-  inputs:
-    key: 'npm | "$(Agent.OS)" | package-lock.json'
-    restoreKeys: |
-      npm | "$(Agent.OS)"
-    path: '$(Build.SourcesDirectory)/node_modules'
-
-- task: Cache@2
-  displayName: "Restoring Next.js build cache"
-  inputs:
-    key: 'nextcache | "$(Agent.OS)" | package-lock.json'
-    restoreKeys: |
-      nextcache | "$(Agent.OS)"
-    path: '.next/cache'
-
-- script: |
-    echo "Installing dependencies with minimal disk usage..."
-    npm ci --no-audit --no-fund
-    
-    echo "Building Next.js project..."
-    npm run build
-  displayName: 'Installing dependencies and building Next.js Frontend App'
-
-- ${{ if ne(variables['PRODUCTION'], 'true') }}:
   - script: |
-      echo "Generating .env file for staging/dev..."
-      echo "NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL)" >> .env
-      echo "NEXT_PUBLIC_TINYMCE_API_KEY=$(NEXT_PUBLIC_TINYMCE_API_KEY)" >> .env
-    displayName: "Creating .env file"
+      echo "Installing dependencies with minimal disk usage..."
+      npm ci --no-audit --no-fund
 
-- task: ArchiveFiles@2
-  inputs:
-    rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
-    includeRootFolder: false
-    archiveType: 'zip'
-    archiveFile: '$(Build.ArtifactStagingDirectory)/build.zip'
-    replaceExistingArchive: true
-    verbose: true
-  displayName: 'Archiving build files'
+      echo "Building Next.js project..."
+      npm run build
+    displayName: "Installing dependencies and building Next.js Frontend App"
 
-- script: |
-    echo "Cleaning up build cache only (keeping runtime files)..."
-    # Only remove cache, NOT static files or node_modules needed for deployment
-    rm -rf .next/cache
-    echo "Final disk space check..."
-    df -h
-  displayName: 'Cleanup build cache (safe)'
+  - ${{ if ne(variables['PRODUCTION'], 'true') }}:
+      - script: |
+          echo "Generating .env file for staging/dev..."
+          echo "NEXT_PUBLIC_API_URL=$(NEXT_PUBLIC_API_URL)" >> .env
+          echo "NEXT_PUBLIC_TINYMCE_API_KEY=$(NEXT_PUBLIC_TINYMCE_API_KEY)" >> .env
+        displayName: "Creating .env file"
 
-- task: AzureWebApp@1
-  inputs:
-    azureSubscription: '$(service_connection)'
-    appName: '$(app_name)'
-    package: '$(Build.ArtifactStagingDirectory)/build.zip'
-  displayName: 'Deploying FrontEnd Application to Azure App Service'
+  - task: ArchiveFiles@2
+    inputs:
+      rootFolderOrFile: "$(System.DefaultWorkingDirectory)"
+      includeRootFolder: false
+      archiveType: "zip"
+      archiveFile: "$(Build.ArtifactStagingDirectory)/build.zip"
+      replaceExistingArchive: true
+      verbose: true
+    displayName: "Archiving build files"
+
+  - task: AzureWebApp@1
+    inputs:
+      azureSubscription: "$(service_connection)"
+      appName: "$(app_name)"
+      package: "$(Build.ArtifactStagingDirectory)/build.zip"
+    displayName: "Deploying FrontEnd Application to Azure App Service"
