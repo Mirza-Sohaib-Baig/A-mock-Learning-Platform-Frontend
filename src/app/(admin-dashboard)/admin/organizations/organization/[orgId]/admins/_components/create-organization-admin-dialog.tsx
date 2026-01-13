@@ -69,7 +69,7 @@ export function CreateOrganizationAdminDialog({
       <DialogTrigger asChild>
         <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
           <Plus className="h-4 w-4 mr-2" />
-          Add Admin
+          Add User
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
@@ -80,7 +80,7 @@ export function CreateOrganizationAdminDialog({
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           isSubmitting={isSubmitting}
-          submitButtonText="Create Admin"
+          submitButtonText="Create"
           title=""
           description="Add a new user to this organization. Fill in the required information below."
         />

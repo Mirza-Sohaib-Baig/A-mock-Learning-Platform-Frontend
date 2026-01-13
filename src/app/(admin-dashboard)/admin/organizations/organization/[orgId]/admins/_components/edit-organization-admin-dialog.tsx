@@ -85,7 +85,7 @@ export function EditOrganizationAdminDialog({
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           isSubmitting={isSubmitting}
-          submitButtonText="Update Admin"
+          submitButtonText="Update"
           title=""
           description="Update the organization user information below."
           isEdit={true}

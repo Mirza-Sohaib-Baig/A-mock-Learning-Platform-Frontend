@@ -59,39 +59,47 @@ export function InstructorCoursesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {courses.map((course) => (
-              <TableRow
-                key={course.courseId}
-                className="border-b border-border last:border-b-0 hover:bg-muted/50"
-              >
-                <TableCell className="pl-4">
-                  <Checkbox
-                    checked={selectedCourses.includes(course.courseId)}
-                    onCheckedChange={() => onSelectCourse(course.courseId)}
-                  />
-                </TableCell>
-                <TableCell className="text-foreground text-xs font-medium leading-[13px]">
-                  {course.title}
-                </TableCell>
-                <TableCell className="text-foreground text-xs font-medium leading-[13px]">
-                  {course.description}
-                </TableCell>
-                <TableCell className="text-foreground text-xs font-medium">
-                  {course.instructor
-                    ? `${course.instructor.firstName} ${course.instructor.lastName}`
-                    : course.instructorName || ""}
-                </TableCell>
-                <TableCell className="text-foreground text-xs font-medium">
-                  {course.enrolledStudentsCount || course.enrolledUsers || (course.enrolledStudents ? course.enrolledStudents.length : 0)}
-                </TableCell>
-                <TableCell className="text-foreground text-xs font-medium">
-                  {course.pendingComments || 0}
-                </TableCell>
-                <TableCell>
-                  <InstructorTableRowActions course={course} onDeleted={onDeleted} onEdit={onEdit} />
+            {courses.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  No courses found
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              courses.map((course) => (
+                <TableRow
+                  key={course.courseId}
+                  className="border-b border-border last:border-b-0 hover:bg-muted/50"
+                >
+                  <TableCell className="pl-4">
+                    <Checkbox
+                      checked={selectedCourses.includes(course.courseId)}
+                      onCheckedChange={() => onSelectCourse(course.courseId)}
+                    />
+                  </TableCell>
+                  <TableCell className="text-foreground text-xs font-medium leading-[13px]">
+                    {course.title}
+                  </TableCell>
+                  <TableCell className="text-foreground text-xs font-medium leading-[13px]">
+                    {course.description}
+                  </TableCell>
+                  <TableCell className="text-foreground text-xs font-medium">
+                    {course.instructor
+                      ? `${course.instructor.firstName} ${course.instructor.lastName}`
+                      : course.instructorName || ""}
+                  </TableCell>
+                  <TableCell className="text-foreground text-xs font-medium">
+                    {course.enrolledStudentsCount || course.enrolledUsers || (course.enrolledStudents ? course.enrolledStudents.length : 0)}
+                  </TableCell>
+                  <TableCell className="text-foreground text-xs font-medium">
+                    {course.pendingComments || 0}
+                  </TableCell>
+                  <TableCell>
+                    <InstructorTableRowActions course={course} onDeleted={onDeleted} onEdit={onEdit} />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

@@ -123,10 +123,6 @@ export default function InstructorCourses() {
             <div className="flex items-center justify-center py-8">
               <div className="text-muted-foreground">Loading courses...</div>
             </div>
-          ) : courses.length === 0 ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-muted-foreground">No courses found</div>
-            </div>
           ) : (
             <>
               {/* Table Container - Takes available space */}

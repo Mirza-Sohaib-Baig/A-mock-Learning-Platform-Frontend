@@ -142,7 +142,7 @@ export default function OrganizationAdminsPage() {
         <div>
           <h5 className="font-semibold text-base text-foreground">
             {organization?.name
-              ? `${organization.name} - Admins`
+              ? `${organization.name}`
               : "Organization Admins"}
           </h5>
         </div>

@@ -145,18 +145,119 @@ export function useUsers(options: UseUsersOptions = {}) {
 
   const exportUsersCsvMutation = useMutation({
     mutationFn: (data: { userIds?: string[]; all?: string }) => UsersApiService.exportUsersCsv(data),
-    onSuccess: (blob) => {
-      // Create download link and trigger download
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `users_export_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+    onSuccess: async (blob) => {
+      try {
+        // Read the blob as text
+        const text = await blob.text();
+        
+        // Parse CSV lines
+        const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+        if (lines.length === 0) {
+          throw new Error('Empty CSV file');
+        }
 
-      toast.success("CSV export completed successfully");
+        // Helper function to parse CSV line (handling quoted values with commas)
+        const parseCsvLine = (line: string): string[] => {
+          const values: string[] = [];
+          let currentValue = '';
+          let insideQuotes = false;
+          
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            const nextChar = line[i + 1];
+            
+            if (char === '"') {
+              if (insideQuotes && nextChar === '"') {
+                // Escaped quote
+                currentValue += '"';
+                i++; // Skip next quote
+              } else {
+                // Toggle quote state
+                insideQuotes = !insideQuotes;
+                currentValue += char;
+              }
+            } else if (char === ',' && !insideQuotes) {
+              values.push(currentValue);
+              currentValue = '';
+            } else {
+              currentValue += char;
+            }
+          }
+          values.push(currentValue); // Add last value
+          return values;
+        };
+
+        // Parse header row to find column indices
+        const headerValues = parseCsvLine(lines[0]);
+        const headers = headerValues.map(h => h.trim().replace(/^"|"$/g, ''));
+        
+        // Find indices of columns to remove (case-insensitive, flexible matching)
+        const userIdIndex = headers.findIndex(h => {
+          const normalized = h.toLowerCase().replace(/\s+/g, '').replace(/_/g, '');
+          return normalized === 'userid';
+        });
+        const productNamesIndex = headers.findIndex(h => {
+          const normalized = h.toLowerCase().replace(/\s+/g, '').replace(/_/g, '');
+          return normalized === 'productnames' || normalized === 'productname';
+        });
+
+        // Find and rename "Subscription Product Names" column to "Subscription"
+        const subscriptionProductNamesIndex = headers.findIndex(h => {
+          const normalized = h.toLowerCase().replace(/\s+/g, '').replace(/_/g, '');
+          return normalized === 'subscriptionproductnames' || normalized === 'subscriptionproductname';
+        });
+
+        // Process all lines
+        const processedLines = lines.map((line, lineIndex) => {
+          const values = parseCsvLine(line);
+          
+          // For header row, rename "Subscription Product Names" to "Subscription"
+          if (lineIndex === 0 && subscriptionProductNamesIndex !== -1) {
+            const newValues = [...values];
+            // Remove quotes and rename, then add quotes back if needed
+            const headerValue = newValues[subscriptionProductNamesIndex].trim().replace(/^"|"$/g, '');
+            // Check if it matches "Subscription Product Names" (case-insensitive, flexible)
+            const normalizedHeader = headerValue.toLowerCase().replace(/\s+/g, '').replace(/_/g, '');
+            if (normalizedHeader === 'subscriptionproductnames' || normalizedHeader === 'subscriptionproductname') {
+              newValues[subscriptionProductNamesIndex] = '"Subscription"';
+            }
+            
+            // Remove User ID and Product Names columns
+            const filteredValues = newValues.filter((_, index) => 
+              index !== userIdIndex && index !== productNamesIndex
+            );
+            return filteredValues.join(',');
+          }
+          
+          // For data rows, remove User ID and Product Names columns
+          const filteredValues = values.filter((_, index) => 
+            index !== userIdIndex && index !== productNamesIndex
+          );
+
+          return filteredValues.join(',');
+        });
+
+        // Create new CSV content
+        const filteredCsv = processedLines.join('\n');
+        
+        // Create new blob
+        const newBlob = new Blob([filteredCsv], { type: 'text/csv' });
+        
+        // Create download link and trigger download
+        const url = window.URL.createObjectURL(newBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `users_export_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+
+        toast.success("CSV export completed successfully");
+      } catch (error) {
+        console.error("Failed to process CSV:", error);
+        toast.error("Failed to process CSV export. Please try again.");
+      }
     },
     onError: (error) => {
       console.error("Failed to export CSV:", error);

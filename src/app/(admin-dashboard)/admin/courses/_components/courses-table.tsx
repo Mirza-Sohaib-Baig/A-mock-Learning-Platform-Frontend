@@ -61,52 +61,60 @@ export function CoursesTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {courses.map((course) => (
-            <TableRow
-              key={course.courseId}
-              className="border-b border-[#E4E4E4] dark:border-border last:border-b-0 h-12"
-            >
-              <TableCell className="pl-4 h-12 py-0">
-                <Checkbox
-                  checked={selectedCourses.includes(course.courseId)}
-                  onCheckedChange={() => onSelectCourse(course.courseId)}
-                />
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] w-[131px] h-12 py-0">
-                <div className="truncate">{course.title}</div>
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] w-[421px] h-12 py-0">
-                <div className="truncate">{course.description}</div>
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[96px] h-12 py-0">
-                <div className="truncate">
-                  {course.instructor
-                    ? `${course.instructor.firstName} ${course.instructor.lastName}`
-                    : ""}
-                </div>
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[88px] h-12 py-0">
-                {course.enrolledStudentsCount ||
-                  course.enrolledUsers ||
-                  (course.enrolledStudents
-                    ? course.enrolledStudents.length
-                    : 0)}
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[100px] h-12 py-0">
-                {course.isInstructorLed ? "Instructor-led" : "Self-paced"}
-              </TableCell>
-              <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[124px] h-12 py-0">
-                {course.pendingComments}
-              </TableCell>
-              <TableCell className="h-12 py-0">
-                <TableRowActions
-                  course={course}
-                  onDeleted={onDeleted}
-                  onEdit={onEdit}
-                />
+          {courses.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-muted-foreground">
+                No courses found
               </TableCell>
             </TableRow>
-          ))}
+          ) : (
+            courses.map((course) => (
+              <TableRow
+                key={course.courseId}
+                className="border-b border-[#E4E4E4] dark:border-border last:border-b-0 h-12"
+              >
+                <TableCell className="pl-4 h-12 py-0">
+                  <Checkbox
+                    checked={selectedCourses.includes(course.courseId)}
+                    onCheckedChange={() => onSelectCourse(course.courseId)}
+                  />
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] w-[131px] h-12 py-0">
+                  <div className="truncate">{course.title}</div>
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium leading-[13px] w-[421px] h-12 py-0">
+                  <div className="truncate">{course.description}</div>
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[96px] h-12 py-0">
+                  <div className="truncate">
+                    {course.instructor
+                      ? `${course.instructor.firstName} ${course.instructor.lastName}`
+                      : ""}
+                  </div>
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[88px] h-12 py-0">
+                  {course.enrolledStudentsCount ||
+                    course.enrolledUsers ||
+                    (course.enrolledStudents
+                      ? course.enrolledStudents.length
+                      : 0)}
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[100px] h-12 py-0">
+                  {course.isInstructorLed ? "Instructor-led" : "Self-paced"}
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[124px] h-12 py-0">
+                  {course.pendingComments}
+                </TableCell>
+                <TableCell className="h-12 py-0">
+                  <TableRowActions
+                    course={course}
+                    onDeleted={onDeleted}
+                    onEdit={onEdit}
+                  />
+                </TableCell>
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
     </div>

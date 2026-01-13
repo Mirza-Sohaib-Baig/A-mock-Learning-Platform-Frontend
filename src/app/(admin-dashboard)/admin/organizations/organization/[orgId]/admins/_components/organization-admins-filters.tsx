@@ -22,7 +22,7 @@ export function OrganizationAdminsFilters({
           <Search className="h-3 w-3 text-[#666666] dark:text-muted-foreground" />
         </div>
         <Input
-          placeholder="Search Admins..."
+          placeholder="Search"
           value={filters.search}
           onChange={(e) =>
             onFiltersChange({ ...filters, search: e.target.value })
