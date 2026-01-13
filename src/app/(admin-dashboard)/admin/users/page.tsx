@@ -145,7 +145,7 @@ export default function Users() {
     <>
       <Header>
         <div>
-          <h5 className="font-semibold text-base text-foreground">Manage</h5>
+          <h1 className="font-semibold text-base text-foreground">Manage</h1>
         </div>
       </Header>
       <div className="p-6 bg-gray-50 dark:bg-background">

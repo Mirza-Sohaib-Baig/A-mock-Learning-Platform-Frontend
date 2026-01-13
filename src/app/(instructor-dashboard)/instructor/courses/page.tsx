@@ -99,7 +99,7 @@ export default function InstructorCourses() {
     <>
       <InstructorHeader>
         <div>
-          <h5 className="font-semibold text-base text-foreground">My Courses</h5>
+          <h1 className="font-semibold text-base text-foreground">My Courses</h1>
           <p className="text-sm text-muted-foreground">Manage and track your courses</p>
         </div>
       </InstructorHeader>

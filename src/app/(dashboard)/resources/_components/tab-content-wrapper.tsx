@@ -33,11 +33,13 @@ export function TabContentWrapper({
       <div className="flex items-center gap-4">
         {/* Search Input with Icon */}
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-6 h-6 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] rounded-sm flex items-center justify-center">
+            <Search className="h-3 w-3 text-white" />
+          </div>
           <Input 
             type="text" 
             placeholder="Search Resources..." 
-            className="pl-10 h-10"
+            className="pl-[37px] h-[30px] border-[#E4E4E4] dark:border-border"
             value={searchValue}
             onChange={(e) => onSearchChange?.(e.target.value)}
           />

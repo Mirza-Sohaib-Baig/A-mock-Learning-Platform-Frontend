@@ -19,8 +19,8 @@ export function OrganizationsFilters({
     <div className="flex items-center gap-4 mb-6">
       {/* Search */}
       <div className="relative flex-1 max-w-[234px]">
-        <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-sm flex items-center justify-center">
-          <Search className="h-3 w-3 text-[#666666] dark:text-muted-foreground" />
+        <div className="absolute left-[3px] top-1/2 -translate-y-1/2 w-6 h-6 bg-gradient-to-r from-[#155BE9] to-[#BD23EF] rounded-sm flex items-center justify-center">
+          <Search className="h-3 w-3 text-white" />
         </div>
         <Input
           placeholder="Search Organizations..."
