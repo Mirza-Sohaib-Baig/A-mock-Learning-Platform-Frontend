@@ -55,6 +55,11 @@ export function CreateCourseDialog({
 
   const handleProceed = async () => {
     if (!title.trim()) return;
+    
+    // Validate organization selection if dropdown is visible (super admin)
+    if (isSuperAdmin && !selectedOrganizationId) {
+      return;
+    }
 
     // Create simple initial manifest
     // TODO: Replace with empty manifest
@@ -118,11 +123,14 @@ export function CreateCourseDialog({
           {/* Organization Selection - Only for Super Admin */}
           {isSuperAdmin && (
             <div className="grid gap-2">
-              <Label htmlFor="organization">Organization</Label>
+              <Label htmlFor="organization">
+                Organization <span className="text-red-500">*</span>
+              </Label>
               <Select
                 value={selectedOrganizationId}
                 onValueChange={setSelectedOrganizationId}
                 disabled={organizationsLoading}
+                required
               >
                 <SelectTrigger>
                   <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
@@ -162,7 +170,11 @@ export function CreateCourseDialog({
           <Button
             onClick={handleProceed}
             className="bg-[#0C5FED] hover:bg-[#0C5FED]/90"
-            disabled={!title.trim() || createCourseMutation.isPending}
+            disabled={
+              !title.trim() || 
+              createCourseMutation.isPending || 
+              (isSuperAdmin && !selectedOrganizationId)
+            }
           >
             {createCourseMutation.isPending ? (
               <>
