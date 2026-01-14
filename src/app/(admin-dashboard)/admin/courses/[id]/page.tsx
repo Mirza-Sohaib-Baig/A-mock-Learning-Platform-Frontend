@@ -526,7 +526,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                     (courseModule: any, moduleIndex: number) => (
                       <div
                         key={courseModule.slug}
-                        className="border border-gray-200 rounded-lg overflow-hidden"
+                        className="border border-gray-200 rounded-lg"
                       >
                         <div
                           className="bg-gray-50 px-4 py-3 cursor-pointer hover:bg-gray-100 transition-colors"
@@ -577,6 +577,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                     <div
                                       key={lesson.slug}
                                       className="px-4 py-3"
+                                      style={{ overflow: 'visible', maxHeight: 'none' }}
                                     >
                                       <div className="flex items-center justify-between mb-2">
                                         <div className="flex items-center gap-2">
@@ -596,7 +597,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
 
                                       {lesson.files &&
                                         lesson.files.length > 0 && (
-                                          <div className="ml-6 space-y-2">
+                                          <div className="ml-6 space-y-2" style={{ overflow: 'visible', maxHeight: 'none' }}>
                                             {lesson.files.map(
                                               (
                                                 file: any,
@@ -604,7 +605,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                               ) => (
                                                 <div
                                                   key={file.path}
-                                                  className="border border-gray-100 rounded-lg overflow-hidden"
+                                                  className="border border-gray-100 rounded-lg"
                                                 >
                                                   <div
                                                     className="px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors flex items-center justify-between"
@@ -653,8 +654,8 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                                   {expandedContent.has(
                                                     file.path
                                                   ) && (
-                                                    <div className="border-t border-gray-100 bg-gray-50 px-3 py-3">
-                                                      <div className="space-y-2 text-sm">
+                                                    <div className="border-t border-gray-100 bg-gray-50" style={{ overflow: 'visible', maxHeight: 'none' }}>
+                                                      <div className="space-y-2 text-sm" style={{ overflow: 'visible', maxHeight: 'none' }}>
                                                         <div className="flex items-center justify-between">
                                                           <span className="text-gray-600">
                                                             Content Type:
@@ -778,7 +779,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                                             ) : contentData[
                                                                 file.path
                                                               ] ? (
-                                                              <div className="bg-white border border-gray-200 rounded-lg p-3 max-h-120">
+                                                              <div className="bg-white border border-gray-200 rounded-lg p-3" style={{ maxHeight: 'none', overflow: 'visible' }}>
                                                                 {file.type ===
                                                                   "quiz" &&
                                                                 typeof contentData[
@@ -1137,6 +1138,21 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                                                         border-radius: 0.5rem;
                                                                         margin-top: 1rem;
                                                                         margin-bottom: 1rem;
+                                                                        display: block;
+                                                                      }
+                                                                      .course-content-html {
+                                                                        overflow: visible !important;
+                                                                        max-height: none !important;
+                                                                        min-height: auto !important;
+                                                                        height: auto !important;
+                                                                        word-wrap: break-word;
+                                                                        overflow-wrap: break-word;
+                                                                        display: block !important;
+                                                                        width: 100% !important;
+                                                                      }
+                                                                      .course-content-html * {
+                                                                        max-height: none !important;
+                                                                        overflow: visible !important;
                                                                       }
                                                                       .course-content-html a {
                                                                         color: rgb(37 99 235);
@@ -1183,14 +1199,21 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                                                         margin-bottom: 1rem;
                                                                       }
                                                                     ` }} />
-                                                                    <div className="max-w-none">
+                                                                    <div className="max-w-none w-full px-4 py-3">
                                                                       <div className="text-xs text-gray-500 font-medium mb-2">
                                                                         Lecture
                                                                         Content:
                                                                       </div>
                                                                       <div
-                                                                        className="course-content-html text-sm text-gray-700"
-                                                                        style={{ lineHeight: '1.75' }}
+                                                                        className="course-content-html text-sm text-gray-700 w-full"
+                                                                        style={{ 
+                                                                          lineHeight: '1.75',
+                                                                          overflow: 'visible',
+                                                                          wordWrap: 'break-word',
+                                                                          overflowWrap: 'break-word',
+                                                                          maxHeight: 'none',
+                                                                          minHeight: 'auto'
+                                                                        }}
                                                                         dangerouslySetInnerHTML={{
                                                                           __html:
                                                                             typeof contentData[
