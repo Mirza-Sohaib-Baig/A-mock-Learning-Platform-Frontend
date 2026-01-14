@@ -404,6 +404,43 @@ function MuxVideoPlayer({
 }
 
 
+// Helper function to decode HTML entities and ensure proper HTML rendering
+const decodeHtmlContent = (html: string | null | undefined): string => {
+  if (!html) return '';
+  
+  // If running in browser, use DOM to decode HTML entities
+  if (typeof window !== 'undefined') {
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = html;
+    let decoded = textarea.value;
+    
+    // Check if content is double-encoded and decode again if needed
+    let previousDecoded = decoded;
+    let iterations = 0;
+    while ((decoded.includes('&lt;') || decoded.includes('&gt;') || decoded.includes('&amp;')) && iterations < 3) {
+      textarea.innerHTML = decoded;
+      decoded = textarea.value;
+      if (decoded === previousDecoded) break; // No change, stop
+      previousDecoded = decoded;
+      iterations++;
+    }
+    
+    return decoded;
+  }
+  
+  // Fallback for SSR: decode common HTML entities
+  let decoded = html;
+  decoded = decoded.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  decoded = decoded.replace(/&amp;/g, '&');
+  decoded = decoded.replace(/&quot;/g, '"');
+  decoded = decoded.replace(/&#39;/g, "'");
+  decoded = decoded.replace(/&nbsp;/g, ' ');
+  decoded = decoded.replace(/&#x27;/g, "'");
+  decoded = decoded.replace(/&#x2F;/g, '/');
+  
+  return decoded;
+};
+
 export default function ResourceDetailPage({ params }: ResourceDetailPageProps) {
   const router = useRouter();
   const { id } = use(params);
@@ -587,13 +624,121 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
     switch (format) {
       case 'article':
         return resource.content ? (
-          <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
-            <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-4">Article Content</h4>
-            <div 
-              className="prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: resource.content }}
-            />
-          </div>
+          <>
+            <style dangerouslySetInnerHTML={{ __html: `
+              .resource-content-html h1 {
+                font-size: 2.25rem;
+                font-weight: 700;
+                margin-top: 0;
+                margin-bottom: 0.5rem;
+                color: rgb(17 24 39);
+              }
+              .resource-content-html h2 {
+                font-size: 1.875rem;
+                font-weight: 600;
+                margin-top: 1.5rem;
+                margin-bottom: 0.5rem;
+                color: rgb(17 24 39);
+              }
+              .resource-content-html h3 {
+                font-size: 1.5rem;
+                font-weight: 600;
+                margin-top: 1.25rem;
+                margin-bottom: 0.5rem;
+                color: rgb(17 24 39);
+              }
+              .resource-content-html h4 {
+                font-size: 1.25rem;
+                font-weight: 600;
+                margin-top: 1rem;
+                margin-bottom: 0.5rem;
+                color: rgb(17 24 39);
+              }
+              .resource-content-html p {
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+                color: rgb(55 65 81);
+                line-height: 1.75;
+              }
+              .resource-content-html ul, .resource-content-html ol {
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+                padding-left: 1.5rem;
+                color: rgb(55 65 81);
+              }
+              .resource-content-html li {
+                margin-top: 0.5rem;
+                margin-bottom: 0.5rem;
+              }
+              .resource-content-html blockquote {
+                border-left: 4px solid rgb(59 130 246);
+                padding-left: 1rem;
+                font-style: italic;
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+                color: rgb(55 65 81);
+              }
+              .resource-content-html img {
+                max-width: 100%;
+                height: auto;
+                border-radius: 0.5rem;
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+              }
+              .resource-content-html a {
+                color: rgb(37 99 235);
+                text-decoration: none;
+              }
+              .resource-content-html a:hover {
+                text-decoration: underline;
+              }
+              .resource-content-html strong {
+                font-weight: 700;
+                color: rgb(17 24 39);
+              }
+              .resource-content-html code {
+                background-color: rgb(243 244 246);
+                padding: 0.125rem 0.25rem;
+                border-radius: 0.25rem;
+                font-size: 0.875rem;
+              }
+              .resource-content-html pre {
+                background-color: rgb(17 24 39);
+                color: rgb(243 244 246);
+                padding: 1rem;
+                border-radius: 0.5rem;
+                overflow-x: auto;
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+              }
+              .resource-content-html table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+              }
+              .resource-content-html th, .resource-content-html td {
+                border: 1px solid rgb(209 213 219);
+                padding: 0.5rem;
+              }
+              .resource-content-html th {
+                background-color: rgb(249 250 251);
+                font-weight: 600;
+              }
+              .resource-content-html figure {
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+              }
+            ` }} />
+            <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
+              <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-4">Article Content</h4>
+              <div 
+                className="resource-content-html max-w-none"
+                style={{ lineHeight: '1.75' }}
+                dangerouslySetInnerHTML={{ __html: decodeHtmlContent(resource.content) }}
+              />
+            </div>
+          </>
         ) : (
           <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
             <p className="text-gray-500 dark:text-muted-foreground">No content available</p>
@@ -1170,13 +1315,121 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         return (
           <>
             {resource.content && (
-              <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
-                <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-4">Content</h4>
-                <div 
-                  className="prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: resource.content }}
-                />
-              </div>
+              <>
+                <style dangerouslySetInnerHTML={{ __html: `
+                  .resource-content-html h1 {
+                    font-size: 2.25rem;
+                    font-weight: 700;
+                    margin-top: 0;
+                    margin-bottom: 0.5rem;
+                    color: rgb(17 24 39);
+                  }
+                  .resource-content-html h2 {
+                    font-size: 1.875rem;
+                    font-weight: 600;
+                    margin-top: 1.5rem;
+                    margin-bottom: 0.5rem;
+                    color: rgb(17 24 39);
+                  }
+                  .resource-content-html h3 {
+                    font-size: 1.5rem;
+                    font-weight: 600;
+                    margin-top: 1.25rem;
+                    margin-bottom: 0.5rem;
+                    color: rgb(17 24 39);
+                  }
+                  .resource-content-html h4 {
+                    font-size: 1.25rem;
+                    font-weight: 600;
+                    margin-top: 1rem;
+                    margin-bottom: 0.5rem;
+                    color: rgb(17 24 39);
+                  }
+                  .resource-content-html p {
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                    color: rgb(55 65 81);
+                    line-height: 1.75;
+                  }
+                  .resource-content-html ul, .resource-content-html ol {
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                    padding-left: 1.5rem;
+                    color: rgb(55 65 81);
+                  }
+                  .resource-content-html li {
+                    margin-top: 0.5rem;
+                    margin-bottom: 0.5rem;
+                  }
+                  .resource-content-html blockquote {
+                    border-left: 4px solid rgb(59 130 246);
+                    padding-left: 1rem;
+                    font-style: italic;
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                    color: rgb(55 65 81);
+                  }
+                  .resource-content-html img {
+                    max-width: 100%;
+                    height: auto;
+                    border-radius: 0.5rem;
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                  }
+                  .resource-content-html a {
+                    color: rgb(37 99 235);
+                    text-decoration: none;
+                  }
+                  .resource-content-html a:hover {
+                    text-decoration: underline;
+                  }
+                  .resource-content-html strong {
+                    font-weight: 700;
+                    color: rgb(17 24 39);
+                  }
+                  .resource-content-html code {
+                    background-color: rgb(243 244 246);
+                    padding: 0.125rem 0.25rem;
+                    border-radius: 0.25rem;
+                    font-size: 0.875rem;
+                  }
+                  .resource-content-html pre {
+                    background-color: rgb(17 24 39);
+                    color: rgb(243 244 246);
+                    padding: 1rem;
+                    border-radius: 0.5rem;
+                    overflow-x: auto;
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                  }
+                  .resource-content-html table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                  }
+                  .resource-content-html th, .resource-content-html td {
+                    border: 1px solid rgb(209 213 219);
+                    padding: 0.5rem;
+                  }
+                  .resource-content-html th {
+                    background-color: rgb(249 250 251);
+                    font-weight: 600;
+                  }
+                  .resource-content-html figure {
+                    margin-top: 1rem;
+                    margin-bottom: 1rem;
+                  }
+                ` }} />
+                <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
+                  <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-4">Content</h4>
+                  <div 
+                    className="resource-content-html max-w-none"
+                    style={{ lineHeight: '1.75' }}
+                    dangerouslySetInnerHTML={{ __html: decodeHtmlContent(resource.content) }}
+                  />
+                </div>
+              </>
             )}
             {resource.attachments && resource.attachments.length > 0 && (
               <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">

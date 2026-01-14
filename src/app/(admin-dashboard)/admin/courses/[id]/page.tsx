@@ -38,6 +38,43 @@ interface CourseDetailsPageProps {
   }>;
 }
 
+// Helper function to decode HTML entities and ensure proper HTML rendering
+const decodeHtmlContent = (html: string | null | undefined): string => {
+  if (!html) return '';
+  
+  // If running in browser, use DOM to decode HTML entities
+  if (typeof window !== 'undefined') {
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = html;
+    let decoded = textarea.value;
+    
+    // Check if content is double-encoded and decode again if needed
+    let previousDecoded = decoded;
+    let iterations = 0;
+    while ((decoded.includes('&lt;') || decoded.includes('&gt;') || decoded.includes('&amp;')) && iterations < 3) {
+      textarea.innerHTML = decoded;
+      decoded = textarea.value;
+      if (decoded === previousDecoded) break; // No change, stop
+      previousDecoded = decoded;
+      iterations++;
+    }
+    
+    return decoded;
+  }
+  
+  // Fallback for SSR: decode common HTML entities
+  let decoded = html;
+  decoded = decoded.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  decoded = decoded.replace(/&amp;/g, '&');
+  decoded = decoded.replace(/&quot;/g, '"');
+  decoded = decoded.replace(/&#39;/g, "'");
+  decoded = decoded.replace(/&nbsp;/g, ' ');
+  decoded = decoded.replace(/&#x27;/g, "'");
+  decoded = decoded.replace(/&#x2F;/g, '/');
+  
+  return decoded;
+};
+
 export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
   const router = useRouter();
   const resolvedParams = use(params);
@@ -1040,28 +1077,136 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
                                                                   </div>
                                                                 ) : file.type ===
                                                                   "lecture" ? (
-                                                                  <div className="prose prose-sm max-w-none">
-                                                                    <div className="text-xs text-gray-500 font-medium mb-2">
-                                                                      Lecture
-                                                                      Content:
+                                                                  <>
+                                                                    <style dangerouslySetInnerHTML={{ __html: `
+                                                                      .course-content-html h1 {
+                                                                        font-size: 2.25rem;
+                                                                        font-weight: 700;
+                                                                        margin-top: 0;
+                                                                        margin-bottom: 0.5rem;
+                                                                        color: rgb(17 24 39);
+                                                                      }
+                                                                      .course-content-html h2 {
+                                                                        font-size: 1.875rem;
+                                                                        font-weight: 600;
+                                                                        margin-top: 1.5rem;
+                                                                        margin-bottom: 0.5rem;
+                                                                        color: rgb(17 24 39);
+                                                                      }
+                                                                      .course-content-html h3 {
+                                                                        font-size: 1.5rem;
+                                                                        font-weight: 600;
+                                                                        margin-top: 1.25rem;
+                                                                        margin-bottom: 0.5rem;
+                                                                        color: rgb(17 24 39);
+                                                                      }
+                                                                      .course-content-html h4 {
+                                                                        font-size: 1.25rem;
+                                                                        font-weight: 600;
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 0.5rem;
+                                                                        color: rgb(17 24 39);
+                                                                      }
+                                                                      .course-content-html p {
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                        color: rgb(55 65 81);
+                                                                        line-height: 1.75;
+                                                                      }
+                                                                      .course-content-html ul, .course-content-html ol {
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                        padding-left: 1.5rem;
+                                                                        color: rgb(55 65 81);
+                                                                      }
+                                                                      .course-content-html li {
+                                                                        margin-top: 0.5rem;
+                                                                        margin-bottom: 0.5rem;
+                                                                      }
+                                                                      .course-content-html blockquote {
+                                                                        border-left: 4px solid rgb(59 130 246);
+                                                                        padding-left: 1rem;
+                                                                        font-style: italic;
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                        color: rgb(55 65 81);
+                                                                      }
+                                                                      .course-content-html img {
+                                                                        max-width: 100%;
+                                                                        height: auto;
+                                                                        border-radius: 0.5rem;
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                      }
+                                                                      .course-content-html a {
+                                                                        color: rgb(37 99 235);
+                                                                        text-decoration: none;
+                                                                      }
+                                                                      .course-content-html a:hover {
+                                                                        text-decoration: underline;
+                                                                      }
+                                                                      .course-content-html strong {
+                                                                        font-weight: 700;
+                                                                        color: rgb(17 24 39);
+                                                                      }
+                                                                      .course-content-html code {
+                                                                        background-color: rgb(243 244 246);
+                                                                        padding: 0.125rem 0.25rem;
+                                                                        border-radius: 0.25rem;
+                                                                        font-size: 0.875rem;
+                                                                      }
+                                                                      .course-content-html pre {
+                                                                        background-color: rgb(17 24 39);
+                                                                        color: rgb(243 244 246);
+                                                                        padding: 1rem;
+                                                                        border-radius: 0.5rem;
+                                                                        overflow-x: auto;
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                      }
+                                                                      .course-content-html table {
+                                                                        width: 100%;
+                                                                        border-collapse: collapse;
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                      }
+                                                                      .course-content-html th, .course-content-html td {
+                                                                        border: 1px solid rgb(209 213 219);
+                                                                        padding: 0.5rem;
+                                                                      }
+                                                                      .course-content-html th {
+                                                                        background-color: rgb(249 250 251);
+                                                                        font-weight: 600;
+                                                                      }
+                                                                      .course-content-html figure {
+                                                                        margin-top: 1rem;
+                                                                        margin-bottom: 1rem;
+                                                                      }
+                                                                    ` }} />
+                                                                    <div className="max-w-none">
+                                                                      <div className="text-xs text-gray-500 font-medium mb-2">
+                                                                        Lecture
+                                                                        Content:
+                                                                      </div>
+                                                                      <div
+                                                                        className="course-content-html text-sm text-gray-700"
+                                                                        style={{ lineHeight: '1.75' }}
+                                                                        dangerouslySetInnerHTML={{
+                                                                          __html:
+                                                                            typeof contentData[
+                                                                              file
+                                                                                .path
+                                                                            ] ===
+                                                                            "string"
+                                                                              ? decodeHtmlContent(contentData[
+                                                                                  file
+                                                                                    .path
+                                                                                ])
+                                                                              : "Content not available",
+                                                                        }}
+                                                                      />
                                                                     </div>
-                                                                    <div
-                                                                      className="text-sm text-gray-700"
-                                                                      dangerouslySetInnerHTML={{
-                                                                        __html:
-                                                                          typeof contentData[
-                                                                            file
-                                                                              .path
-                                                                          ] ===
-                                                                          "string"
-                                                                            ? contentData[
-                                                                                file
-                                                                                  .path
-                                                                              ]
-                                                                            : "Content not available",
-                                                                      }}
-                                                                    />
-                                                                  </div>
+                                                                  </>
                                                                 ) : file.type ===
                                                                     "video" &&
                                                                   typeof contentData[
