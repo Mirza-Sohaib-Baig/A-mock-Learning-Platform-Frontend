@@ -451,6 +451,7 @@ export default function EditProctoredExamPage({
               <QuestionLibraryBrowser
                 examId={examId}
                 isAddingQuestions={false}
+                examQuestions={questions || []}
                 onQuestionsAdded={() => {
                   // This will trigger a refetch of exam questions through React Query invalidation
                   // The useProctoredExam hook will automatically refetch when questions are added
@@ -460,7 +461,11 @@ export default function EditProctoredExamPage({
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
+            <TimeslotsSection 
+              examId={examId} 
+              examDuration={exam?.duration} 
+              examDate={exam?.examDate}
+            />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

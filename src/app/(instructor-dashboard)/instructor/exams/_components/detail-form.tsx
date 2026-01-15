@@ -663,17 +663,19 @@ export function DetailForm({
                   control={form.control as any}
                   name="date"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs">Date</FormLabel>
-                      <FormControl>
-                        <DatePicker
-                          date={field.value}
-                          onDateChange={field.onChange}
-                          placeholder="Enter Exam"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                      <FormItem>
+                        <FormLabel className="text-xs">Date</FormLabel>
+                        <FormControl>
+                          <DatePicker
+                            date={field.value}
+                            onDateChange={field.onChange}
+                            placeholder="Enter Exam"
+                            minDate={new Date()} // Disable past dates
+                            disableWeekends={true} // Disable weekends (Saturday & Sunday)
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                   )}
                 />
               </div>

@@ -32,7 +32,7 @@ import { ExamsHeader } from "./_components/exams-header";
 import { ExamsFilterPanel } from "./_components/exams-filter-panel";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
-import { hasWhoamiPermission } from "@/lib/whoami-permissions";
+import { hasWhoamiPermission, canViewAssessments } from "@/lib/whoami-permissions";
 
 export default function ExamsPage() {
   const { whoamiUser } = useAuth();
@@ -40,8 +40,8 @@ export default function ExamsPage() {
   const canGradeAssessment = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Grade", selectedRoleId);
   const canGradeAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "Grade", selectedRoleId);
   
-  // Check permission for Assessments.Assessment.List
-  const canListAssessments = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "List", selectedRoleId);
+  // Check permission for Assessments.Assessment.View (List doesn't exist in whoami response)
+  const canListAssessments = canViewAssessments(whoamiUser, selectedRoleId);
   
   const [activeTab, setActiveTab] = useState<"all" | "submissions" | "assignment-submissions">("all");
   const [currentPage, setCurrentPage] = useState(1);

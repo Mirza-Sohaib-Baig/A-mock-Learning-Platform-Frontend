@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
     Table,
     TableBody,
@@ -109,6 +110,7 @@ function ClientOnly({ children }: { children: React.ReactNode }) {
 interface TimeslotsSectionProps {
   examId?: string;
   examDuration?: number; // Duration in minutes from exam details
+  examDate?: string; // Exam date from exam details (YYYY-MM-DD or ISO string)
 }
 
 // Form schemas
@@ -132,7 +134,62 @@ const generateTimeslotsSchema = z.object({
 type CreateTimeslotForm = z.infer<typeof createTimeslotSchema>;
 type GenerateTimeslotsForm = z.infer<typeof generateTimeslotsSchema>;
 
-export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps) {
+// Helper function to convert date to YYYY-MM-DD format without timezone issues
+const formatDateForInput = (date: Date | string): string => {
+  // If it's already a date string in YYYY-MM-DD format, return it as is
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return date;
+  }
+  
+  let dateObj: Date;
+  if (typeof date === 'string') {
+    // Parse ISO string or date string
+    // If it's an ISO string with time, parse it and use local date
+    // If it's just a date string, parse it as local date (not UTC)
+    if (date.includes('T')) {
+      dateObj = new Date(date);
+    } else {
+      // For date-only strings like "2026-01-17", parse as local date
+      const [year, month, day] = date.split('-').map(Number);
+      dateObj = new Date(year, month - 1, day);
+    }
+  } else {
+    dateObj = date;
+  }
+  
+  // Use local date components to avoid timezone shifts
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// Helper function to get today's date in YYYY-MM-DD format
+const getTodayDate = (): string => {
+  const today = new Date();
+  return formatDateForInput(today);
+};
+
+// Helper function to get tomorrow's date in YYYY-MM-DD format
+const getTomorrowDate = (): string => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return formatDateForInput(tomorrow);
+};
+
+// Helper function to get the minimum selectable date (exam date or today, whichever is later)
+const getMinDate = (examDate?: string): string => {
+  const today = getTodayDate();
+  if (!examDate) {
+    return today;
+  }
+  
+  const examDateStr = formatDateForInput(examDate);
+  // Return the later of the two dates
+  return examDateStr >= today ? examDateStr : today;
+};
+
+export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSectionProps) {
   // Test if component is mounting
   useEffect(() => {
     // Component mounted
@@ -233,24 +290,41 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
     sortOrder,
   ]);
 
+  // Calculate default start date: use examDate if available, otherwise tomorrow
+  const getDefaultStartDate = (): string => {
+    if (examDate) {
+      return formatDateForInput(examDate);
+    }
+    return getTomorrowDate();
+  };
+
+  // Calculate default end date: 7 days after start date
+  const getDefaultEndDate = (): string => {
+    const startDate = examDate ? new Date(examDate) : new Date();
+    if (examDate) {
+      startDate.setDate(startDate.getDate());
+    } else {
+      startDate.setDate(startDate.getDate() + 1);
+    }
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + 7);
+    return formatDateForInput(endDate);
+  };
+
   // Set default date values after component mounts to prevent hydration issues
   useEffect(() => {
-    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const defaultDate = getDefaultStartDate();
     const defaultStartTime = "09:00";
 
-    createForm.setValue("date", tomorrow.toISOString().slice(0, 10));
+    createForm.setValue("date", defaultDate);
     createForm.setValue("startTime", defaultStartTime);
-  }, [createForm]);
+  }, [createForm, examDate]);
 
   const generateForm = useForm<GenerateTimeslotsForm>({
     resolver: zodResolver(generateTimeslotsSchema),
     defaultValues: {
-      startDate: new Date(Date.now() + 24 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10),
-      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10),
+      startDate: getDefaultStartDate(),
+      endDate: getDefaultEndDate(),
       startTime: "09:00",
       endTime: "17:00",
       breakTime: 15,
@@ -258,6 +332,16 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
       daysOfWeek: [1, 2, 3, 4, 5], // Monday to Friday
     },
   });
+
+  // Update form when examDate changes
+  useEffect(() => {
+    if (examDate) {
+      const startDate = formatDateForInput(examDate);
+      const endDate = getDefaultEndDate();
+      generateForm.setValue("startDate", startDate);
+      generateForm.setValue("endDate", endDate);
+    }
+  }, [examDate, generateForm]);
 
   const editForm = useForm<CreateTimeslotForm>({
     resolver: zodResolver(createTimeslotSchema),
@@ -458,30 +542,74 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                     <FormField
                       control={generateForm.control}
                       name="startDate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Start Date</FormLabel>
-                          <FormControl>
-                            <Input type="date" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        // Convert string to Date for DatePicker
+                        const dateValue = field.value ? new Date(field.value) : undefined;
+                        const minDate = examDate ? new Date(examDate) : new Date();
+                        minDate.setHours(0, 0, 0, 0);
+                        
+                        return (
+                          <FormItem>
+                            <FormLabel>Start Date</FormLabel>
+                            <FormControl>
+                              <DatePicker
+                                date={dateValue}
+                                onDateChange={(date) => {
+                                  // Convert Date back to YYYY-MM-DD string
+                                  if (date) {
+                                    field.onChange(formatDateForInput(date));
+                                  } else {
+                                    field.onChange("");
+                                  }
+                                }}
+                                placeholder="Select start date"
+                                minDate={minDate}
+                                disableWeekends={true}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                     <FormField
                       control={generateForm.control}
                       name="endDate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>End Date</FormLabel>
-                          <FormControl>
-                            <Input type="date" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const startDate = generateForm.watch("startDate");
+                        // Convert string to Date for DatePicker
+                        const dateValue = field.value ? new Date(field.value) : undefined;
+                        const minEndDate = startDate ? new Date(startDate) : (examDate ? new Date(examDate) : new Date());
+                        minEndDate.setHours(0, 0, 0, 0);
+                        
+                        return (
+                          <FormItem>
+                            <FormLabel>End Date</FormLabel>
+                            <FormControl>
+                              <DatePicker
+                                date={dateValue}
+                                onDateChange={(date) => {
+                                  // Convert Date back to YYYY-MM-DD string
+                                  if (date) {
+                                    field.onChange(formatDateForInput(date));
+                                  } else {
+                                    field.onChange("");
+                                  }
+                                }}
+                                placeholder="Select end date"
+                                minDate={minEndDate}
+                                disableWeekends={true}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                   </div>
+                  <p className="text-xs text-gray-500 dark:text-muted-foreground">
+                    Weekends (Saturday & Sunday) are not allowed
+                  </p>
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={generateForm.control}
@@ -609,15 +737,35 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                     <FormField
                       control={createForm.control}
                       name="date"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Date</FormLabel>
-                          <FormControl>
-                            <Input type="date" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        // Convert string to Date for DatePicker
+                        const dateValue = field.value ? new Date(field.value) : undefined;
+                        const minDate = examDate ? new Date(examDate) : new Date();
+                        minDate.setHours(0, 0, 0, 0);
+                        
+                        return (
+                          <FormItem>
+                            <FormLabel>Date</FormLabel>
+                            <FormControl>
+                              <DatePicker
+                                date={dateValue}
+                                onDateChange={(date) => {
+                                  // Convert Date back to YYYY-MM-DD string
+                                  if (date) {
+                                    field.onChange(formatDateForInput(date));
+                                  } else {
+                                    field.onChange("");
+                                  }
+                                }}
+                                placeholder="Select date"
+                                minDate={minDate}
+                                disableWeekends={true}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                     <FormField
                       control={createForm.control}
@@ -1080,15 +1228,35 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                 <FormField
                   control={editForm.control}
                   name="date"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    // Convert string to Date for DatePicker
+                    const dateValue = field.value ? new Date(field.value) : undefined;
+                    const minDate = examDate ? new Date(examDate) : new Date();
+                    minDate.setHours(0, 0, 0, 0);
+                    
+                    return (
+                      <FormItem>
+                        <FormLabel>Date</FormLabel>
+                        <FormControl>
+                          <DatePicker
+                            date={dateValue}
+                            onDateChange={(date) => {
+                              // Convert Date back to YYYY-MM-DD string
+                              if (date) {
+                                field.onChange(formatDateForInput(date));
+                              } else {
+                                field.onChange("");
+                              }
+                            }}
+                            placeholder="Select date"
+                            minDate={minDate}
+                            disableWeekends={true}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
                 <FormField
                   control={editForm.control}

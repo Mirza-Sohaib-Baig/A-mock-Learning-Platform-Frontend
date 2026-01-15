@@ -931,6 +931,8 @@ export function DetailForm({
                             date={field.value}
                             onDateChange={field.onChange}
                             placeholder="Enter Exam"
+                            minDate={new Date()} // Disable past dates
+                            disableWeekends={true} // Disable weekends (Saturday & Sunday)
                           />
                         </FormControl>
                         <FormMessage />

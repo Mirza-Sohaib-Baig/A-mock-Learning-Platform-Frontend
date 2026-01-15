@@ -55,7 +55,7 @@ export function CreateCourseDialog({
 
   const handleProceed = async () => {
     if (!title.trim()) return;
-    
+
     // Validate organization selection if dropdown is visible (super admin)
     if (isSuperAdmin && !selectedOrganizationId) {
       return;
