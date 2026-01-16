@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { usePermission } from "@/hooks/use-permission";
 
 export function ProfileSidebar() {
   const [isAddingObjective, setIsAddingObjective] = useState(false);
@@ -33,6 +34,9 @@ export function ProfileSidebar() {
   const createObjective = useCreateCareerObjective();
   const updateObjective = useUpdateCareerObjective();
   const deleteObjective = useDeleteCareerObjective();
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const handleAddObjective = () => {
     setIsAddingObjective(true);
@@ -106,7 +110,7 @@ export function ProfileSidebar() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">Career Path Objective</h3>
-          {!isAddingObjective && !editingObjective && (
+          {!isAddingObjective && !editingObjective && canEdit && (
             <Button variant="ghost" size="sm" onClick={handleAddObjective}>
               <Plus className="size-3" />
               Add
@@ -154,24 +158,26 @@ export function ProfileSidebar() {
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
-                        onClick={() => handleEditObjective(objective)}
-                      >
-                        <Pencil className="size-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0 text-red-500"
-                        onClick={() => handleDeleteObjective(objective.id)}
-                      >
-                        <Trash2 className="size-3" />
-                      </Button>
-                    </div>
+                    {canEdit && (
+                      <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={() => handleEditObjective(objective)}
+                        >
+                          <Pencil className="size-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-red-500"
+                          onClick={() => handleDeleteObjective(objective.id)}
+                        >
+                          <Trash2 className="size-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
           </div>
