@@ -312,7 +312,7 @@ export function LearningGoals() {
         )}
 
         {/* Add Goal Button */}
-        {!isAdding && !editingGoal && (
+        {!isAdding && !editingGoal && canEdit && (
           <Button
             variant="outline"
             className="border-2 border-dashed border-input bg-card p-6 h-auto flex-col gap-2 hover:bg-accent"
@@ -330,10 +330,12 @@ export function LearningGoals() {
           <p className="text-sm text-muted-foreground mb-3">
             No learning goals set yet.
           </p>
-          <Button variant="outline" size="sm" onClick={handleAddGoal}>
-            <Plus className="size-3 mr-2" />
-            Set Your First Goal
-          </Button>
+          {canEdit && (
+            <Button variant="outline" size="sm" onClick={handleAddGoal}>
+              <Plus className="size-3 mr-2" />
+              Set Your First Goal
+            </Button>
+          )}
         </div>
       )}
     </div>

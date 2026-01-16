@@ -5,6 +5,7 @@ import { useDeleteResume, useResume } from "@/hooks/use-profile";
 import { Download, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { PublicProfileModal } from "./public-profile-modal";
+import { usePermission } from "@/hooks/use-permission";
 
 interface ProfileActionsProps {
   onResumeUpload: () => void;
@@ -18,6 +19,9 @@ export function ProfileActions({
   const { data: resume } = useResume();
   const deleteResume = useDeleteResume();
   const [showPublicModal, setShowPublicModal] = useState(false);
+  
+  // Check permission for Users.Profile.Update
+  const { canEdit } = usePermission("Users", "Profile");
 
   const handleDeleteResume = async () => {
     try {
@@ -51,27 +55,31 @@ export function ProfileActions({
             <Download className="w-3 h-3" />
             Download Resume
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 text-red-600 hover:text-red-700"
-            onClick={handleDeleteResume}
-            disabled={deleteResume.isPending}
-          >
-            <Trash2 className="w-3 h-3" />
-            {deleteResume.isPending ? "Deleting..." : "Delete"}
-          </Button>
+          {canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 text-red-600 hover:text-red-700"
+              onClick={handleDeleteResume}
+              disabled={deleteResume.isPending}
+            >
+              <Trash2 className="w-3 h-3" />
+              {deleteResume.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          )}
         </div>
       ) : (
-        <Button
-          variant="link"
-          size="sm"
-          className="text-foreground"
-          onClick={onResumeUpload}
-          disabled={isUploading}
-        >
-          {isUploading ? "Uploading..." : "Upload Resume"}
-        </Button>
+        canEdit && (
+          <Button
+            variant="link"
+            size="sm"
+            className="text-foreground"
+            onClick={onResumeUpload}
+            disabled={isUploading}
+          >
+            {isUploading ? "Uploading..." : "Upload Resume"}
+          </Button>
+        )
       )}
       <div className="flex gap-3">
         <Button 
