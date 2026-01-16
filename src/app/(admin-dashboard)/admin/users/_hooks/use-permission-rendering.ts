@@ -37,18 +37,24 @@ export function usePermissionRendering({
 
   // Get modules to render in specific order: User, Course, Assessment
   // In both create and edit mode, show ALL available modules (not just saved ones)
+  // Filter out System and Organizations modules as they don't come from APIs
   const modulesToRender = useMemo(() => {
     // Use merged permissions to show all modules (including extra ones from API)
     const allModules = getUniqueModules(allPermissionsForRendering);
+    
+    // Filter out System and Organizations modules
+    const filteredModules = allModules.filter(module => 
+      module !== "System" && module !== "Organizations"
+    );
     
     // Define the desired order
     const moduleOrder = ['User', 'Course', 'Assessment'];
     
     // Sort modules according to the defined order
-    const sortedModules = moduleOrder.filter(module => allModules.includes(module));
+    const sortedModules = moduleOrder.filter(module => filteredModules.includes(module));
     
     // Add any remaining modules that aren't in the predefined order
-    const remainingModules = allModules.filter(module => !moduleOrder.includes(module));
+    const remainingModules = filteredModules.filter(module => !moduleOrder.includes(module));
     
     return [...sortedModules, ...remainingModules];
   }, [allPermissionsForRendering]);
