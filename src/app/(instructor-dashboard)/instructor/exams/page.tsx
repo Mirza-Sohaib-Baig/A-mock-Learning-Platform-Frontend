@@ -31,8 +31,14 @@ import { ExamCard } from "./_components/exam-card";
 import { ExamsHeader } from "./_components/exams-header";
 // Import filter panel from admin - same component for both roles
 import { ExamsFilterPanel } from "../../../(admin-dashboard)/admin/exams/_components/exams-filter-panel";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 export default function InstructorExams() {
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+  const canViewAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "View", selectedRoleId);
   const [activeTab, setActiveTab] = useState<"all" | "submissions" | "assignment-submissions">("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [submissionPage, setSubmissionPage] = useState(1);
@@ -332,17 +338,19 @@ export default function InstructorExams() {
               >
                 Learner Submissions
               </button>
-              <button
-                onClick={() => setActiveTab("assignment-submissions")}
-                className={[
-                  "px-6 py-2 text-sm font-medium rounded-md transition-colors",
-                  activeTab === "assignment-submissions"
-                    ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
-                    : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
-                ].join(" ")}
-              >
-                Assignment Submissions
-              </button>
+              {canViewAssignment && (
+                <button
+                  onClick={() => setActiveTab("assignment-submissions")}
+                  className={[
+                    "px-6 py-2 text-sm font-medium rounded-md transition-colors",
+                    activeTab === "assignment-submissions"
+                      ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+                      : "text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100",
+                  ].join(" ")}
+                >
+                  Assignment Submissions
+                </button>
+              )}
             </div>
           </div>
 
@@ -645,7 +653,7 @@ export default function InstructorExams() {
             </>
           )}
 
-          {activeTab === "assignment-submissions" && (
+          {activeTab === "assignment-submissions" && canViewAssignment && (
             <>
               {/* Search Bar (right aligned) */}
               <div className="flex justify-end mb-6">

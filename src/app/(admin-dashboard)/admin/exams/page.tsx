@@ -39,6 +39,7 @@ export default function ExamsPage() {
   const { selectedRoleId } = useSidebar();
   const canGradeAssessment = hasWhoamiPermission(whoamiUser, "Assessments", "Assessment", "Grade", selectedRoleId);
   const canGradeAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "Grade", selectedRoleId);
+  const canViewAssignment = hasWhoamiPermission(whoamiUser, "Assessments", "Assignment", "View", selectedRoleId);
   
   // Check permission for Assessments.Assessment.View (List doesn't exist in whoami response)
   const canListAssessments = canViewAssessments(whoamiUser, selectedRoleId);
@@ -120,7 +121,7 @@ export default function ExamsPage() {
       // If no permission for "All Assessments", switch to submissions if available, otherwise assignment-submissions
       if (canGradeAssessment && canListAssessments) {
         setActiveTab("submissions");
-      } else if (canGradeAssignment) {
+      } else if (canViewAssignment) {
         setActiveTab("assignment-submissions");
       }
     }
@@ -128,11 +129,11 @@ export default function ExamsPage() {
       // If no permission, switch to "all" if available, otherwise assignment-submissions
       if (canListAssessments) {
         setActiveTab("all");
-      } else if (canGradeAssignment) {
+      } else if (canViewAssignment) {
         setActiveTab("assignment-submissions");
       }
     }
-    if (activeTab === "assignment-submissions" && !canGradeAssignment) {
+    if (activeTab === "assignment-submissions" && !canViewAssignment) {
       // If no permission, switch to "all" if available, otherwise submissions
       if (canListAssessments) {
         setActiveTab("all");
@@ -140,7 +141,7 @@ export default function ExamsPage() {
         setActiveTab("submissions");
       }
     }
-  }, [activeTab, canGradeAssessment, canGradeAssignment, canListAssessments]);
+  }, [activeTab, canGradeAssessment, canViewAssignment, canListAssessments]);
 
   // Update submission filters when debounced search or page changes
   useEffect(() => {
@@ -715,7 +716,7 @@ export default function ExamsPage() {
             </>
           )}
 
-          {activeTab === "assignment-submissions" && (
+          {activeTab === "assignment-submissions" && canViewAssignment && (
             <>
               {/* Search Bar (right aligned) */}
               <div className="flex justify-end mb-6">
