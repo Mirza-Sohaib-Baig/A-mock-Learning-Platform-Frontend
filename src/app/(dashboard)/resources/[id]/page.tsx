@@ -282,95 +282,23 @@ export default function ResourceDetailPage() {
     }
   };
 
-  // Enhanced download function that forces direct download to downloads folder (same as admin)
+  // Enhanced download function that opens PDF in new tab to trigger download
   const handleDirectDownload = async (url: string, filename: string) => {
     try {
-      // Fetch the file as blob to ensure we can control the download
-      const response = await fetch(url, {
-        method: 'GET',
-        mode: 'cors',
-        credentials: 'omit', // Don't send credentials to avoid CORS issues
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch file: ${response.status}`);
-      }
-      
-      // Get the blob data with correct MIME type
-      const blob = await response.blob();
-      
-      // Create blob URL
-      const blobUrl = URL.createObjectURL(blob);
-      
-      // Create download link with specific attributes to force download
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      link.style.display = 'none';
-      link.setAttribute('download', filename); // Explicitly set download attribute
-      
-      // Add to DOM temporarily
-      document.body.appendChild(link);
-      
-      // Force click event
-      link.dispatchEvent(new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        view: window
-      }));
-      
-      // Clean up immediately
-      document.body.removeChild(link);
-      
-      // Clean up blob URL after a short delay to ensure download starts
-      setTimeout(() => {
-        URL.revokeObjectURL(blobUrl);
-      }, 100);
+      // Open URL in new tab - browser will handle the download
+      // This works well with Azure Blob Storage SAS URLs
+      window.open(url, '_blank', 'noopener,noreferrer');
       
       // Increment download count
       if (resource) {
         await incrementDownload.mutateAsync(resource.resourceId);
       }
       
-      // Download completed successfully
+      toast.success('Download started');
       
     } catch (error) {
       console.error('Download failed:', error);
-      
-      // Fallback: Use browser's built-in download with proper headers
-      try {
-        // Create a form to POST the download request
-        const form = document.createElement('form');
-        form.method = 'GET';
-        form.action = url;
-        form.style.display = 'none';
-        
-        // Add download attribute via hidden input
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'download';
-        input.value = filename;
-        form.appendChild(input);
-        
-        document.body.appendChild(form);
-        form.submit();
-        document.body.removeChild(form);
-        
-        if (resource) {
-          await incrementDownload.mutateAsync(resource.resourceId);
-        }
-        // Download initiated
-        
-      } catch (fallbackError) {
-        console.error('All download methods failed:', fallbackError);
-        
-        // Last resort: open in new tab with download hint
-        window.open(url + '?download=' + encodeURIComponent(filename), '_blank');
-        if (resource) {
-          await incrementDownload.mutateAsync(resource.resourceId);
-        }
-        // Fallback: file opened in browser
-      }
+      toast.error('Failed to download file. Please try again.');
     }
   };
 
@@ -470,23 +398,15 @@ export default function ResourceDetailPage() {
       const url = getAttachmentUrl(attachment, resource.resourceId);
       const token = localStorage.getItem('access_token');
       
-      const response = await fetch(url, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      });
+      // Add token to URL if available
+      const downloadUrl = token ? `${url}?token=${encodeURIComponent(token)}` : url;
       
-      if (!response.ok) throw new Error('Download failed');
-      
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = attachment.originalName || 'download';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(downloadUrl);
+      // Open URL in new tab - browser will handle the download
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
       
       await incrementDownload.mutateAsync(resource.resourceId);
+      
+      toast.success('Download started');
     } catch (error) {
       console.error('Error downloading attachment:', error);
     }
@@ -812,13 +732,6 @@ export default function ResourceDetailPage() {
                     <p className="text-xs text-gray-500">PDF Document</p>
                   </div>
                 </div>
-                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                  <iframe
-                    src={pdfUrl}
-                    className="w-full h-full"
-                    title={resource.title}
-                  />
-                </div>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -852,13 +765,6 @@ export default function ResourceDetailPage() {
                     <p className="text-sm font-medium text-gray-900">{pdfAttachment.originalName}</p>
                     <p className="text-xs text-gray-500">{formatFileSize(pdfAttachment.fileSize)}</p>
                   </div>
-                </div>
-                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                  <iframe
-                    src={pdfUrlWithAuth}
-                    className="w-full h-full"
-                    title={pdfAttachment.originalName}
-                  />
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -988,7 +894,9 @@ export default function ResourceDetailPage() {
         // Check for directUrl or bucket_url first (prioritize directUrl like admin)
         if (imageDirectUrl || imageBucketUrl) {
           const imageUrl = imageDirectUrl || imageBucketUrl;
-          const fileExtension = imageUrl.split('.').pop()?.toLowerCase() || '';
+          // Extract file extension, removing query parameters
+          const urlWithoutQuery = imageUrl.split('?')[0];
+          const fileExtension = urlWithoutQuery.split('.').pop()?.toLowerCase() || '';
           
           return (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -1003,11 +911,8 @@ export default function ResourceDetailPage() {
                     />
                   </div>
                   <div className="p-4">
-                    <p className="text-sm font-medium text-gray-900 mb-1">
+                    <p className="text-sm font-medium text-gray-900 mb-3">
                       {resource.title}
-                    </p>
-                    <p className="text-xs text-gray-500 mb-3">
-                      {fileExtension.toUpperCase()} Image
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -1168,20 +1073,7 @@ export default function ResourceDetailPage() {
                       title={resource.title}
                     />
                   </div>
-                ) : (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <div className="flex items-start gap-3">
-                      <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <h5 className="text-sm font-medium text-blue-900 mb-1">Document Preview</h5>
-                        <p className="text-sm text-blue-700">
-                          This document cannot be previewed directly in the browser. 
-                          Please download it to view the content, or open it in a new tab to let your browser handle it.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                ) : null}
                 
                 <div className="flex gap-2">
                   <Button
@@ -1392,13 +1284,13 @@ export default function ResourceDetailPage() {
                     </Badge>
                   )}
                 </div>
-                  <p className="text-gray-600 leading-relaxed">
+                  <div className="text-gray-600 leading-relaxed">
                     {resource.content ? (
                       <div dangerouslySetInnerHTML={{ __html: resource.content.substring(0, 200) + '...' }} />
                     ) : (
-                      "The SQL Murder Mystery is an interactive and gamified experience designed to teach SQL in a realistic context..."
+                      <p>"The SQL Murder Mystery is an interactive and gamified experience designed to teach SQL in a realistic context..."</p>
                     )}
-                  </p>
+                  </div>
                   
                   {/* Heart Button - bottom left of content area */}
                   <button

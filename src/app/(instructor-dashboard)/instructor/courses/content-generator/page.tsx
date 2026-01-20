@@ -7,6 +7,7 @@ import { useAICourseGeneration } from "@/hooks/use-ai-course-generation";
 import { useCourseConversations } from "@/hooks/use-course-conversations";
 import { useCourseById } from "@/hooks/use-courses";
 import { convertAIContentToCourseStructure, createDefaultLessonContent } from "@/lib/ai-content-utils";
+import { getBucketNameFromUrl } from "@/lib/storage-utils";
 import { uploadFile } from "@/services/digital-ocean-api";
 import { Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -317,15 +318,7 @@ export default function ContentGenerator() {
 
     try {
       // Extract bucket name from course
-      let bucketName = '';
-      if (course.bucketUrl) {
-        try {
-          const url = new URL(course.bucketUrl);
-          bucketName = url.hostname.split('.')[0];
-        } catch (error) {
-          console.error('Error parsing bucket URL:', error);
-        }
-      }
+      const bucketName = getBucketNameFromUrl(course.bucketUrl);
 
       // Save each lesson file as draft in background
       for (const courseModule of courseStructure.modules) {
