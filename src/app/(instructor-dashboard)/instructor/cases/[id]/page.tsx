@@ -288,7 +288,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               Case Information
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Learner Name
@@ -307,20 +307,22 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
               </div>
               <div>
                 <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                  Issue
-                </div>
-                <div className="text-base text-gray-900 dark:text-gray-100">
-                  {flagTypeLabel}
-                </div>
-              </div>
-              <div>
-                <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Date Opened
                 </div>
                 <div className="text-base text-gray-900 dark:text-gray-100">
                   {dateOpened}
                 </div>
               </div>
+              {flagTypeLabel !== "Unknown" && (
+                <div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    Issue
+                  </div>
+                  <div className="text-base text-gray-900 dark:text-gray-100">
+                    {flagTypeLabel}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

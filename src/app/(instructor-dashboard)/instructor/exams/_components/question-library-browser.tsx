@@ -21,6 +21,7 @@ interface QuestionLibraryBrowserProps {
   onAddQuestions?: (questionIds: string[]) => void;
   isAddingQuestions?: boolean;
   onQuestionsAdded?: () => void;
+  examQuestions?: Array<{ questionLibraryId: string }>; // Questions already in the exam
 }
 
 export function QuestionLibraryBrowser({
@@ -28,6 +29,7 @@ export function QuestionLibraryBrowser({
   onAddQuestions,
   isAddingQuestions = false,
   onQuestionsAdded,
+  examQuestions = [],
 }: QuestionLibraryBrowserProps) {
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(
     new Set()
@@ -68,7 +70,7 @@ export function QuestionLibraryBrowser({
   };
 
   const {
-    questions,
+    questions: allQuestions,
     totalQuestions,
     categories,
     isLoadingQuestions,
@@ -77,6 +79,14 @@ export function QuestionLibraryBrowser({
     isAddingQuestionsToExam,
     refetchQuestions,
   } = useQuestionLibrary(queryParams);
+
+  // Filter out questions that are already in the exam
+  const examQuestionLibraryIds = new Set(
+    examQuestions.map((q) => q.questionLibraryId)
+  );
+  const questions = allQuestions.filter(
+    (q) => !examQuestionLibraryIds.has(q.questionId)
+  );
 
   const totalPages = Math.ceil(totalQuestions / 10);
 

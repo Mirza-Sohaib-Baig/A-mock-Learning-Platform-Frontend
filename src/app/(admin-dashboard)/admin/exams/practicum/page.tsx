@@ -583,7 +583,11 @@ export default function PracticumExamPage() {
           </TabsContent>
 
           <TabsContent value="timeslots" className="h-full">
-            <TimeslotsSection examId={examId} examDuration={exam?.duration} />
+            <TimeslotsSection 
+              examId={examId} 
+              examDuration={exam?.duration} 
+              examDate={exam?.examDate}
+            />
           </TabsContent>
 
           <TabsContent value="preview-publish" className="space-y-6">

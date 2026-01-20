@@ -170,17 +170,19 @@ export function EmploymentHistory() {
           ))}
 
           {/* Add Employment History Button - Last item in grid */}
-          <Button
-            variant="outline"
-            className="border-2 border-dashed border-input bg-card p-6 h-auto flex-col gap-2 hover:bg-accent"
-            onClick={handleAddEmployment}
-            disabled={deleteEmployment.isPending}
-          >
-            <CirclePlus className="size-5 text-primary" />
-            <span className="text-xs font-semibold">
-              Add Employment History
-            </span>
-          </Button>
+          {canEdit && (
+            <Button
+              variant="outline"
+              className="border-2 border-dashed border-input bg-card p-6 h-auto flex-col gap-2 hover:bg-accent"
+              onClick={handleAddEmployment}
+              disabled={deleteEmployment.isPending}
+            >
+              <CirclePlus className="size-5 text-primary" />
+              <span className="text-xs font-semibold">
+                Add Employment History
+              </span>
+            </Button>
+          )}
         </div>
 
         {/* Show message when no employment history */}
@@ -189,15 +191,17 @@ export function EmploymentHistory() {
             <p className="text-sm text-muted-foreground mb-3">
               No employment history added yet.
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAddEmployment}
-              disabled={deleteEmployment.isPending}
-            >
-              <CirclePlus className="size-3 mr-2" />
-              Add Your First Job
-            </Button>
+            {canEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAddEmployment}
+                disabled={deleteEmployment.isPending}
+              >
+                <CirclePlus className="size-3 mr-2" />
+                Add Your First Job
+              </Button>
+            )}
           </div>
         )}
       </div>

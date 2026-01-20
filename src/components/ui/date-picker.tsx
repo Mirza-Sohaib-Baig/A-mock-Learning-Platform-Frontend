@@ -19,6 +19,8 @@ interface DatePickerProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  minDate?: Date; // Minimum selectable date (disables dates before this)
+  disableWeekends?: boolean; // Disable Saturday and Sunday
 }
 
 export function DatePicker({
@@ -27,7 +29,33 @@ export function DatePicker({
   placeholder = "Pick a date",
   className,
   disabled,
+  minDate,
+  disableWeekends = false,
 }: DatePickerProps) {
+  // Helper to check if a date should be disabled
+  const isDateDisabled = (day: Date): boolean => {
+    // Disable dates before minDate
+    if (minDate) {
+      const minDateOnly = new Date(minDate);
+      minDateOnly.setHours(0, 0, 0, 0);
+      const dayOnly = new Date(day);
+      dayOnly.setHours(0, 0, 0, 0);
+      if (dayOnly < minDateOnly) {
+        return true;
+      }
+    }
+    
+    // Disable weekends if requested
+    if (disableWeekends) {
+      const dayOfWeek = day.getDay();
+      if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday (0) or Saturday (6)
+        return true;
+      }
+    }
+    
+    return false;
+  };
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -50,6 +78,8 @@ export function DatePicker({
           selected={date}
           onSelect={onDateChange}
           initialFocus
+          disabled={isDateDisabled}
+          fromDate={minDate}
         />
       </PopoverContent>
     </Popover>

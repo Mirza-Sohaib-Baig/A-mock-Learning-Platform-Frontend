@@ -726,7 +726,10 @@ export default function RoleForm({
           const sortedActions = Array.from(allActions).sort();
           
           // For Dashboard module, get the selected dashboard type (function with view enabled)
-          const dashboardFunctions = isDashboardModule ? getFunctionsForModule(module) : [];
+          // Filter out Superadmin from Dashboard functions
+          const dashboardFunctions = isDashboardModule 
+            ? getFunctionsForModule(module).filter(func => func !== "Superadmin")
+            : [];
           const selectedDashboard = isDashboardModule 
             ? dashboardFunctions.find((func) => permissions[module]?.[func]?.view === true) || ""
             : "";
