@@ -203,13 +203,22 @@ export default function EventDetailsPage() {
             <div className="p-6 max-w-4xl">
                 <h1 className="text-2xl font-semibold text-[#333333]">Event Details</h1>
                 <div className=" my-4 relative w-full h-80 md:h-96 rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
-                    <Image
-                        src={event.imageUrl || "/images/placeholder-course.svg"}
-                        alt={event.title}
-                        fill
-                        className="object-cover"
-                        priority
-                    />
+                    {event.imageUrl && event.imageUrl.includes("blob.core.windows.net") ? (
+                        // Use regular img tag for Azure Blob Storage to avoid 409 errors
+                        <img
+                            src={event.imageUrl}
+                            alt={event.title}
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <Image
+                            src={event.imageUrl || "/images/placeholder-course.svg"}
+                            alt={event.title}
+                            fill
+                            className="object-cover"
+                            priority
+                        />
+                    )}
                 </div>
 
                 <h1 className="mt-4 text-2xl font-semibold text-[#333333]">{event.title}</h1>
