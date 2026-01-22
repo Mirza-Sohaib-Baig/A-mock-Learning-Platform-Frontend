@@ -22,7 +22,7 @@ const organizationSchema = z.object({
     .or(z.literal("")),
   description: z
     .string()
-    .max(300, "Description must not exceed 300 characters")
+    .max(2500, "Description must not exceed 2500 characters")
     .optional(),
   logoUrl: z
     .string()
@@ -83,6 +83,8 @@ export function OrganizationForm({
   const handleSubmit = async (data: OrganizationFormData) => {
     await onSubmit(data);
   };
+
+  const descriptionValue = form.watch("description") || "";
 
   return (
     <div className="space-y-4">
@@ -186,8 +188,10 @@ export function OrganizationForm({
             id="description"
             placeholder="Enter organization description"
             {...form.register("description")}
-            rows={3}
-            maxLength={300}
+            rows={5}
+            maxLength={2500}
+            className="resize-none overflow-y-auto"
+            style={{ maxHeight: "200px" }}
           />
           <div className="flex justify-between items-center">
             {form.formState.errors.description && (
@@ -196,7 +200,7 @@ export function OrganizationForm({
               </p>
             )}
             <p className="text-sm text-gray-500 dark:text-gray-400 ml-auto">
-              {form.watch("description")?.length || 0}/300
+              {descriptionValue.length}/2500
             </p>
           </div>
         </div>
