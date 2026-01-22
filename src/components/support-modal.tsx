@@ -64,7 +64,7 @@ export function SupportModal({ open, onOpenChange }: SupportModalProps) {
           </div>
         </SheetHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex flex-col flex-1 min-h-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex flex-col flex-1 min-h-0 overflow-hidden">
           <TabsList className="w-fit h-11 rounded-sm justify-center mx-auto flex-shrink-0 px-2">
             <TabsTrigger 
               value="support-ticket" 
@@ -91,15 +91,15 @@ export function SupportModal({ open, onOpenChange }: SupportModalProps) {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="support-ticket" className="mt-6 flex flex-col flex-1 min-h-0">
+          <TabsContent value="support-ticket" className="mt-6 flex flex-col flex-1 min-h-0 overflow-y-auto">
             <SupportTicketTab />
           </TabsContent>
 
-          <TabsContent value="feedback" className="mt-6 flex flex-col flex-1 min-h-0">
+          <TabsContent value="feedback" className="mt-6 flex flex-col flex-1 min-h-0 overflow-y-auto">
             <FeedbackTab />
           </TabsContent>
 
-          <TabsContent value="new-idea" className="mt-6 flex flex-col flex-1 min-h-0">
+          <TabsContent value="new-idea" className="mt-6 flex flex-col flex-1 min-h-0 overflow-y-auto">
             <NewIdeaTab />
           </TabsContent>
         </Tabs>
@@ -399,7 +399,8 @@ function SupportTicketTab() {
               placeholder="Describe your issue here"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="min-h-40"
+              className="min-h-40 max-h-40 overflow-y-auto resize-none"
+              style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
           </div>
 
@@ -550,7 +551,8 @@ function FeedbackTab() {
               placeholder="Tell us how we can improve your experience."
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
-              className="min-h-40"
+              className="min-h-40 max-h-40 overflow-y-auto resize-none"
+              style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
           </div>
         </div>
@@ -639,7 +641,8 @@ function NewIdeaTab() {
               placeholder="Describe the feature or improvement you're envisioning..."
               value={whatToDo}
               onChange={(e) => setWhatToDo(e.target.value)}
-              className="min-h-32"
+              className="min-h-32 max-h-32 overflow-y-auto resize-none"
+              style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
           </div>
 
@@ -651,7 +654,8 @@ function NewIdeaTab() {
               placeholder="Explain the impact this feature would have on your workflow or experience..."
               value={howItHelps}
               onChange={(e) => setHowItHelps(e.target.value)}
-              className="min-h-32"
+              className="min-h-32 max-h-32 overflow-y-auto resize-none"
+              style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
           </div>
 

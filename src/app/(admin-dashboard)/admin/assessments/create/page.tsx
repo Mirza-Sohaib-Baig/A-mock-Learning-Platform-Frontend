@@ -402,7 +402,7 @@ export default function CreateAssessmentPage() {
                 <>
                   <QuestionsHeader
                     onCreateQuestion={(data) =>
-                      createQuestion({ ...data, examId: examId! })
+                      createQuestion.mutate({ examId: examId!, data })
                     }
                     isLoading={isCreatingQuestion}
                     examId={examId}
@@ -419,7 +419,7 @@ export default function CreateAssessmentPage() {
                   <ExamQuestionsSection
                     questions={questions || []}
                     isLoading={isLoadingQuestions}
-                    onDeleteQuestion={deleteQuestion}
+                    onDeleteQuestion={(questionId) => deleteQuestion.mutate(questionId)}
                     title="Current Assessment Questions"
                   />
 
@@ -427,6 +427,7 @@ export default function CreateAssessmentPage() {
                     examId={examId}
                     isAddingQuestions={false}
                     onQuestionsAdded={() => {}}
+                    examQuestions={questions || []}
                   />
                 </>
               )}
