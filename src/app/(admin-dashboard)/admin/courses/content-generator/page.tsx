@@ -9,7 +9,7 @@ import { useCourseById } from "@/hooks/use-courses";
 import { convertAIContentToCourseStructure, createDefaultLessonContent } from "@/lib/ai-content-utils";
 import { getBucketNameFromUrl } from "@/lib/storage-utils";
 import { uploadFile } from "@/services/digital-ocean-api";
-import { Paperclip, Send, Sparkles } from "lucide-react";
+import { CircleChevronLeft, Paperclip, Send, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -268,6 +268,26 @@ export default function ContentGenerator() {
     router.back();
   };
 
+  // Function to handle back button - similar to Save & Exit
+  const handleBack = async () => {
+    // Check if there's any content to save
+    if (hasContentReady() && courseId) {
+      // If there's content, save it first (like Save & Exit)
+      try {
+        await saveContent(courseId, latestContent!);
+        toast.success("Course saved successfully");
+        // Navigate back after saving
+        router.push("/admin/courses");
+      } catch (error) {
+        console.error("Error saving course:", error);
+        toast.error("Failed to save course");
+      }
+    } else {
+      // No content, just navigate back (not disabled)
+      router.push("/admin/courses");
+    }
+  };
+
   const handleProceed = async () => {
     if (!courseId) {
       toast.error("Course ID is required");
@@ -369,7 +389,18 @@ export default function ContentGenerator() {
   return (
     <React.Fragment>
       <Header>
-        <HeaderTitle>{title}</HeaderTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBack}
+            disabled={isSaving}
+            className="text-gray-600 hover:text-gray-900"
+          >
+            <CircleChevronLeft className="h-4 w-4" />
+          </Button>
+          <HeaderTitle>{title}</HeaderTitle>
+        </div>
       </Header>
       <div className="px-6 flex flex-col min-h-[calc(100vh-64px)] gap-4">
         <div className="flex items-center justify-end gap-3 pt-4">
