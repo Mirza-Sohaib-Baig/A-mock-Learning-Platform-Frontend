@@ -39,8 +39,8 @@ const baseExamDetailSchema = z.object({
     .min(1, "Duration is required")
     .refine((val) => {
       const num = parseInt(val);
-      return !isNaN(num) && num >= 30;
-    }, "Duration must be at least 30 minutes"),
+      return !isNaN(num) && num >= 1;
+    }, "Duration must be at least 1 minute"),
 });
 
 // Extended schema for regular exams
@@ -784,7 +784,7 @@ export function DetailForm({
                         <FormControl>
                           <Input
                             type="number"
-                            min="30"
+                            min="1"
                             placeholder="Enter time"
                             {...field}
                           />
@@ -854,13 +854,13 @@ export function DetailForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-xs">
-                          Duration (minimum 30 minutes)
+                          Duration (minimum 1 minute)
                         </FormLabel>
                         <FormControl>
                           <Input
                             type="number"
-                            min="30"
-                            placeholder="Enter Duration in minutes (minimum 30)"
+                            min="1"
+                            placeholder="Enter Duration in minutes (minimum 1)"
                             {...field}
                           />
                         </FormControl>

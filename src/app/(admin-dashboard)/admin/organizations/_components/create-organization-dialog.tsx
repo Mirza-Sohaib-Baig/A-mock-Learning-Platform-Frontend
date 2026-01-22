@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { organizationsApi } from "@/services/organizations-api";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -21,15 +21,23 @@ export function CreateOrganizationDialog({
   const handleSubmit = async (data: any) => {
     setIsSubmitting(true);
     try {
-      // Clean up empty strings to undefined
+      // Validate files are present
+      if (!data.logo || !data.logoWithName) {
+        toast.error("Both logo files are required");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Clean up empty strings to undefined and prepare data
       const cleanedData = {
         name: data.name,
-        email: data.email,
+        email: data.email || undefined,
         address: data.address || undefined,
         phoneNumber: data.phoneNumber || undefined,
         website: data.website || undefined,
         description: data.description || undefined,
-        logoUrl: data.logoUrl || undefined,
+        logo: data.logo as File,
+        logoWithName: data.logoWithName as File,
       };
 
       console.log("Creating organization with data:", cleanedData);
@@ -41,9 +49,8 @@ export function CreateOrganizationDialog({
       onOrganizationCreated?.();
     } catch (error: any) {
       console.error("Failed to create organization:", error);
-      toast.error(
-        error.response?.data?.message || "Failed to create organization"
-      );
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create organization";
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -62,6 +69,9 @@ export function CreateOrganizationDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Create New Organization</DialogTitle>
+        </DialogHeader>
         <OrganizationForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}

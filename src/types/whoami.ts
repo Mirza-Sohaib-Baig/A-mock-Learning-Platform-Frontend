@@ -29,6 +29,10 @@ export interface WhoamiUserOrganization {
   isAdmin: boolean;
   role: string;
   status: string;
+  logos?: {
+    logo?: string; // 64x64 logo URL
+    logoWithName?: string; // 256x60 logo URL
+  };
 }
 
 export interface WhoamiResponse {
