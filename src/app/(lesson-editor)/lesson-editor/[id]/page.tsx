@@ -28,6 +28,7 @@ import { ScheduleDetailsTab } from "@/app/(lesson-editor)/_components/schedule-d
 import { AITextChatInterface } from "@/components/ai-text-chat-interface";
 import { useLessonAIContent } from "@/hooks/use-lesson-ai-content";
 import { generateFilePath } from "@/lib/ai-content-utils";
+import { getBucketNameFromUrl } from "@/lib/storage-utils";
 import {
   deleteFile as deleteFileFromDO,
   getFile,
@@ -101,6 +102,41 @@ export default function CourseContentPage() {
       // Error handling is already done in the updateCourse mutation
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Function to handle back button - similar to Save & Exit
+  const handleBack = async () => {
+    // Check if there's any content to save (modules with lessons and files)
+    const hasContent = course?.manifest && 
+      course.manifest.modules && 
+      course.manifest.modules.length > 0 &&
+      course.manifest.modules.some((module: any) => 
+        module.lessons && module.lessons.length > 0 &&
+        module.lessons.some((lesson: any) => 
+          lesson.files && lesson.files.length > 0 &&
+          lesson.files.some((file: any) => 
+            file.title && file.title !== "" && file.path
+          )
+        )
+      );
+
+    // If there's content, save it first (like Save & Exit)
+    if (hasContent && course) {
+      setIsSaving(true);
+      try {
+        await updateCourse({ manifest: course.manifest });
+        toast.success("Course saved successfully");
+        // Navigate back after saving
+        router.push("/admin/courses");
+      } catch (error) {
+        console.error("Error saving course:", error);
+        toast.error("Failed to save course");
+        setIsSaving(false);
+      }
+    } else {
+      // No content, just navigate back (not disabled)
+      router.push("/admin/courses");
     }
   };
 
@@ -435,22 +471,112 @@ export default function CourseContentPage() {
     };
 
     try {
-      const { moduleIndex, lessonIndex, fileIndex } = selectedFile;
-      const currentFile =
-        course.manifest.modules[moduleIndex].lessons[lessonIndex].files[
-          fileIndex
-        ];
-
-      // Add safety check for currentFile
-      if (!currentFile) {
-        console.error("Current file not found:", {
+      const { moduleIndex, lessonIndex, fileIndex, isPlaceholder, file: selectedFileData } = selectedFile;
+      
+      // Validate indices are valid numbers
+      if (
+        typeof moduleIndex !== 'number' ||
+        typeof lessonIndex !== 'number' ||
+        typeof fileIndex !== 'number' ||
+        moduleIndex < 0 ||
+        lessonIndex < 0 ||
+        fileIndex < 0
+      ) {
+        console.error("Invalid file indices:", {
           moduleIndex,
           lessonIndex,
           fileIndex,
+          selectedFile,
         });
-        toast.error("File not found. Please refresh and try again.");
+        toast.error("Invalid file selection. Please select a file again.");
         setIsUploading(false);
         return;
+      }
+
+      // Validate manifest structure exists
+      const modules = course.manifest.modules;
+      if (!modules || !modules[moduleIndex]) {
+        console.error("Module not found:", {
+          moduleIndex,
+          totalModules: modules?.length,
+        });
+        toast.error("Module not found. Please refresh and try again.");
+        setIsUploading(false);
+        return;
+      }
+
+      const lessons = modules[moduleIndex].lessons;
+      if (!lessons || !lessons[lessonIndex]) {
+        console.error("Lesson not found:", {
+          moduleIndex,
+          lessonIndex,
+          totalLessons: lessons?.length,
+        });
+        toast.error("Lesson not found. Please refresh and try again.");
+        setIsUploading(false);
+        return;
+      }
+
+      const files = lessons[lessonIndex].files;
+      if (!files || !Array.isArray(files)) {
+        console.error("Files array not found:", {
+          moduleIndex,
+          lessonIndex,
+        });
+        toast.error("Files array not found. Please refresh and try again.");
+        setIsUploading(false);
+        return;
+      }
+
+      // Handle placeholder files - they don't exist in manifest yet
+      // Also handle cases where file doesn't exist in manifest but isn't marked as placeholder
+      let currentFile;
+      let shouldTreatAsPlaceholder = isPlaceholder;
+      
+      if (isPlaceholder) {
+        // For placeholder files, use the file data from selectedFile
+        currentFile = selectedFileData;
+        if (!currentFile) {
+          console.error("Placeholder file data not found:", {
+            moduleIndex,
+            lessonIndex,
+            fileIndex,
+            selectedFile,
+          });
+          toast.error("Placeholder file data not found. Please try again.");
+          setIsUploading(false);
+          return;
+        }
+      } else {
+        // For regular files, get from manifest
+        currentFile = files[fileIndex];
+        if (!currentFile) {
+          // File doesn't exist in manifest - treat as placeholder and use selectedFile data
+          console.warn("File not found in manifest, treating as placeholder:", {
+            moduleIndex,
+            lessonIndex,
+            fileIndex,
+            totalFiles: files.length,
+            selectedFile,
+          });
+          
+          currentFile = selectedFileData;
+          if (!currentFile) {
+            console.error("File not found in manifest and no file data in selectedFile:", {
+              moduleIndex,
+              lessonIndex,
+              fileIndex,
+              totalFiles: files.length,
+              selectedFile,
+            });
+            toast.error("File not found. Please select the file again.");
+            setIsUploading(false);
+            return;
+          }
+          
+          // Mark as placeholder so it gets added to manifest
+          shouldTreatAsPlaceholder = true;
+        }
       }
 
       // Check for duplicate titles in the same lesson
@@ -753,44 +879,94 @@ export default function CourseContentPage() {
               ...module,
               lessons: module.lessons.map((lesson: any, lIndex: number) => {
                 if (lIndex === lessonIndex) {
-                  return {
-                    ...lesson,
-                    files: lesson.files.map((file: any, fIndex: number) => {
-                      if (fIndex === fileIndex) {
-                        // Get existing attachments that weren't marked for deletion
-                        const existingAttachments =
-                          currentFile.attachments || [];
-                        const attachmentsToKeep = existingAttachments.filter(
-                          (_: any, aIndex: number) => {
-                            return !attachmentsToDelete.some(
-                              (deletion) =>
-                                deletion.moduleIndex === moduleIndex &&
-                                deletion.lessonIndex === lessonIndex &&
-                                deletion.fileIndex === fileIndex &&
-                                deletion.attachmentIndex === aIndex
-                            );
-                          }
+                  // Handle placeholder files - add them to the manifest
+                  if (shouldTreatAsPlaceholder) {
+                    // Get existing attachments that weren't marked for deletion
+                    const existingAttachments =
+                      currentFile.attachments || [];
+                    const attachmentsToKeep = existingAttachments.filter(
+                      (_: any, aIndex: number) => {
+                        return !attachmentsToDelete.some(
+                          (deletion) =>
+                            deletion.moduleIndex === moduleIndex &&
+                            deletion.lessonIndex === lessonIndex &&
+                            deletion.fileIndex === fileIndex &&
+                            deletion.attachmentIndex === aIndex
                         );
-
-                        // Combine kept attachments with new uploaded attachments
-                        const allAttachments = [
-                          ...attachmentsToKeep,
-                          ...uploadedAttachments,
-                        ];
-
-                        return {
-                          ...file,
-                          title: title, // Keep original title in manifest
-                          path: newPath, // Use the correct path with proper extension
-                          attachments:
-                            allAttachments.length > 0
-                              ? allAttachments
-                              : undefined,
-                        };
                       }
-                      return file;
-                    }),
-                  };
+                    );
+
+                    // Combine kept attachments with new uploaded attachments
+                    const allAttachments = [
+                      ...attachmentsToKeep,
+                      ...uploadedAttachments,
+                    ];
+
+                    // Create new file entry for placeholder
+                    const newFile = {
+                      ...currentFile,
+                      title: title,
+                      path: newPath,
+                      attachments:
+                        allAttachments.length > 0
+                          ? allAttachments
+                          : undefined,
+                    };
+
+                    // Insert the new file at the correct index
+                    const updatedFiles = [...lesson.files];
+                    // If fileIndex is beyond the array length, push it; otherwise insert at index
+                    if (fileIndex >= updatedFiles.length) {
+                      updatedFiles.push(newFile);
+                    } else {
+                      updatedFiles[fileIndex] = newFile;
+                    }
+
+                    return {
+                      ...lesson,
+                      files: updatedFiles,
+                    };
+                  } else {
+                    // Handle regular files - update existing file
+                    return {
+                      ...lesson,
+                      files: lesson.files.map((file: any, fIndex: number) => {
+                        if (fIndex === fileIndex) {
+                          // Get existing attachments that weren't marked for deletion
+                          const existingAttachments =
+                            currentFile.attachments || [];
+                          const attachmentsToKeep = existingAttachments.filter(
+                            (_: any, aIndex: number) => {
+                              return !attachmentsToDelete.some(
+                                (deletion) =>
+                                  deletion.moduleIndex === moduleIndex &&
+                                  deletion.lessonIndex === lessonIndex &&
+                                  deletion.fileIndex === fileIndex &&
+                                  deletion.attachmentIndex === aIndex
+                              );
+                            }
+                          );
+
+                          // Combine kept attachments with new uploaded attachments
+                          const allAttachments = [
+                            ...attachmentsToKeep,
+                            ...uploadedAttachments,
+                          ];
+
+                          return {
+                            ...file,
+                            title: title, // Keep original title in manifest
+                            path: newPath, // Use the correct path with proper extension
+                            attachments:
+                              allAttachments.length > 0
+                                ? allAttachments
+                                : undefined,
+                          };
+                        }
+                        return file;
+                      }),
+                    };
+                  }
                 }
                 return lesson;
               }),
@@ -808,8 +984,22 @@ export default function CourseContentPage() {
         updatedManifest.modules[moduleIndex].lessons[lessonIndex].files[
           fileIndex
         ];
+      
+      if (!updatedFile) {
+        console.error("Updated file not found in manifest after save:", {
+          moduleIndex,
+          lessonIndex,
+          fileIndex,
+          totalFiles: updatedManifest.modules[moduleIndex].lessons[lessonIndex].files.length,
+        });
+        toast.error("File saved but could not update selection. Please refresh.");
+        setIsUploading(false);
+        return;
+      }
+
       setSelectedFile({
         ...selectedFile,
+        isPlaceholder: false, // Clear placeholder flag since file is now in manifest
         file: {
           ...updatedFile,
           title: title,
@@ -889,15 +1079,7 @@ export default function CourseContentPage() {
 
   // Extract bucket name from course data
   useEffect(() => {
-    if (course?.bucketUrl) {
-      try {
-        const url = new URL(course.bucketUrl);
-        const bucketFromUrl = url.hostname.split(".")[0];
-        setBucketName(bucketFromUrl);
-      } catch (error) {
-        console.error("Error parsing bucket URL:", error);
-      }
-    }
+    setBucketName(getBucketNameFromUrl(course?.bucketUrl));
   }, [course?.bucketUrl]);
 
   // Function to check if a lesson has a quiz file
@@ -1858,7 +2040,8 @@ export default function CourseContentPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.push("/admin/courses")}
+                onClick={handleBack}
+                disabled={isSaving}
                 className="text-gray-600 hover:text-gray-900"
               >
                 <CircleChevronLeft className="h-4 w-4" />

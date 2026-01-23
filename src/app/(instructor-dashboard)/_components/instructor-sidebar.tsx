@@ -89,6 +89,14 @@ export function InstructorSidebar() {
         ? `${orgs[0]?.organizationName ?? ""} +${orgs.length - 1}`.trim()
         : "";
 
+  // Get organization logos from whoami response
+  const org = whoamiUser?.userOrganizations?.[0];
+  const logos = org?.logos;
+  
+  // Use organization logos with fallback to default logos
+  const expandedLogo = logos?.logoWithName || "/images/logo.png";
+  const collapsedLogo = logos?.logo || "/images/icon.png";
+
   // Auto-collapse sidebar on mobile screens
   const resizeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const manualToggleRef = useRef(false);
@@ -146,28 +154,27 @@ export function InstructorSidebar() {
       <div className="flex-shrink-0">
         <div className="flex flex-col justify-center items-center">
           <Image
-            src="/images/logo.png"
+            src={expandedLogo}
             alt="logo"
-            width={140}
-            height={29}
-            className={cn("py-4 px-6 w-full", { hidden: isCollapsed })}
+            width={256}
+            height={60}
+            className={cn("py-4 px-6 w-full object-contain", { hidden: isCollapsed })}
+            unoptimized={expandedLogo.startsWith("http")}
           />
           {!isCollapsed && orgDisplay ? (
             <div className="w-full px-6 -mt-1 pb-3 flex justify-center">
               <div className="inline-flex max-w-full items-center justify-center rounded-md bg-white/70 dark:bg-gray-700/60 px-2.5 py-1 text-sm font-semibold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200/70 dark:border-gray-600/50">
-                <span className="text-gray-500 dark:text-gray-400 font-medium mr-1">
-                  Org:
-                </span>
                 <span className="truncate">{orgDisplay}</span>
               </div>
             </div>
           ) : null}
           <Image
-            src="/images/icon.png"
+            src={collapsedLogo}
             alt="logo"
-            width={50}
-            height={50}
-            className={cn("size-10 mt-4", { hidden: !isCollapsed })}
+            width={64}
+            height={64}
+            className={cn("size-10 mt-4 object-contain", { hidden: !isCollapsed })}
+            unoptimized={collapsedLogo.startsWith("http")}
           />
         </div>
         <div className="relative h-8">

@@ -44,7 +44,6 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 import { useAllOrganizations } from "@/hooks/use-organizations";
-import { useCourseById } from "@/hooks/use-courses";
 import { getResourcesBasePath } from "@/lib/route-utils";
 
 export default function CreateResource() {
@@ -63,7 +62,10 @@ export default function CreateResource() {
   const createResource = useCreateResource();
   const { data: categories, isLoading: isLoadingCategories, error: categoriesError } = useResourceCategories();
   const { data: formats, isLoading: isLoadingFormats, error: formatsError } = useResourceFormats();
-  const { data: courses, isLoading: isLoadingCourses, error: coursesError } = useCoursesList();
+  // For super admin, filter courses by selected organization
+  const { data: courses, isLoading: isLoadingCourses, error: coursesError } = useCoursesList(
+    isSuperAdmin ? selectedOrganizationId || undefined : undefined
+  );
   
   // Upload progress state
   const [uploadProgress, setUploadProgress] = useState<{
@@ -210,24 +212,6 @@ export default function CreateResource() {
   });
 
   const selectedFormat = form.watch("formatType");
-  const selectedCourseId = form.watch("relatedCourse");
-  
-  // Fetch course details for organization validation (only if course is selected)
-  const { course: selectedCourse, loading: isLoadingCourse } = useCourseById(selectedCourseId || "");
-  
-  // Validate organization matches course's organization when course is selected
-  useEffect(() => {
-    if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
-      if (selectedOrganizationId !== selectedCourse.organizationId) {
-        // Reset organization to match course's organization
-        setSelectedOrganizationId(selectedCourse.organizationId);
-        toast.error("Selected organization must match the course's organization");
-      }
-    } else if (selectedCourseId && selectedCourse?.organizationId && !selectedOrganizationId && isSuperAdmin) {
-      // Auto-select course's organization if none selected
-      setSelectedOrganizationId(selectedCourse.organizationId);
-    }
-  }, [selectedCourseId, selectedCourse?.organizationId, selectedOrganizationId, isSuperAdmin]);
 
   // Sync files from upload hooks to form state for validation
   useEffect(() => {
@@ -252,14 +236,6 @@ export default function CreateResource() {
 
   const onSubmit = async (data: CreateResourceFormData) => {
     try {
-      // Validate organization matches course's organization if course is selected
-      if (selectedCourseId && selectedCourse?.organizationId && selectedOrganizationId) {
-        if (selectedOrganizationId !== selectedCourse.organizationId) {
-          toast.error("Selected organization must match the course's organization");
-          return;
-        }
-      }
-      
       // Build base request data
     const requestData: CreateResourceRequest = {
       title: data.title,
@@ -543,8 +519,8 @@ export default function CreateResource() {
                       </FormItem>
                     )}
                   />
-                  {/* Tag Category, Format Type, and Related Course Row */}
-                  <div className="grid lg:grid-cols-2 gap-2">
+                  {/* Tag Category, Format Type, Organization (super admin), and Related Course Row */}
+                  <div className={`grid gap-2 ${isSuperAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
                     {/* Category dropdown commented out for now */}
                     {/* <FormField
                       control={form.control}
@@ -610,6 +586,53 @@ export default function CreateResource() {
                       )}
                     />
 
+                    {/* Organization Selection - Only for Super Admin, comes before Related Course */}
+                    {isSuperAdmin && (
+                      <FormField
+                        control={form.control}
+                        name="organizationId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Organization *</FormLabel>
+                            <Select
+                              value={selectedOrganizationId}
+                              onValueChange={(value) => {
+                                setSelectedOrganizationId(value);
+                                field.onChange(value);
+                                // Reset related course when organization changes
+                                form.setValue("relatedCourse", "");
+                              }}
+                              disabled={organizationsLoading}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {organizationsLoading ? (
+                                  <SelectItem value="loading" disabled>
+                                    Loading organizations...
+                                  </SelectItem>
+                                ) : !organizationsList || organizationsList.length === 0 ? (
+                                  <SelectItem value="no-orgs" disabled>
+                                    No organizations available
+                                  </SelectItem>
+                                ) : (
+                                  organizationsList.map((org) => (
+                                    <SelectItem key={org.organizationId} value={org.organizationId}>
+                                      {org.name}
+                                    </SelectItem>
+                                  ))
+                                )}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
                     <FormField
                       control={form.control}
                       name="relatedCourse"
@@ -619,22 +642,37 @@ export default function CreateResource() {
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
-                            disabled={isLoadingCourses}
+                            value={field.value}
+                            disabled={isLoadingCourses || (isSuperAdmin && !selectedOrganizationId)}
                           >
                             <FormControl>
                               <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select course" />
+                                <SelectValue placeholder={
+                                  isSuperAdmin && !selectedOrganizationId 
+                                    ? "Select organization first" 
+                                    : "Select course"
+                                } />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {displayCourses.map((course) => (
-                                <SelectItem
-                                  key={course.courseId}
-                                  value={course.courseId}
-                                >
-                                  {course.title}
+                              {isLoadingCourses ? (
+                                <SelectItem value="loading" disabled>
+                                  Loading courses...
                                 </SelectItem>
-                              ))}
+                              ) : displayCourses.length === 0 ? (
+                                <SelectItem value="no-courses" disabled>
+                                  No courses available
+                                </SelectItem>
+                              ) : (
+                                displayCourses.map((course) => (
+                                  <SelectItem
+                                    key={course.courseId}
+                                    value={course.courseId}
+                                  >
+                                    {course.title}
+                                  </SelectItem>
+                                ))
+                              )}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -644,76 +682,6 @@ export default function CreateResource() {
                   </div>
                 </div>
               </div>
-              
-              {/* Organization Selection - Only for Super Admin */}
-              {isSuperAdmin && (
-                <div className="grid lg:grid-cols-2 gap-4">
-                  <div>
-                    <FormField
-                      control={form.control}
-                      name="organizationId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Organization</FormLabel>
-                          <Select
-                            value={selectedOrganizationId}
-                            onValueChange={(value) => {
-                              setSelectedOrganizationId(value);
-                              field.onChange(value);
-                              
-                              // Validate against course's organization if course is selected
-                              if (selectedCourseId && selectedCourse?.organizationId && value !== selectedCourse.organizationId) {
-                                toast.error("Selected organization must match the course's organization");
-                                // Reset to course's organization
-                                setSelectedOrganizationId(selectedCourse.organizationId);
-                                field.onChange(selectedCourse.organizationId);
-                              }
-                            }}
-                            disabled={organizationsLoading || isLoadingCourse}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder={organizationsLoading ? "Loading organizations..." : "Select Organization"} />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {organizationsLoading ? (
-                                <SelectItem value="loading" disabled>
-                                  Loading organizations...
-                                </SelectItem>
-                              ) : !organizationsList || organizationsList.length === 0 ? (
-                                <SelectItem value="no-orgs" disabled>
-                                  No organizations available
-                                </SelectItem>
-                              ) : (
-                                organizationsList
-                                  .filter((org) => {
-                                    // If course is selected, only show course's organization
-                                    if (selectedCourseId && selectedCourse?.organizationId) {
-                                      return org.organizationId === selectedCourse.organizationId;
-                                    }
-                                    return true;
-                                  })
-                                  .map((org) => (
-                                    <SelectItem key={org.organizationId} value={org.organizationId}>
-                                      {org.name}
-                                    </SelectItem>
-                                  ))
-                              )}
-                            </SelectContent>
-                          </Select>
-                          {selectedCourseId && selectedCourse?.organizationId && (
-                            <p className="text-xs text-gray-500 mt-1">
-                              Organization must match the selected course's organization
-                            </p>
-                          )}
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
-              )}
               
               {/* Image Attachments - Only show for image format */}
               {selectedFormat === "image" && (

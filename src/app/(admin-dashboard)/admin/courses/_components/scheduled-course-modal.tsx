@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { useCreateScheduledCourse, useUpdateScheduledCourse } from "@/hooks/use-scheduled-courses";
 import { useInstructors } from "@/hooks/use-users";
+import { useCourseById } from "@/hooks/use-courses";
 import {
   DAYS_OF_WEEK,
   RECURRENCE_OPTIONS,
@@ -288,7 +289,13 @@ export function ScheduledCourseModal({
   const [biWeeklySelectedDays, setBiWeeklySelectedDays] = useState<Set<string>>(new Set());
   const createScheduledCourseMutation = useCreateScheduledCourse();
   const updateScheduledCourseMutation = useUpdateScheduledCourse();
-  const { instructors, loading: instructorsLoading } = useInstructors(open);
+  
+  // Fetch course data to get organizationId (only when courseId is provided)
+  const { course: courseData } = useCourseById(courseId || "");
+  const organizationId = courseId ? (courseData?.organizationId) : undefined;
+  
+  // Pass organizationId to useInstructors hook
+  const { instructors, loading: instructorsLoading } = useInstructors(open, organizationId);
   
   const isEditMode = !!existingScheduledCourse;
 

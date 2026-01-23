@@ -19,8 +19,10 @@ export interface GetCoursesResponse {
 
 // Get courses list (simplified format for dropdowns)
 // For super admins, this should return all courses regardless of organization
-export async function getCoursesList(): Promise<Array<{ courseId: string; title: string }>> {
+// Optional organizationId param to filter courses by organization
+export async function getCoursesList(organizationId?: string): Promise<Array<{ courseId: string; title: string; organizationId?: string }>> {
   const response = await httpClient.get("/courses/list", {
+    params: organizationId ? { organizationId } : undefined,
     headers: {
       Authorization: `Bearer ${localStorage.getItem("access_token")}`,
     },

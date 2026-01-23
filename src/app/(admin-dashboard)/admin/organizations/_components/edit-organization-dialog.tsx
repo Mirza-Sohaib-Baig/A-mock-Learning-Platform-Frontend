@@ -28,15 +28,30 @@ export function EditOrganizationDialog({
     setIsSubmitting(true);
     try {
       // Clean up empty strings to undefined
-      const cleanedData = {
+      const cleanedData: any = {
         name: data.name,
         email: data.email,
         address: data.address || undefined,
         phoneNumber: data.phoneNumber || undefined,
         website: data.website || undefined,
         description: data.description || undefined,
-        logoUrl: data.logoUrl || undefined,
       };
+
+      // Add logo files if provided
+      if (data.logo) {
+        cleanedData.logo = data.logo;
+      }
+      if (data.logoWithName) {
+        cleanedData.logoWithName = data.logoWithName;
+      }
+
+      // Add remove flags if provided
+      if (data.removeLogo) {
+        cleanedData.removeLogo = data.removeLogo;
+      }
+      if (data.removeLogoWithName) {
+        cleanedData.removeLogoWithName = data.removeLogoWithName;
+      }
 
       console.log("Updating organization with data:", cleanedData);
       const result = await organizationsApi.updateOrganization(
@@ -64,7 +79,7 @@ export function EditOrganizationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <OrganizationForm
           organization={organization}
           onSubmit={handleSubmit}

@@ -21,15 +21,16 @@ export function CreateOrganizationDialog({
   const handleSubmit = async (data: any) => {
     setIsSubmitting(true);
     try {
-      // Clean up empty strings to undefined
+      // Clean up empty strings to undefined and prepare data
       const cleanedData = {
         name: data.name,
-        email: data.email,
+        email: data.email || undefined,
         address: data.address || undefined,
         phoneNumber: data.phoneNumber || undefined,
         website: data.website || undefined,
         description: data.description || undefined,
-        logoUrl: data.logoUrl || undefined,
+        logo: data.logo as File | undefined,
+        logoWithName: data.logoWithName as File | undefined,
       };
 
       console.log("Creating organization with data:", cleanedData);
@@ -41,9 +42,8 @@ export function CreateOrganizationDialog({
       onOrganizationCreated?.();
     } catch (error: any) {
       console.error("Failed to create organization:", error);
-      toast.error(
-        error.response?.data?.message || "Failed to create organization"
-      );
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create organization";
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -61,7 +61,7 @@ export function CreateOrganizationDialog({
           Add Organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <OrganizationForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}
