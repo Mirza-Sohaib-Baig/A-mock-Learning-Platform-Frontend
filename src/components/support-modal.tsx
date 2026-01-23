@@ -114,6 +114,7 @@ function SupportTicketTab() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -196,6 +197,20 @@ function SupportTicketTab() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
+      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      
+      // Check each file size
+      const invalidFiles = newFiles.filter(file => file.size > maxSize);
+      
+      if (invalidFiles.length > 0) {
+        setFileError(`File size must be less than 5MB. ${invalidFiles.length} file(s) exceeded the limit.`);
+        // Reset the input
+        e.target.value = "";
+        return;
+      }
+      
+      // Clear any previous errors
+      setFileError(null);
       setFiles((prev) => [...prev, ...newFiles]);
     }
   };
@@ -393,20 +408,31 @@ function SupportTicketTab() {
 
           <div>
             <label className="text-sm font-medium mb-3 block">
-              Description
+              Description <span className="text-gray-500 font-normal">(Max 5000 characters)</span>
             </label>
             <Textarea
               placeholder="Describe your issue here"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value.length <= 5000) {
+                  setDescription(value);
+                }
+              }}
+              maxLength={5000}
               className="min-h-40 max-h-40 overflow-y-auto resize-none"
               style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
+            <div className="flex justify-end mt-2">
+              <p className="text-sm text-gray-500">
+                {description.length}/5000
+              </p>
+            </div>
           </div>
 
           <div>
             <label className="text-sm font-medium mb-3 block">
-              Attachments (Optional)
+              Attachments (Optional) <span className="text-gray-500 font-normal">5MB</span>
             </label>
             <label>
               <input
@@ -420,12 +446,18 @@ function SupportTicketTab() {
                 type="button"
                 variant="outline"
                 className="flex items-center gap-2"
-                onClick={() => document.getElementById("file-upload")?.click()}
+                onClick={() => {
+                  setFileError(null);
+                  document.getElementById("file-upload")?.click();
+                }}
               >
                 <Paperclip className="h-4 w-4" />
                 Add File
               </Button>
             </label>
+            {fileError && (
+              <p className="text-sm text-red-600 mt-2">{fileError}</p>
+            )}
             {files.length > 0 && (
               <div className="mt-3 space-y-2">
                 {files.map((file, index) => (
@@ -545,15 +577,26 @@ function FeedbackTab() {
 
           <div>
             <label className="text-sm font-medium mb-3 block">
-              What would you like to improve?
+              What would you like to improve? <span className="text-gray-500 font-normal">(Max 5000 characters)</span>
             </label>
             <Textarea
               placeholder="Tell us how we can improve your experience."
               value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value.length <= 5000) {
+                  setFeedback(value);
+                }
+              }}
+              maxLength={5000}
               className="min-h-40 max-h-40 overflow-y-auto resize-none"
               style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
+            <div className="flex justify-end mt-2">
+              <p className="text-sm text-gray-500">
+                {feedback.length}/5000
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -635,28 +678,50 @@ function NewIdeaTab() {
         <div className="space-y-6">
           <div>
             <label className="text-sm font-medium mb-3 block">
-              What would you like to be able to do?
+              What would you like to be able to do? <span className="text-gray-500 font-normal">(Max 5000 characters)</span>
             </label>
             <Textarea
               placeholder="Describe the feature or improvement you're envisioning..."
               value={whatToDo}
-              onChange={(e) => setWhatToDo(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value.length <= 5000) {
+                  setWhatToDo(value);
+                }
+              }}
+              maxLength={5000}
               className="min-h-32 max-h-32 overflow-y-auto resize-none"
               style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
+            <div className="flex justify-end mt-2">
+              <p className="text-sm text-gray-500">
+                {whatToDo.length}/5000
+              </p>
+            </div>
           </div>
 
           <div>
             <label className="text-sm font-medium mb-3 block">
-              How would that help you?
+              How would that help you? <span className="text-gray-500 font-normal">(Max 5000 characters)</span>
             </label>
             <Textarea
               placeholder="Explain the impact this feature would have on your workflow or experience..."
               value={howItHelps}
-              onChange={(e) => setHowItHelps(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value.length <= 5000) {
+                  setHowItHelps(value);
+                }
+              }}
+              maxLength={5000}
               className="min-h-32 max-h-32 overflow-y-auto resize-none"
               style={{ fieldSizing: 'fixed' } as React.CSSProperties}
             />
+            <div className="flex justify-end mt-2">
+              <p className="text-sm text-gray-500">
+                {howItHelps.length}/5000
+              </p>
+            </div>
           </div>
 
           <div>
