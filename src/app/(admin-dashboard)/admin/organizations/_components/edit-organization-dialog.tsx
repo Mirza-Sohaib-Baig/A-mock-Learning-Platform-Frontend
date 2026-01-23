@@ -64,7 +64,7 @@ export function EditOrganizationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <OrganizationForm
           organization={organization}
           onSubmit={handleSubmit}

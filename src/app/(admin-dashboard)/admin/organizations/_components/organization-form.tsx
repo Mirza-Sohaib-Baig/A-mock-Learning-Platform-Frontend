@@ -198,38 +198,32 @@ export function OrganizationForm({
   };
 
   const handleSubmit = async (data: OrganizationFormData) => {
-    // Validate files are present
-    if (!logoFile) {
-      setLogoError("Logo file is required");
-      return;
-    }
-    if (!logoWithNameFile) {
-      setLogoWithNameError("Logo with name file is required");
-      return;
-    }
-
-    // Validate files are valid
+    // Validate files are valid if provided
     if (logoError || logoWithNameError) {
       return;
     }
 
-    // Final validation
-    const logoValidation = await validateImage(logoFile, 64, 64);
-    if (!logoValidation.isValid) {
-      setLogoError(logoValidation.error || "Invalid logo file");
-      return;
+    // Final validation only if files are provided
+    if (logoFile) {
+      const logoValidation = await validateImage(logoFile, 64, 64);
+      if (!logoValidation.isValid) {
+        setLogoError(logoValidation.error || "Invalid logo file");
+        return;
+      }
     }
 
-    const logoWithNameValidation = await validateImage(logoWithNameFile, 256, 60);
-    if (!logoWithNameValidation.isValid) {
-      setLogoWithNameError(logoWithNameValidation.error || "Invalid logo with name file");
-      return;
+    if (logoWithNameFile) {
+      const logoWithNameValidation = await validateImage(logoWithNameFile, 256, 60);
+      if (!logoWithNameValidation.isValid) {
+        setLogoWithNameError(logoWithNameValidation.error || "Invalid logo with name file");
+        return;
+      }
     }
 
     await onSubmit({
       ...data,
-      logo: logoFile,
-      logoWithName: logoWithNameFile,
+      logo: logoFile || undefined,
+      logoWithName: logoWithNameFile || undefined,
     });
   };
 
@@ -327,7 +321,7 @@ export function OrganizationForm({
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="logo">
-              Logo (64x64) <span className="text-red-500">*</span>
+              Logo (64x64)
             </Label>
             <div className="relative">
               <Input
@@ -377,13 +371,13 @@ export function OrganizationForm({
               </div>
             )}
             <p className="text-xs text-gray-500">
-              Required: PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 64x64 pixels.
+              PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 64x64 pixels.
             </p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="logoWithName">
-              Logo with Name (256x60) <span className="text-red-500">*</span>
+              Logo with Name (256x60)
             </Label>
             <div className="relative">
               <Input
@@ -433,7 +427,7 @@ export function OrganizationForm({
               </div>
             )}
             <p className="text-xs text-gray-500">
-              Required: PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 256x60 pixels.
+              PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 256x60 pixels.
             </p>
           </div>
         </div>

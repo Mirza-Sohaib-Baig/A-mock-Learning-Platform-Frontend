@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { organizationsApi } from "@/services/organizations-api";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -21,13 +21,6 @@ export function CreateOrganizationDialog({
   const handleSubmit = async (data: any) => {
     setIsSubmitting(true);
     try {
-      // Validate files are present
-      if (!data.logo || !data.logoWithName) {
-        toast.error("Both logo files are required");
-        setIsSubmitting(false);
-        return;
-      }
-
       // Clean up empty strings to undefined and prepare data
       const cleanedData = {
         name: data.name,
@@ -36,8 +29,8 @@ export function CreateOrganizationDialog({
         phoneNumber: data.phoneNumber || undefined,
         website: data.website || undefined,
         description: data.description || undefined,
-        logo: data.logo as File,
-        logoWithName: data.logoWithName as File,
+        logo: data.logo as File | undefined,
+        logoWithName: data.logoWithName as File | undefined,
       };
 
       console.log("Creating organization with data:", cleanedData);
@@ -68,10 +61,7 @@ export function CreateOrganizationDialog({
           Add Organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Create New Organization</DialogTitle>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <OrganizationForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}
