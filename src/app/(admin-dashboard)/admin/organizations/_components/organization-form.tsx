@@ -78,6 +78,12 @@ export function OrganizationForm({
   const [logoWithNameError, setLogoWithNameError] = useState<string | null>(null);
   const [logoDimensions, setLogoDimensions] = useState<string | null>(null);
   const [logoWithNameDimensions, setLogoWithNameDimensions] = useState<string | null>(null);
+  
+  // State for existing logos from API
+  const [existingLogoUrl, setExistingLogoUrl] = useState<string | null>(null);
+  const [existingLogoWithNameUrl, setExistingLogoWithNameUrl] = useState<string | null>(null);
+  const [removeExistingLogo, setRemoveExistingLogo] = useState<boolean>(false);
+  const [removeExistingLogoWithName, setRemoveExistingLogoWithName] = useState<boolean>(false);
 
   // Refs for file inputs to reset them
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +100,29 @@ export function OrganizationForm({
         website: organization.website || "",
         description: organization.description || "",
       });
+      
+      // Load existing logos from API response
+      if (organization.logos) {
+        setExistingLogoUrl(organization.logos.logo || null);
+        setExistingLogoWithNameUrl(organization.logos.logoWithName || null);
+        setRemoveExistingLogo(false);
+        setRemoveExistingLogoWithName(false);
+      } else {
+        setExistingLogoUrl(null);
+        setExistingLogoWithNameUrl(null);
+        setRemoveExistingLogo(false);
+        setRemoveExistingLogoWithName(false);
+      }
+      
+      // Reset file uploads when loading existing organization
+      setLogoFile(null);
+      setLogoWithNameFile(null);
+      setLogoPreview(null);
+      setLogoWithNamePreview(null);
+      setLogoError(null);
+      setLogoWithNameError(null);
+      setLogoDimensions(null);
+      setLogoWithNameDimensions(null);
     }
   }, [organization, form]);
 
@@ -109,6 +138,8 @@ export function OrganizationForm({
 
     setLogoError(null);
     setLogoFile(file);
+    // When a new file is uploaded, cancel removal of existing logo
+    setRemoveExistingLogo(false);
 
     // Create preview
     const previewUrl = URL.createObjectURL(file);
@@ -141,6 +172,8 @@ export function OrganizationForm({
 
     setLogoWithNameError(null);
     setLogoWithNameFile(file);
+    // When a new file is uploaded, cancel removal of existing logo
+    setRemoveExistingLogoWithName(false);
 
     // Create preview
     const previewUrl = URL.createObjectURL(file);
@@ -162,38 +195,42 @@ export function OrganizationForm({
   };
 
   const handleClearLogo = () => {
-    // Revoke preview URL
+    // If there's a preview (newly uploaded file), clear it
     if (logoPreview) {
       URL.revokeObjectURL(logoPreview);
+      setLogoFile(null);
+      setLogoPreview(null);
+      setLogoError(null);
+      setLogoDimensions(null);
+      
+      // Reset file input
+      if (logoInputRef.current) {
+        logoInputRef.current.value = "";
+      }
     }
-    
-    // Reset all logo state
-    setLogoFile(null);
-    setLogoPreview(null);
-    setLogoError(null);
-    setLogoDimensions(null);
-    
-    // Reset file input
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
+    // If there's an existing logo, mark it for removal
+    else if (existingLogoUrl) {
+      setRemoveExistingLogo(true);
     }
   };
 
   const handleClearLogoWithName = () => {
-    // Revoke preview URL
+    // If there's a preview (newly uploaded file), clear it
     if (logoWithNamePreview) {
       URL.revokeObjectURL(logoWithNamePreview);
+      setLogoWithNameFile(null);
+      setLogoWithNamePreview(null);
+      setLogoWithNameError(null);
+      setLogoWithNameDimensions(null);
+      
+      // Reset file input
+      if (logoWithNameInputRef.current) {
+        logoWithNameInputRef.current.value = "";
+      }
     }
-    
-    // Reset all logo with name state
-    setLogoWithNameFile(null);
-    setLogoWithNamePreview(null);
-    setLogoWithNameError(null);
-    setLogoWithNameDimensions(null);
-    
-    // Reset file input
-    if (logoWithNameInputRef.current) {
-      logoWithNameInputRef.current.value = "";
+    // If there's an existing logo, mark it for removal
+    else if (existingLogoWithNameUrl) {
+      setRemoveExistingLogoWithName(true);
     }
   };
 
@@ -224,6 +261,9 @@ export function OrganizationForm({
       ...data,
       logo: logoFile || undefined,
       logoWithName: logoWithNameFile || undefined,
+      // Only send remove flag if there's an existing logo, user clicked X to remove it, and no new file is uploaded
+      removeLogo: existingLogoUrl && removeExistingLogo && !logoFile ? true : undefined,
+      removeLogoWithName: existingLogoWithNameUrl && removeExistingLogoWithName && !logoWithNameFile ? true : undefined,
     });
   };
 
@@ -332,16 +372,6 @@ export function OrganizationForm({
                 onChange={handleLogoChange}
                 className={logoError ? "border-red-500" : ""}
               />
-              {logoFile && (
-                <button
-                  type="button"
-                  onClick={handleClearLogo}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
-                  aria-label="Clear logo"
-                >
-                  <X className="h-4 w-4 text-gray-500 hover:text-red-500" />
-                </button>
-              )}
             </div>
             {logoError && (
               <p className="text-sm text-red-600">{logoError}</p>
@@ -351,6 +381,7 @@ export function OrganizationForm({
                 Dimensions: {logoDimensions} {logoDimensions === "64x64" ? "✓" : "✗"}
               </p>
             )}
+            {/* Show preview for newly uploaded file */}
             {logoPreview && (
               <div className="mt-2 relative inline-block">
                 <Image
@@ -359,6 +390,27 @@ export function OrganizationForm({
                   width={64}
                   height={64}
                   className="border rounded"
+                />
+                <button
+                  type="button"
+                  onClick={handleClearLogo}
+                  className="absolute -top-2 -right-2 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm transition-colors"
+                  aria-label="Clear logo"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            {/* Show existing logo if available and not removed */}
+            {existingLogoUrl && !logoPreview && !removeExistingLogo && (
+              <div className="mt-2 relative inline-block">
+                <Image
+                  src={existingLogoUrl}
+                  alt="Current logo"
+                  width={64}
+                  height={64}
+                  className="border rounded"
+                  unoptimized
                 />
                 <button
                   type="button"
@@ -388,16 +440,6 @@ export function OrganizationForm({
                 onChange={handleLogoWithNameChange}
                 className={logoWithNameError ? "border-red-500" : ""}
               />
-              {logoWithNameFile && (
-                <button
-                  type="button"
-                  onClick={handleClearLogoWithName}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
-                  aria-label="Clear logo with name"
-                >
-                  <X className="h-4 w-4 text-gray-500 hover:text-red-500" />
-                </button>
-              )}
             </div>
             {logoWithNameError && (
               <p className="text-sm text-red-600">{logoWithNameError}</p>
@@ -407,6 +449,7 @@ export function OrganizationForm({
                 Dimensions: {logoWithNameDimensions} {logoWithNameDimensions === "256x60" ? "✓" : "✗"}
               </p>
             )}
+            {/* Show preview for newly uploaded file */}
             {logoWithNamePreview && (
               <div className="mt-2 relative inline-block">
                 <Image
@@ -415,6 +458,27 @@ export function OrganizationForm({
                   width={256}
                   height={60}
                   className="border rounded"
+                />
+                <button
+                  type="button"
+                  onClick={handleClearLogoWithName}
+                  className="absolute -top-2 -right-2 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm transition-colors"
+                  aria-label="Clear logo with name"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            {/* Show existing logo if available and not removed */}
+            {existingLogoWithNameUrl && !logoWithNamePreview && !removeExistingLogoWithName && (
+              <div className="mt-2 relative inline-block">
+                <Image
+                  src={existingLogoWithNameUrl}
+                  alt="Current logo with name"
+                  width={256}
+                  height={60}
+                  className="border rounded"
+                  unoptimized
                 />
                 <button
                   type="button"
