@@ -658,28 +658,44 @@ export default function CourseContentPage() {
       // Create/update file if user has given it a real name OR added content
       if ((titleChanged && isNowRealTitle) || hasContent) {
         if (isVideoFile) {
-          // For video files, the content is now a file key from chunked upload
+          // For video files, handle both new uploads and existing video updates
           const cleanTitle = removeFileExtension(title);
+          
+          let videoContent: string;
+          
+          // Check if this is an existing video update (content is an object with video metadata)
+          if (typeof content === "object" && content !== null && content.path) {
+            // Existing video - preserve all metadata and stringify to JSON
+            // The content object contains: path, fileKey, playbackId, fileName, etc.
+            videoContent = JSON.stringify(content);
+          } else if (typeof content === "string") {
+            // New video upload - content is the file key
+            videoContent = content;
+          } else {
+            // Fallback - use content.path if available
+            videoContent = content?.path || content || "";
+          }
+
           const requestData = {
             path: newPath, // Path already has correct .json extension
             fileType: "video",
             fileTitle: cleanTitle,
-            // content is now the file key from chunked upload
-            content: content.path || content, // Use the file key as content
+            content: videoContent,
           };
 
           try {
-            // Use uploadFile with the file key instead of base64 content
+            // Use uploadFile - for existing videos, this updates the JSON metadata
+            // For new videos, this saves the file key
             await uploadFile(
               course.courseId,
               requestData.path,
               requestData.content,
               requestData.fileTitle,
-              "video/mp4",
+              "application/json", // Video metadata is stored as JSON
               requestData.fileType
             );
           } catch (uploadError) {
-            console.error("Error uploading video:", uploadError);
+            console.error("Error saving video:", uploadError);
             toast.error("Failed to save video");
             return;
           }
@@ -1010,25 +1026,76 @@ export default function CourseContentPage() {
 
       // Update the selectedFileContent with the new content immediately
       if (isVideoFile) {
-        // For video files, reload from Digital Ocean to get the processed video data
-        try {
-          const videoData = await getFile(course.courseId, newPath);
-          if (videoData && videoData.data && videoData.data.content) {
-            try {
-              // Parse the JSON content to get video metadata
-              const parsedVideoData = JSON.parse(videoData.data.content);
-              setSelectedFileContent(parsedVideoData);
-              console.log("Video data reloaded successfully:", parsedVideoData);
-            } catch (parseError) {
-              console.error("Error parsing reloaded video data:", parseError);
-              setSelectedFileContent(null);
+        // For video files, use the content that was passed (existing video data)
+        // or reload from Digital Ocean if it's a new upload
+        if (typeof content === "object" && content !== null && content.playbackId) {
+          // Existing video - use the content object directly (it has all the metadata)
+          setSelectedFileContent(content);
+          console.log("Video data updated successfully:", content);
+        } else {
+          // New video upload - reload from Digital Ocean to get the processed video data
+          // The backend processes videos asynchronously, so we need to poll for metadata
+          const pollForVideoMetadata = async (maxAttempts = 10, delay = 2000) => {
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              try {
+                console.log(`Attempting to fetch video metadata (attempt ${attempt}/${maxAttempts})...`);
+                const videoData = await getFile(course.courseId, newPath);
+                
+                if (videoData && videoData.data && videoData.data.content) {
+                  try {
+                    // Parse the JSON content to get video metadata
+                    const parsedVideoData = typeof videoData.data.content === 'string' 
+                      ? JSON.parse(videoData.data.content)
+                      : videoData.data.content;
+                    
+                    // Check if we have processed video metadata (playbackId indicates processing is complete)
+                    if (parsedVideoData && parsedVideoData.playbackId) {
+                      console.log("Video metadata loaded successfully:", parsedVideoData);
+                      setSelectedFileContent(parsedVideoData);
+                      return; // Success - metadata is available
+                    } else if (parsedVideoData && typeof parsedVideoData === 'string') {
+                      // Still just the fileKey string, not processed yet
+                      console.log(`Video still processing (attempt ${attempt})...`);
+                    } else {
+                      // Partial data, but no playbackId yet
+                      console.log(`Video metadata incomplete (attempt ${attempt}), waiting...`);
+                    }
+                  } catch (parseError) {
+                    // If it's just a string (fileKey), that's expected during processing
+                    if (typeof videoData.data.content === 'string' && !videoData.data.content.includes('{')) {
+                      console.log(`Video still processing (attempt ${attempt}), fileKey only...`);
+                    } else {
+                      console.error("Error parsing reloaded video data:", parseError);
+                    }
+                  }
+                }
+                
+                // Wait before next attempt (except on last attempt)
+                if (attempt < maxAttempts) {
+                  await new Promise(resolve => setTimeout(resolve, delay));
+                }
+              } catch (error) {
+                console.error(`Error fetching video metadata (attempt ${attempt}):`, error);
+                if (attempt < maxAttempts) {
+                  await new Promise(resolve => setTimeout(resolve, delay));
+                }
+              }
             }
-          } else {
-            console.error("No video data found in response:", videoData);
-            setSelectedFileContent(null);
-          }
-        } catch (error) {
-          console.error("Error reloading video content:", error);
+            
+            // If we get here, we couldn't get the metadata after all attempts
+            console.warn("Could not fetch processed video metadata after all attempts. The video may still be processing.");
+            toast.info("Video uploaded successfully. Metadata will be available once processing completes.");
+            // Set a placeholder so the UI doesn't break
+            setSelectedFileContent({
+              path: typeof content === 'string' ? content : content?.path || newPath,
+              fileType: "video",
+              fileTitle: title,
+              status: "processing"
+            });
+          };
+          
+          // Start polling for metadata
+          pollForVideoMetadata();
         }
       } else if (isQuizFile) {
         // For quiz files, use the content that was saved
