@@ -16,11 +16,14 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { validateImage, getImageDimensions } from "@/lib/image-validation";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { X, Upload } from "lucide-react";
 
 const organizationSchema = z.object({
   name: z.string().min(1, "Organization name is required"),
-  email: z.string().email("Please enter a valid email address"),
+  email: z.union([
+    z.string().email("Please enter a valid email address"),
+    z.literal("")
+  ]).optional(),
   address: z.string().optional(),
   phoneNumber: z.string().optional(),
   website: z
@@ -305,7 +308,7 @@ export function OrganizationForm({
 
           <div className="space-y-2">
             <Label htmlFor="email">
-              Email <span className="text-red-500">*</span>
+              Email
             </Label>
             <Input
               id="email"
@@ -360,30 +363,29 @@ export function OrganizationForm({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="logo">
-              Logo (64x64)
-            </Label>
-            <div className="relative">
-              <Input
-                id="logo"
-                ref={logoInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
-                onChange={handleLogoChange}
-                className={logoError ? "border-red-500" : ""}
-              />
-            </div>
-            {logoError && (
-              <p className="text-sm text-red-600">{logoError}</p>
-            )}
-            {logoDimensions && !logoError && (
-              <p className="text-sm text-gray-500">
-                Dimensions: {logoDimensions} {logoDimensions === "64x64" ? "✓" : "✗"}
-              </p>
+            <Label>Logo (64x64)</Label>
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+              onChange={handleLogoChange}
+              className="hidden"
+            />
+            {/* Show upload button if no preview and no existing logo */}
+            {!logoPreview && (!existingLogoUrl || removeExistingLogo) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => logoInputRef.current?.click()}
+                className={`w-full justify-start gap-2 ${logoError ? "border-red-500" : ""}`}
+              >
+                <Upload className="h-4 w-4" />
+                Upload
+              </Button>
             )}
             {/* Show preview for newly uploaded file */}
             {logoPreview && (
-              <div className="mt-2 relative inline-block">
+              <div className="relative inline-block">
                 <Image
                   src={logoPreview}
                   alt="Logo preview"
@@ -403,7 +405,7 @@ export function OrganizationForm({
             )}
             {/* Show existing logo if available and not removed */}
             {existingLogoUrl && !logoPreview && !removeExistingLogo && (
-              <div className="mt-2 relative inline-block">
+              <div className="relative inline-block">
                 <Image
                   src={existingLogoUrl}
                   alt="Current logo"
@@ -422,36 +424,43 @@ export function OrganizationForm({
                 </button>
               </div>
             )}
+            {logoError && (
+              <p className="text-sm text-red-600">{logoError}</p>
+            )}
+            {logoDimensions && !logoError && (
+              <p className="text-sm text-gray-500">
+                Dimensions: {logoDimensions} {logoDimensions === "64x64" ? "✓" : "✗"}
+              </p>
+            )}
             <p className="text-xs text-gray-500">
               PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 64x64 pixels.
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="logoWithName">
-              Logo with Name (256x60)
-            </Label>
-            <div className="relative">
-              <Input
-                id="logoWithName"
-                ref={logoWithNameInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
-                onChange={handleLogoWithNameChange}
-                className={logoWithNameError ? "border-red-500" : ""}
-              />
-            </div>
-            {logoWithNameError && (
-              <p className="text-sm text-red-600">{logoWithNameError}</p>
-            )}
-            {logoWithNameDimensions && !logoWithNameError && (
-              <p className="text-sm text-gray-500">
-                Dimensions: {logoWithNameDimensions} {logoWithNameDimensions === "256x60" ? "✓" : "✗"}
-              </p>
+            <Label>Logo with Name (256x60)</Label>
+            <input
+              ref={logoWithNameInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+              onChange={handleLogoWithNameChange}
+              className="hidden"
+            />
+            {/* Show upload button if no preview and no existing logo */}
+            {!logoWithNamePreview && (!existingLogoWithNameUrl || removeExistingLogoWithName) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => logoWithNameInputRef.current?.click()}
+                className={`w-full justify-start gap-2 ${logoWithNameError ? "border-red-500" : ""}`}
+              >
+                <Upload className="h-4 w-4" />
+                Upload
+              </Button>
             )}
             {/* Show preview for newly uploaded file */}
             {logoWithNamePreview && (
-              <div className="mt-2 relative inline-block">
+              <div className="relative inline-block">
                 <Image
                   src={logoWithNamePreview}
                   alt="Logo with name preview"
@@ -471,7 +480,7 @@ export function OrganizationForm({
             )}
             {/* Show existing logo if available and not removed */}
             {existingLogoWithNameUrl && !logoWithNamePreview && !removeExistingLogoWithName && (
-              <div className="mt-2 relative inline-block">
+              <div className="relative inline-block">
                 <Image
                   src={existingLogoWithNameUrl}
                   alt="Current logo with name"
@@ -489,6 +498,14 @@ export function OrganizationForm({
                   <X className="h-3 w-3" />
                 </button>
               </div>
+            )}
+            {logoWithNameError && (
+              <p className="text-sm text-red-600">{logoWithNameError}</p>
+            )}
+            {logoWithNameDimensions && !logoWithNameError && (
+              <p className="text-sm text-gray-500">
+                Dimensions: {logoWithNameDimensions} {logoWithNameDimensions === "256x60" ? "✓" : "✗"}
+              </p>
             )}
             <p className="text-xs text-gray-500">
               PNG, JPG, JPEG, GIF, WebP. Max 5MB. Exactly 256x60 pixels.

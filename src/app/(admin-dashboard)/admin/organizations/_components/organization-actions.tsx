@@ -9,8 +9,7 @@ import {
   ApiOrganization,
   organizationsApi,
 } from "@/services/organizations-api";
-import { Edit, Eye, MoreHorizontal, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DeleteOrganizationDialog } from "./delete-organization-dialog";
@@ -28,7 +27,6 @@ export function OrganizationActions({
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const router = useRouter();
 
   const handleDelete = () => {
     setDeleteDialogOpen(true);
@@ -52,13 +50,6 @@ export function OrganizationActions({
     } finally {
       setIsDeleting(false);
     }
-  };
-
-  const handleView = () => {
-    // Navigate to organization admins page
-    router.push(
-      `/admin/organizations/organization/${organization.organizationId}/admins`
-    );
   };
 
   const handleEdit = () => {
@@ -86,10 +77,6 @@ export function OrganizationActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={handleView}>
-            <Eye className="mr-2 h-4 w-4" />
-            View Details
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleEdit}>
             <Edit className="mr-2 h-4 w-4" />
             Edit
