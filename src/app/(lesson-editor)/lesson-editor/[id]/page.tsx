@@ -2079,7 +2079,7 @@ export default function CourseContentPage() {
               <Button
                 size="sm"
                 onClick={() => setPublishModalOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-white mr-4"
               >
                 Publish
               </Button>
