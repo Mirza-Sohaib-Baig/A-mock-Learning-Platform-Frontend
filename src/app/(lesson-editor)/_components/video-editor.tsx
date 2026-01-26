@@ -18,6 +18,53 @@ interface VideoEditorProps {
   onPublish?: () => void;
 }
 
+// Separate component for Mux video to prevent re-renders
+function MuxVideoPlayer({ playbackId, fileName }: { playbackId: string; fileName?: string }) {
+  const videoContainerRef = useRef<HTMLDivElement>(null);
+  const videoElementRef = useRef<HTMLElement | null>(null);
+  const currentPlaybackIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!videoContainerRef.current || !playbackId) return;
+
+    // Only create/recreate video element if playbackId actually changed
+    if (currentPlaybackIdRef.current !== playbackId) {
+      // Remove existing video if it exists
+      if (videoElementRef.current && videoElementRef.current.parentNode) {
+        videoElementRef.current.parentNode.removeChild(videoElementRef.current);
+        videoElementRef.current = null;
+      }
+
+      // Create new mux-video element
+      const muxVideo = document.createElement('mux-video');
+      muxVideo.setAttribute('playback-id', playbackId);
+      if (fileName) {
+        muxVideo.setAttribute('metadata-video-title', fileName);
+      }
+      muxVideo.setAttribute('class', 'w-full rounded-xl shadow-lg');
+      muxVideo.setAttribute('stream-type', 'on-demand');
+      muxVideo.setAttribute('controls', '');
+      muxVideo.style.width = '100%';
+      muxVideo.style.height = '400px';
+
+      videoContainerRef.current.appendChild(muxVideo);
+      videoElementRef.current = muxVideo;
+      currentPlaybackIdRef.current = playbackId;
+    }
+
+    // Cleanup on unmount
+    return () => {
+      if (videoElementRef.current && videoElementRef.current.parentNode) {
+        videoElementRef.current.parentNode.removeChild(videoElementRef.current);
+        videoElementRef.current = null;
+      }
+      currentPlaybackIdRef.current = null;
+    };
+  }, [playbackId, fileName]); // Only recreate when playbackId or fileName changes
+
+  return <div ref={videoContainerRef} className="w-full" />;
+}
+
 export function VideoEditor({ 
   file, 
   onSave, 
@@ -35,23 +82,41 @@ export function VideoEditor({
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const prevFilePathRef = useRef<string | undefined>(undefined);
+  const prevInitialVideoDataRef = useRef<any>(null);
 
-  // Clear all state when file changes
+  // Clear all state when file changes - only reset when switching to a different file
   useEffect(() => {
-    setTitle(file?.title || "");
-    setVideoFile(null);
-    setVideoPreview(null);
-    setExistingVideoData(null);
-    setDragActive(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    const currentPath = file?.path;
+    const prevPath = prevFilePathRef.current;
+    
+    // Only reset if we're switching to a different file
+    if (currentPath !== prevPath) {
+      setTitle(file?.title || "");
+      setVideoFile(null);
+      setVideoPreview(null);
+      setExistingVideoData(null);
+      setDragActive(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      prevFilePathRef.current = currentPath;
+      prevInitialVideoDataRef.current = null; // Reset when file changes
     }
   }, [file?.path]); // Use file path to detect changes
 
   // Handle initial video data when loading existing video files
+  // Only update if initialVideoData actually changed (different reference)
   useEffect(() => {
     if (initialVideoData && typeof initialVideoData === 'object') {
-      setExistingVideoData(initialVideoData);
+      // Only update if this is a different initialVideoData (prevents unnecessary updates)
+      if (prevInitialVideoDataRef.current !== initialVideoData) {
+        setExistingVideoData(initialVideoData);
+        prevInitialVideoDataRef.current = initialVideoData;
+      }
+    } else if (!initialVideoData) {
+      // Clear ref when content is cleared
+      prevInitialVideoDataRef.current = null;
     }
   }, [initialVideoData]);
 
@@ -110,6 +175,24 @@ export function VideoEditor({
 
   // Update the handleSave function
   const handleSave = async () => {
+    if (!title.trim()) return;
+    
+    // If there's an existing video and no new file, just update the title
+    if (existingVideoData && !videoFile) {
+      if (onSave) {
+        // Pass existing video data with updated title
+        onSave(title, {
+          path: existingVideoData.path || existingVideoData.fileKey || file?.path,
+          fileType: "video",
+          fileTitle: title,
+          ...existingVideoData // Preserve existing video metadata
+        });
+      }
+      toast.success("Video title updated successfully!");
+      return;
+    }
+    
+    // Original logic for new video uploads
     if (!videoFile || !title.trim()) return;
 
     setIsUploading(true);
@@ -182,7 +265,7 @@ export function VideoEditor({
   };
 
   const hasRealTitle = title.trim() && title.trim() !== "";
-  const hasVideo = videoFile !== null; // Only check for new video file, not existing video data
+  const hasVideo = videoFile !== null || existingVideoData !== null; // Enable button for new uploads OR existing videos
 
   return (
     <div className="flex flex-col h-full">
@@ -242,16 +325,9 @@ export function VideoEditor({
                 <div className="space-y-3">
                   <Label className="text-base font-medium text-gray-700 text-center block">Video Preview</Label>
                   <div className="w-full max-w-5xl mx-auto">
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: `<mux-video
-                          playback-id="${existingVideoData.playbackId}"
-                          metadata-video-title="${existingVideoData.fileName}"
-                          class="w-full rounded-xl shadow-lg"
-                          stream-type="on-demand"
-                          controls
-                        ></mux-video>`
-                      }}
+                    <MuxVideoPlayer 
+                      playbackId={existingVideoData.playbackId}
+                      fileName={existingVideoData.fileName}
                     />
                   </div>
                 </div>

@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrganizationFilters } from "@/types/organization";
-import { Download, Filter, Search } from "lucide-react";
-import { CreateOrganizationDialog } from "./create-organization-dialog";
+import { Download, Filter, Plus, Search } from "lucide-react";
+import Link from "next/link";
 
 interface OrganizationsFiltersProps {
   filters: OrganizationFilters;
@@ -13,7 +13,6 @@ interface OrganizationsFiltersProps {
 export function OrganizationsFilters({
   filters,
   onFiltersChange,
-  onOrganizationCreated,
 }: OrganizationsFiltersProps) {
   return (
     <div className="flex items-center gap-4 mb-6">
@@ -51,10 +50,13 @@ export function OrganizationsFilters({
           </Button>
         </div>
 
-        {/* Create Organization Dialog */}
-        <CreateOrganizationDialog
-          onOrganizationCreated={onOrganizationCreated}
-        />
+        {/* Add Organization Button */}
+        <Link href="/admin/organizations/create">
+          <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white text-xs font-medium h-8 px-6">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Organization
+          </Button>
+        </Link>
       </div>
     </div>
   );

@@ -39,11 +39,9 @@ export const updateUserSchema = z.object({
     .email({ message: "Please enter a valid email address" }),
   phoneNumber: z
     .string()
-    .min(1, "Phone number is required")
-    .refine((v) => PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
-    .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
-  department: z.string().min(1, "Department is required"),
-  joinDate: z.date(),
+    .optional()
+    .refine((v) => !v || PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
+    .refine((v) => !v || digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   roleIds: z.array(z.string()).min(1, "Please select at least one role"),
   status: z.enum(["active", "inactive"]),
   organizationId: z.string().optional(),  // For super admin to associate user with organization

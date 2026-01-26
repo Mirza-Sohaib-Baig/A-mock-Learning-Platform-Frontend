@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -45,21 +44,6 @@ interface EditUserProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-// Client-side only wrapper to prevent hydration issues
-function ClientOnly({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
-  return <>{children}</>;
-}
-
 export function EditUser({
   children,
   user,
@@ -96,8 +80,6 @@ export function EditUser({
       fullName: "",
       email: "",
       phoneNumber: "",
-      department: "",
-      joinDate: undefined,
       roleIds: [],
       status: "active",
       organizationId: "",
@@ -140,21 +122,6 @@ export function EditUser({
         }
       }
 
-      // Handle date conversion safely to avoid hydration issues
-      let joinDate: Date | undefined = undefined;
-      if (user?.joinDate) {
-        try {
-          joinDate = new Date(user.joinDate);
-          // Check if date is valid
-          if (isNaN(joinDate.getTime())) {
-            joinDate = undefined;
-          }
-        } catch (error) {
-          console.warn("Invalid date format:", user.joinDate);
-          joinDate = undefined;
-        }
-      }
-
       // Get current organization ID from userOrganizations
       const currentOrganizationId = user?.userOrganizations && user.userOrganizations.length > 0
         ? user.userOrganizations[0].organizationId
@@ -164,8 +131,6 @@ export function EditUser({
         fullName: fullName,
         email: user?.email || "",
         phoneNumber: user?.phoneNumber || "",
-        department: user?.department || "",
-        joinDate: joinDate,
         roleIds: roleIds,
         status: status,
         organizationId: currentOrganizationId,
@@ -249,19 +214,11 @@ export function EditUser({
     try {
       console.log("EditUser - Submitting form data:", data);
 
-      // Update user
-      const payload = {
-        ...data,
-        joinDate: data.joinDate
-          ? formatDateToYYYYMMDD(data.joinDate)
-          : undefined,
-      };
-
       const userId =
         "userId" in user ? (user.userId as string) : (user.id as string);
       console.log("EditUser - Using user ID:", userId);
 
-      await updateUser({ id: userId, data: payload });
+      await updateUser({ id: userId, data });
 
       // Only close and reset on success
       setOpen(false);
@@ -270,14 +227,6 @@ export function EditUser({
       // Error is handled by the mutation, don't close popup
       console.error("Failed to update user:", error);
     }
-  };
-
-  // Helper function to format date as YYYY-MM-DD without timezone issues
-  const formatDateToYYYYMMDD = (date: Date): string => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
   };
 
   return (
@@ -350,51 +299,6 @@ export function EditUser({
                         className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                         disabled={isUpdating}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="department"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Department
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter department"
-                        {...field}
-                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isUpdating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="joinDate"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Join Date
-                    </FormLabel>
-                    <FormControl>
-                      <ClientOnly>
-                        <DatePicker
-                          date={field.value}
-                          onDateChange={field.onChange}
-                          placeholder="Select join date"
-                          className="w-full text-[#333] dark:text-foreground"
-                          disabled={isUpdating}
-                        />
-                      </ClientOnly>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

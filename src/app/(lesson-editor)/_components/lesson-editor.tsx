@@ -46,9 +46,14 @@ export function LessonEditor({
   const [attachments, setAttachments] = useState<any[]>([]);
   const [showScormPreview, setShowScormPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const prevFilePathRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (file) {
+    const currentPath = file?.path;
+    const prevPath = prevFilePathRef.current;
+    
+    // Only reset if we're switching to a different file (path changed)
+    if (file && currentPath !== prevPath) {
       setTitle(file.title || "");
       setContent("");
       setVideoData(null);
@@ -62,18 +67,35 @@ export function LessonEditor({
       } else {
         setAttachments([]);
       }
+      
+      prevFilePathRef.current = currentPath;
     }
-  }, [file]);
+  }, [file?.path]);
 
+  const prevInitialContentRef = useRef<any>(null);
+  
   useEffect(() => {
     const isVideoFile = file?.type === 'video';
+    const prevContent = prevInitialContentRef.current;
     
+    // Only update if initialContent actually changed (different reference or different file type)
     if (isVideoFile && initialContent && typeof initialContent === 'object') {
-      setVideoData(initialContent);
+      // Only update if this is a different initialContent (new file selected or content loaded)
+      if (prevContent !== initialContent) {
+        setVideoData(initialContent);
+        prevInitialContentRef.current = initialContent;
+      }
     } else if (!isVideoFile && initialContent) {
-      setContent(initialContent);
+      // Only update content if it's actually different
+      if (prevContent !== initialContent) {
+        setContent(initialContent);
+        prevInitialContentRef.current = initialContent;
+      }
+    } else if (!initialContent) {
+      // Clear ref when content is cleared
+      prevInitialContentRef.current = null;
     }
-  }, [initialContent, file]);
+  }, [initialContent, file?.type]);
 
   const handleSave = (title: string, data: string | any) => {
     if (onSave) {
