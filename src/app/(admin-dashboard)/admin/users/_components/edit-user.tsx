@@ -24,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useRoles } from "@/hooks/use-roles";
 import { RoleMultiSelect } from "./role-multi-select";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
@@ -36,6 +35,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { UpdateUserFormData, updateUserSchema } from "./schemas/create-user";
+import { RolesApiService } from "@/services/roles-api";
 
 interface EditUserProps {
   children?: React.ReactNode;
@@ -52,7 +52,8 @@ export function EditUser({
 }: EditUserProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const { updateUser, isUpdating } = useUsers();
-  const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+  const [roles, setRoles] = useState<{ id: string; name: string }[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
   const currentUser = useUser((state) => state.user);
 
   // Check if current user is admin (not superadmin)
@@ -62,8 +63,32 @@ export function EditUser({
   // Check if current user is super admin
   const isCurrentUserSuperAdmin = currentUser && isSuperadminRole(currentUser.roles);
 
+  // Get organizationId from userOrganizations for non-superadmin
+  const adminOrganizationId = currentUser?.userOrganizations && currentUser.userOrganizations.length > 0
+    ? currentUser.userOrganizations[0].organizationId
+    : "";
+
   // Fetch organizations only if user is super admin
   const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isCurrentUserSuperAdmin || false);
+
+  // Fetch roles using the new API endpoint
+  const fetchRoles = async (orgId: string) => {
+    if (!orgId) {
+      setRoles([]);
+      return;
+    }
+
+    setRolesLoading(true);
+    try {
+      const fetchedRoles = await RolesApiService.getSystemRolesForOrganization(orgId);
+      setRoles(fetchedRoles);
+    } catch (error) {
+      console.error("Failed to fetch roles:", error);
+      setRoles([]);
+    } finally {
+      setRolesLoading(false);
+    }
+  };
 
   // Filter out superadmin roles if current user is admin
   const availableRoles = isCurrentUserAdmin
@@ -152,12 +177,30 @@ export function EditUser({
   // Watch for roleIds changes (not used for tier in edit mode, but kept for consistency)
   const selectedRoleIds = form.watch("roleIds");
 
-  // Fetch roles when dialog opens
+  // Watch organizationId from form (for superadmin)
+  const selectedOrganizationId = form.watch("organizationId");
+  
+  // Determine which organizationId to use for fetching roles
+  // For edit: 
+  // - Superadmin: use selected organizationId from form (or user's org if not selected yet)
+  // - Admin: use admin's organizationId
+  const organizationIdForRoles = isCurrentUserSuperAdmin 
+    ? (selectedOrganizationId || (user?.userOrganizations && user.userOrganizations.length > 0 ? user.userOrganizations[0].organizationId : ""))
+    : adminOrganizationId;
+
+  // Fetch roles when dialog opens or organizationId changes
   useEffect(() => {
-    if (open) {
-      refetchRoles();
+    if (open && organizationIdForRoles) {
+      fetchRoles(organizationIdForRoles);
     }
-  }, [open, refetchRoles]);
+  }, [open, organizationIdForRoles]);
+
+  // For superadmin: fetch roles when organization selection changes
+  useEffect(() => {
+    if (isCurrentUserSuperAdmin && open && selectedOrganizationId) {
+      fetchRoles(selectedOrganizationId);
+    }
+  }, [isCurrentUserSuperAdmin, open, selectedOrganizationId]);
 
   // Find roleIds by roleName when roles are loaded (fallback for backward compatibility)
   useEffect(() => {
@@ -305,28 +348,31 @@ export function EditUser({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="roleIds"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Role
-                    </FormLabel>
-                    <FormControl>
-                      <RoleMultiSelect
-                        roles={availableRoles || []}
-                        selectedIds={field.value || []}
-                        onSelectionChange={field.onChange}
-                        disabled={isUpdating || rolesLoading}
-                        error={form.formState.errors.roleIds?.message}
-                        placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Role field - Only for non-superadmin users */}
+              {!isCurrentUserSuperAdmin && (
+                <FormField
+                  control={form.control}
+                  name="roleIds"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
+                        Role
+                      </FormLabel>
+                      <FormControl>
+                        <RoleMultiSelect
+                          roles={availableRoles || []}
+                          selectedIds={field.value || []}
+                          onSelectionChange={field.onChange}
+                          disabled={isUpdating || rolesLoading}
+                          error={form.formState.errors.roleIds?.message}
+                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
@@ -398,6 +444,32 @@ export function EditUser({
                           )}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* Role field - Only for Super Admin (after Organization) */}
+              {isCurrentUserSuperAdmin && (
+                <FormField
+                  control={form.control}
+                  name="roleIds"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
+                        Role
+                      </FormLabel>
+                      <FormControl>
+                        <RoleMultiSelect
+                          roles={availableRoles || []}
+                          selectedIds={field.value || []}
+                          onSelectionChange={field.onChange}
+                          disabled={isUpdating || rolesLoading}
+                          error={form.formState.errors.roleIds?.message}
+                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

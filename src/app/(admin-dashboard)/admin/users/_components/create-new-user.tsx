@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useRoles } from "@/hooks/use-roles";
 import { RoleMultiSelect } from "./role-multi-select";
 import { useUser } from "@/hooks/use-user";
 import { useUsers } from "@/hooks/use-users";
@@ -36,6 +35,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { CreateUserFormData, getCreateUserSchema } from "./schemas/create-user";
+import { RolesApiService } from "@/services/roles-api";
 
 interface CreateNewUserProps {
   children: React.ReactNode;
@@ -44,7 +44,8 @@ interface CreateNewUserProps {
 export function CreateNewUser({ children }: CreateNewUserProps) {
   const [open, setOpen] = useState(false);
   const { createUser, isCreating } = useUsers();
-  const { roles, loading: rolesLoading, refetch: refetchRoles } = useRoles();
+  const [roles, setRoles] = useState<{ id: string; name: string }[]>([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
   const currentUser = useUser((state) => state.user);
 
   const sanitizeEmail = (raw: string) => {
@@ -73,14 +74,33 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   // Get current user's organization ID (for non-superadmin users)
   const userOrganizationIds = currentUser ? getUserOrganizationIds(currentUser) : [];
   const userOrganizationId = userOrganizationIds.length > 0 ? userOrganizationIds[0] : "";
+  
+  // Get organizationId from userOrganizations for non-superadmin
+  const adminOrganizationId = currentUser?.userOrganizations && currentUser.userOrganizations.length > 0
+    ? currentUser.userOrganizations[0].organizationId
+    : "";
 
   // Fetch organizations only if user is super admin
   const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isCurrentUserSuperAdmin || false);
 
-  // Filter out superadmin roles if current user is admin
-  const availableRoles = isCurrentUserAdmin
-    ? roles?.filter((role) => !isSuperadminRole([role.name]))
-    : roles;
+  // Fetch roles using the new API endpoint
+  const fetchRoles = async (orgId: string) => {
+    if (!orgId) {
+      setRoles([]);
+      return;
+    }
+
+    setRolesLoading(true);
+    try {
+      const fetchedRoles = await RolesApiService.getSystemRolesForOrganization(orgId);
+      setRoles(fetchedRoles);
+    } catch (error) {
+      console.error("Failed to fetch roles:", error);
+      setRoles([]);
+    } finally {
+      setRolesLoading(false);
+    }
+  };
 
   const schema = useMemo(
     () => getCreateUserSchema(!!isCurrentUserSuperAdmin),
@@ -101,6 +121,19 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
     },
   });
 
+  // Watch organizationId from form (for superadmin)
+  const selectedOrganizationId = form.watch("organizationId");
+  
+  // Determine which organizationId to use for fetching roles
+  const organizationIdForRoles = isCurrentUserSuperAdmin 
+    ? selectedOrganizationId 
+    : adminOrganizationId;
+
+  // Filter out superadmin roles if current user is admin
+  const availableRoles = isCurrentUserAdmin
+    ? roles?.filter((role) => !isSuperadminRole([role.name]))
+    : roles;
+
   // Update organization ID when user changes (for non-superadmin)
   useEffect(() => {
     if (!isCurrentUserSuperAdmin && userOrganizationId) {
@@ -112,12 +145,19 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   const selectedRoleIds = form.watch("roleIds");
   const hasRoleSelected = selectedRoleIds && selectedRoleIds.length > 0;
 
-  // Fetch roles when dialog opens
+  // Fetch roles when dialog opens or organizationId changes
   useEffect(() => {
-    if (open) {
-      refetchRoles();
+    if (open && organizationIdForRoles) {
+      fetchRoles(organizationIdForRoles);
     }
-  }, [open, refetchRoles]);
+  }, [open, organizationIdForRoles]);
+
+  // For superadmin: fetch roles when organization selection changes
+  useEffect(() => {
+    if (isCurrentUserSuperAdmin && open && selectedOrganizationId) {
+      fetchRoles(selectedOrganizationId);
+    }
+  }, [isCurrentUserSuperAdmin, open, selectedOrganizationId]);
 
   // Handle dialog close - prevent closing if creating
   const handleOpenChange = (newOpen: boolean) => {
@@ -291,28 +331,31 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="roleIds"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Role <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <RoleMultiSelect
-                        roles={availableRoles || []}
-                        selectedIds={field.value || []}
-                        onSelectionChange={field.onChange}
-                        disabled={rolesLoading || isCreating}
-                        error={form.formState.errors.roleIds?.message}
-                        placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Role field - Only for non-superadmin users */}
+              {!isCurrentUserSuperAdmin && (
+                <FormField
+                  control={form.control}
+                  name="roleIds"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
+                        Role <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <RoleMultiSelect
+                          roles={availableRoles || []}
+                          selectedIds={field.value || []}
+                          onSelectionChange={field.onChange}
+                          disabled={rolesLoading || isCreating}
+                          error={form.formState.errors.roleIds?.message}
+                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               {/* Assigned Tier field - only show when a role is selected */}
               {hasRoleSelected && (
@@ -388,6 +431,32 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                           )}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* Role field - Only for Super Admin (after Organization) */}
+              {isCurrentUserSuperAdmin && (
+                <FormField
+                  control={form.control}
+                  name="roleIds"
+                  render={({ field }) => (
+                    <FormItem className="w-full">
+                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
+                        Role <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <RoleMultiSelect
+                          roles={availableRoles || []}
+                          selectedIds={field.value || []}
+                          onSelectionChange={field.onChange}
+                          disabled={rolesLoading || isCreating}
+                          error={form.formState.errors.roleIds?.message}
+                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
