@@ -15,7 +15,6 @@ import {
   User as UserIcon, 
   Mail, 
   Phone, 
-  Building, 
   Calendar, 
   Clock, 
   BookOpen,
@@ -199,30 +198,12 @@ export function UserDetailsDialog({ userId, open, onOpenChange, user: providedUs
           <div className="space-y-4">
             <h4 className="text-lg font-medium text-gray-900">Work Information</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {user.department && (
-                <div className="flex items-center gap-3">
-                  <Building className="h-4 w-4 text-gray-500" />
-                  <div>
-                    <p className="text-sm text-gray-500">Department</p>
-                    <p className="text-gray-900">{user.department}</p>
-                  </div>
-                </div>
-              )}
               {(user.roleName || (user.roles && user.roles.length > 0)) && (
                 <div className="flex items-center gap-3">
                   <UserIcon className="h-4 w-4 text-gray-500" />
                   <div>
                     <p className="text-sm text-gray-500">Role</p>
                     <p className="text-gray-900">{user.roleName || user.roles![0].name}</p>
-                  </div>
-                </div>
-              )}
-              {user.joinDate && (
-                <div className="flex items-center gap-3">
-                  <Calendar className="h-4 w-4 text-gray-500" />
-                  <div>
-                    <p className="text-sm text-gray-500">Join Date</p>
-                    <p className="text-gray-900">{formatDate(user.joinDate)}</p>
                   </div>
                 </div>
               )}
