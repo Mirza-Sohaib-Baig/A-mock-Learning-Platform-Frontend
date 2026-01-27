@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -113,8 +112,6 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
       fullName: "",
       email: "",
       phoneNumber: "",
-      department: "",
-      joinDate: undefined,
       roleIds: [],
       assignedTier: "",
       organizationId: isCurrentUserSuperAdmin ? "" : userOrganizationId, // Set organization ID for non-superadmin users
@@ -173,11 +170,13 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   };
 
   const onSubmit = async (data: CreateUserFormData) => {
-    // Convert date to ISO string format
     const payload: any = {
       ...data,
-      joinDate: data.joinDate.toISOString().split("T")[0], // Format as YYYY-MM-DD
     };
+
+    // Remove department and joinDate from payload if they exist
+    delete payload.department;
+    delete payload.joinDate;
 
     // For non-superadmin users, ensure organizationId is set to their organization
     if (!isCurrentUserSuperAdmin && userOrganizationId) {
@@ -280,49 +279,6 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
                           field.onChange(sanitized);
                         }}
                         className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isCreating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="department"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Department <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter department"
-                        {...field}
-                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isCreating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="joinDate"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Join Date <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <DatePicker
-                        date={field.value}
-                        onDateChange={field.onChange}
-                        placeholder="Select join date"
-                        className="w-full text-[#333] dark:text-foreground"
                         disabled={isCreating}
                       />
                     </FormControl>
