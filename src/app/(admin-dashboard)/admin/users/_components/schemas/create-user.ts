@@ -15,8 +15,6 @@ const baseCreateUserSchema = z.object({
     .min(1, "Phone number is required")
     .refine((v) => PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
     .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
-  department: z.string().min(1, "Department is required"),
-  joinDate: z.date(),
   roleIds: z.array(z.string()).min(1, "Please select at least one role"),
   assignedTier: z.string().min(1, "Please select a tier"),
   // Optional by default. For superadmin we enforce required via schema variant.

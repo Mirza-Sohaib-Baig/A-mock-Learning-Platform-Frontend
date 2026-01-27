@@ -277,7 +277,7 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
               Back to Courses
             </Button>
             <Separator orientation="vertical" className="h-6" />
-            <h1 className="text-xl font-semibold text-gray-900">
+            <h1 className="text-xl font-semibold text-gray-900 mr-4">
               Course Details
             </h1>
           </div>
