@@ -4,7 +4,6 @@ import React, { use, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { 
-  CircleChevronLeft, 
   Eye, 
   Download, 
   Calendar, 
@@ -47,6 +46,7 @@ import { Header } from "@/components/header";
 import { LoadingOverlay } from "../../_components/loading-overlay";
 import { useResource, useIncrementDownload } from "@/hooks/use-resources";
 import { toast } from "sonner";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface ResourceDetailPageProps {
   params: Promise<{
@@ -1570,14 +1570,7 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
       />
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/resources")}
-            className="text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <h5 className="font-semibold text-base text-black dark:text-foreground">Resource Details</h5>
         </div>
       </Header>

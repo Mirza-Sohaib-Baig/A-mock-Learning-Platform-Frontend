@@ -8,7 +8,8 @@ import { toast } from "sonner";
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
+
 import {
     Form,
     FormControl,
@@ -506,14 +507,7 @@ export default function CreateResource() {
       )}
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(resourcesBasePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <h5 className="font-semibold text-base text-black">
             Create New Resource
           </h5>

@@ -37,7 +37,6 @@ import { RQQuestionType } from "@/types/rq-resilience";
 import {
   ArrowDown,
   ArrowUp,
-  CircleChevronLeft,
   Loader2,
   Plus,
   Shield,
@@ -50,6 +49,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { isSuperadminFromWhoami } from "@/lib/whoami-permissions";
 import { useAllOrganizations } from "@/hooks/use-organizations";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 // Define the tabs for RQ Resilience
 const resilienceTabs = [
@@ -785,14 +785,7 @@ export default function RQResilience() {
       <Header>
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/admin/rq-resilience")}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <h1 className="font-semibold text-lg">
               {isEditMode
                 ? `Edit: ${assessmentData?.title || "Assessment"}`

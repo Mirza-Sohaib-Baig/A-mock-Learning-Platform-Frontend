@@ -2,7 +2,6 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
@@ -22,6 +21,7 @@ import Preview from "../../../../(admin-dashboard)/admin/exams/_components/previ
 import { QuestionLibraryBrowser } from "../../../../(admin-dashboard)/admin/exams/_components/question-library-browser";
 import { QuestionsHeader } from "../../../../(admin-dashboard)/admin/exams/_components/questions-header";
 import { TimeslotsSection } from "../../../../(admin-dashboard)/admin/exams/_components/timeslots-section";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function ProctoredExamPage() {
   const router = useRouter();
@@ -274,14 +274,7 @@ export default function ProctoredExamPage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(examsBasePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Proctored Exam</HeaderTitle>
         </div>
       </Header>

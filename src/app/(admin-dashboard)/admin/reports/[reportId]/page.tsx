@@ -2,13 +2,13 @@
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useReport, useDeleteReport, useRegenerateReport } from "@/hooks/use-reports";
 import { ReportHeader } from "./_components/report-header";
 import { ReportDataTable } from "./_components/report-data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function ReportViewPage() {
   const params = useParams();
@@ -36,14 +36,7 @@ export default function ReportViewPage() {
       <>
         <Header>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/admin/reports")}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
           </div>
         </Header>
 
@@ -71,14 +64,7 @@ export default function ReportViewPage() {
       <>
         <Header>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/admin/reports")}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
           </div>
         </Header>
 
@@ -96,14 +82,7 @@ export default function ReportViewPage() {
     <>
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/reports")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           {report && (
             <h1 className="font-semibold text-lg text-gray-900">{report.title}</h1>
           )}

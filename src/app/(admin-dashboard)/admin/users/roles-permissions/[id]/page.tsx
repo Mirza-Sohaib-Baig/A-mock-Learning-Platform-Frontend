@@ -20,6 +20,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { format } from "date-fns";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function RoleDetailsPage() {
   const params = useParams();
@@ -134,7 +135,7 @@ export default function RoleDetailsPage() {
     <>
       <Header>
         <div className="flex items-center gap-4">
-          <Button
+          {/* <Button
             variant="ghost"
             size="sm"
             onClick={() => router.back()}
@@ -142,7 +143,8 @@ export default function RoleDetailsPage() {
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Roles
-          </Button>
+          </Button> */}
+          <BackButton />
           <div>
             <h5 className="font-semibold text-base text-foreground">Role Details</h5>
           </div>
