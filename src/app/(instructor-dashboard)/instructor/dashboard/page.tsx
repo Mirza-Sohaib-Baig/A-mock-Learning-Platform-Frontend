@@ -1,3 +1,5 @@
+"use client";
+
 import { ActivityHoursChart } from "../../_components/activity-hours-chart";
 import { AssignedCoursesSection } from "../../_components/assigned-courses-section";
 import { EventsSessions } from "../../_components/events-sessions";
@@ -6,14 +8,17 @@ import { InstructorRating } from "../../_components/instructor-rating";
 import { OverviewCards } from "../../_components/overview-cards";
 import { ResumeCourseBanner } from "../../_components/resume-course-banner";
 import { TeachingSchedule } from "../../_components/teaching-schedule";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function InstructorDashboard() {
+  const { whoamiUser } = useAuth();
+
   return (
     <>
       <InstructorHeader>
         <div>
           <h5 className="font-semibold text-lg text-foreground">
-            Hello Mark Wood 👋
+            Hello {whoamiUser?.username} 👋
           </h5>
           <p className="text-muted-foreground text-sm">
             Let&apos;s learn something new today!

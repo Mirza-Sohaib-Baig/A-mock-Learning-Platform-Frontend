@@ -1,8 +1,15 @@
 "use client";
 
 import { Header } from "@/components/header";
+import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+
+/** Capitalize first letter of a string (title case for a single word) */
+function toTitleCase(str: string | undefined): string {
+  if (!str?.trim()) return "";
+  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+}
 import { ActivityHoursChart } from "./_components/activity-hours-chart";
 import { AssignmentsTable } from "./_components/assignments-table";
 import { EnrolledCoursesSection } from "./_components/enrolled-courses-section";
@@ -22,6 +29,14 @@ import { TimezoneInitializer } from "@/components/timezone-initializer";
 
 export default function Home() {
   const router = useRouter();
+  const { whoamiUser } = useAuth();
+
+  const displayName = useMemo(() => {
+    const first = toTitleCase(whoamiUser?.firstName);
+    const last = toTitleCase(whoamiUser?.lastName);
+    if (first || last) return [first, last].filter(Boolean).join(" ");
+    return whoamiUser?.username ?? "";
+  }, [whoamiUser?.firstName, whoamiUser?.lastName, whoamiUser?.username]);
 
   // Fetch real data for exams and coaching sessions
   const { data: upcomingExams = [], isLoading: examsLoading, error: examsError } = useUpcomingExams();
@@ -135,7 +150,9 @@ export default function Home() {
       <TimezoneInitializer />
       <Header>
         <div>
-          <h5 className="font-semibold text-lg">Welcome William</h5>
+          <h5 className="font-semibold text-lg">
+            Welcome {displayName || "there"}
+          </h5>
           <p className="text-gray-500 text-sm">
             Let&apos;s Learn something new today!
           </p>

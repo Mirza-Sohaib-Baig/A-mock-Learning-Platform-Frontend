@@ -44,7 +44,8 @@ export function CreateNewUser({ children }: CreateNewUserProps) {
   const form = useForm<CreateUserFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      fullName: "",
+      firstName: "",
+      lastName: "",
       email: "",
       phoneNumber: "",
       password: "",
