@@ -13,14 +13,29 @@ import {
 } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
+import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
+import { useMemo } from "react";
 import { CoursePopularityChart } from "./_components/course-popularity-chart";
 import { MetricCard } from "./_components/metric-card";
 import { PopularCourses } from "./_components/popular-courses";
 import { RecentCoursesTable } from "./_components/recent-courses-table";
-import { useAuth } from "@/hooks/use-auth";
+
+/** Capitalize first letter (title case for a single word) */
+function toTitleCase(str: string | undefined): string {
+  if (!str?.trim()) return "";
+  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+}
+
 export default function Admin() {
   const { whoamiUser } = useAuth();
+
+  const displayName = useMemo(() => {
+    const first = toTitleCase(whoamiUser?.firstName);
+    const last = toTitleCase(whoamiUser?.lastName);
+    if (first || last) return [first, last].filter(Boolean).join(" ");
+    return whoamiUser?.username ?? "";
+  }, [whoamiUser?.firstName, whoamiUser?.lastName, whoamiUser?.username]);
   const { data: dashboardData, isLoading, error } = useAdminDashboard();
 
   // Loading state
@@ -30,7 +45,7 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {displayName || "there"}</h1>
               <WavingHandIcon size={23} />
             </div>
             <p className="text-gray-500 dark:text-muted-foreground text-sm">
@@ -60,7 +75,7 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {displayName || "there"}</h1>
               <WavingHandIcon size={23} />
             </div>
             <p className="text-gray-500 dark:text-muted-foreground text-sm">
@@ -152,7 +167,7 @@ export default function Admin() {
       <Header>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
+            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {displayName || "there"}</h1>
             <WavingHandIcon size={23} />
           </div>
           <p className="text-gray-500 dark:text-muted-foreground text-sm">
