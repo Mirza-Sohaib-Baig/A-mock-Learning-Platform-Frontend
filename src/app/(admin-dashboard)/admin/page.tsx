@@ -18,8 +18,9 @@ import { CoursePopularityChart } from "./_components/course-popularity-chart";
 import { MetricCard } from "./_components/metric-card";
 import { PopularCourses } from "./_components/popular-courses";
 import { RecentCoursesTable } from "./_components/recent-courses-table";
-
+import { useAuth } from "@/hooks/use-auth";
 export default function Admin() {
+  const { whoamiUser } = useAuth();
   const { data: dashboardData, isLoading, error } = useAdminDashboard();
 
   // Loading state
@@ -29,7 +30,7 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
               <WavingHandIcon size={23} />
             </div>
             <p className="text-gray-500 dark:text-muted-foreground text-sm">
@@ -59,7 +60,7 @@ export default function Admin() {
         <Header>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
+              <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
               <WavingHandIcon size={23} />
             </div>
             <p className="text-gray-500 dark:text-muted-foreground text-sm">
@@ -151,7 +152,7 @@ export default function Admin() {
       <Header>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome back!</h1>
+            <h1 className="font-semibold text-lg text-foreground dark:text-foreground">Welcome {whoamiUser?.username}</h1>
             <WavingHandIcon size={23} />
           </div>
           <p className="text-gray-500 dark:text-muted-foreground text-sm">
