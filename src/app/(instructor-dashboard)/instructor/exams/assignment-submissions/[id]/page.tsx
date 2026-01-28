@@ -15,7 +15,6 @@ import {
   RotateCcw,
   Save,
   AlertCircle,
-  CircleChevronLeft,
   Download,
   ExternalLink,
   FileText,
@@ -26,6 +25,7 @@ import { useAssignmentSubmissionDetail, useGradeAssignmentSubmission } from "@/h
 import { RequirementGrade, AssignmentSubmissionsApiService } from "@/services/assignment-submissions-api";
 import { httpClient } from "@/config/http-client";
 import { toast } from "sonner";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function AssignmentSubmissionViewPage({
   params,
@@ -220,14 +220,7 @@ export default function AssignmentSubmissionViewPage({
       <>
         <Header showSupport={false}>
           <div className="flex items-center gap-4 w-full">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/instructor/exams")}
-              className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <HeaderTitle>Assignment Submission</HeaderTitle>
           </div>
         </Header>
@@ -246,14 +239,7 @@ export default function AssignmentSubmissionViewPage({
       <>
         <Header showSupport={false}>
           <div className="flex items-center gap-4 w-full">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/instructor/exams")}
-              className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <HeaderTitle>Assignment Submission</HeaderTitle>
           </div>
         </Header>
@@ -290,14 +276,7 @@ export default function AssignmentSubmissionViewPage({
     <>
       <Header showSupport={false}>
         <div className="flex items-center gap-4 w-full">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/instructor/exams")}
-            className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />  
           <HeaderTitle>Assignment Submission</HeaderTitle>
         </div>
       </Header>

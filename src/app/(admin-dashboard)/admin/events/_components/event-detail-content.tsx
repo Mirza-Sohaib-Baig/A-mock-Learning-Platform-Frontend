@@ -1,7 +1,6 @@
 "use client";
 
 import { Header, HeaderTitle } from "@/components/header";
-import { CircleChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -20,6 +19,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { usePermission } from "@/hooks/use-permission";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface RegisteredLearner {
   id: string;
@@ -125,14 +125,7 @@ export function EventDetailContent({ basePath }: EventDetailContentProps) {
     <>
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(basePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Events and Sessions</HeaderTitle>
         </div>
       </Header>

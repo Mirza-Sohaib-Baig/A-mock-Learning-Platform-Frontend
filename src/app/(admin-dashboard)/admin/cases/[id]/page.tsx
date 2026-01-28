@@ -4,7 +4,6 @@ import { Header } from "@/components/header";
 import { useRouter } from "next/navigation";
 import { useCaseById, useUpdateCase, useAddNote, useCaseHistory } from "@/hooks/use-cases";
 import { useState, useEffect } from "react";
-import { CircleChevronLeft } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { useFlagTypes } from "@/hooks/use-case-data";
 import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
 import { usePermission } from "@/hooks/use-permission";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface CaseDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -136,12 +136,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
       <>
         <Header>
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push("/admin/cases")}
-              className="cursor-pointer"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </button>
+            <BackButton />
             <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
               Case Details
             </h1>
@@ -165,12 +160,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
       <>
         <Header>
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push("/admin/cases")}
-              className="cursor-pointer"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </button>
+            <BackButton />
             <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
               Case Details
             </h1>
@@ -291,12 +281,7 @@ function CaseDetailsPageContent({ params }: CaseDetailsPageProps) {
     <>
       <Header>
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push("/admin/cases")}
-            className="cursor-pointer"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </button>
+          <BackButton /> 
           <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
             Case Details
           </h1>

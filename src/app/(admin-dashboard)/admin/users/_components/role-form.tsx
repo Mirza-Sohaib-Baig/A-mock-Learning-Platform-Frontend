@@ -24,6 +24,7 @@ import { mapPermissionsToFrontend, getActionsForModuleFunction, initializeEmptyP
 import { BaseRoleMultiSelect } from "./base-role-multi-select";
 import { RoleWithPermissions } from "@/types/permission";
 import { ApiPermission } from "@/types/permission";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface RoleFormProps {
   mode: "create" | "edit";
@@ -570,7 +571,9 @@ export default function RoleForm({
   return (
     <>
       <Header>
-        <div>
+        {/* <div> */}
+        <div className="flex items-center gap-2">
+          <BackButton />
           <h5 className="font-semibold text-base text-foreground">{headerText}</h5>
         </div>
       </Header>

@@ -10,10 +10,10 @@ import { registerUserForEvent } from "@/services/events-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CircleChevronLeft } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { hasWhoamiPermission } from "@/lib/whoami-permissions";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function EventDetailsPage() {
     const params = useParams<{ eventId: string }>();
@@ -187,18 +187,10 @@ export default function EventDetailsPage() {
         <>
             <Header>
                 <div className="flex items-center gap-2">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => router.push("/events")}
-                        className="text-gray-600 hover:text-gray-900"
-                    >
-                        <CircleChevronLeft className="h-4 w-4" />
-                    </Button>
+                    <BackButton />
                     <HeaderTitle>Events and Sessions</HeaderTitle>
                 </div>
             </Header>
-
 
             <div className="p-6 max-w-4xl">
                 <h1 className="text-2xl font-semibold text-[#333333]">Event Details</h1>

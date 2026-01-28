@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { CircleChevronLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { ExamQuestionsSection } from "../../exams/_components/exam-questions-sec
 import Preview from "../../exams/_components/preview";
 import { QuestionLibraryBrowser } from "../../exams/_components/question-library-browser";
 import { QuestionsHeader } from "../../exams/_components/questions-header";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function PreAssessmentPage() {
   const router = useRouter();
@@ -248,14 +249,7 @@ export default function PreAssessmentPage() {
     <div className="relative h-screen flex flex-col">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/exams")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Pre-Assessment</HeaderTitle>
         </div>
       </Header>

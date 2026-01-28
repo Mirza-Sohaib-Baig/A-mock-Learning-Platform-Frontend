@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { CircleChevronLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { use, useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { QuestionLibraryBrowser } from "../../../exams/_components/question-libr
 import { QuestionsHeader } from "../../../exams/_components/questions-header";
 import { CreatePostAssessmentDialog } from "../../../exams/_components/create-post-assessment-dialog";
 import { useDuplicateAsPostAssessment } from "@/hooks/use-exams";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function EditPreAssessmentPage({
   params,
@@ -219,14 +220,7 @@ export default function EditPreAssessmentPage({
     <div className="relative h-screen flex flex-col">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/exams")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Edit Pre-Assessment</HeaderTitle>
         </div>
       </Header>

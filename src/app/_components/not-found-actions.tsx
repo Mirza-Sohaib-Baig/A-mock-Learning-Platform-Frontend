@@ -10,6 +10,7 @@ import {
 import { ArrowLeft, Home } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BackButton } from "../(auth)/signup/_components/back-button";
 
 export function NotFoundActions() {
   const router = useRouter();
@@ -34,14 +35,16 @@ export function NotFoundActions() {
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 justify-center pt-6">
-      <Button
+      {/* <Button
         onClick={() => router.back()}
         variant="outline"
         className="flex items-center gap-2"
       >
         <ArrowLeft className="size-4" />
         Go Back
-      </Button>
+      </Button> */}
+
+      <BackButton />
 
       <Link href={getHomePath()}>
         <Button className="bg-[#0C5FED] hover:bg-[#0C5FED]/90 text-white flex items-center gap-2">

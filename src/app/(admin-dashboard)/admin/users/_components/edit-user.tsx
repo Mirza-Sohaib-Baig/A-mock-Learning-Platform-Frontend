@@ -8,34 +8,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { RoleMultiSelect } from "./role-multi-select";
-import { useUser } from "@/hooks/use-user";
+import { Form } from "@/components/ui/form";
 import { useUsers } from "@/hooks/use-users";
-import { isSuperadminRole } from "@/lib/role-utils";
-import { useAllOrganizations } from "@/hooks/use-organizations";
 import { User } from "@/types/user";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { UpdateUserFormData, updateUserSchema } from "./schemas/create-user";
-import { RolesApiService } from "@/services/roles-api";
+import { UserFormFields } from "./user-form";
 
 interface EditUserProps {
   children?: React.ReactNode;
@@ -52,48 +33,6 @@ export function EditUser({
 }: EditUserProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const { updateUser, isUpdating } = useUsers();
-  const [roles, setRoles] = useState<{ id: string; name: string }[]>([]);
-  const [rolesLoading, setRolesLoading] = useState(false);
-  const currentUser = useUser((state) => state.user);
-
-  // Check if current user is admin (not superadmin)
-  const isCurrentUserAdmin =
-    currentUser && !isSuperadminRole(currentUser.roles);
-  
-  // Check if current user is super admin
-  const isCurrentUserSuperAdmin = currentUser && isSuperadminRole(currentUser.roles);
-
-  // Get organizationId from userOrganizations for non-superadmin
-  const adminOrganizationId = currentUser?.userOrganizations && currentUser.userOrganizations.length > 0
-    ? currentUser.userOrganizations[0].organizationId
-    : "";
-
-  // Fetch organizations only if user is super admin
-  const { data: organizationsList, isLoading: organizationsLoading } = useAllOrganizations(isCurrentUserSuperAdmin || false);
-
-  // Fetch roles using the new API endpoint
-  const fetchRoles = async (orgId: string) => {
-    if (!orgId) {
-      setRoles([]);
-      return;
-    }
-
-    setRolesLoading(true);
-    try {
-      const fetchedRoles = await RolesApiService.getSystemRolesForOrganization(orgId);
-      setRoles(fetchedRoles);
-    } catch (error) {
-      console.error("Failed to fetch roles:", error);
-      setRoles([]);
-    } finally {
-      setRolesLoading(false);
-    }
-  };
-
-  // Filter out superadmin roles if current user is admin
-  const availableRoles = isCurrentUserAdmin
-    ? roles?.filter((role) => !isSuperadminRole([role.name]))
-    : roles;
 
   // Use external state if provided, otherwise use internal state
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
@@ -106,7 +45,6 @@ export function EditUser({
       email: "",
       phoneNumber: "",
       roleIds: [],
-      status: "active",
       organizationId: "",
     },
   });
@@ -137,16 +75,6 @@ export function EditUser({
         console.log("EditUser - Using single roleId:", user.roleId);
       }
 
-      // Convert status to proper format (1/0 -> active/inactive)
-      let status: "active" | "inactive" = "active";
-      if (user?.status !== undefined) {
-        if (typeof user.status === "number") {
-          status = user.status === 1 ? "active" : "inactive";
-        } else if (typeof user.status === "string") {
-          status = user.status.toLowerCase() as "active" | "inactive";
-        }
-      }
-
       // Get current organization ID from userOrganizations
       const currentOrganizationId = user?.userOrganizations && user.userOrganizations.length > 0
         ? user.userOrganizations[0].organizationId
@@ -157,7 +85,6 @@ export function EditUser({
         email: user?.email || "",
         phoneNumber: user?.phoneNumber || "",
         roleIds: roleIds,
-        status: status,
         organizationId: currentOrganizationId,
       };
 
@@ -174,71 +101,6 @@ export function EditUser({
     }
   }, [user, open, form]);
 
-  // Watch for roleIds changes (not used for tier in edit mode, but kept for consistency)
-  const selectedRoleIds = form.watch("roleIds");
-
-  // Watch organizationId from form (for superadmin)
-  const selectedOrganizationId = form.watch("organizationId");
-  
-  // Determine which organizationId to use for fetching roles
-  // For edit: 
-  // - Superadmin: use selected organizationId from form (or user's org if not selected yet)
-  // - Admin: use admin's organizationId
-  const organizationIdForRoles = isCurrentUserSuperAdmin 
-    ? (selectedOrganizationId || (user?.userOrganizations && user.userOrganizations.length > 0 ? user.userOrganizations[0].organizationId : ""))
-    : adminOrganizationId;
-
-  // Fetch roles when dialog opens or organizationId changes
-  useEffect(() => {
-    if (open && organizationIdForRoles) {
-      fetchRoles(organizationIdForRoles);
-    }
-  }, [open, organizationIdForRoles]);
-
-  // For superadmin: fetch roles when organization selection changes
-  useEffect(() => {
-    if (isCurrentUserSuperAdmin && open && selectedOrganizationId) {
-      fetchRoles(selectedOrganizationId);
-    }
-  }, [isCurrentUserSuperAdmin, open, selectedOrganizationId]);
-
-  // Find roleIds by roleName when roles are loaded (fallback for backward compatibility)
-  useEffect(() => {
-    if (
-      open &&
-      roles &&
-      roles.length > 0 &&
-      user?.roleName &&
-      !user?.roleId &&
-      !user?.roles &&
-      (!selectedRoleIds || selectedRoleIds.length === 0)
-    ) {
-      // Find role by name
-      const matchingRole = roles.find((role) => role.name === user.roleName);
-      if (matchingRole) {
-        console.log("EditUser - Found matching role by name:", matchingRole);
-        form.setValue("roleIds", [matchingRole.id]);
-      }
-    }
-  }, [open, roles, user?.roleName, user?.roleId, user?.roles, form, selectedRoleIds]);
-
-  // Debug logging
-  useEffect(() => {
-    if (open) {
-      console.log("EditUser - user:", user);
-      console.log("EditUser - user.fullName:", user?.fullName);
-      console.log("EditUser - user.firstName:", user?.firstName);
-      console.log("EditUser - user.lastName:", user?.lastName);
-      console.log("EditUser - user.name:", user?.name);
-      console.log("EditUser - user.roleId:", user?.roleId);
-      console.log("EditUser - user.roleName:", user?.roleName);
-      console.log("EditUser - user.roles:", user?.roles);
-      console.log("EditUser - available roles:", roles);
-      console.log("EditUser - rolesLoading:", rolesLoading);
-      console.log("EditUser - current form roleIds:", form.getValues("roleIds"));
-      console.log("EditUser - form values:", form.getValues());
-    }
-  }, [open, user, roles, rolesLoading, form]);
 
   // Handle dialog close - prevent closing if updating
   const handleOpenChange = (newOpen: boolean) => {
@@ -283,199 +145,13 @@ export function EditUser({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Full Name
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter full name"
-                        {...field}
-                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isUpdating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Email Address
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Enter email address"
-                        {...field}
-                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isUpdating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Phone Number
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter phone number"
-                        {...field}
-                        className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
-                        disabled={isUpdating}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Role field - Only for non-superadmin users */}
-              {!isCurrentUserSuperAdmin && (
-                <FormField
-                  control={form.control}
-                  name="roleIds"
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                        Role
-                      </FormLabel>
-                      <FormControl>
-                        <RoleMultiSelect
-                          roles={availableRoles || []}
-                          selectedIds={field.value || []}
-                          onSelectionChange={field.onChange}
-                          disabled={isUpdating || rolesLoading}
-                          error={form.formState.errors.roleIds?.message}
-                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                      Status
-                    </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled={isUpdating}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              {/* Organization Selection - Only for Super Admin */}
-              {isCurrentUserSuperAdmin && (
-                <FormField
-                  control={form.control}
-                  name="organizationId"
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                        Organization
-                      </FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        disabled={organizationsLoading || isUpdating}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground">
-                            <SelectValue
-                              placeholder={
-                                organizationsLoading ? "Loading organizations..." : "Select organization"
-                              }
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {organizationsLoading ? (
-                            <SelectItem value="loading" disabled>
-                              Loading organizations...
-                            </SelectItem>
-                          ) : !organizationsList || organizationsList.length === 0 ? (
-                            <SelectItem value="no-orgs" disabled>
-                              No organizations available
-                            </SelectItem>
-                          ) : (
-                            organizationsList.map((org) => (
-                              <SelectItem key={org.organizationId} value={org.organizationId}>
-                                {org.name}
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-
-              {/* Role field - Only for Super Admin (after Organization) */}
-              {isCurrentUserSuperAdmin && (
-                <FormField
-                  control={form.control}
-                  name="roleIds"
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-                        Role
-                      </FormLabel>
-                      <FormControl>
-                        <RoleMultiSelect
-                          roles={availableRoles || []}
-                          selectedIds={field.value || []}
-                          onSelectionChange={field.onChange}
-                          disabled={isUpdating || rolesLoading}
-                          error={form.formState.errors.roleIds?.message}
-                          placeholder={rolesLoading ? "Loading roles..." : "Select roles"}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-            </div>
+            <UserFormFields
+              form={form}
+              mode="edit"
+              isSubmitting={isUpdating}
+              user={user}
+              open={open}
+            />
 
             <div className="flex justify-end gap-3 pt-4">
               <Button

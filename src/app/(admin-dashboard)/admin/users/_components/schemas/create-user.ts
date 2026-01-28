@@ -12,11 +12,11 @@ const baseCreateUserSchema = z.object({
     .email({ message: "Please enter a valid email address" }),
   phoneNumber: z
     .string()
-    .min(1, "Phone number is required")
-    .refine((v) => PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
-    .refine((v) => digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
+    .optional()
+    .refine((v) => !v || PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
+    .refine((v) => !v || digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
   roleIds: z.array(z.string()).min(1, "Please select at least one role"),
-  assignedTier: z.string().min(1, "Please select a tier"),
   // Optional by default. For superadmin we enforce required via schema variant.
   organizationId: z.string().optional(),
 });
@@ -34,6 +34,7 @@ export const updateUserSchema = z.object({
   email: z
     .string()
     .min(1, "Email is required")
+    .max(50, "Email must be at most 50 characters")
     .email({ message: "Please enter a valid email address" }),
   phoneNumber: z
     .string()
@@ -41,7 +42,6 @@ export const updateUserSchema = z.object({
     .refine((v) => !v || PHONE_ALLOWED_CHARS.test(v), "Only numbers and + - ( ) are allowed")
     .refine((v) => !v || digitsOnly(v).length >= 10, "Phone number must be at least 10 digits"),
   roleIds: z.array(z.string()).min(1, "Please select at least one role"),
-  status: z.enum(["active", "inactive"]),
   organizationId: z.string().optional(),  // For super admin to associate user with organization
 });
 

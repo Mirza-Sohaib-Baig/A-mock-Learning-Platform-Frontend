@@ -2,7 +2,6 @@
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ReportFilters, ReportOptions } from "@/types/reports";
@@ -10,6 +9,7 @@ import { ReportBuilderSidebar } from "./_components/report-builder-sidebar";
 import { ReportOptionsPanel } from "./_components/report-options-panel";
 import { useGenerateReport } from "@/hooks/use-reports";
 import { toast } from "sonner";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 const initialFilters: ReportFilters = {
   userRoles: [],
@@ -128,14 +128,7 @@ export default function ReportBuilderPage() {
     <>
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/reports")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <h1 className="font-semibold text-lg">Create Report</h1>
         </div>
       </Header>
