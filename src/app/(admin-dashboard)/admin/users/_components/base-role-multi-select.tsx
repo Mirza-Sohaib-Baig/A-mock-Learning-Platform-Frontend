@@ -131,7 +131,16 @@ export function BaseRoleMultiSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[338px] p-0" align="start">
-        <div className="max-h-[300px] overflow-y-auto p-2">
+        <div 
+          className="max-h-[300px] overflow-y-auto p-2 overscroll-contain"
+          style={{ 
+            scrollBehavior: 'smooth',
+            WebkitOverflowScrolling: 'touch'
+          }}
+          onWheel={(e) => {
+            e.stopPropagation();
+          }}
+        >
           {roles.length === 0 ? (
             <div className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground">
               No roles available
