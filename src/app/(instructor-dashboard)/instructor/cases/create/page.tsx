@@ -4,8 +4,8 @@ import { InstructorHeader } from "@/app/(instructor-dashboard)/_components/instr
 import { CaseForm, CaseFormData } from "../_components/case-form";
 import { useRouter } from "next/navigation";
 import { useCreateCase } from "@/hooks/use-cases";
-import { CircleChevronLeft } from "lucide-react";
 import { CaseManagementRouteGuard } from "@/components/guards/whoami-route-guard";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 function CreateCasePageContent() {
   const router = useRouter();
@@ -30,12 +30,7 @@ function CreateCasePageContent() {
     <>
       <InstructorHeader>
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push("/instructor/cases")}
-            className="cursor-pointer"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </button>
+          <BackButton />
           <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
             Create New Case
           </h1>

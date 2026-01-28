@@ -6,13 +6,14 @@ import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useExams } from "@/hooks/use-exams";
 import { convertApiExamToFrontend } from "@/types/exam";
 import { PaginationInfo } from "@/types/user";
-import { CircleChevronLeft, Calendar } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExamSelectionTable } from "../_components/exam-selection-table";
 import { StudentAssignmentModal } from "../_components/student-assignment-modal";
 import { QuickScheduleFilters } from "./_components/quick-schedule-filters";
 import { QuickSchedulePagination } from "./_components/quick-schedule-pagination";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function QuickSchedulePage() {
   const [selectedExams, setSelectedExams] = useState<string[]>([]);
@@ -123,14 +124,7 @@ export default function QuickSchedulePage() {
       <>
         <Header>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleBackToExams}
-              className="h-8 w-8 p-0"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
           </div>
         </Header>
@@ -147,14 +141,7 @@ export default function QuickSchedulePage() {
     <>
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBackToExams}
-            className="h-8 w-8 p-0"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <h5 className="font-semibold text-base text-black">Quick Schedule Exams</h5>
         </div>
       </Header>

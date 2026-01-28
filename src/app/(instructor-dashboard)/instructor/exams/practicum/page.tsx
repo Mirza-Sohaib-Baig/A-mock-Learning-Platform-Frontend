@@ -2,7 +2,6 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { useExamTimeslots } from "@/hooks/use-exam-timeslots";
@@ -21,6 +20,7 @@ import { DetailForm } from "../../../../(admin-dashboard)/admin/exams/_component
 import { EditorRepeater } from "../../../../(admin-dashboard)/admin/exams/_components/editor-repeater";
 import Preview from "../../../../(admin-dashboard)/admin/exams/_components/preview";
 import { TimeslotsSection } from "../../../../(admin-dashboard)/admin/exams/_components/timeslots-section";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function PracticumExamPage() {
   const type = ExamType.PRACTICUM;
@@ -448,14 +448,7 @@ export default function PracticumExamPage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(examsBasePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Practicum Exam</HeaderTitle>
         </div>
       </Header>

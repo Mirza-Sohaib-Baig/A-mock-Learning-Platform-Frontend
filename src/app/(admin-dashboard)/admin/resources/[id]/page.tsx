@@ -9,7 +9,7 @@ import { use } from "react";
 
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft, AlertCircleIcon, ImageIcon, UploadIcon, XIcon, FileText, Music, VideoIcon } from "lucide-react";
+import { AlertCircleIcon, ImageIcon, UploadIcon, XIcon, FileText, Music, VideoIcon } from "lucide-react";
 import {
     Form,
     FormControl,
@@ -44,6 +44,7 @@ import {
     editResourceSchema,
     EditResourceFormData,
 } from "./schema";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface EditResourcePageProps {
   params: Promise<{
@@ -543,14 +544,7 @@ export default function EditResourcePage({ params }: EditResourcePageProps) {
       />
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/resources")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <h5 className="font-semibold text-base text-black">
             Edit Resource
           </h5>

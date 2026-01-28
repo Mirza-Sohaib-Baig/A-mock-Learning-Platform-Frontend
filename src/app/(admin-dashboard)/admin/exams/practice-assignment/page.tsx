@@ -2,7 +2,7 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { useExamTimeslots } from "@/hooks/use-exam-timeslots";
@@ -271,14 +271,7 @@ export default function PracticeAssignmentPage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(examsBasePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Practice Assignment</HeaderTitle>
         </div>
       </Header>
