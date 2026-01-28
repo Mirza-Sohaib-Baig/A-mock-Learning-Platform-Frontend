@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
 interface CourseHeaderProps {
   courseName: string;

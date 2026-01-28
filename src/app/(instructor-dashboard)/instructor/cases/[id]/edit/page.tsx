@@ -5,7 +5,7 @@ import { CaseForm, CaseFormData } from "../../_components/case-form";
 import { useRouter } from "next/navigation";
 import { useCaseById, useUpdateCase } from "@/hooks/use-cases";
 import { useState, useEffect } from "react";
-import { CircleChevronLeft } from "lucide-react";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 interface EditCasePageProps {
   params: Promise<{ id: string }>;
@@ -61,12 +61,7 @@ export default function EditCasePage({ params }: EditCasePageProps) {
       <>
         <InstructorHeader>
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push("/instructor/cases")}
-              className="cursor-pointer"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </button>
+            <BackButton />
             <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
               Edit Case
             </h1>
@@ -87,12 +82,7 @@ export default function EditCasePage({ params }: EditCasePageProps) {
     <>
       <InstructorHeader>
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push("/instructor/cases")}
-            className="cursor-pointer"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </button>
+          <BackButton />  
           <h1 className="font-semibold text-lg text-foreground dark:text-foreground">
             Edit Case
           </h1>

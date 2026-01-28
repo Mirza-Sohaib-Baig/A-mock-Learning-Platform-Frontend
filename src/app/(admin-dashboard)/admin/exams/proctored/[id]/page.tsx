@@ -2,7 +2,6 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +22,7 @@ import { use } from "react";
 import { toast } from "sonner";
 import { ActionButtons } from "../../_components/action-buttons";
 import Preview from "../../_components/preview";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button"; 
 
 export default function EditProctoredExamPage({
   params,
@@ -357,14 +357,7 @@ export default function EditProctoredExamPage({
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/exams")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Edit Proctored Exam</HeaderTitle>
         </div>
       </Header>

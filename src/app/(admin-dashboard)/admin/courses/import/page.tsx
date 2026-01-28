@@ -4,6 +4,7 @@ import { Header, HeaderTitle } from "@/components/header";
 import { ScormImportPreviewDialog } from "@/components/scorm/ScormImportPreviewDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -334,7 +335,10 @@ export default function ImportCoursePage() {
   return (
     <>
       <Header>
+        <div className="flex items-center gap-2">
+        <BackButton />
         <HeaderTitle>Import Course</HeaderTitle>
+        </div>
       </Header>
 
       <div className="p-6">

@@ -2,7 +2,6 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
@@ -19,6 +18,7 @@ import { TimeslotsSection } from "@/app/(admin-dashboard)/admin/exams/_component
 import React from "react";
 import { toast } from "sonner";
 import { getExamsBasePath } from "@/lib/route-utils";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function EditPracticumExamPage() {
   const type = ExamType.PRACTICUM;
@@ -332,14 +332,7 @@ export default function EditPracticumExamPage() {
     <div className="relative h-screen">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(examsBasePath)}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Edit Practicum Exam</HeaderTitle>
         </div>
       </Header>
