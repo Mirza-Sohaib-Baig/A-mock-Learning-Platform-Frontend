@@ -2,7 +2,6 @@
 
 import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
-import { CircleChevronLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +26,7 @@ import { useUser } from "@/hooks/use-user";
 import { isSuperadminRole } from "@/lib/role-utils";
 import { useAllOrganizations } from "@/hooks/use-organizations";
 import { Checkbox } from "@/components/ui/checkbox";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function NewSchedulePage() {
   const router = useRouter();
@@ -217,14 +217,7 @@ export default function NewSchedulePage() {
     <div className="flex flex-col">
       <Header>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/events")}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Events and Sessions</HeaderTitle>
         </div>
       </Header>

@@ -16,13 +16,13 @@ import {
   RotateCcw,
   Save,
   AlertCircle,
-  CircleChevronLeft,
 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import { usePracticumSubmissionDetail, useGradeSubmission } from "@/hooks/use-exam-submissions";
 import { QuestionGrade } from "@/services/exam-submissions-api";
 import { toast } from "sonner";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function ExamSubmissionViewPage({
   params,
@@ -240,14 +240,7 @@ export default function ExamSubmissionViewPage({
       <>
         <Header showSupport={false}>
           <div className="flex items-center gap-4 w-full">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/admin/exams")}
-              className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <HeaderTitle>Submissions</HeaderTitle>
           </div>
         </Header>
@@ -266,14 +259,7 @@ export default function ExamSubmissionViewPage({
       <>
         <Header showSupport={false}>
           <div className="flex items-center gap-4 w-full">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/admin/exams")}
-              className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <HeaderTitle>Submissions</HeaderTitle>
           </div>
         </Header>
@@ -304,14 +290,7 @@ export default function ExamSubmissionViewPage({
     <>
       <Header showSupport={false}>
         <div className="flex items-center gap-4 w-full">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/exams")}
-            className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-          >
-            <CircleChevronLeft className="h-4 w-4" />
-          </Button>
+          <BackButton />
           <HeaderTitle>Submissions</HeaderTitle>
         </div>
       </Header>

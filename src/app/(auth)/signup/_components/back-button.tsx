@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export function BackButton() {
@@ -9,7 +9,7 @@ export function BackButton() {
 
   return (
     <Button variant="ghost" onClick={() => router.back()}>
-      <ArrowLeftIcon className="size-4" />
+      <ArrowLeft className="size-4" />
       <span>Back</span>
     </Button>
   );

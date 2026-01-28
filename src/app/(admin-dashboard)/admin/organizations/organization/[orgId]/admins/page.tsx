@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { OrganizationAdminsFilters } from "./_components/organization-admins-filters";
 import { OrganizationAdminsPagination } from "./_components/organization-admins-pagination";
 import { OrganizationAdminsTable } from "./_components/organization-admins-table";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function OrganizationAdminsPage() {
   const params = useParams();
@@ -139,13 +140,16 @@ export default function OrganizationAdminsPage() {
   return (
     <>
       <Header>
-        <div>
+        {/* <div> */}
+        <div className="flex items-center gap-2">
+          <BackButton />
           <h5 className="font-semibold text-base text-foreground">
             {organization?.name
               ? `${organization.name}`
               : "Organization Admins"}
           </h5>
-        </div>
+          </div>
+        {/* </div> */}
       </Header>
       <div className="p-6 bg-gray-50 dark:bg-background">
         <OrganizationAdminsFilters

@@ -10,7 +10,6 @@ import { findFileGlobalIndex, getResumeTarget, getResumeTargetInfo, validateResu
 import { CourseDetailService } from "@/services/course-detail-service";
 import { courseProgressAPI } from "@/services/course-progress-api";
 import { useQuery } from "@tanstack/react-query";
-import { CircleChevronLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -24,6 +23,7 @@ import {
 import { ContentItem, CourseContentSidebar } from "./course-content-sidebar";
 import { PreAssessmentLockScreen } from "./pre-assessment-lock-screen";
 import { PreAssessmentLockModal } from "./pre-assessment-lock-modal";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 // Inner component that can use unified progress context
 function CourseContentPageContentInner({
@@ -541,14 +541,7 @@ function CourseContentPageContentInner({
       <main className="flex-1 flex flex-col min-h-0">
         <Header>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/courses")}
-              className="text-gray-600 hover:text-gray-900"
-            >
-              <CircleChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackButton />
             <HeaderTitle>Course Content</HeaderTitle>
           </div>
         </Header>

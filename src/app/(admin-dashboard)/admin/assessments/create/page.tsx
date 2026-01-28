@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProctoredExam } from "@/hooks/use-proctored-exam";
 import { useQuestionLibrary } from "@/hooks/use-question-library";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { QuestionLibraryBrowser } from "../../exams/_components/question-library
 import { QuestionsHeader } from "../../exams/_components/questions-header";
 import { CreatePostAssessmentDialog } from "../../exams/_components/create-post-assessment-dialog";
 import { useDuplicateAsPostAssessment } from "@/hooks/use-exams";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function CreateAssessmentPage() {
   const router = useRouter();
@@ -298,15 +299,7 @@ export default function CreateAssessmentPage() {
     <div className="relative h-screen flex flex-col">
       <Header>
         <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/admin/exams")}
-            className="text-gray-700 hover:text-gray-900 hover:bg-gray-100"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Assessments
-          </Button>
+          <BackButton />
           <HeaderTitle>Create Assessment</HeaderTitle>
         </div>
       </Header>
