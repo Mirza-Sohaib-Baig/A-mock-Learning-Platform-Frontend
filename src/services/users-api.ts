@@ -6,11 +6,11 @@ import { RolesApiService } from "./roles-api";
 export interface CreateUserRequest {
   fullName: string;
   email: string;
-  phoneNumber: string;
+  phoneNumber?: string;
+  password: string;
   department: string;
   joinDate: string;
   roleIds: string[];  // Array of role UUIDs
-  assignedTier: string;
   organizationId?: string;  // For super admin to associate user with organization
 }
 
