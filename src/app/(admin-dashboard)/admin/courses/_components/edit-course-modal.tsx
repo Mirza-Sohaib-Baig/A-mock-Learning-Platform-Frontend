@@ -55,7 +55,6 @@ const formSchema = z.object({
   students: z.array(z.string()).optional(),
   coachIds: z.array(z.string()).optional(),
   level: z.string().optional(),
-  bucketUrl: z.string().optional(),
   githubUrl: z.string().optional(),
   deliveryMode: z.string().optional(),
 });
@@ -91,7 +90,6 @@ export function EditCourseModal({
       students: [],
       coachIds: [],
       level: "",
-      bucketUrl: "",
       githubUrl: "",
       deliveryMode: "",
     },
@@ -185,7 +183,6 @@ export function EditCourseModal({
         students: enrolledStudentIds, // Use enrolled students
         coachIds: Array.isArray(coachIds) ? coachIds : [],
         level: fullCourseData.level || "",
-        bucketUrl: fullCourseData.bucketUrl || "",
         githubUrl: fullCourseData.githubRepoUrl || "",
         deliveryMode: fullCourseData.deliveryMode || "",
       });
@@ -229,7 +226,6 @@ export function EditCourseModal({
       students: Array.isArray(data.students) ? data.students : [],
       coachIds: Array.isArray(data.coachIds) ? data.coachIds : [],
       level: data.level,
-      bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
       deliveryMode: data.deliveryMode,
       imageUrl: imageUrl,
@@ -804,22 +800,6 @@ export function EditCourseModal({
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
-                  Bucket URL
-                </Label>
-                <Controller
-                  name="bucketUrl"
-                  control={control}
-                  render={({ field }) => (
-                    <Input
-                      placeholder="Enter Bucket URL"
-                      {...field}
-                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
-                    />
-                  )}
-                />
-              </div>
-              <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   GitHub URL
                 </Label>
                 <Controller
@@ -834,6 +814,7 @@ export function EditCourseModal({
                   )}
                 />
               </div>
+              <div /> {/* placeholder to keep grid spacing */}
             </div>
 
             {/* Course Image */}
