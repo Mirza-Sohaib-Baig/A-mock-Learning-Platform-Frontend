@@ -426,7 +426,7 @@ export default function CreateOrganizationPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email">Primary Email Contact</Label>
                       <Input
                         id="email"
                         type="email"
