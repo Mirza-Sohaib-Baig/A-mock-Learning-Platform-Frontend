@@ -308,7 +308,7 @@ export function OrganizationForm({
 
           <div className="space-y-2">
             <Label htmlFor="email">
-              Email
+              Primary Email Contact
             </Label>
             <Input
               id="email"
