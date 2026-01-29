@@ -53,9 +53,9 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
       return;
     }
 
-    // Validate file size (5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be less than 5MB");
+    // Validate file size (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Image size must be less than 2MB");
       return;
     }
 
@@ -108,25 +108,34 @@ export function BannerImage({ onBannerImageUpload }: BannerImageProps) {
 
       {/* Edit Banner Button */}
       {canEdit && (
-        <Button
-          variant="transluse"
-          size="sm"
-          className="absolute top-3 right-4 h-8 px-3 gap-2 opacity-80 text-white hover:opacity-100 transition-opacity bg-black/20 hover:bg-black/40"
-          onClick={handleEditClick}
-          disabled={isUploading}
-        >
-          {isUploading ? (
-            <>
-              <Upload className="size-3 animate-pulse" />
-              Uploading...
-            </>
-          ) : (
-            <>
-              <Pencil className="size-3" />
-              Edit Banner
-            </>
-          )}
-        </Button>
+        <div className="absolute top-3 right-4 group">
+          <Button
+            variant="transluse"
+            size="sm"
+            className="h-8 px-3 gap-2 opacity-80 text-white transition-opacity bg-black/20 hover:opacity-100 hover:bg-black/40"
+            onClick={handleEditClick}
+            disabled={isUploading}
+          >
+            {isUploading ? (
+              <>
+                <Upload className="size-3 animate-pulse" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <Pencil className="size-3" />
+                Edit Banner
+              </>
+            )}
+          </Button>
+
+          {/* Tooltip shown on hover */}
+          <div className="pointer-events-none absolute -bottom-10 right-0 transform translate-y-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="bg-black/80 text-white text-xs px-2 py-1 rounded shadow-sm whitespace-nowrap">
+              Max size 2MB · Recommended: 1200×400px
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Upload Progress Indicator */}

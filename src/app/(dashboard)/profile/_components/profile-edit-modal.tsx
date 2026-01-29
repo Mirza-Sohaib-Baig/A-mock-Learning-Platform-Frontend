@@ -173,7 +173,7 @@ export function ProfileEditModal({
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  JPG, PNG, WebP or GIF. Max size 2MB.
+                  JPG, PNG, WebP or GIF. Max size 2MB. Recommended: 400×400px
                 </p>
               </div>
             </div>
