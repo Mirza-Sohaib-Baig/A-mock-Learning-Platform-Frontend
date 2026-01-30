@@ -559,16 +559,17 @@ export function useDeleteBannerImage() {
 export function useDownloadUserData() {
   return useMutation({
     mutationFn: ProfileAPI.downloadUserData,
-    onSuccess: (blob) => {
+    onSuccess: (data) => {
+      // Extract pdfBase64 and filename from response
+      const { pdfBase64, filename } = data;
+      
       // Create download link and trigger download
-      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = 'my-portfolio.pdf';
+      link.href = `data:application/pdf;base64,${pdfBase64}`;
+      link.download = filename || 'account-data.pdf';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
     },
     onError: (error: any) => {
       console.error("Failed to download user data:", error);
