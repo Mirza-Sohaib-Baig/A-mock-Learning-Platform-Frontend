@@ -55,7 +55,6 @@ const formSchema = z.object({
   students: z.array(z.string()).optional(),
   coachIds: z.array(z.string()).optional(),
   level: z.string().optional(),
-  githubUrl: z.string().optional(),
   deliveryMode: z.string().optional(),
 });
 
@@ -90,7 +89,6 @@ export function EditCourseModal({
       students: [],
       coachIds: [],
       level: "",
-      githubUrl: "",
       deliveryMode: "",
     },
   });
@@ -183,7 +181,6 @@ export function EditCourseModal({
         students: enrolledStudentIds, // Use enrolled students
         coachIds: Array.isArray(coachIds) ? coachIds : [],
         level: fullCourseData.level || "",
-        githubUrl: fullCourseData.githubRepoUrl || "",
         deliveryMode: fullCourseData.deliveryMode || "",
       });
 
@@ -226,7 +223,6 @@ export function EditCourseModal({
       students: Array.isArray(data.students) ? data.students : [],
       coachIds: Array.isArray(data.coachIds) ? data.coachIds : [],
       level: data.level,
-      githubRepoUrl: data.githubUrl,
       deliveryMode: data.deliveryMode,
       imageUrl: imageUrl,
     };
@@ -794,27 +790,6 @@ export function EditCourseModal({
                   )}
                 />
               </div>
-            </div>
-
-            {/* URLs */}
-            <div className="grid grid-cols-2 gap-6">
-              <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
-                  GitHub URL
-                </Label>
-                <Controller
-                  name="githubUrl"
-                  control={control}
-                  render={({ field }) => (
-                    <Input
-                      placeholder="Enter GitHub URL"
-                      {...field}
-                      className="h-12 w-full border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors rounded-lg"
-                    />
-                  )}
-                />
-              </div>
-              <div /> {/* placeholder to keep grid spacing */}
             </div>
 
             {/* Course Image */}
