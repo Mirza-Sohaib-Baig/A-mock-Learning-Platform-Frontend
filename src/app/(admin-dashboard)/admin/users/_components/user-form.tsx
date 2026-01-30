@@ -141,15 +141,36 @@ export function UserFormFields({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <FormField
         control={form.control}
-        name="fullName"
+        name="firstName"
         render={({ field }) => (
           <FormItem className="w-full">
             <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
-              Full Name <span className="text-red-500">*</span>
+              First Name <span className="text-red-500">*</span>
             </FormLabel>
             <FormControl>
               <Input
-                placeholder="Enter full name"
+                placeholder="Enter first name"
+                {...field}
+                className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
+                disabled={isSubmitting}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="lastName"
+        render={({ field }) => (
+          <FormItem className="w-full">
+            <FormLabel className="text-sm font-medium text-[#333] dark:text-foreground">
+              Last Name <span className="text-red-500">*</span>
+            </FormLabel>
+            <FormControl>
+              <Input
+                placeholder="Enter last name"
                 {...field}
                 className="w-full border-[#E4E4E4] dark:border-border text-[#333] dark:text-foreground placeholder:text-[#989898] dark:placeholder:text-muted-foreground"
                 disabled={isSubmitting}

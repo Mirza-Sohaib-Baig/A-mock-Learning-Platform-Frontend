@@ -370,15 +370,10 @@ export class ProfileAPI {
   }
 
   // Data Management
-  static async downloadUserData(): Promise<Blob> {
+  static async downloadUserData(): Promise<{ pdfBase64: string; filename: string }> {
     try {
-      const response = await httpClient.get(`${BASE_URL}/download-data`, {
-        responseType: 'blob',
-        headers: {
-          'Accept': 'application/pdf',
-        },
-      });
-      return response.data;
+      const response = await httpClient.get(`${BASE_URL}/download-data`);
+      return response.data.data || response.data;
     } catch (error) {
       console.error("Error downloading user data:", error);
       throw error;

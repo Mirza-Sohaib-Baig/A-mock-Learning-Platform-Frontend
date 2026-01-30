@@ -4,7 +4,8 @@ import { InstructorsResponse, User } from "@/types/user";
 import { RolesApiService } from "./roles-api";
 
 export interface CreateUserRequest {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phoneNumber?: string;
   password: string;
@@ -15,7 +16,8 @@ export interface CreateUserRequest {
 }
 
 export interface UpdateUserRequest {
-  fullName?: string;
+  firstName?: string;
+  lastName?: string;
   email?: string;
   phoneNumber?: string;
   department?: string;

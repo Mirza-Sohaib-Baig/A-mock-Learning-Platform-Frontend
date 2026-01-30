@@ -41,7 +41,8 @@ export function EditUser({
   const form = useForm<UpdateUserFormData>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
-      fullName: "",
+      firstName: "",
+      lastName: "",
       email: "",
       phoneNumber: "",
       roleIds: [],
@@ -54,12 +55,20 @@ export function EditUser({
     if (user && open) {
       console.log("EditUser - Resetting form with user data:", user);
 
-      // Combine firstName and lastName into fullName
-      const fullName =
-        user?.fullName ||
-        user?.name ||
-        `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
-        "";
+      // Extract firstName and lastName separately
+      // If fullName exists, try to split it (fallback)
+      let firstName = user?.firstName || "";
+      let lastName = user?.lastName || "";
+
+      // If firstName/lastName are not available but fullName is, try to split it
+      if (!firstName && !lastName && (user?.fullName || user?.name)) {
+        const fullName = user?.fullName || user?.name || "";
+        const nameParts = fullName.trim().split(/\s+/);
+        if (nameParts.length > 0) {
+          firstName = nameParts[0];
+          lastName = nameParts.slice(1).join(" ") || "";
+        }
+      }
 
       // Determine roleIds from various possible sources
       let roleIds: string[] = [];
@@ -81,7 +90,8 @@ export function EditUser({
         : "";
 
       const formData = {
-        fullName: fullName,
+        firstName: firstName,
+        lastName: lastName,
         email: user?.email || "",
         phoneNumber: user?.phoneNumber || "",
         roleIds: roleIds,

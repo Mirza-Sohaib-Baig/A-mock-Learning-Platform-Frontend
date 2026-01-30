@@ -27,6 +27,7 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 // Organization Details Schema
 const organizationSchema = z.object({
@@ -343,20 +344,6 @@ export default function CreateOrganizationPage() {
     }
   };
 
-  // Handle Back button
-  const handleBack = () => {
-    if (activeTab === "admin") {
-      setActiveTab("organization");
-    } else {
-      router.push("/admin/organizations");
-    }
-  };
-
-  // Handle Cancel
-  const handleCancel = () => {
-    router.push("/admin/organizations");
-  };
-
   // Handle tab change
   const handleTabChange = (value: string) => {
     if (value === "admin" && !organizationCompleted) {
@@ -372,9 +359,11 @@ export default function CreateOrganizationPage() {
   return (
     <>
       <Header>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
+          <BackButton />
           <h1 className="font-semibold text-base text-foreground">Create New Organization</h1>
         </div>
+
       </Header>
 
       <div className="p-6 bg-white dark:bg-background min-h-[calc(100vh-57px)]">
@@ -437,7 +426,7 @@ export default function CreateOrganizationPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email">Primary Email Contact</Label>
                       <Input
                         id="email"
                         type="email"
@@ -798,10 +787,7 @@ export default function CreateOrganizationPage() {
 
           {/* Footer Buttons */}
           <div className="flex justify-end gap-3 mt-6">
-            <Button type="button" variant="outline" onClick={handleCancel} disabled={isSubmitting}>
-              Cancel
-            </Button>
-
+  
             {activeTab === "organization" && (
               <Button
                 type="button"
@@ -815,9 +801,6 @@ export default function CreateOrganizationPage() {
 
             {activeTab === "admin" && (
               <>
-                <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
-                  Back
-                </Button>
                 <Button
                   type="button"
                   onClick={adminForm.handleSubmit(handleAdminSubmit)}

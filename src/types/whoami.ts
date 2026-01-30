@@ -39,6 +39,8 @@ export interface WhoamiResponse {
   userId: string;
   email: string;
   username: string;
+  firstName?: string;
+  lastName?: string;
   roles: WhoamiRole[];
   userOrganizations: WhoamiUserOrganization[];
   timestamp: string;

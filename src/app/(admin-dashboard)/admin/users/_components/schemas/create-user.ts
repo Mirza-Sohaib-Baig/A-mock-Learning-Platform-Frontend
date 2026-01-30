@@ -4,7 +4,8 @@ const PHONE_ALLOWED_CHARS = /^[0-9+\-() ]+$/;
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
 const baseCreateUserSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
   email: z
     .string()
     .min(1, "Email is required")
@@ -30,7 +31,8 @@ export const getCreateUserSchema = (isSuperAdmin: boolean) =>
   isSuperAdmin ? superAdminCreateUserSchema : baseCreateUserSchema;
 
 export const updateUserSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
   email: z
     .string()
     .min(1, "Email is required")

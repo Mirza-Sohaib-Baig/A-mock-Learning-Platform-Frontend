@@ -13,8 +13,6 @@ import {
     BookOpen,
     Calendar,
     Clock,
-    Github,
-    Globe,
     Loader2,
     MessageSquare,
     User,
@@ -186,36 +184,6 @@ export default function CourseDetailsPage() {
                       <p className="text-gray-900">{course.pendingComments || 0}</p>
                     </div>
                   </div>
-                </div>
-                
-                <Separator />
-                
-                <div className="space-y-3">
-                  {course.bucketUrl && (
-                    <div className="flex items-center gap-3">
-                      <Globe className="h-4 w-4 text-gray-500" />
-                      <div>
-                        <p className="text-sm text-gray-500">Bucket URL</p>
-                        <a href={course.bucketUrl} target="_blank" rel="noopener noreferrer" 
-                           className="text-blue-600 hover:underline break-all">
-                          {course.bucketUrl}
-                        </a>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {course.githubRepoUrl && (
-                    <div className="flex items-center gap-3">
-                      <Github className="h-4 w-4 text-gray-500" />
-                      <div>
-                        <p className="text-sm text-gray-500">GitHub Repository</p>
-                        <a href={course.githubRepoUrl} target="_blank" rel="noopener noreferrer" 
-                           className="text-blue-600 hover:underline break-all">
-                          {course.githubRepoUrl}
-                        </a>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>

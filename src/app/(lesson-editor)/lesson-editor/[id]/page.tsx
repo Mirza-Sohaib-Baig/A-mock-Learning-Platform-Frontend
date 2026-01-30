@@ -36,6 +36,7 @@ import {
   uploadFile,
 } from "@/services/digital-ocean-api";
 import { toast } from "sonner";
+import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function CourseContentPage() {
   const router = useRouter();
@@ -104,42 +105,6 @@ export default function CourseContentPage() {
       setIsSaving(false);
     }
   };
-
-  // Function to handle back button - similar to Save & Exit
-  const handleBack = async () => {
-    // Check if there's any content to save (modules with lessons and files)
-    const hasContent = course?.manifest && 
-      course.manifest.modules && 
-      course.manifest.modules.length > 0 &&
-      course.manifest.modules.some((module: any) => 
-        module.lessons && module.lessons.length > 0 &&
-        module.lessons.some((lesson: any) => 
-          lesson.files && lesson.files.length > 0 &&
-          lesson.files.some((file: any) => 
-            file.title && file.title !== "" && file.path
-          )
-        )
-      );
-
-    // If there's content, save it first (like Save & Exit)
-    if (hasContent && course) {
-      setIsSaving(true);
-      try {
-        await updateCourse({ manifest: course.manifest });
-        toast.success("Course saved successfully");
-        // Navigate back after saving
-        router.push("/admin/courses");
-      } catch (error) {
-        console.error("Error saving course:", error);
-        toast.error("Failed to save course");
-        setIsSaving(false);
-      }
-    } else {
-      // No content, just navigate back (not disabled)
-      router.push("/admin/courses");
-    }
-  };
-
   // State for placeholder files and selected file
   const [placeholderFiles, setPlaceholderFiles] = useState<any[]>([]);
   const [selectedFile, setSelectedFile] = useState<{
@@ -2104,15 +2069,7 @@ export default function CourseContentPage() {
         <Header>
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleBack}
-                disabled={isSaving}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                <CircleChevronLeft className="h-4 w-4" />
-              </Button>
+              <BackButton />
               <div className="flex items-center gap-2">
                 <h5 className="font-semibold text-base text-black">
                   {course?.title || "Course Content"} - Content Editor
