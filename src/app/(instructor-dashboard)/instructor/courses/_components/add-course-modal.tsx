@@ -128,6 +128,8 @@ export function AddCourseModal({
     return `Please fill in: ${missing.join(", ")}`;
   };
 
+  const MAX_COURSE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per API spec
+
   // Handle AI Help button click
   const handleAIHelp = async () => {
     // Get current form values
@@ -149,8 +151,13 @@ export function AddCourseModal({
       return;
     }
 
+    if (imageFile && imageFile.size > MAX_COURSE_IMAGE_SIZE) {
+      toast.error(`Image is too large. Max size is ${MAX_COURSE_IMAGE_SIZE / (1024 * 1024)} MB.`);
+      return;
+    }
+
     try {
-      // First create the course to get a real course ID
+      const organizationId = user.userOrganizations?.[0]?.organizationId;
       const courseData = {
         title: currentValues.courseTitle.trim(),
         description: currentValues.courseDescription,
@@ -158,17 +165,16 @@ export function AddCourseModal({
           ? Number(currentValues.duration)
           : undefined,
         language: currentValues.language,
-        instructorId: user.userId, // Automatically assign to current instructor
+        instructorId: user.userId,
+        organizationId,
         level: currentValues.level,
         bucketUrl: currentValues.bucketUrl,
         githubRepoUrl: currentValues.githubUrl,
         deliveryMode: currentValues.deliveryMode,
-        imageUrl: undefined, // Will be handled separately if needed
+        imageFile: imageFile || undefined,
       };
 
-      console.log("Creating course with data:", courseData);
-
-      // Create the course first
+      // Create the course (with optional image via multipart)
       const response = await createCourseMutation.mutateAsync(courseData);
 
       if (response?.data?.courseId) {
@@ -218,10 +224,10 @@ export function AddCourseModal({
     }
   }, [open, reset]);
 
+  const MAX_COURSE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per API spec
+
   const onSubmit = async (data: FormData) => {
     setError(null);
-    const imageUrl: string | undefined = undefined;
-    const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
     // Ensure user is available
     if (!user?.userId) {
@@ -236,32 +242,11 @@ export function AddCourseModal({
       return;
     }
 
-    // Handle image upload if a file is selected
-    if (imageFile) {
-      if (imageFile.size && imageFile.size > MAX_VERCEL_FILE_SIZE) {
-        setError(
-          `Image is too large. Please upload a file under ${
-            MAX_VERCEL_FILE_SIZE / (1024 * 1024)
-          } MB.`
-        );
-        return;
-      }
-      // TODO: Uncomment this when we have the upload image endpoint
-
-      // const formData = new FormData();
-      // formData.append("file", imageFile);
-      // formData.append("bucketType", "course");
-      // const uploadResponse = await fetch("/api/uploadImage", {
-      //   method: "POST",
-      //   body: formData,
-      // });
-
-      // if (!uploadResponse.ok) {
-      //   throw new Error("Failed to upload image");
-      // }
-
-      // const uploadData = await uploadResponse.json();
-      // imageUrl = uploadData.url;
+    if (imageFile && imageFile.size > MAX_COURSE_IMAGE_SIZE) {
+      setError(
+        `Image is too large. Please upload a file under ${MAX_COURSE_IMAGE_SIZE / (1024 * 1024)} MB.`
+      );
+      return;
     }
 
     const courseData = {
@@ -269,14 +254,14 @@ export function AddCourseModal({
       description: data.courseDescription,
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
-      instructorId: user.userId, // Automatically assign to current instructor
-      organizationId: organizationId, // Add organization ID to payload
+      instructorId: user.userId,
+      organizationId,
       students: data.students || [],
       level: data.level,
       bucketUrl: data.bucketUrl,
       githubRepoUrl: data.githubUrl,
       deliveryMode: data.deliveryMode,
-      imageUrl: imageUrl,
+      imageFile: imageFile || undefined,
     };
 
     createCourseMutation.mutate(courseData);
@@ -627,9 +612,19 @@ export function AddCourseModal({
                   <input
                     id="course-image-upload-instructor"
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null;
+                      const MAX_MB = 5;
+                      const maxBytes = MAX_MB * 1024 * 1024;
+                      if (file && file.size > maxBytes) {
+                        setError(`Image must be 5 MB or smaller. Selected file is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
+                        setImageFile(null);
+                        setImagePreview(null);
+                        e.target.value = "";
+                        return;
+                      }
+                      setError(null);
                       setImageFile(file);
                       if (file) {
                         setImagePreview(URL.createObjectURL(file));
@@ -664,8 +659,8 @@ export function AddCourseModal({
                   </div>
                 )}
               </div>
-              <span className="text-xs text-gray-500 mt-2">
-                For best results, use an image with a 16:9 aspect ratio.
+              <span className="text-xs text-gray-500 mt-2 block">
+                For best results, use an image with a 16:9 aspect ratio. Max supported size: 5 MB.
               </span>
             </div>
           </div>

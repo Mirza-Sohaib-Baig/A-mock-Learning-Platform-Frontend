@@ -107,11 +107,11 @@ export default function CourseDetailsPage() {
               <CardContent className="space-y-4">
                 <div className="flex items-start gap-4">
                   <div className="w-32 h-20 bg-blue-100 rounded-lg flex items-center justify-center overflow-hidden">
-                    {course.imageUrl ? (
-                      <img src={course.imageUrl} alt={course.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <BookOpen className="h-10 w-10 text-blue-600" />
-                    )}
+                    <img
+                      src={course.imageUrl || "/images/course-fallback-books.png"}
+                      alt={course.title}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   <div className="flex-1">
                     <h3 className="text-xl font-semibold text-gray-900">{course.title}</h3>
