@@ -22,7 +22,7 @@ export function MetricCard({
   return (
     <div className={cn("relative w-full", className)}>
       <div
-        className="w-full h-[90px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm"
+        className="w-full h-[110px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm"
         style={{ backgroundColor }}
       >
         <div

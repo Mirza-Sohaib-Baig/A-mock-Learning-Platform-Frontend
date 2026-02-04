@@ -1,64 +1,114 @@
-// Admin Dashboard Types - Updated to match new v2 API response structure
+// Admin Dashboard Types - Updated to match Superadmin Dashboard API response structure
 
-// Key Metrics from new API
-export interface KeyMetrics {
-  totalUsers: number;
-  totalCourses: number;
-  topCompletionCategory: {
-    courseName: string;
-    completionPercentage: number;
-  };
-  mostEnrolledCourse: {
-    courseName: string;
-    enrollmentCount: number;
-  };
-  topCompletedCourse: {
-    courseName: string;
-    completedUsers: number;
-    totalEnrolledUsers: number;
-    completionRatio: number;
-  };
+// Total Customers from Superadmin API
+export interface TotalCustomers {
+  total: number;
+  active: number;
+  inactive: number;
 }
 
-// Course Popularity from new API
-export interface CoursePopularityItem {
+// Total Users from Superadmin API
+export interface TotalUsers {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
+// Top Course from Superadmin API
+export interface TopCourse {
+  courseId: string;
+  title: string;
+  learnersCount: number;
+  organizationId: string | null;
+  organizationName: string | null;
+}
+
+// Total Enrolled Courses from Superadmin API
+export interface TotalEnrolledCourses {
+  totalEnrollments: number;
+  topCourses: TopCourse[];
+}
+
+// Course Popularity Visualization from Superadmin API
+export interface CoursePopularityVisualizationItem {
+  courseId: string;
   courseName: string;
   learnersEnrolled: number;
+  organizationId: string | null;
+  organizationName: string | null;
 }
 
-export interface CoursePopularityData {
-  courses: CoursePopularityItem[];
+export interface CoursePopularityVisualization {
+  courses: CoursePopularityVisualizationItem[];
   filterPeriod: string;
 }
 
-// Recent Courses from new API
-export interface RecentCourse {
-  courseName: string;
-  enrolledLearners: number;
-  createdAt: string;
-  status: string;
+// Admin V3 Dashboard Types
+export interface TotalLearners {
+  total: number;
+  active: number;
+  inactive: number;
 }
 
-export interface RecentCoursesData {
-  courses: RecentCourse[];
+export interface TotalCourses {
+  total: number;
 }
 
-// Popular Courses from new API
-export interface PopularCourse {
-  courseName: string;
+export interface AdminTopCourse {
+  courseId: string;
+  title: string;
   learnersEnrolled: number;
+  rank: number;
 }
 
-export interface PopularCoursesData {
-  courses: PopularCourse[];
+export interface AdminTotalEnrolledCourses {
+  totalEnrollments: number;
+  topCourses: AdminTopCourse[];
 }
 
-// Main Dashboard Data from new API
+export interface TotalInstructors {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
+export interface TotalCoach {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
+export interface TotalCase {
+  total: number;
+  unresolved: number;
+}
+
+// Admin V3 Dashboard Data
+export interface AdminV3DashboardData {
+  totalLearners: TotalLearners;
+  totalCourses: TotalCourses;
+  totalEnrolledCourses: AdminTotalEnrolledCourses;
+  totalInstructors: TotalInstructors;
+  totalCoach: TotalCoach;
+  totalCase: TotalCase;
+}
+
+// Main Dashboard Data from Superadmin API
 export interface AdminDashboardData {
-  keyMetrics: KeyMetrics;
-  coursePopularity: CoursePopularityData;
-  recentCourses: RecentCoursesData;
-  popularCourses: PopularCoursesData;
+  totalCustomers?: TotalCustomers;
+  totalUsers?: TotalUsers;
+  totalEnrolledCourses?: TotalEnrolledCourses;
+  coursePopularityVisualization?: CoursePopularityVisualization;
+  // Admin V3 fields
+  totalLearners?: TotalLearners;
+  totalCourses?: TotalCourses;
+  totalInstructors?: TotalInstructors;
+  totalCoach?: TotalCoach;
+  totalCase?: TotalCase;
+  // Legacy fields for backward compatibility
+  keyMetrics?: any;
+  coursePopularity?: any;
+  recentCourses?: any;
 }
 
 // API Response wrappers
@@ -67,6 +117,17 @@ export interface AdminDashboardResponse {
   status: string;
   message: string;
   data: AdminDashboardData;
+}
+
+// For backward compatibility - keeping CoursePopularityData for chart component
+export interface CoursePopularityItem {
+  courseName: string;
+  learnersEnrolled: number;
+}
+
+export interface CoursePopularityData {
+  courses: CoursePopularityItem[];
+  filterPeriod: string;
 }
 
 export interface CoursePopularityResponse {

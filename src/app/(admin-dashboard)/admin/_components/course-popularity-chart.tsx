@@ -3,91 +3,50 @@
 import { adminDashboardApi } from "@/services/admin-dashboard-api";
 import { CoursePopularityData } from "@/types/admin-dashboard";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { Dropdown, type DropdownOption } from "./dropdown";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from "recharts";
 
-const timeOptions: DropdownOption[] = [
-  { label: "This Month", value: "thismonth" },
-  { label: "Last Month", value: "lastmonth" },
-  { label: "This Year", value: "thisyear" },
-  { label: "Last Year", value: "lastyear" },
-  { label: "3 Months", value: "3months" },
-  { label: "6 Months", value: "6months" },
-  { label: "12 Months", value: "12months" },
-  { label: "All Time", value: "alltime" },
-];
-
-// Color palette for courses
-const colors = ["#1A59C5", "#9333EA", "#FC9F09", "#1CD00C", "#16B4A2", "#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4", "#FFEAA7"];
 
 interface CoursePopularityChartProps {
   data: CoursePopularityData;
+  organizationId?: string;
+  isAdmin?: boolean; // Flag to determine if user is admin (not superadmin)
 }
 
-export function CoursePopularityChart({ data: initialData }: CoursePopularityChartProps) {
-  const [selectedPeriod, setSelectedPeriod] = useState("alltime");
+export function CoursePopularityChart({ data: initialData, organizationId, isAdmin }: CoursePopularityChartProps) {
+  // Always use "alltime" period - no dropdown needed
+  const selectedPeriod = "alltime";
 
-  // Fetch filtered data when period changes
+  // Fetch filtered data when organization changes (only for superadmin)
+  // For admin, use the data passed directly (no API call needed)
   const { data: filteredData, isLoading } = useQuery({
-    queryKey: ['course-popularity', selectedPeriod],
+    queryKey: ['course-popularity', selectedPeriod, organizationId, isAdmin],
     queryFn: async () => {
-      // Convert period to API parameters
-      const now = new Date();
-      let params: any = {};
+      // For all time, don't send any date parameters
+      const params: any = {
+        isAdmin: isAdmin === true // Pass the actual isAdmin value
+      };
       
-      switch (selectedPeriod) {
-        case "alltime":
-          // For all time, don't send any date parameters
-          break;
-        case "thismonth":
-          // Use month parameter for current month
-          const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-          params.month = currentMonth;
-          break;
-        case "lastmonth":
-          // Use month parameter for last month
-          const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-          const lastMonthStr = lastMonth.getFullYear() + '-' + String(lastMonth.getMonth() + 1).padStart(2, '0');
-          params.month = lastMonthStr;
-          break;
-        case "thisyear":
-          // Use year parameter for current year
-          params.year = now.getFullYear().toString();
-          break;
-        case "lastyear":
-          // Use year parameter for last year
-          params.year = (now.getFullYear() - 1).toString();
-          break;
-        case "3months":
-          const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
-          params.startDate = threeMonthsAgo.toISOString().split('T')[0];
-          params.endDate = now.toISOString().split('T')[0];
-          break;
-        case "6months":
-          const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
-          params.startDate = sixMonthsAgo.toISOString().split('T')[0];
-          params.endDate = now.toISOString().split('T')[0];
-          break;
-        case "12months":
-          const twelveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 12, now.getDate());
-          params.startDate = twelveMonthsAgo.toISOString().split('T')[0];
-          params.endDate = now.toISOString().split('T')[0];
-          break;
+      // Add organizationId if provided and not "all"
+      if (organizationId && organizationId !== "all") {
+        params.organizationId = organizationId;
       }
       
-      // Always call the API to get fresh data
-      console.log('Course Popularity API Call:', { selectedPeriod, params });
+      // Call the API to get fresh data (only for superadmin)
+      console.log('Course Popularity API Call:', { selectedPeriod, params, isAdmin });
       return await adminDashboardApi.getCoursePopularity(params);
     },
+    enabled: !isAdmin, // Only fetch if not admin (admin uses initialData)
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Transform API data to chart format
-  const chartData = (filteredData?.courses || []).map((course, index) => ({
-    name: course.courseName,
-    value: course.learnersEnrolled,
-    color: colors[index % colors.length]
+  // For admin, use initialData directly; for superadmin, use filteredData
+  const dataToUse = isAdmin ? initialData : (filteredData || initialData);
+
+  // Transform API data to chart format for bar chart
+  const chartData = (dataToUse?.courses || []).map((course) => ({
+    name: course.courseName.length > 20 ? course.courseName.substring(0, 20) + '...' : course.courseName,
+    fullName: course.courseName,
+    learnersEnrolled: course.learnersEnrolled
   }));
 
   return (
@@ -96,11 +55,6 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
         <h2 className="text-black dark:text-foreground font-semibold text-sm">
           Course Popularity & Trends
         </h2>
-        <Dropdown
-          options={timeOptions}
-          defaultValue="alltime"
-          onSelect={setSelectedPeriod}
-        />
       </div>
 
       <div className="w-full rounded-[10px] border border-[#E4E4E4] dark:border-border bg-white dark:bg-card p-6">
@@ -109,61 +63,44 @@ export function CoursePopularityChart({ data: initialData }: CoursePopularityCha
             <div className="text-gray-500 dark:text-muted-foreground">Loading chart data...</div>
           </div>
         ) : chartData.length > 0 ? (
-          <div className="flex flex-col lg:flex-row items-center gap-8">
-            {/* Chart Container */}
-            <div className="relative flex-shrink-0">
-              <div className="w-[200px] h-[200px] lg:w-[180px] lg:h-[180px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={chartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={0}
-                      dataKey="value"
-                      strokeWidth={0}
-                    >
-                      {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-
-                {/* Center Text */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-black dark:text-foreground text-2xl font-semibold">{chartData.length}</div>
-                  <div className="text-gray-500 dark:text-muted-foreground text-xs font-medium">Courses</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Separator line on large screens */}
-            <div className="hidden lg:block w-px h-24 bg-gray-200 dark:bg-border"></div>
-
-            {/* Legend */}
-            <div className="flex-1 w-full">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {chartData.map((item, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <div
-                      className="w-3 h-3 rounded flex-shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-black dark:text-foreground text-sm font-medium truncate">
-                        {item.name}
-                      </div>
-                      <div className="text-gray-500 dark:text-muted-foreground text-xs">
-                        {item.value} Learner{item.value !== 1 ? "s" : ""}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="w-full">
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E4E4E4" />
+                <XAxis 
+                  dataKey="name" 
+                  angle={-45}
+                  textAnchor="end"
+                  height={100}
+                  tick={{ fontSize: 12 }}
+                  stroke="#666"
+                />
+                <YAxis 
+                  tick={{ fontSize: 12 }}
+                  stroke="#666"
+                />
+                <Tooltip 
+                  formatter={(value: number) => [`${value} Learners`, 'Learners Enrolled']}
+                  labelFormatter={(label) => {
+                    const fullCourse = chartData.find(c => c.name === label || c.name.startsWith(label));
+                    return fullCourse?.fullName || label;
+                  }}
+                  contentStyle={{
+                    backgroundColor: 'white',
+                    border: '1px solid #E4E4E4',
+                    borderRadius: '8px',
+                    padding: '8px'
+                  }}
+                />
+                <Legend />
+                <Bar 
+                  dataKey="learnersEnrolled" 
+                  fill="#1A59C5"
+                  radius={[8, 8, 0, 0]}
+                  name="Learners Enrolled"
+                />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         ) : (
           <div className="flex items-center justify-center h-48">
