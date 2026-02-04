@@ -1,12 +1,33 @@
-import { FileCheck, GraduationCap, UserCheck } from "lucide-react";
+"use client";
 
-export function OverviewCards() {
+import { FileCheck, GraduationCap, UserCheck, Users } from "lucide-react";
+import { InstructorDashboardData } from "@/types/instructor-dashboard";
+
+interface OverviewCardsProps {
+  data?: InstructorDashboardData;
+  isLoading?: boolean;
+}
+
+export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
+  // Format number for display
+  const formatNumber = (num: number | undefined | null): string => {
+    if (num === undefined || num === null || isNaN(num)) {
+      return '0';
+    }
+    return num.toLocaleString();
+  };
+
+  const totalAssignedCourses = data?.totalAssignedCourses?.total ?? 0;
+  const totalStudentsTaught = data?.totalStudentsTaught?.total ?? 0;
+  const activeLearners = data?.activeLearners?.total ?? 0;
+  const assignedEvents = data?.assignedEvents?.total ?? 0;
+
   return (
     <div>
       <h3 className="text-lg lg:text-xl font-semibold mb-3 lg:mb-4">
-        Overview
+        Key Metrics
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {/* Total Assigned Courses */}
         <div className="flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4">
           <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-blue-700 rounded-lg mr-3 lg:mr-4">
@@ -17,22 +38,11 @@ export function OverviewCards() {
               Total Assigned Courses
             </span>
             <span className="text-base lg:text-lg font-bold text-foreground">
-              5 Courses
-            </span>
-          </div>
-        </div>
-
-        {/* Currently Assigned Students */}
-        <div className="flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4">
-          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
-            <UserCheck className="w-4 h-4 lg:w-6 lg:h-6 text-white" />
-          </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs lg:text-sm text-muted-foreground">
-              Currently Assigned Students
-            </span>
-            <span className="text-base lg:text-lg font-bold text-foreground">
-              60
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                `${formatNumber(totalAssignedCourses)} ${totalAssignedCourses === 1 ? 'Course' : 'Courses'}`
+              )}
             </span>
           </div>
         </div>
@@ -47,7 +57,49 @@ export function OverviewCards() {
               Total Students Taught
             </span>
             <span className="text-base lg:text-lg font-bold text-foreground">
-              100
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(totalStudentsTaught)
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* Active Learners */}
+        <div className="flex items-center bg-purple-50 dark:bg-purple-950 rounded-xl p-3 lg:p-4">
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-purple-600 rounded-lg mr-3 lg:mr-4">
+            <Users className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+          </div>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Active Learners
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(activeLearners)
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* Assigned Events */}
+        <div className="flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4">
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
+            <UserCheck className="w-4 h-4 lg:w-6 lg:h-6 text-white" />
+          </div>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Assigned Events
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(assignedEvents)
+              )}
             </span>
           </div>
         </div>

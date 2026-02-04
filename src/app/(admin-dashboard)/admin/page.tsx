@@ -124,7 +124,7 @@ export default function Admin() {
         </Header>
 
         <div className="w-full min-h-screen bg-white dark:bg-background">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="p-3 sm:p-4 lg:p-6">
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-6 w-6 animate-spin text-gray-600 dark:text-muted-foreground" />
@@ -154,7 +154,7 @@ export default function Admin() {
         </Header>
 
         <div className="w-full min-h-screen bg-white dark:bg-background">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="p-3 sm:p-4 lg:p-6">
             <Alert variant="destructive">
               <AlertDescription>
                 Failed to load dashboard data: {error.message}
@@ -338,7 +338,7 @@ export default function Admin() {
       </Header>
 
       <div className="w-full min-h-screen bg-white dark:bg-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="p-3 sm:p-4 lg:p-6">
           <div className="space-y-6">
             {/* Organization Filter Dropdown - Only for Superadmin */}
             {isSuperadmin && (
