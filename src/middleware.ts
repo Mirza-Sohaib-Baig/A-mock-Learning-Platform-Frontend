@@ -5,10 +5,11 @@ import { NextResponse } from "next/server";
  * Protected routes mapped to required dashboard permissions
  * Permission-based access control (not role-based)
  * 
- * Route mappings (only 4 main dashboard routes):
+ * Route mappings (5 main dashboard routes):
  * - /superadmin → dashboard.superadmin.view (may redirect to /admin - same UI)
  * - /admin → dashboard.admin.view OR dashboard.superadmin.view (both can access)
  * - /instructor → dashboard.instructor.view
+ * - /coach → dashboard.coach.view
  * - /home → dashboard.learner.view
  * 
  * Note: Actual permission checking is done on the frontend since we can't
@@ -20,7 +21,8 @@ const protectedRoutes = {
   "/admin": ["dashboard.admin.view", "dashboard.superadmin.view"],
   "/instructor": ["dashboard.instructor.view"],
   "/instructor/dashboard": ["dashboard.instructor.view"], // Legacy route, redirects to /instructor
-  "/home": ["dashboard.learner.view", "dashboard.coach.view"],
+  "/coach": ["dashboard.coach.view"],
+  "/home": ["dashboard.learner.view"],
   "/profile": [
     "dashboard.superadmin.view",
     "dashboard.admin.view",

@@ -79,7 +79,7 @@ export function isSuperadmin(userPermissions: string[]): boolean {
  * 1. dashboard.superadmin.view → /admin (superadmin uses same admin dashboard)
  * 2. dashboard.admin.view → /admin
  * 3. dashboard.instructor.view → /instructor
- * 4. dashboard.coach.view → /home (coach uses learner dashboard)
+ * 4. dashboard.coach.view → /coach (coach dashboard)
  * 5. dashboard.learner.view → /home
  * 
  * @param userPermissions - Array of user permissions
@@ -99,7 +99,7 @@ export function getDashboardRoute(userPermissions: string[]): string | null {
     return "/instructor";
   }
   if (userPermissions.includes(Permission.DASHBOARD_COACH_VIEW)) {
-    return "/home"; // Coach uses learner dashboard
+    return "/coach"; // Coach dashboard
   }
   if (userPermissions.includes(Permission.DASHBOARD_LEARNER_VIEW)) {
     return "/home";
