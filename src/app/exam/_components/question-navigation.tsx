@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Question } from "@/hooks/use-exam-state";
 import { cn } from "@/lib/utils";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 interface QuestionNavigationProps {
   questions: Question[];
@@ -24,23 +24,35 @@ export const QuestionNavigation = memo<QuestionNavigationProps>(
     hideTimer = false,
   }) => {
     const [timeLeft, setTimeLeft] = useState(timeRemaining);
+    // Only fire onTimeExpired when we've counted down to 0 from a positive value (not on initial load with 0)
+    const hasTriggeredExpired = useRef(false);
+    const hadPositiveTime = useRef(timeRemaining > 0);
 
     // Update timeLeft when timeRemaining prop changes
     useEffect(() => {
       setTimeLeft(timeRemaining);
+      if (timeRemaining > 0) hadPositiveTime.current = true;
     }, [timeRemaining]);
 
-    // Timer countdown logic
+    // Timer countdown logic: do NOT call onTimeExpired when initially mounted with timeLeft <= 0
+    // (e.g. 1-min exam when backend returns 0). Only call when countdown actually reaches 0.
     useEffect(() => {
       if (timeLeft <= 0) {
-        onTimeExpired?.();
+        // Only trigger if we had positive time and counted down (not initial load with 0)
+        if (hadPositiveTime.current && onTimeExpired && !hasTriggeredExpired.current) {
+          hasTriggeredExpired.current = true;
+          onTimeExpired();
+        }
         return;
       }
 
       const timer = setInterval(() => {
         setTimeLeft((prev) => {
           if (prev <= 1) {
-            onTimeExpired?.();
+            if (onTimeExpired && !hasTriggeredExpired.current) {
+              hasTriggeredExpired.current = true;
+              onTimeExpired();
+            }
             return 0;
           }
           return prev - 1;
