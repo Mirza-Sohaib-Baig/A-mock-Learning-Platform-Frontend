@@ -2,6 +2,7 @@ import { CreateUserRequest, UpdateUserRequest, UsersApiService } from "@/service
 import { Instructor } from "@/types/user";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
 
 interface UseUsersOptions {
   page?: number;
@@ -20,6 +21,7 @@ interface UseUsersOptions {
 
 export function useUsers(options: UseUsersOptions = {}) {
   const queryClient = useQueryClient();
+  const { fetchUser } = useAuth();
 
   // Normalize options to always include pagination with defaults
   // This ensures we always make a paginated request and prevents duplicate queries
@@ -72,9 +74,10 @@ export function useUsers(options: UseUsersOptions = {}) {
 
   const createUserMutation = useMutation({
     mutationFn: (data: CreateUserRequest) => UsersApiService.createUser(data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("User created successfully");
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      await fetchUser();
     },
     onError: (error: any) => {
       console.error("Failed to create user:", error);
@@ -93,9 +96,10 @@ export function useUsers(options: UseUsersOptions = {}) {
   const updateUserMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateUserRequest }) =>
       UsersApiService.updateUser(id, data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("User updated successfully");
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      await fetchUser();
     },
     onError: (error) => {
       console.error("Failed to update user:", error);
