@@ -93,7 +93,7 @@ export function InstructorStatisticsTable({ data, isLoading }: InstructorStatist
                   Organization
                 </th>
                 <th className="text-right py-3 px-4 text-sm font-semibold text-foreground">
-                  Students Taught
+                  Total Students Completed
                 </th>
                 <th className="text-right py-3 px-4 text-sm font-semibold text-foreground">
                   Assigned Courses
