@@ -43,6 +43,21 @@ export interface CoursePopularityVisualization {
   filterPeriod: string;
 }
 
+// Instructor Statistics from Superadmin API
+export interface InstructorStatistic {
+  instructorId: string;
+  instructorName: string;
+  organizationName: string | null;
+  totalStudentsTaught: number;
+  totalAssignedCourses: number;
+  activeLearners: number;
+}
+
+export interface InstructorStatistics {
+  total: number;
+  instructors: InstructorStatistic[];
+}
+
 // Admin V3 Dashboard Types
 export interface TotalLearners {
   total: number;
@@ -98,6 +113,7 @@ export interface AdminDashboardData {
   totalCustomers?: TotalCustomers;
   totalUsers?: TotalUsers;
   totalEnrolledCourses?: TotalEnrolledCourses;
+  instructorStatistics?: InstructorStatistics;
   coursePopularityVisualization?: CoursePopularityVisualization;
   // Admin V3 fields
   totalLearners?: TotalLearners;

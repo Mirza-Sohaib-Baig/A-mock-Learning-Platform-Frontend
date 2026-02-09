@@ -36,6 +36,7 @@ export interface Course {
   instructorName?: string;
   enrollmentCount?: number;
   organizationId?: string;
+  organizationName?: string;
   isInstructorLed?: boolean;
   createdAt?: string;
   // Enrolled students data

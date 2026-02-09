@@ -22,6 +22,7 @@ import { Dropdown, type DropdownOption } from "./_components/dropdown";
 import { MetricCard } from "./_components/metric-card";
 import { MetricCardWithBreakdown } from "./_components/metric-card-with-breakdown";
 import { RecentCoursesTable } from "./_components/recent-courses-table";
+import { InstructorStatisticsTable } from "./_components/instructor-statistics-table";
 
 /** Capitalize first letter (title case for a single word) */
 function toTitleCase(str: string | undefined): string {
@@ -222,6 +223,14 @@ export default function Admin() {
     filterPeriod: "All time"
   };
 
+  const instructorStatistics = isSuperadmin ? (dashboardData?.instructorStatistics || {
+    total: 0,
+    instructors: []
+  }) : {
+    total: 0,
+    instructors: []
+  };
+
   // Admin V3 structure (ONLY if isAdmin is true)
   const totalLearners = isAdmin ? (dashboardData?.totalLearners || {
     total: 0,
@@ -355,6 +364,7 @@ export default function Admin() {
                   ) : (
                     <Dropdown
                       options={organizationOptions}
+                      value={selectedOrganizationId}
                       defaultValue="all"
                       onSelect={setSelectedOrganizationId}
                       placeholder="Select organization"
@@ -540,6 +550,14 @@ export default function Admin() {
 
               {/* Total Enrolled Courses */}
               <RecentCoursesTable courses={enrolledCourses.courses} />
+
+              {/* Instructor Statistics - Only for Superadmin */}
+              {isSuperadmin && (
+                <InstructorStatisticsTable 
+                  data={instructorStatistics} 
+                  isLoading={isLoading}
+                />
+              )}
             </div>
           </div>
         </div>
