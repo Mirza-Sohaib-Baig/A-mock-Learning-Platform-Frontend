@@ -117,7 +117,15 @@ interface TimeslotsSectionProps {
 const createTimeslotSchema = z.object({
   date: z.string().min(1, "Date is required"),
   startTime: z.string().min(1, "Start time is required"),
-  maxCapacity: z.number().min(1, "Capacity must be at least 1"),
+  maxCapacity: z.preprocess(
+    (val) =>
+      val === "" || val === undefined
+        ? undefined
+        : (isNaN(Number(val)) ? undefined : Number(val)),
+    z
+      .number({ invalid_type_error: "Max capacity is required" })
+      .min(1, "Max capacity must be at least 1")
+  ),
   status: z.string().optional(),
 });
 
@@ -273,7 +281,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
     defaultValues: {
       date: "",
       startTime: "",
-      maxCapacity: 30,
+      maxCapacity: "" as unknown as number,
       status: "available",
     },
   });
@@ -347,7 +355,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
     resolver: zodResolver(createTimeslotSchema),
     defaultValues: {
       startTime: "",
-      maxCapacity: 30,
+      maxCapacity: "" as unknown as number,
       status: "available",
     },
   });
@@ -800,7 +808,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                       )}
                     </div>
                   </div>
-                  <FormField
+                    <FormField
                     control={createForm.control}
                     name="maxCapacity"
                     render={({ field }) => (
@@ -809,10 +817,18 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                         <FormControl>
                           <Input
                             type="number"
+                            min={0}
                             {...field}
-                            onChange={(e) =>
-                              field.onChange(parseInt(e.target.value))
-                            }
+                            value={field.value === undefined || field.value === "" ? "" : field.value}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === "") {
+                                field.onChange("" as unknown as number);
+                                return;
+                              }
+                              const n = parseInt(raw, 10);
+                              field.onChange(isNaN(n) ? ("" as unknown as number) : n);
+                            }}
                           />
                         </FormControl>
                         <FormMessage />
@@ -822,7 +838,18 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                   <DialogFooter>
                     <Button
                       type="submit"
-                      disabled={createTimeslotMutation.isPending || !examDuration}
+                      disabled={
+                        createTimeslotMutation.isPending ||
+                        !examDuration ||
+                        (() => {
+                          const v = createForm.watch("maxCapacity");
+                          return (
+                            v === "" ||
+                            v === undefined ||
+                            (typeof v === "number" && v < 1)
+                          );
+                        })()
+                      }
                     >
                       {createTimeslotMutation.isPending
                         ? "Creating..."
