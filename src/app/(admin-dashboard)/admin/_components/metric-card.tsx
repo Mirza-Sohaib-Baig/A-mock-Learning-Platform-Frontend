@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import Link from "next/link";
 
 interface MetricCardProps {
   title: string;
@@ -9,6 +10,7 @@ interface MetricCardProps {
   backgroundColor: string;
   iconBackgroundColor: string;
   className?: string;
+  href?: string;
 }
 
 export function MetricCard({
@@ -18,13 +20,16 @@ export function MetricCard({
   backgroundColor,
   iconBackgroundColor,
   className,
+  href,
 }: MetricCardProps) {
-  return (
-    <div className={cn("relative w-full", className)}>
-      <div
-        className="w-full h-[110px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm"
-        style={{ backgroundColor }}
-      >
+  const content = (
+    <div
+      className={cn(
+        "w-full h-[110px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm",
+        href && "cursor-pointer hover:opacity-90 transition-opacity"
+      )}
+      style={{ backgroundColor }}
+    >
         <div
           className="w-[50px] h-[50px] rounded-[12px] flex items-center justify-center flex-shrink-0"
           style={{ backgroundColor: iconBackgroundColor }}
@@ -59,6 +64,21 @@ export function MetricCard({
           </div>
         </div>
       </div>
+  );
+
+  if (href) {
+    return (
+      <div className={cn("relative w-full", className)}>
+        <Link href={href} className="block">
+          {content}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("relative w-full", className)}>
+      {content}
     </div>
   );
 }

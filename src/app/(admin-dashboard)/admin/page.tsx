@@ -424,6 +424,7 @@ export default function Admin() {
                       backgroundColor="#E9EFF3"
                       iconBackgroundColor="#1A59C5"
                       formatNumber={formatNumber}
+                      href="/admin/organizations"
                     />
                     <MetricCardWithBreakdown
                       title="Total Users"
@@ -434,6 +435,7 @@ export default function Admin() {
                       backgroundColor="#FFF6E7"
                       iconBackgroundColor="#FC9F09"
                       formatNumber={formatNumber}
+                      href="/admin/users"
                     />
                     <MetricCard
                       title="Total Enrolled Courses"
@@ -441,6 +443,7 @@ export default function Admin() {
                       icon={<DocumentCompletedIcon />}
                       backgroundColor="#E3F8F5"
                       iconBackgroundColor="#16B4A2"
+                      href="/admin/courses"
                     />
                   </>
                 ) : isAdmin ? (
@@ -456,6 +459,7 @@ export default function Admin() {
                       iconBackgroundColor="#1A59C5"
                       formatNumber={formatNumber}
                       activeLabel="Active (last 30 days)"
+                      href="/admin/users"
                     />
                     <MetricCard
                       title="Total Courses"
@@ -463,6 +467,7 @@ export default function Admin() {
                       icon={<DocumentsIcon />}
                       backgroundColor="#FFF6E7"
                       iconBackgroundColor="#FC9F09"
+                      href="/admin/courses"
                     />
                     <MetricCard
                       title="Total Enrolled Courses"
@@ -470,6 +475,7 @@ export default function Admin() {
                       icon={<DocumentCompletedIcon />}
                       backgroundColor="#E3F8F5"
                       iconBackgroundColor="#16B4A2"
+                      href="/admin/courses"
                     />
                     <MetricCardWithBreakdown
                       title="Total Instructors"
@@ -480,6 +486,7 @@ export default function Admin() {
                       backgroundColor="#E9EFF3"
                       iconBackgroundColor="#1A59C5"
                       formatNumber={formatNumber}
+                      href="/admin/users"
                     />
                     <MetricCardWithBreakdown
                       title="Total Coaches"
@@ -490,6 +497,7 @@ export default function Admin() {
                       backgroundColor="#FFF6E7"
                       iconBackgroundColor="#FC9F09"
                       formatNumber={formatNumber}
+                      href="/admin/users"
                     />
                     <MetricCardWithBreakdown
                       title="Total Cases"
@@ -502,6 +510,7 @@ export default function Admin() {
                       backgroundColor="#E3F8F5"
                       iconBackgroundColor="#16B4A2"
                       formatNumber={formatNumber}
+                      href="/admin/cases"
                     />
                   </>
                 ) : (

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
+import Link from "next/link";
 
 interface MetricCardWithBreakdownProps {
   title: string;
@@ -13,6 +14,7 @@ interface MetricCardWithBreakdownProps {
   formatNumber: (num: number) => string;
   activeLabel?: string;
   inactiveLabel?: string;
+  href?: string;
 }
 
 export function MetricCardWithBreakdown({
@@ -27,13 +29,16 @@ export function MetricCardWithBreakdown({
   formatNumber,
   activeLabel = "Active",
   inactiveLabel = "Inactive",
+  href,
 }: MetricCardWithBreakdownProps) {
-  return (
-    <div className={cn("relative w-full", className)}>
-      <div
-        className="w-full h-[110px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm"
-        style={{ backgroundColor }}
-      >
+  const content = (
+    <div
+      className={cn(
+        "w-full h-[110px] rounded-[12px] flex items-center px-6 gap-5 shadow-sm",
+        href && "cursor-pointer hover:opacity-90 transition-opacity"
+      )}
+      style={{ backgroundColor }}
+    >
         <div
           className="w-[50px] h-[50px] rounded-[12px] flex items-center justify-center flex-shrink-0"
           style={{ backgroundColor: iconBackgroundColor }}
@@ -58,6 +63,21 @@ export function MetricCardWithBreakdown({
           </div>
         </div>
       </div>
+  );
+
+  if (href) {
+    return (
+      <div className={cn("relative w-full", className)}>
+        <Link href={href} className="block">
+          {content}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("relative w-full", className)}>
+      {content}
     </div>
   );
 }
