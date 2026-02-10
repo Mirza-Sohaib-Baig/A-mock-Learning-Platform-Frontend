@@ -132,7 +132,7 @@ const generateTimeslotsSchema = z.object({
   endDate: z.string().min(1, "End date is required"),
   startTime: z.string().min(1, "Start time is required"),
   endTime: z.string().min(1, "End time is required"),
-  breakTime: z.number().min(0, "Break time cannot be negative"),
+  breakTime: z.number().min(0, "Break time cannot be negative").optional(),
   maxCapacity: z.number().min(1, "Capacity must be at least 1"),
   daysOfWeek: z.array(z.number()).min(1, "Select at least one day"),
 });
@@ -261,7 +261,7 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
         .slice(0, 10),
       startTime: "09:00",
       endTime: "17:00",
-      breakTime: 15,
+      breakTime: 0,
       maxCapacity: 30,
       daysOfWeek: [1, 2, 3, 4, 5], // Monday to Friday
     },
@@ -326,7 +326,7 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
       startTime: data.startTime,
       endTime: data.endTime,
       slotDuration: examDuration, // Use exam duration instead of form field
-      breakTime: data.breakTime,
+      breakTime: data.breakTime ?? 0,
       maxCapacity: data.maxCapacity,
       daysOfWeek: data.daysOfWeek,
     };
@@ -547,10 +547,16 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                           <FormControl>
                             <Input
                               type="number"
-                              {...field}
-                              onChange={(e) =>
-                                field.onChange(parseInt(e.target.value))
-                              }
+                              min={0}
+                              value={field.value ?? ""}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (v === "") field.onChange(undefined);
+                                else {
+                                  const n = parseInt(v, 10);
+                                  if (!Number.isNaN(n) && n >= 0) field.onChange(n);
+                                }
+                              }}
                             />
                           </FormControl>
                           <FormMessage />
