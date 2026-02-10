@@ -85,36 +85,35 @@ export default function ProctoredExamPage() {
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    const currentTabIndex = examTabs[type].findIndex(
-      (tab) => tab.value === activeTab
-    );
     const targetTabIndex = examTabs[type].findIndex(
       (tab) => tab.value === value
     );
 
-    // Allow going back to previous tabs
     if (targetTabIndex < currentTabIndex) {
       setActiveTab(value);
       return;
     }
 
-    // For moving forward, validate prerequisites
+    if (targetTabIndex > currentTabIndex + 1) {
+      toast.error("Complete the current step and use Next before moving to a later step.");
+      return;
+    }
+
     if (targetTabIndex === currentTabIndex + 1) {
-      // Check if we can move to the next tab
-      if (value === "questions" && !examId) {
-        toast.error("Please complete exam details first");
+      if (!examId) {
+        toast.error("Please complete exam details first and click Next.");
         return;
       }
-      if (value === "timeslots" && (!examId || !questions || questions.length === 0)) {
-        toast.error("Please add at least one question before setting time slots");
+      if (value === "timeslots" && (!questions || questions.length === 0)) {
+        toast.error("Please add at least one question before setting time slots.");
         return;
       }
-      if (value === "preview-publish" && (!examId || !questions || questions.length === 0)) {
-        toast.error("Please add at least one question before previewing");
+      if (value === "preview-publish" && (!questions || questions.length === 0)) {
+        toast.error("Please add at least one question before previewing.");
         return;
       }
       if (value === "preview-publish" && (!timeslots || timeslots.length === 0)) {
-        toast.error("Please add at least one timeslot before proceeding to preview");
+        toast.error("Please add at least one timeslot before proceeding to preview.");
         return;
       }
       setActiveTab(value);
@@ -282,22 +281,17 @@ export default function ProctoredExamPage() {
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-10 rounded">
             {examTabs[type].map((tab, index) => {
-              // Determine if tab should be disabled based on validation
               let isDisabled = false;
-              
               if (index > currentTabIndex + 1) {
-                // Can't skip more than one step ahead
                 isDisabled = true;
-              } else if (index === 1 && !examId) {
-                // Questions tab - need exam ID
-                isDisabled = true;
-              } else if (index === 2 && (!examId || !questions || questions.length === 0)) {
-                // Time slots tab - need exam ID and at least one question
-                isDisabled = true;
-              } else if (index === 3 && (!examId || !questions || questions.length === 0 || !timeslots || timeslots.length === 0)) {
-                // Preview tab - need exam ID, at least one question, and at least one timeslot
-                isDisabled = true;
+              } else if (index === currentTabIndex + 1) {
+                if (currentTabIndex === 0 && !examId) isDisabled = true;
+                else if (currentTabIndex === 1 && (!questions || questions.length === 0)) isDisabled = true;
+                else if (currentTabIndex === 2 && (!timeslots || timeslots.length === 0)) isDisabled = true;
               }
+              if (index === 1 && !examId) isDisabled = true;
+              if (index === 2 && (!examId || !questions || questions.length === 0)) isDisabled = true;
+              if (index === 3 && (!examId || !questions || questions.length === 0 || !timeslots || timeslots.length === 0)) isDisabled = true;
 
               return (
                 <TabsTrigger
@@ -439,7 +433,14 @@ export default function ProctoredExamPage() {
                   }
                 }
           }
-          isSubmitDisabled={isCreating || isUpdatingDetails || isPublishing}
+          isSubmitDisabled={
+            isCreating ||
+            isUpdatingDetails ||
+            isPublishing ||
+            (!isLastTab && activeTab === "questions" && (!questions || questions.length === 0)) ||
+            (!isLastTab && activeTab === "timeslots" && (!timeslots || timeslots.length === 0)) ||
+            (isLastTab && (!examId || !questions || questions.length === 0 || !timeslots || timeslots.length === 0))
+          }
         />
       </div>
     </div>
