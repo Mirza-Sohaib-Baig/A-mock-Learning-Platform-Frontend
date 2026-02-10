@@ -30,7 +30,6 @@ import { BackButton } from "@/app/(auth)/signup/_components/back-button";
 
 export default function NewSchedulePage() {
   const router = useRouter();
-  const { instructors, loading: instructorsLoading } = useInstructors();
   const { user } = useUser();
   const isSuperAdmin = user ? isSuperadminRole(user.roles) : false;
   
@@ -55,6 +54,15 @@ export default function NewSchedulePage() {
     visibility: "public" as "public" | "private",
     organizationId: "",
   });
+  
+  // For super admin: filter instructors by selected org; for non-super admin: use logged-in user's org. Only fetch when we have an org so API is always called with organizationId (e.g. /users/by-role/Instructor?organizationId=xxx).
+  const effectiveOrgId = isSuperAdmin
+    ? (formData.organizationId || undefined)
+    : (user?.userOrganizations?.[0]?.organizationId ?? undefined);
+  const { instructors, loading: instructorsLoading } = useInstructors(
+    !!effectiveOrgId,
+    effectiveOrgId
+  );
 
   const {
     files,
@@ -375,7 +383,12 @@ export default function NewSchedulePage() {
               <Select
                 value={formData.organizationId}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, organizationId: value })
+                  setFormData({
+                    ...formData,
+                    organizationId: value,
+                    instructorId: "",
+                    instructorName: "",
+                  })
                 }
                 disabled={organizationsLoading}
               >
