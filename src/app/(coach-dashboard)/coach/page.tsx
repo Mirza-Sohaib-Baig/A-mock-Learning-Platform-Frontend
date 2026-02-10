@@ -80,10 +80,8 @@ export default function CoachDashboard() {
         </div>
       </CoachHeader>
       <div className="flex-1 p-3 sm:p-4 lg:p-6 bg-background">
-        <div className="max-w-7xl mx-auto">
-          {/* Overview Cards - Using real API data */}
-          <CoachOverviewCards data={dashboardData} isLoading={isLoading} />
-        </div>
+        {/* Overview Cards - Using real API data */}
+        <CoachOverviewCards data={dashboardData} isLoading={isLoading} />
       </div>
     </>
   );
