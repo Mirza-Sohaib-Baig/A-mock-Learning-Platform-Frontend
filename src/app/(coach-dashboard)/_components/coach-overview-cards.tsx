@@ -54,7 +54,7 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
               )}
             </span>
           </div>
-        </div>
+          </div>
         </Link>
 
         {/* Unique Students Coached */}
@@ -63,22 +63,22 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
             "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
-          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
-            <UserCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
+              <UserCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            </div>
+            <div className="flex flex-col text-left">
+              <span className="text-xs lg:text-sm text-muted-foreground">
+                Unique Students Coached
+              </span>
+              <span className="text-base lg:text-lg font-bold text-foreground">
+                {isLoading ? (
+                  <span className="animate-pulse">Loading...</span>
+                ) : (
+                  formatNumber(uniqueStudentsCoached)
+                )}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs lg:text-sm text-muted-foreground">
-              Unique Students Coached
-            </span>
-            <span className="text-base lg:text-lg font-bold text-foreground">
-              {isLoading ? (
-                <span className="animate-pulse">Loading...</span>
-              ) : (
-                formatNumber(uniqueStudentsCoached)
-              )}
-            </span>
-          </div>
-        </div>
         </Link>
 
         {/* Total Flagged Students */}
@@ -87,22 +87,22 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
             "flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
-          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
-            <AlertTriangle className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
+              <AlertTriangle className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            </div>
+            <div className="flex flex-col text-left">
+              <span className="text-xs lg:text-sm text-muted-foreground">
+                Total Flagged Students
+              </span>
+              <span className="text-base lg:text-lg font-bold text-foreground">
+                {isLoading ? (
+                  <span className="animate-pulse">Loading...</span>
+                ) : (
+                  formatNumber(flaggedStudentsTotal)
+                )}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs lg:text-sm text-muted-foreground">
-              Total Flagged Students
-            </span>
-            <span className="text-base lg:text-lg font-bold text-foreground">
-              {isLoading ? (
-                <span className="animate-pulse">Loading...</span>
-              ) : (
-                formatNumber(flaggedStudentsTotal)
-              )}
-            </span>
-          </div>
-        </div>
         </Link>
 
         {/* Open Cases */}
@@ -111,22 +111,22 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
             "flex items-center bg-red-50 dark:bg-red-950 rounded-xl p-3 lg:p-4",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
-          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-red-600 rounded-lg mr-3 lg:mr-4">
-            <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-red-600 rounded-lg mr-3 lg:mr-4">
+              <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
+            </div>
+            <div className="flex flex-col text-left">
+              <span className="text-xs lg:text-sm text-muted-foreground">
+                Open Cases
+              </span>
+              <span className="text-base lg:text-lg font-bold text-foreground">
+                {isLoading ? (
+                  <span className="animate-pulse">Loading...</span>
+                ) : (
+                  formatNumber(flaggedStudentsOpen)
+                )}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs lg:text-sm text-muted-foreground">
-              Open Cases
-            </span>
-            <span className="text-base lg:text-lg font-bold text-foreground">
-              {isLoading ? (
-                <span className="animate-pulse">Loading...</span>
-              ) : (
-                formatNumber(flaggedStudentsOpen)
-              )}
-            </span>
-          </div>
-        </div>
         </Link>
       </div>
 

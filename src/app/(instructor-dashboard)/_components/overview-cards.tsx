@@ -31,9 +31,9 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {/* Total Assigned Courses */}
-        <Link href="/instructor/courses" className="block">
+        <Link href="/instructor/courses" className="block h-full">
           <div className={cn(
-            "flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4",
+            "flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4 h-full",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
           <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-blue-700 rounded-lg mr-3 lg:mr-4">
@@ -55,9 +55,9 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
         </Link>
 
         {/* Total Students Completed */}
-        <Link href="/instructor/users" className="block">
+        <Link href="/instructor/users" className="block h-full">
           <div className={cn(
-            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4",
+            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4 h-full",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
             <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
@@ -79,9 +79,9 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
         </Link>
 
         {/* Active Learners */}
-        <Link href="/instructor/users" className="block">
+        <Link href="/instructor/users" className="block h-full">
           <div className={cn(
-            "flex items-center bg-purple-50 dark:bg-purple-950 rounded-xl p-3 lg:p-4",
+            "flex items-center bg-purple-50 dark:bg-purple-950 rounded-xl p-3 lg:p-4 h-full",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
             <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-purple-600 rounded-lg mr-3 lg:mr-4">
@@ -103,9 +103,9 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
         </Link>
 
         {/* Assigned Events */}
-        <Link href="/instructor/events" className="block">
+        <Link href="/instructor/events" className="block h-full">
           <div className={cn(
-            "flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4",
+            "flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4 h-full",
             "cursor-pointer hover:opacity-90 transition-opacity"
           )}>
             <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
