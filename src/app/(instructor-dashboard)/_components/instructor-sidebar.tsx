@@ -68,11 +68,19 @@ function MenuItem({ menu }: MenuItemProps) {
 }
 
 export function InstructorSidebar() {
-  const { isCollapsed, toggleSidebar, menues } = useSidebar();
+  const { isCollapsed, toggleSidebar, menues, isProfileMode, setProfileMode } = useSidebar();
   const { logout, whoamiUser } = useAuth();
   const user = useUser((state) => state.user);
   const pathname = usePathname();
   const router = useRouter();
+
+  // Clear profile mode when instructor is not on /profile (profile uses dashboard layout).
+  // Otherwise returning from /profile would leave store in profile mode and show only Home/Profile.
+  useEffect(() => {
+    if (pathname !== "/profile" && isProfileMode) {
+      setProfileMode(false);
+    }
+  }, [pathname, isProfileMode, setProfileMode]);
   
   // Check if user has permission to view profile/account settings
   // Hide for super admin
