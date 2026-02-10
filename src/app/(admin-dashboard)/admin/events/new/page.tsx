@@ -432,7 +432,7 @@ export default function NewSchedulePage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Duration</Label>
+                <Label className="text-sm font-medium">Duration (minutes)</Label>
                 <Input
                   placeholder="eg: 60 minutes"
                   value={formData.duration}
