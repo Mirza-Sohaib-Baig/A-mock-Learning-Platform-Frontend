@@ -4,6 +4,7 @@ import { Header, HeaderTitle } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { examTabs } from "@/constants/exam-tabs";
+import { useExamTimeslots } from "@/hooks/use-exam-timeslots";
 import { usePracticumExam } from "@/hooks/use-practicum-exam";
 import { ExamType } from "@/types/exam-type";
 import { useQueryClient } from "@tanstack/react-query";
@@ -63,6 +64,9 @@ export default function EditPracticumExamPage() {
     isLoadingPreview,
     isLoadingCompleteExam,
   } = usePracticumExam(examId);
+
+  const { data: timeslotsResponse } = useExamTimeslots(examId, { page: 1, limit: 1 });
+  const hasTimeslots = timeslotsResponse?.data && timeslotsResponse.data.length > 0;
 
   // Initialize items from exam data (must be after exam is defined)
   React.useEffect(() => {
@@ -165,13 +169,37 @@ export default function EditPracticumExamPage() {
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value);
+    const targetTabIndex = examTabs[type].findIndex((tab) => tab.value === value);
+    if (targetTabIndex < currentTabIndex) {
+      setActiveTab(value);
+      return;
+    }
+    if (targetTabIndex > currentTabIndex + 1) {
+      toast.error("Complete the current step and use Next before moving to a later step.");
+      return;
+    }
+    if (targetTabIndex === currentTabIndex + 1) {
+      if (value === "rubrics" && activeTab === "assessment" && !isAssessmentValid) {
+        toast.error("Total marks must exactly match exam score before proceeding. Complete the Assessment step and click Next.");
+        return;
+      }
+      if (value === "preview-publish" && !hasTimeslots) {
+        toast.error("Please add at least one timeslot before proceeding to preview.");
+        return;
+      }
+      setActiveTab(value);
+    }
   };
 
   const handleNext = () => {
     const currentIndex = examTabs[type].findIndex(tab => tab.value === activeTab);
     if (currentIndex < examTabs[type].length - 1) {
-      setActiveTab(examTabs[type][currentIndex + 1].value);
+      const nextTab = examTabs[type][currentIndex + 1].value;
+      if (nextTab === "preview-publish" && !hasTimeslots) {
+        toast.error("Please add at least one timeslot before proceeding to preview.");
+        return;
+      }
+      setActiveTab(nextTab);
     }
   };
 
@@ -347,17 +375,26 @@ export default function EditPracticumExamPage() {
       <div className="px-6 py-4">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-10 rounded">
-            {examTabs[type].map((tab, index) => (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className={`text-xs rounded h-8 min-w-30 px-6 ${
-                  index <= currentTabIndex ? 'text-blue-600' : ''
-                }`}
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
+            {examTabs[type].map((tab, index) => {
+              let isDisabled = false;
+              if (index > currentTabIndex + 1) isDisabled = true;
+              else if (index === currentTabIndex + 1) {
+                if (currentTabIndex === 1 && !isAssessmentValid) isDisabled = true;
+                else if (currentTabIndex === 3 && !hasTimeslots) isDisabled = true;
+              }
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  disabled={isDisabled}
+                  className={`text-xs rounded h-8 min-w-30 px-6 ${
+                    index <= currentTabIndex ? 'text-blue-600' : ''
+                  }`}
+                >
+                  {tab.label}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
           
           <TabsContent value="exam-details" className="h-full max-w-5xl">
@@ -456,13 +493,17 @@ export default function EditPracticumExamPage() {
                 // Move to next tab after submission
                 setTimeout(() => handleNext(), 100);
             } else if (currentIndex === 3) {
-              // Timeslots tab - no submission needed, just move to next tab
+              // Timeslots tab - require at least one timeslot before proceeding
+              if (!hasTimeslots) {
+                toast.error("Please add at least one timeslot before proceeding to preview.");
+                return;
+              }
               handleNext();
             } else if (currentIndex > 3) {
               handleNext();
             }
           }}
-          isSubmitDisabled={isUpdatingDetails || isUpdatingProblem || isUpdatingRubric || isPublishing || (activeTab === "assessment" && !isAssessmentValid)}
+          isSubmitDisabled={isUpdatingDetails || isUpdatingProblem || isUpdatingRubric || isPublishing || (activeTab === "assessment" && !isAssessmentValid) || (isLastTab && !hasTimeslots)}
         />
       </div>
     </div>

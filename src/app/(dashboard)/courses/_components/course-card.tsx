@@ -24,6 +24,9 @@ interface CourseCardProps {
   variant?: "default" | "recommendation";
 }
 
+// Fallback image when course has no image (red/green/blue stacked books)
+const COURSE_IMAGE_FALLBACK = "/images/course-fallback-books.png";
+
 // Fallbacks for missing data (easy to remove later)
 const FALLBACKS = {
   instructor: "John William",
@@ -82,7 +85,19 @@ const CourseCard: React.FC<CourseCardProps> = ({
 }) => {
   const [isFavorite, setIsFavorite] = React.useState(course.isFavorite);
   const [animateHeart, setAnimateHeart] = React.useState(false);
+  const [imageError, setImageError] = React.useState(false);
   const router = useRouter();
+
+  // Reset image error when course or its image URL changes so we retry when API returns a valid URL
+  React.useEffect(() => {
+    setImageError(false);
+  }, [course.courseId, course.imageUrl, course.image]);
+
+  // Use course image from API (imageUrl) when present, fallback when missing or on load error
+  const imageSrc =
+    (course.imageUrl ?? course.image) && !imageError
+      ? (course.imageUrl ?? course.image)
+      : COURSE_IMAGE_FALLBACK;
 
   const handleClick = () => {
     if (variant === "recommendation") {
@@ -246,11 +261,14 @@ const CourseCard: React.FC<CourseCardProps> = ({
         onClick || variant === "recommendation" ? "cursor-pointer" : ""
       } max-w-[300px]`}
     >
-      {/* Course Image and overlays */}
+      {/* Course Image from API (imageUrl); fallback to placeholder when no image or load error */}
       <div className="relative">
-        <div className="w-full aspect-[16/9] bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center rounded-md mb-1">
-          <div className="text-4xl">📚</div>
-        </div>
+        <img
+          src={imageSrc}
+          alt={course.title}
+          className="w-full aspect-[16/9] object-cover rounded-md mb-1"
+          onError={() => setImageError(true)}
+        />
         {showCrown && (
           <div className="absolute top-2 right-2 group">
             <div

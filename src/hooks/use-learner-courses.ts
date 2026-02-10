@@ -160,15 +160,16 @@ export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
     throw new Error("Course data is missing required courseId field");
   }
   
+  const instructor = apiCourse.instructor && typeof apiCourse.instructor === "object" ? apiCourse.instructor : {};
   return {
     courseId: apiCourse.courseId, // Keep the original courseId from backend
     title: apiCourse.title,
     description: apiCourse.description,
     instructor: {
-      userId: apiCourse.instructor.userId,
-      firstName: apiCourse.instructor.firstName,
-      lastName: apiCourse.instructor.lastName,
-      email: apiCourse.instructor.email,
+      userId: instructor.userId ?? "",
+      firstName: instructor.firstName ?? "",
+      lastName: instructor.lastName ?? "",
+      email: instructor.email ?? "",
     },
     enrolledUsers: apiCourse.popularity?.enrollmentCount || 0, // Use popularity data if available
     pendingComments: 0, // Not provided by API yet
@@ -177,7 +178,8 @@ export function transformLearnerCourse(apiCourse: LearnerCourse): Course {
     lessons: Math.ceil((apiCourse.duration || 60) / 60), // Estimate lessons based on duration
     hours: Math.round((apiCourse.duration || 60) / 60), // Convert minutes to hours
     category: apiCourse.level, // Use level as category for now
-    image: apiCourse.imageUrl,
+    // Use imageUrl from API (full SAS URL when backend resolves; fallback used when null or load error)
+    image: apiCourse.imageUrl ?? undefined,
     // Favorite status - use backend flag if available, otherwise default to false
     isFavorite: apiCourse.isFavorited ?? false,
     // Additional backend fields

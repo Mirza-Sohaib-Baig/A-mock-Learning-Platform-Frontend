@@ -339,15 +339,13 @@ export default function InstructorCourseDetails({ params }: CourseDetailsPagePro
                     </div>
                   </div>
                 </div>
-                {course.imageUrl && (
-                  <div className="flex-shrink-0">
-                    <img
-                      src={course.imageUrl}
-                      alt={course.title}
-                      className="w-32 h-20 object-cover rounded-lg border border-gray-200"
-                    />
-                  </div>
-                )}
+                <div className="flex-shrink-0">
+                  <img
+                    src={course.imageUrl || "/images/course-fallback-books.png"}
+                    alt={course.title}
+                    className="w-32 h-20 object-cover rounded-lg border border-gray-200"
+                  />
+                </div>
               </div>
             </CardHeader>
           </Card>

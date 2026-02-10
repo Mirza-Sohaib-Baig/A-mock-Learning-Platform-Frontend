@@ -53,7 +53,7 @@ export function EnrolledCoursesSection({
     pendingComments: 0, // Not provided by API
     progress: course.progressPercentage,
     lastAccessed: course.lastAccessedAt ? new Date(course.lastAccessedAt).toLocaleDateString() : undefined,
-    image: course.imageUrl || "/images/auth-image.png",
+    image: course.imageUrl || "/images/course-fallback-books.png",
     level: course.level,
     duration: course.duration,
   })) || [];

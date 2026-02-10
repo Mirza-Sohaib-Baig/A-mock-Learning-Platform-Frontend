@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   mapPermissionsToIds,
   mapPermissionsToBackendFormat,
@@ -39,6 +40,7 @@ export function useRoleFormState({
   initialPermissions = {},
 }: UseRoleFormStateProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [roleName, setRoleName] = useState(initialRoleName);
   const [isClient, setIsClient] = useState(false);
   const [baseRoleIds, setBaseRoleIds] = useState<string[]>([]);
@@ -52,6 +54,7 @@ export function useRoleFormState({
   const isSuperadmin = currentUser ? isSuperadminRole(currentUser.roles || []) : false;
   const userOrganizationIds = currentUser ? getUserOrganizationIds(currentUser) : [];
   const userOrganizationId = userOrganizationIds.length > 0 ? userOrganizationIds[0] : "";
+  const { fetchUser } = useAuth();
 
   // Hooks for different modes
   const { permissions: availablePermissions, loading: permissionsLoading } = usePermissions();
@@ -59,7 +62,7 @@ export function useRoleFormState({
   const { role, loading: roleLoading, patchRole, isPatching } = useRoleById(roleId || "");
   // Fetch role permissions from the new API endpoint (edit mode only)
   const { permissions: rolePermissionsFromApi, loading: rolePermissionsLoading } = useRolePermissions(mode === "edit" && roleId ? roleId : "");
-  
+
   // Fetch organizations for superadmin
   const { data: organizations, isLoading: organizationsLoading } = useAllOrganizations(isSuperadmin);
 
@@ -96,7 +99,7 @@ export function useRoleFormState({
       } else {
         setBaseRoleIds([]);
       }
-      
+
       // Load organization ID if it exists
       if (role.organizationId) {
         setOrganizationId(String(role.organizationId || ""));
@@ -112,7 +115,7 @@ export function useRoleFormState({
 
     const normalizedIds = baseRoleIds.map((id) => {
       if (isUuidLike(id)) return id;
-      
+
       const raw = id.toLowerCase();
       const match = allRoles.find((r) => {
         const candidate = (r.name || (r as any).persona || "").toLowerCase();
@@ -140,7 +143,7 @@ export function useRoleFormState({
         name: roleName.trim().toLowerCase(),
         permissionIds,
       };
-      
+
       // Include base role ids if any were selected
       // Support both new format (baseRoleIds array) and backward compatibility (baseRoleId)
       if (baseRoleIds && baseRoleIds.length > 0) {
@@ -153,23 +156,26 @@ export function useRoleFormState({
           }
         }
       }
-      
+
       // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
       if (organizationId) {
         createData.organizationId = organizationId;
       }
-      
-      createRole(createData);
+
+      await createRole(createData);
+      await queryClient.invalidateQueries({ queryKey: ["roles"] });
+      await queryClient.refetchQueries({ queryKey: ["roles"] });
+      await fetchUser();
     } else {
       // For editing, we need to convert the frontend permissions back to the backend format
       // Pass availablePermissions to ensure ALL permissions are included (including "-" ones as false)
       const backendPermissions = mapPermissionsToBackendFormat(permissions, availablePermissions);
-      
+
       const updateData: any = {
         name: roleName.trim(),
         permissions: backendPermissions,
       };
-      
+
       // Include base role ids if any were selected
       // Support both new format (baseRoleIds array) and backward compatibility (baseRoleId)
       if (baseRoleIds && baseRoleIds.length > 0) {
@@ -182,17 +188,20 @@ export function useRoleFormState({
           }
         }
       }
-      
+
       // Include organization ID (from dropdown for superadmin, or user's org for normal admin)
       if (organizationId) {
         updateData.organizationId = organizationId;
       }
-      
-      patchRole(updateData);
+
+      await patchRole(updateData);
+      await queryClient.invalidateQueries({ queryKey: ["roles"] });
+      await queryClient.refetchQueries({ queryKey: ["roles"] });
+      await fetchUser();
     }
 
     router.push("/admin/users/roles-permissions");
-  }, [mode, roleName, availablePermissions, createRole, patchRole, router, baseRoleIds, organizationId]);
+  }, [mode, roleName, availablePermissions, createRole, patchRole, router, baseRoleIds, organizationId, queryClient, fetchUser]);
 
   const initializePermissions = useCallback((): Permissions => {
     if (mode === "create" && availablePermissions && availablePermissions.length > 0) {
@@ -212,21 +221,21 @@ export function useRoleFormState({
       return true; // No base roles needed, so ready
     }
     // If baseRoleIds exist, ensure we have the corresponding roles loaded
-    return allRoles && allRoles.length > 0 && 
-           baseRoleIds.every(id => allRoles.some(r => r.id === id));
+    return allRoles && allRoles.length > 0 &&
+      baseRoleIds.every(id => allRoles.some(r => r.id === id));
   }, [baseRoleIds, allRoles]);
 
-  const loading = mode === "create" 
-    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading) || 
-       !availablePermissions || availablePermissions.length === 0 || 
-       !allRoles || allRoles.length === 0 || !baseRolesReady ||
-       (isSuperadmin && (!organizations || organizations.length === 0)))
+  const loading = mode === "create"
+    ? (permissionsLoading || rolesLoading || (isSuperadmin && organizationsLoading) ||
+      !availablePermissions || availablePermissions.length === 0 ||
+      !allRoles || allRoles.length === 0 || !baseRolesReady ||
+      (isSuperadmin && (!organizations || organizations.length === 0)))
     : (roleLoading || rolePermissionsLoading || permissionsLoading || rolesLoading ||
-       (isSuperadmin && organizationsLoading) ||
-       !role || !rolePermissionsFromApi || rolePermissionsFromApi.length === 0 ||
-       !availablePermissions || availablePermissions.length === 0 ||
-       !allRoles || allRoles.length === 0 || !baseRolesReady ||
-       (isSuperadmin && (!organizations || organizations.length === 0)));
+      (isSuperadmin && organizationsLoading) ||
+      !role || !rolePermissionsFromApi || rolePermissionsFromApi.length === 0 ||
+      !availablePermissions || availablePermissions.length === 0 ||
+      !allRoles || allRoles.length === 0 || !baseRolesReady ||
+      (isSuperadmin && (!organizations || organizations.length === 0)));
   const isSubmitting = mode === "create" ? isCreating : isPatching;
   const submitText = mode === "create" ? (isCreating ? "Creating..." : "Submit") : (isPatching ? "Updating..." : "Update");
   const headerText = mode === "create" ? "Role & Permissions" : "Edit Role & Permissions";

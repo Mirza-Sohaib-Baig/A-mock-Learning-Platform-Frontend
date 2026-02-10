@@ -35,6 +35,9 @@ interface CourseCardProps {
   onFavoriteToggle?: (courseId: string, isNowFavorite: boolean) => void;
 }
 
+// Fallback image when course has no image (red/green/blue stacked books)
+const COURSE_IMAGE_FALLBACK = "/images/course-fallback-books.png";
+
 // Fallbacks for missing data
 const FALLBACKS = {
   instructor: "John William",
@@ -82,6 +85,15 @@ export function CourseCard({
 }: CourseCardProps) {
   const [isFavorite, setIsFavorite] = React.useState(isInitiallyFavorite);
   const [animateHeart, setAnimateHeart] = React.useState(false);
+  const [imageError, setImageError] = React.useState(false);
+
+  // Reset image error when course or its image URL changes so we retry when API returns a valid URL
+  React.useEffect(() => {
+    setImageError(false);
+  }, [course.id, course.image]);
+
+  // Use course image from API (imageUrl) when present, fallback when missing or on load error
+  const imageSrc = course.image && !imageError ? course.image : COURSE_IMAGE_FALLBACK;
 
   const handleClick = () => {
     if (onClick) onClick(course.id);
@@ -124,12 +136,13 @@ export function CourseCard({
         className
       )}
     >
-      {/* Course Image and overlays */}
+      {/* Course Image from API (imageUrl); fallback to placeholder when no image or load error */}
       <div className="relative">
         <img
-          src={course.image || "/images/auth-image.png"}
+          src={imageSrc}
           alt={course.name}
           className="w-full aspect-[16/9] object-cover rounded-md mb-1"
+          onError={() => setImageError(true)}
         />
         {showCrown && (
           <div className="absolute top-2 right-2 group">

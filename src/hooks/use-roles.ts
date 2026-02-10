@@ -14,8 +14,6 @@ interface UseRolesOptions {
 }
 
 export function useRoles(options: UseRolesOptions = {}) {
-  const queryClient = useQueryClient();
-
   const {
     data: rolesResponse,
     isLoading: loading,
@@ -28,6 +26,7 @@ export function useRoles(options: UseRolesOptions = {}) {
     refetchOnMount: "always", // Always refetch when component mounts (important for client-side navigation)
     refetchOnWindowFocus: false, // Don't refetch on window focus
   });
+  const queryClient = useQueryClient();
 
   // Handle query errors
   useEffect(() => {
@@ -36,19 +35,19 @@ export function useRoles(options: UseRolesOptions = {}) {
       console.error("Error response:", (error as any)?.response);
       const errorResponse = (error as any)?.response;
       let errorMessage = "Failed to fetch roles. Please try again.";
-      
+
       if (errorResponse?.data) {
         const errorData = errorResponse.data;
         console.log("Error data structure:", errorData);
-        
+
         // Check message first
         errorMessage = errorData?.message;
-        
+
         // If message is empty or just "error", use status code
         if (!errorMessage || errorMessage === "" || errorMessage === "error") {
           const statusCode = errorResponse?.status || errorData?.code || 500;
           const statusText = errorResponse?.statusText || "Request failed";
-          
+
           // For 409, show a more specific message
           if (statusCode === 409) {
             errorMessage = "Conflict: This operation cannot be completed. Please try again.";
@@ -60,14 +59,14 @@ export function useRoles(options: UseRolesOptions = {}) {
         // Fallback to status code if no data
         const statusCode = errorResponse.status;
         const statusText = errorResponse.statusText || "Request failed";
-        
+
         if (statusCode === 409) {
           errorMessage = "Conflict: This operation cannot be completed. Please try again.";
         } else {
           errorMessage = `Error ${statusCode}: ${statusText}`;
         }
       }
-      
+
       toast.error(errorMessage);
     }
   }, [error]);
@@ -77,9 +76,8 @@ export function useRoles(options: UseRolesOptions = {}) {
 
   const createRoleMutation = useMutation({
     mutationFn: (data: CreateRoleRequest) => RolesApiService.createRole(data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role created successfully");
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
     onError: (error: any) => {
       console.error("Failed to create role:", error);
@@ -91,9 +89,8 @@ export function useRoles(options: UseRolesOptions = {}) {
   const updateRoleMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: CreateRoleRequest }) =>
       RolesApiService.updateRole(id, data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
     onError: (error) => {
       console.error("Failed to update role:", error);
@@ -104,9 +101,8 @@ export function useRoles(options: UseRolesOptions = {}) {
   const patchRoleMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateRoleRequest }) =>
       RolesApiService.patchRole(id, data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
     onError: (error: any) => {
       console.error("Failed to update role:", error);
@@ -118,9 +114,8 @@ export function useRoles(options: UseRolesOptions = {}) {
   const updateRoleStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: boolean }) =>
       RolesApiService.updateRoleStatus(id, status),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role status updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
     onError: (error: any) => {
       console.error("Failed to update role status:", error);
@@ -131,9 +126,9 @@ export function useRoles(options: UseRolesOptions = {}) {
 
   const deleteRoleMutation = useMutation({
     mutationFn: (id: string) => RolesApiService.deleteRole(id),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role deleted successfully");
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
+       queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
     onError: (error) => {
       console.error("Failed to delete role:", error);
@@ -153,16 +148,16 @@ export function useRoles(options: UseRolesOptions = {}) {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success("Roles exported successfully");
     },
     onError: (error: any) => {
       console.error("Failed to export roles:", error);
       console.error("Error response:", error?.response);
       console.error("Error data:", error?.response?.data);
-      
+
       let errorMessage = "Failed to export roles. Please try again.";
-      
+
       // Handle blob error responses - parse asynchronously
       if (error?.response?.data instanceof Blob) {
         error.response.data.text().then((text: string) => {
@@ -185,20 +180,20 @@ export function useRoles(options: UseRolesOptions = {}) {
         });
         return;
       }
-      
+
       // Handle regular JSON error responses
       if (error?.response?.data) {
         const errorData = error.response.data;
         console.log("Error data structure:", errorData);
-        
+
         // Check message first, then status, then code
         errorMessage = errorData?.message;
-        
+
         // If message is empty or just "error", use status code
         if (!errorMessage || errorMessage === "" || errorMessage === "error") {
           const statusCode = error.response?.status || errorData?.code || 500;
           const statusText = error.response?.statusText || "Request failed";
-          
+
           // For 409, show a more specific message
           if (statusCode === 409) {
             errorMessage = "Conflict: This operation cannot be completed. Please try again.";
@@ -210,14 +205,14 @@ export function useRoles(options: UseRolesOptions = {}) {
         // Fallback to status code if no data
         const statusCode = error.response.status;
         const statusText = error.response.statusText || "Request failed";
-        
+
         if (statusCode === 409) {
           errorMessage = "Conflict: This operation cannot be completed. Please try again.";
         } else {
           errorMessage = `Error ${statusCode}: ${statusText}`;
         }
       }
-      
+
       toast.error(errorMessage);
     },
   });
@@ -228,11 +223,11 @@ export function useRoles(options: UseRolesOptions = {}) {
     total: rolesData?.length || 0,
     totalPages: 1, // Since the API doesn't return pagination info, we'll assume single page
     error,
-    createRole: createRoleMutation.mutate,
-    updateRole: updateRoleMutation.mutate,
-    patchRole: patchRoleMutation.mutate,
-    updateRoleStatus: updateRoleStatusMutation.mutate,
-    deleteRole: deleteRoleMutation.mutate,
+    createRole: createRoleMutation.mutateAsync,
+    updateRole: updateRoleMutation.mutateAsync,
+    patchRole: patchRoleMutation.mutateAsync,
+    updateRoleStatus: updateRoleStatusMutation.mutateAsync,
+    deleteRole: deleteRoleMutation.mutateAsync,
     exportRolesCsv: exportRolesCsvMutation.mutate,
     isCreating: createRoleMutation.isPending,
     isUpdating: updateRoleMutation.isPending,
@@ -246,6 +241,7 @@ export function useRoles(options: UseRolesOptions = {}) {
 
 export function useRoleById(id: string) {
   const queryClient = useQueryClient();
+  // const { fetchUser } = useAuth();
 
   const {
     data: role,
@@ -270,10 +266,11 @@ export function useRoleById(id: string) {
 
   const updateRoleMutation = useMutation({
     mutationFn: (data: CreateRoleRequest) => RolesApiService.updateRole(id, data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
+      // await fetchUser();
     },
     onError: (error: any) => {
       console.error("Failed to update role:", error);
@@ -284,11 +281,13 @@ export function useRoleById(id: string) {
 
   const patchRoleMutation = useMutation({
     mutationFn: (data: UpdateRoleRequest) => RolesApiService.patchRole(id, data),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["role", id] });
       queryClient.invalidateQueries({ queryKey: ["roles"] });
       queryClient.invalidateQueries({ queryKey: ["role-permissions", id] });
+      // await fetchUser();
+
     },
     onError: (error: any) => {
       console.error("Failed to update role:", error);
@@ -301,8 +300,8 @@ export function useRoleById(id: string) {
     role,
     loading,
     error,
-    updateRole: updateRoleMutation.mutate,
-    patchRole: patchRoleMutation.mutate,
+    updateRole: updateRoleMutation.mutateAsync,
+    patchRole: patchRoleMutation.mutateAsync,
     isUpdating: updateRoleMutation.isPending,
     isPatching: patchRoleMutation.isPending,
   };

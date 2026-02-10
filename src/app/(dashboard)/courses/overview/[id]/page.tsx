@@ -95,7 +95,7 @@ export default function CourseOverviewPage() {
             lessons={totalLessons}
             hours={totalHours}
             courseId={courseId}
-            image={course.imageUrl || "/images/banner.jpg"}
+            image={course.imageUrl || "/images/course-fallback-books.png"}
             course={course}
           />
           <div className="px-6 py-4">
