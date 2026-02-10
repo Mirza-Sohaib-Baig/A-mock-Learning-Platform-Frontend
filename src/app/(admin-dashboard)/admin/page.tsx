@@ -404,11 +404,11 @@ export default function Admin() {
               </div>
             )}
 
-            {/* Key Metrics */}
+            {/* Dashboard */}
             <section>
               <div className="mb-6">
-                <h2 className="text-black dark:text-foreground font-semibold text-sm">
-                  Key Metrics
+                <h2 className="text-black dark:text-foreground font-bold text-2xl">
+                  Dashboard
                 </h2>
               </div>
 

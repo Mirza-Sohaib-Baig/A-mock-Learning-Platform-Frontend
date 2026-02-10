@@ -24,8 +24,8 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
 
   return (
     <div>
-      <h3 className="text-lg lg:text-xl font-semibold mb-3 lg:mb-4">
-        Key Metrics
+      <h3 className="text-2xl font-bold mb-3 lg:mb-4 text-foreground">
+        Dashboard
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {/* Total Assigned Courses */}
