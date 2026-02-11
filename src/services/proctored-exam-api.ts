@@ -54,7 +54,7 @@ export interface ProctoredExam {
 export interface QuestionLibrary {
   questionId: string;
   questionText: string;
-  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical" | "ranking" | "rating" | "likert_scale";
   difficultyLevel: "easy" | "medium" | "hard";
   category: string;
   points: number;
@@ -85,26 +85,28 @@ export interface QuestionOption {
 
 export interface CreateQuestionRequest {
   questionText: string;
-  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical" | "ranking" | "rating" | "likert_scale";
   difficultyLevel: "easy" | "medium" | "hard";
-  category: string;
+  category?: string;
   order: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string | string[]; explanation?: string };
+  correctAnswer?: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
+  settings?: Record<string, unknown>;
 }
 
 export interface UpdateQuestionRequest {
   questionText: string;
-  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical";
+  questionType: "multiple_choice" | "true_false" | "essay" | "short_answer" | "fill_in_the_blank" | "numerical" | "ranking" | "rating" | "likert_scale";
   difficultyLevel: "easy" | "medium" | "hard";
-  category: string;
+  category?: string;
   order: number;
   options?: { [key: string]: string };
-  correctAnswer: { answer: string | string[]; explanation?: string };
+  correctAnswer?: { answer: string | string[]; explanation?: string };
   explanation?: string;
   isRequired: boolean;
+  settings?: Record<string, unknown>;
 }
 
 export interface ProctoredExamPreview {

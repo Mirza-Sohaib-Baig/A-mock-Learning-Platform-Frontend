@@ -29,7 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Bot, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bot, Link2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -147,8 +147,8 @@ export function CreateQuestionDialog({
   const [isClient, setIsClient] = useState(false);
   const [isAIServiceAvailable, setIsAIServiceAvailable] = useState(false);
 
-  // State for advanced question types
-  const [rankingOptions, setRankingOptions] = useState(["", "", "", ""]);
+  // State for advanced question types (ranking: min 2, user can add more)
+  const [rankingOptions, setRankingOptions] = useState(["", ""]);
   const [ratingLabels, setRatingLabels] = useState({
     min: "",
     mid: "",
@@ -188,7 +188,7 @@ export function CreateQuestionDialog({
       choiceC: "",
       choiceD: "",
       correctAnswer: [],
-      rankingOptions: ["", "", "", ""],
+      rankingOptions: ["", ""],
       ratingLabels: {
         min: "",
         mid: "",
@@ -209,13 +209,14 @@ export function CreateQuestionDialog({
         choiceC: "",
         choiceD: "",
         correctAnswer: [],
-        rankingOptions: ["", "", "", ""],
+        rankingOptions: ["", ""],
         ratingLabels: {
           min: "",
           mid: "",
           max: "",
         },
       });
+      setRankingOptions(["", ""]);
     }
   }, [open, form]);
 
@@ -226,6 +227,7 @@ export function CreateQuestionDialog({
       setOpen(false);
       setIsSubmitting(false);
       form.reset(); // Reset form when API succeeds
+      setRankingOptions(["", ""]);
       if (onSuccess) {
         onSuccess();
       }
@@ -233,6 +235,15 @@ export function CreateQuestionDialog({
   }, [isLoading, isSubmitting, onSuccess, form]);
 
   const questionType = form.watch("questionType");
+
+  // When switching to ranking, ensure at least 2 options
+  useEffect(() => {
+    if (questionType === "ranking" && rankingOptions.length < 2) {
+      const initial = ["", ""];
+      setRankingOptions(initial);
+      form.setValue("rankingOptions", initial);
+    }
+  }, [questionType]);
 
   // Auto-populate True/False options when question type is true_false
   useEffect(() => {
@@ -260,11 +271,13 @@ export function CreateQuestionDialog({
     if (data.questionType === "ranking") {
       const filledOptions =
         data.rankingOptions?.filter((opt) => opt.trim() !== "") || [];
-      options = {
-        items: filledOptions.map((text, index) => ({
-          id: `item${index + 1}`,
-          text,
-        })),
+      const optionKeys = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+      options = Object.fromEntries(
+        filledOptions.map((text, index) => [optionKeys[index], text])
+      );
+      correctAnswer = {
+        answer: optionKeys.slice(0, filledOptions.length),
+        explanation: "",
       };
     } else if (data.questionType === "likert_scale") {
       options = {
@@ -353,6 +366,7 @@ export function CreateQuestionDialog({
   const handleCancel = () => {
     setOpen(false);
     form.reset();
+    setRankingOptions(["", ""]);
   };
 
   // Helper function to detect question type based on the backend response
@@ -698,72 +712,110 @@ export function CreateQuestionDialog({
                 {form.watch("questionType") === "ranking" && (
                   <div className="space-y-4">
                     <label className="text-[#333] text-[14px] font-medium">
-                      Ranking Options
+                      Ranking Options (order = correct ranking)
                     </label>
                     <div className="space-y-3">
-                      {rankingOptions.map((option, index) => (
-                        <div key={index} className="flex items-center gap-3">
-                          <div className="relative flex-1">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700">
-                              {index + 1}.
-                            </span>
-                            <Input
-                              value={option}
-                              onChange={(e) => {
-                                const newOptions = [...rankingOptions];
-                                newOptions[index] = e.target.value;
-                                setRankingOptions(newOptions);
-                                form.setValue("rankingOptions", newOptions);
-                              }}
-                              placeholder={`Option ${index + 1}`}
-                              className="pl-8"
-                            />
-                          </div>
-                          <div className="flex gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              disabled={index === 0}
-                              onClick={() => {
-                                if (index > 0) {
+                      {rankingOptions.map((option, index) => {
+                        const optionLabel = String.fromCharCode(65 + index);
+                        return (
+                          <div key={index} className="flex items-center gap-3">
+                            <div className="relative flex-1">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700 dark:text-foreground">
+                                {optionLabel}.
+                              </span>
+                              <Input
+                                value={option}
+                                onChange={(e) => {
                                   const newOptions = [...rankingOptions];
-                                  [newOptions[index - 1], newOptions[index]] = [
-                                    newOptions[index],
-                                    newOptions[index - 1],
-                                  ];
+                                  newOptions[index] = e.target.value;
                                   setRankingOptions(newOptions);
                                   form.setValue("rankingOptions", newOptions);
-                                }
-                              }}
-                            >
-                              <ArrowUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              disabled={index === rankingOptions.length - 1}
-                              onClick={() => {
-                                if (index < rankingOptions.length - 1) {
-                                  const newOptions = [...rankingOptions];
-                                  [newOptions[index], newOptions[index + 1]] = [
-                                    newOptions[index + 1],
-                                    newOptions[index],
-                                  ];
-                                  setRankingOptions(newOptions);
-                                  form.setValue("rankingOptions", newOptions);
-                                }
-                              }}
-                            >
-                              <ArrowDown className="h-4 w-4" />
-                            </Button>
+                                }}
+                                placeholder={`Option ${optionLabel}`}
+                                className="pl-8"
+                              />
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                disabled={index === 0}
+                                onClick={() => {
+                                  if (index > 0) {
+                                    const newOptions = [...rankingOptions];
+                                    [newOptions[index - 1], newOptions[index]] = [
+                                      newOptions[index],
+                                      newOptions[index - 1],
+                                    ];
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                disabled={index === rankingOptions.length - 1}
+                                onClick={() => {
+                                  if (index < rankingOptions.length - 1) {
+                                    const newOptions = [...rankingOptions];
+                                    [newOptions[index], newOptions[index + 1]] = [
+                                      newOptions[index + 1],
+                                      newOptions[index],
+                                    ];
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-red-500 hover:text-red-700"
+                                disabled={rankingOptions.length <= 2}
+                                onClick={() => {
+                                  if (rankingOptions.length > 2) {
+                                    const newOptions = rankingOptions.filter(
+                                      (_, i) => i !== index
+                                    );
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      disabled={rankingOptions.length >= 10}
+                      onClick={() => {
+                        if (rankingOptions.length < 10) {
+                          const newOptions = [...rankingOptions, ""];
+                          setRankingOptions(newOptions);
+                          form.setValue("rankingOptions", newOptions);
+                        }
+                      }}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add option
+                    </Button>
                   </div>
                 )}
 
