@@ -152,6 +152,8 @@ export function PublishCourseModal({
     }
   }, [open, reset]);
 
+  const MAX_COURSE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per API spec
+
   const onSubmit = async (data: FormData) => {
     if (!course?.courseId) {
       setError("Course ID is missing");
@@ -162,14 +164,9 @@ export function PublishCourseModal({
     setIsSubmitting(true);
 
     try {
-      const imageUrl: string | undefined = course?.imageUrl || undefined;
-      const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
-
-      if (imageFile && imageFile.size > MAX_VERCEL_FILE_SIZE) {
+      if (imageFile && imageFile.size > MAX_COURSE_IMAGE_SIZE) {
         setError(
-          `Image is too large. Please upload a file under ${
-            MAX_VERCEL_FILE_SIZE / (1024 * 1024)
-          } MB.`
+          `Image is too large. Please upload a file under ${MAX_COURSE_IMAGE_SIZE / (1024 * 1024)} MB.`
         );
         setIsSubmitting(false);
         return;
@@ -184,7 +181,7 @@ export function PublishCourseModal({
         studentIds: Array.isArray(data.students) ? data.students : [],
         level: data.level,
         deliveryMode: data.deliveryMode,
-        imageUrl: imageUrl,
+        imageFile: imageFile || undefined,
       };
 
       await updateCourseMutation.mutateAsync({
@@ -399,9 +396,19 @@ export function PublishCourseModal({
                         <input
                           id="course-image-upload-publish"
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
                           onChange={(e) => {
                             const file = e.target.files?.[0] || null;
+                            const MAX_MB = 5;
+                            const maxBytes = MAX_MB * 1024 * 1024;
+                            if (file && file.size > maxBytes) {
+                              setError(`Image must be 5 MB or smaller. Selected file is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
+                              setImageFile(null);
+                              setImagePreview(course?.imageUrl || null);
+                              e.target.value = "";
+                              return;
+                            }
+                            setError(null);
                             setImageFile(file);
                             if (file) {
                               setImagePreview(URL.createObjectURL(file));
@@ -413,7 +420,7 @@ export function PublishCourseModal({
                         />
                       </label>
                       <p className="text-xs text-gray-500">
-                        For best results, use an image with a 16:9 aspect ratio.
+                        For best results, use an image with a 16:9 aspect ratio. Max supported size: 5 MB.
                       </p>
                     </div>
                   </div>

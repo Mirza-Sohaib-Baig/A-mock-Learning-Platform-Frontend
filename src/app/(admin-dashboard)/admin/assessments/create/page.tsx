@@ -97,26 +97,27 @@ export default function CreateAssessmentPage() {
   const handleTabChange = (value: string) => {
     const targetIndex = tabs.findIndex((tab) => tab.value === value);
 
-    // Allow backward navigation
     if (targetIndex < currentTabIndex) {
       setActiveTab(value);
       return;
     }
 
-    // For forward navigation, validate current step
-    if (activeTab === "assessment-details") {
-      if (!examId) {
-        toast.error("Please complete assessment details first");
-        return;
-      }
-    }
-
-    if (activeTab === "questions" && (!questions || questions.length === 0)) {
-      toast.error("Please add at least one question");
+    if (targetIndex > currentTabIndex + 1) {
+      toast.error("Complete the current step and use Next before moving to a later step.");
       return;
     }
 
-    setActiveTab(value);
+    if (targetIndex === currentTabIndex + 1) {
+      if (activeTab === "assessment-details" && !examId) {
+        toast.error("Please complete assessment details first and click Next.");
+        return;
+      }
+      if (activeTab === "questions" && (!questions || questions.length === 0)) {
+        toast.error("Please add at least one question before proceeding.");
+        return;
+      }
+      setActiveTab(value);
+    }
   };
 
   const handleNext = () => {

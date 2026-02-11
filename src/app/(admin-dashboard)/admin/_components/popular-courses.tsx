@@ -7,7 +7,7 @@ interface PopularCoursesProps {
 }
 
 // Placeholder image for courses without images
-const PLACEHOLDER_IMAGE = "/images/placeholder-course.svg";
+const PLACEHOLDER_IMAGE = "/images/course-fallback-books.png";
 
 function CourseCard({ course }: { course: PopularCourse }) {
   return (

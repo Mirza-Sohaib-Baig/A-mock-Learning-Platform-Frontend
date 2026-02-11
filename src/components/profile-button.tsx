@@ -16,7 +16,11 @@ const isLearnerRole = (roles: string[]): boolean => {
   return roles.some(role => learnerRoles.includes(role));
 };
 
-export function ProfileButton() {
+interface ProfileButtonProps {
+  className?: string;
+}
+
+export function ProfileButton({ className }: ProfileButtonProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useUser();
@@ -39,8 +43,13 @@ export function ProfileButton() {
     return pathname?.startsWith("/home") || pathname?.startsWith("/profile") || pathname?.startsWith("/courses");
   }, [pathname]);
 
-  // Enable profile for learners, users with learner dashboard access, or when on learner dashboard
-  const shouldEnableProfile = isLearner || hasLearnerDashboardAccess || isOnLearnerDashboard;
+  // Check if we're on instructor dashboard routes
+  const isOnInstructorDashboard = useMemo(() => {
+    return pathname?.startsWith("/instructor");
+  }, [pathname]);
+
+  // Enable profile for learners, users with learner dashboard access, when on learner dashboard, or when on instructor dashboard
+  const shouldEnableProfile = isLearner || hasLearnerDashboardAccess || isOnLearnerDashboard || isOnInstructorDashboard;
 
   const { data: profile } = useProfile({
     enabled: shouldEnableProfile,
@@ -67,7 +76,7 @@ export function ProfileButton() {
       onClick={shouldEnableProfile ? handleProfileClick : undefined}
       className={cn("cursor-pointer hover:opacity-80 transition-opacity", {
         "cursor-default": !shouldEnableProfile,
-      })}
+      }, className)}
     >
       <AvatarImage 
         key={profile?.user?.imageUrl || user?.image || "no-image"}
