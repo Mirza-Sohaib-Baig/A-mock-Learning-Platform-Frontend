@@ -51,7 +51,7 @@ const formSchema = z.object({
       return !isNaN(num) && num > 0 && Number.isInteger(num);
     }, "Duration must be a positive whole number greater than 0"),
   language: z.string().optional(),
-  instructor: z.string().min(1, "Instructor is required"),
+  instructor: z.string().optional(),
   students: z.array(z.string()).optional(),
   coachIds: z.array(z.string()).optional(),
   level: z.string().optional(),
@@ -65,6 +65,8 @@ interface EditCourseModalProps {
   onOpenChange: (open: boolean) => void;
   course: Course | null;
   onUpdated?: () => void;
+  /** When false (instructor view), Students and Instructor fields are hidden and not sent. Default true. */
+  isAdmin?: boolean;
 }
 
 export function EditCourseModal({
@@ -72,6 +74,7 @@ export function EditCourseModal({
   onOpenChange,
   course,
   onUpdated,
+  isAdmin = true,
 }: EditCourseModalProps) {
   const {
     control,
@@ -210,19 +213,26 @@ export function EditCourseModal({
       return;
     }
 
-    const courseData = {
+    if (isAdmin && !data.instructor) {
+      setError("Instructor is required");
+      return;
+    }
+
+    const courseData: Record<string, unknown> = {
       title: data.courseTitle.trim(),
       description: data.courseDescription,
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
-      instructorId: data.instructor,
-      students: Array.isArray(data.students) ? data.students : [],
       coachIds: Array.isArray(data.coachIds) ? data.coachIds : [],
       level: data.level,
       deliveryMode: data.deliveryMode,
       imageFile: imageFile || undefined,
       ...(removeImage && !imageFile && { imageUrl: null }),
     };
+    if (isAdmin) {
+      courseData.instructorId = data.instructor;
+      courseData.students = Array.isArray(data.students) ? data.students : [];
+    }
 
     setUpdateInitiated(true);
     updateCourse(courseData);
@@ -262,8 +272,8 @@ export function EditCourseModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="py-6 space-y-6">
-            {/* Course Title & Instructor */}
-            <div className="grid grid-cols-2 gap-6">
+            {/* Course Title & Instructor (Instructor field admin-only) */}
+            <div className={isAdmin ? "grid grid-cols-2 gap-6" : ""}>
               <div>
                 <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Course Title
@@ -287,94 +297,97 @@ export function EditCourseModal({
                   </span>
                 )}
               </div>
-              <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
-                  Instructor
-                </Label>
-                <Controller
-                  name="instructor"
-                  control={control}
-                  render={({ field }) => (
-                    <Popover open={instructorOpen} onOpenChange={setInstructorOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={instructorOpen}
-                          className={`w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
-                            errors.instructor ? "border-red-500" : ""
-                          }`}
-                          disabled={instructorsLoading}
+              {isAdmin && (
+                <div>
+                  <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
+                    Instructor
+                  </Label>
+                  <Controller
+                    name="instructor"
+                    control={control}
+                    render={({ field }) => (
+                      <Popover open={instructorOpen} onOpenChange={setInstructorOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={instructorOpen}
+                            className={`w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
+                              errors.instructor ? "border-red-500" : ""
+                            }`}
+                            disabled={instructorsLoading}
+                          >
+                            {field.value
+                              ? instructors.find(
+                                  (instructor) => instructor.userId === field.value
+                                )?.fullName || "Select Instructor"
+                              : instructorsLoading
+                              ? "Loading instructors..."
+                              : "Select Instructor"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-full p-0 shadow-lg border-gray-200"
+                          align="start"
                         >
-                          {field.value
-                            ? instructors.find(
-                                (instructor) => instructor.userId === field.value
-                              )?.fullName || "Select Instructor"
-                            : instructorsLoading
-                            ? "Loading instructors..."
-                            : "Select Instructor"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-full p-0 shadow-lg border-gray-200"
-                        align="start"
-                      >
-                        <Command shouldFilter={true}>
-                          <CommandInput placeholder="Search instructors..." />
-                          <CommandList>
-                            <CommandEmpty>No instructors found.</CommandEmpty>
-                            <CommandGroup>
-                              {instructorsLoading ? (
-                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
-                                  Loading instructors...
-                                </div>
-                              ) : instructors.length === 0 ? (
-                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
-                                  No instructors available
-                                </div>
-                              ) : (
-                                instructors
-                                  .filter((instructor) => instructor.userId)
-                                  .map((instructor) => (
-                                    <CommandItem
-                                      key={instructor.userId}
-                                      value={`${instructor.fullName || ""} ${instructor.userId}`.trim()}
-                                      onSelect={() => {
-                                        field.onChange(instructor.userId);
-                                        setInstructorOpen(false);
-                                      }}
-                                      className="flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <div className="flex items-center gap-2 flex-1">
-                                        <div className="flex items-center justify-center w-4 h-4">
-                                          {field.value === instructor.userId ? (
-                                            <Check className="h-4 w-4 text-blue-600" />
-                                          ) : (
-                                            <div className="w-4 h-4 border-2 border-gray-300 rounded" />
-                                          )}
+                          <Command shouldFilter={true}>
+                            <CommandInput placeholder="Search instructors..." />
+                            <CommandList>
+                              <CommandEmpty>No instructors found.</CommandEmpty>
+                              <CommandGroup>
+                                {instructorsLoading ? (
+                                  <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                    Loading instructors...
+                                  </div>
+                                ) : instructors.length === 0 ? (
+                                  <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                    No instructors available
+                                  </div>
+                                ) : (
+                                  instructors
+                                    .filter((instructor) => instructor.userId)
+                                    .map((instructor) => (
+                                      <CommandItem
+                                        key={instructor.userId}
+                                        value={`${instructor.fullName || ""} ${instructor.userId}`.trim()}
+                                        onSelect={() => {
+                                          field.onChange(instructor.userId);
+                                          setInstructorOpen(false);
+                                        }}
+                                        className="flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-2 flex-1">
+                                          <div className="flex items-center justify-center w-4 h-4">
+                                            {field.value === instructor.userId ? (
+                                              <Check className="h-4 w-4 text-blue-600" />
+                                            ) : (
+                                              <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                            )}
+                                          </div>
+                                          <span>{instructor.fullName}</span>
                                         </div>
-                                        <span>{instructor.fullName}</span>
-                                      </div>
-                                    </CommandItem>
-                                  ))
-                              )}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                                      </CommandItem>
+                                    ))
+                                )}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  />
+                  {errors.instructor && (
+                    <span className="text-red-500 text-xs">
+                      {errors.instructor.message}
+                    </span>
                   )}
-                />
-                {errors.instructor && (
-                  <span className="text-red-500 text-xs">
-                    {errors.instructor.message}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Students */}
+            {/* Students (admin-only) */}
+            {isAdmin && (
             <div>
               <Label className="mb-3 block text-sm font-medium text-gray-700">
                 Students
@@ -515,6 +528,7 @@ export function EditCourseModal({
                 </span>
               )}
             </div>
+            )}
 
             {/* Coaches */}
             <div>
