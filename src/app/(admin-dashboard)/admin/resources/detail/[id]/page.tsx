@@ -459,91 +459,19 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
     });
   };
 
-  // Enhanced download function that forces direct download to downloads folder
-  const handleDirectDownload = async (url: string, filename: string) => {
-    try {
-      // Fetch the file as blob to ensure we can control the download
-      const response = await fetch(url, {
-        method: 'GET',
-        mode: 'cors',
-        credentials: 'omit', // Don't send credentials to avoid CORS issues
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch file: ${response.status}`);
-      }
-      
-      // Get the blob data with correct MIME type
-      const blob = await response.blob();
-      
-      // Create blob URL
-      const blobUrl = URL.createObjectURL(blob);
-      
-      // Create download link with specific attributes to force download
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      link.style.display = 'none';
-      link.setAttribute('download', filename); // Explicitly set download attribute
-      
-      // Add to DOM temporarily
-      document.body.appendChild(link);
-      
-      // Force click event
-      link.dispatchEvent(new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        view: window
-      }));
-      
-      // Clean up immediately
-      document.body.removeChild(link);
-      
-      // Clean up blob URL after a short delay to ensure download starts
-      setTimeout(() => {
-        URL.revokeObjectURL(blobUrl);
-      }, 100);
-      
-      // Increment download count
-      handleDownload();
-      
-      // Show success message
-      toast.success("File downloaded to your downloads folder!");
-      
-    } catch (error) {
-      console.error('Download failed:', error);
-      
-      // Fallback: Use browser's built-in download with proper headers
-      try {
-        // Create a form to POST the download request
-        const form = document.createElement('form');
-        form.method = 'GET';
-        form.action = url;
-        form.style.display = 'none';
-        
-        // Add download attribute via hidden input
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'download';
-        input.value = filename;
-        form.appendChild(input);
-        
-        document.body.appendChild(form);
-        form.submit();
-        document.body.removeChild(form);
-        
-        handleDownload();
-        toast.success("Download started!");
-        
-      } catch (fallbackError) {
-        console.error('All download methods failed:', fallbackError);
-        
-        // Last resort: open in new tab with download hint
-        window.open(url + '?download=' + encodeURIComponent(filename), '_blank');
-        handleDownload();
-        toast.info("File opened in new tab. Use browser's download option if needed.");
-      }
-    }
+  // Download via direct link (avoids CORS with Azure Blob SAS URLs; do not modify the URL)
+  const handleDirectDownload = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    handleDownload();
+    toast.success("Download started.");
   };
 
   const handleAttachmentDownload = async (attachment: any) => {
@@ -786,8 +714,9 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
         }
 
       case 'pdf':
-        // Check for Digital Ocean file first
-        if (resource.directUrl) {
+        // Use SAS URLs from API: downloadUrl (for download) or bucketUrl, then fallbacks
+        const pdfDownloadUrl = (resource as any).downloadUrl ?? (resource as any).bucketUrl ?? (resource as any).bucket_url ?? resource.directUrl;
+        if (pdfDownloadUrl) {
           return (
             <div className="bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-border p-6">
               <h4 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-4">PDF Document</h4>
@@ -799,35 +728,10 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                     <p className="text-xs text-gray-500 dark:text-muted-foreground">PDF Document</p>
                   </div>
                 </div>
-                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-muted border border-gray-200 dark:border-border">
-                  <iframe
-                    src={resource.directUrl}
-                    className="w-full h-full"
-                    title={resource.title}
-                  />
-                </div>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => {
-                      // Create a temporary anchor element to bypass pop-up blockers
-                      const link = document.createElement('a');
-                      link.href = resource.directUrl!;
-                      link.target = '_blank';
-                      link.rel = 'noopener noreferrer';
-                      link.style.display = 'none';
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                    }}
-                    className="flex-1"
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    Open in New Tab
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => handleDirectDownload(resource.directUrl!, `${resource.title}.pdf`)}
+                    onClick={() => handleDirectDownload(pdfDownloadUrl, `${resource.title}.pdf`)}
                     className="flex-1"
                   >
                     <Download className="h-4 w-4 mr-2" />
@@ -858,22 +762,7 @@ export default function ResourceDetailPage({ params }: ResourceDetailPageProps) 
                     <p className="text-xs text-gray-500 dark:text-muted-foreground">{formatFileSize(pdfAttachment.fileSize)}</p>
                   </div>
                 </div>
-                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-muted border border-gray-200 dark:border-border">
-                  <iframe
-                    src={pdfUrlWithAuth}
-                    className="w-full h-full"
-                    title={pdfAttachment.originalName}
-                  />
-                </div>
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => window.open(pdfUrlWithAuth, '_blank')}
-                    className="flex-1"
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    Open in New Tab
-                  </Button>
                   <Button
                     variant="outline"
                     onClick={() => handleAttachmentDownload(pdfAttachment)}
