@@ -87,6 +87,42 @@ export interface WebinarFilter {
   endDate?: string;
 }
 
+// Learner Dashboard Metrics (Top Cards) - GET /learner/dashboard/metrics
+export interface TimeSpentBreakdown {
+  totalHours: number;
+  daily: number;
+  weekly: number;
+  monthly: number;
+}
+
+export interface RecentActivityTrendBucket {
+  date: string;
+  hours: number;
+}
+
+export interface RecentActivityTrend {
+  range: string;
+  data: RecentActivityTrendBucket[];
+  totalHours: number;
+}
+
+export interface TimeSpentByCourseItem {
+  courseId: string;
+  courseTitle: string;
+  hours: number;
+}
+
+export interface LearnerDashboardMetrics {
+  ongoingEnrolledCourses: number;
+  activeEnrolledCourses: number;
+  certificatesEarned: number;
+  completedCourses: number;
+  recentActivityHours: number;
+  recentActivityTrend?: RecentActivityTrend;
+  timeSpentByCourse?: TimeSpentByCourseItem[];
+  timeSpent: TimeSpentBreakdown;
+}
+
 export interface CompleteDashboard {
   resumeCourse: ResumeCourse | null;
   overview: DashboardOverview;
@@ -139,6 +175,17 @@ export const learnerDashboardApi = {
       return response.data.data;
     } catch (error: any) {
       console.error('Error fetching dashboard overview:', error);
+      throw error;
+    }
+  },
+
+  // Get learner dashboard metrics (top cards)
+  getMetrics: async (): Promise<LearnerDashboardMetrics> => {
+    try {
+      const response = await httpClient.get<ApiResponse<LearnerDashboardMetrics>>('/learner/dashboard/metrics');
+      return response.data.data;
+    } catch (error: any) {
+      console.error('Error fetching learner dashboard metrics:', error);
       throw error;
     }
   },

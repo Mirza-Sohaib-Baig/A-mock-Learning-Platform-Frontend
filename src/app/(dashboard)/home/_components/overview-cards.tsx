@@ -1,84 +1,152 @@
-import { useDashboardOverview } from "@/hooks/use-learner-dashboard";
-import { Clock, Heart, Loader2 } from "lucide-react";
+import { useDashboardMetrics } from "@/hooks/use-learner-dashboard";
+import {
+  BookOpen,
+  Clock,
+  Loader2,
+  PlayCircle,
+  Award,
+  CheckCircle2,
+} from "lucide-react";
 
 interface OverviewCardsProps {
-  enrolledCoursesCount?: number; // Make optional since we'll get from API
+  enrolledCoursesCount?: number;
 }
 
-export function OverviewCards({ enrolledCoursesCount: propCount }: OverviewCardsProps) {
-  // Fetch overview data from API
-  const { data: overview, isLoading, error } = useDashboardOverview();
+/** Format hours to match API exactly (e.g. 0.003, 0.006, 1.25, 42.75) */
+function formatHours(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  const n = Number(value);
+  // Show up to 4 decimals so small values (0.003, 0.006) match API response
+  if (n % 1 === 0) return String(n);
+  const s = n.toFixed(4);
+  // Trim trailing zeros after decimal
+  return s.replace(/\.?0+$/, "") || "0";
+}
 
-  // Use API data or fallback to prop data
-  const ongoingCount = overview?.ongoingCourses ?? propCount ?? 0;
-  const certificatesCount = overview?.certificatesEarned ?? 2;
-  const completedCount = overview?.completedCourses ?? 3;
+export function OverviewCards({ enrolledCoursesCount }: OverviewCardsProps) {
+  const { data: metrics, isLoading, error } = useDashboardMetrics();
+
+  const ongoingEnrolledCourses =
+    metrics?.ongoingEnrolledCourses ?? enrolledCoursesCount ?? 0;
+  const activeEnrolledCourses = metrics?.activeEnrolledCourses ?? 0;
+  const certificatesEarned = metrics?.certificatesEarned ?? 0;
+  const completedCourses = metrics?.completedCourses ?? 0;
+  // Recent Activity: exactly from API (last 24h, in hours)
+  const recentActivityHours =
+    metrics?.recentActivityHours != null ? Number(metrics.recentActivityHours) : 0;
+
+  // Time Spent: exactly from API — totalHours + daily, weekly, monthly (all numbers)
+  const timeSpent = metrics?.timeSpent;
+  const totalHours =
+    timeSpent?.totalHours != null ? Number(timeSpent.totalHours) : 0;
+  const dailyHours =
+    timeSpent?.daily != null ? Number(timeSpent.daily) : 0;
+  const weeklyHours =
+    timeSpent?.weekly != null ? Number(timeSpent.weekly) : 0;
+  const monthlyHours =
+    timeSpent?.monthly != null ? Number(timeSpent.monthly) : 0;
+
+  const timeSpentSubtitle = `Daily: ${formatHours(dailyHours)}h • Weekly: ${formatHours(weeklyHours)}h • Monthly: ${formatHours(monthlyHours)}h`;
+
+  const cards: Array<{
+    title: string;
+    value: string;
+    icon: JSX.Element;
+    bg: string;
+    iconBg: string;
+    subtitle?: string;
+  }> = [
+    {
+      title: "Ongoing Enrolled Courses",
+      value: String(ongoingEnrolledCourses),
+      icon: <BookOpen className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-blue-50",
+      iconBg: "bg-blue-600",
+    },
+    {
+      title: "Active Enrolled Courses",
+      value: String(activeEnrolledCourses),
+      icon: <PlayCircle className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-indigo-50",
+      iconBg: "bg-indigo-600",
+    },
+    {
+      title: "Certificates Earned",
+      value: String(certificatesEarned),
+      icon: <Award className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-amber-50",
+      iconBg: "bg-amber-500",
+    },
+    {
+      title: "Completed Courses",
+      value: String(completedCourses),
+      icon: <CheckCircle2 className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-emerald-50",
+      iconBg: "bg-emerald-600",
+    },
+    {
+      title: "Recent Activity (hrs, 24h)",
+      value: formatHours(recentActivityHours),
+      icon: <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-sky-50",
+      iconBg: "bg-sky-600",
+    },
+    {
+      title: "Time Spent (hrs, all-time)",
+      value: formatHours(totalHours),
+      icon: <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
+      bg: "bg-purple-50",
+      iconBg: "bg-purple-600",
+      subtitle: timeSpentSubtitle,
+    },
+  ];
 
   return (
     <div>
       <h3 className="text-lg lg:text-xl font-semibold mb-3 lg:mb-4">
-        Overview
+        Dashboard
       </h3>
       {isLoading && (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-          <span className="ml-2 text-sm text-gray-500">Loading overview...</span>
+          <span className="ml-2 text-sm text-gray-500">
+            Loading dashboard...
+          </span>
         </div>
       )}
-      {error && (
+      {error && !isLoading && (
         <div className="text-center py-4 text-gray-500">
-          <p className="text-sm">Failed to load overview data</p>
-          <p className="text-xs mt-1">Using sample data</p>
+          <p className="text-sm">Failed to load metrics</p>
+          <p className="text-xs mt-1">Showing defaults</p>
         </div>
       )}
       {!isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
-          {/* Ongoing */}
-          <div className="flex items-center bg-blue-50 rounded-xl p-3 lg:p-4">
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-blue-700 rounded-lg mr-3 lg:mr-4">
-              <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-gray-500">Ongoing</span>
-              <span className="text-base lg:text-lg font-bold">
-                {ongoingCount} Courses
-              </span>
-            </div>
-          </div>
-
-          {/* Certificate */}
-          <div className="flex items-center bg-orange-50 rounded-xl p-3 lg:p-4">
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
-              <Heart className="w-4 h-4 lg:w-6 lg:h-6 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-gray-500">
-                Certificate
-              </span>
-              <span className="text-base lg:text-lg font-bold">{certificatesCount} Course</span>
-            </div>
-          </div>
-
-          {/* Completed */}
-          <div className="flex items-center bg-green-50 rounded-xl p-3 lg:p-4">
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
-              <svg
-                className="w-4 h-4 lg:w-5 lg:h-5 text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
+          {cards.map((card) => (
+            <div
+              key={card.title}
+              className={`flex items-center rounded-xl p-3 lg:p-4 ${card.bg}`}
+            >
+              <div
+                className={`flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 rounded-lg mr-3 lg:mr-4 flex-shrink-0 ${card.iconBg}`}
               >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
+                {card.icon}
+              </div>
+              <div className="flex flex-col text-left min-w-0">
+                <span className="text-xs lg:text-sm text-gray-500 truncate">
+                  {card.title}
+                </span>
+                <span className="text-base lg:text-lg font-bold truncate">
+                  {card.value}
+                </span>
+                {card.subtitle && (
+                  <span className="text-[11px] lg:text-xs text-gray-700 font-medium mt-1 truncate bg-gray-100/80 dark:bg-gray-800/50 px-1.5 py-0.5 rounded">
+                    {card.subtitle}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-gray-500">Completed</span>
-              <span className="text-base lg:text-lg font-bold">{completedCount} Course</span>
-            </div>
-          </div>
+          ))}
         </div>
       )}
     </div>
