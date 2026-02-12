@@ -95,12 +95,31 @@ export interface TimeSpentBreakdown {
   monthly: number;
 }
 
+export interface RecentActivityTrendBucket {
+  date: string;
+  hours: number;
+}
+
+export interface RecentActivityTrend {
+  range: string;
+  data: RecentActivityTrendBucket[];
+  totalHours: number;
+}
+
+export interface TimeSpentByCourseItem {
+  courseId: string;
+  courseTitle: string;
+  hours: number;
+}
+
 export interface LearnerDashboardMetrics {
   ongoingEnrolledCourses: number;
   activeEnrolledCourses: number;
   certificatesEarned: number;
   completedCourses: number;
   recentActivityHours: number;
+  recentActivityTrend?: RecentActivityTrend;
+  timeSpentByCourse?: TimeSpentByCourseItem[];
   timeSpent: TimeSpentBreakdown;
 }
 

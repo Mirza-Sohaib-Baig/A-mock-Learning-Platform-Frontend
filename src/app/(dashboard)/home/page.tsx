@@ -10,14 +10,11 @@ function toTitleCase(str: string | undefined): string {
   if (!str?.trim()) return "";
   return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
 }
-import { ActivityHoursChart } from "./_components/activity-hours-chart";
 import { EnrolledCoursesSection } from "./_components/enrolled-courses-section";
-import {
-  mockActivityData,
-  mockEnrolledCourses,
-} from "./_components/mock-data";
+import { mockEnrolledCourses } from "./_components/mock-data";
 import { OverviewCards } from "./_components/overview-cards";
 import { ResumeCourseBanner } from "./_components/resume-course-banner";
+import { TimeSpentByCourseChart } from "./_components/time-spent-by-course-chart";
 import { TimezoneInitializer } from "@/components/timezone-initializer";
 
 export default function Home() {
@@ -68,8 +65,8 @@ export default function Home() {
               onResume={handleResumeCourse}
             />
 
-            {/* Activity Hours Chart */}
-            <ActivityHoursChart data={mockActivityData} />
+            {/* Time spent by course — bar chart from GET /learner/dashboard/metrics */}
+            <TimeSpentByCourseChart />
 
             {/* Enrolled Courses */}
             <EnrolledCoursesSection
