@@ -2,7 +2,6 @@
 
 import { Users, UserCheck, AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { CoachDashboardData } from "@/types/coach-dashboard";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 interface CoachOverviewCardsProps {
@@ -34,11 +33,11 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {/* Assigned Students */}
-        <Link href="/coach/users" className="block">
-          <div className={cn(
-            "flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
+        <div
+          className={cn(
+            "flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4"
+          )}
+        >
           <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-blue-700 rounded-lg mr-3 lg:mr-4">
             <Users className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
@@ -54,80 +53,76 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
               )}
             </span>
           </div>
-          </div>
-        </Link>
+        </div>
 
         {/* Unique Students Coached */}
-        <Link href="/coach/users" className="block">
-          <div className={cn(
-            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
-              <UserCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-muted-foreground">
-                Unique Students Coached
-              </span>
-              <span className="text-base lg:text-lg font-bold text-foreground">
-                {isLoading ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  formatNumber(uniqueStudentsCoached)
-                )}
-              </span>
-            </div>
+        <div
+          className={cn(
+            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4"
+          )}
+        >
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
+            <UserCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
-        </Link>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Unique Students Coached
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(uniqueStudentsCoached)
+              )}
+            </span>
+          </div>
+        </div>
 
         {/* Total Flagged Students */}
-        <Link href="/coach/cases" className="block">
-          <div className={cn(
-            "flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
-              <AlertTriangle className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-muted-foreground">
-                Total Flagged Students
-              </span>
-              <span className="text-base lg:text-lg font-bold text-foreground">
-                {isLoading ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  formatNumber(flaggedStudentsTotal)
-                )}
-              </span>
-            </div>
+        <div
+          className={cn(
+            "flex items-center bg-orange-50 dark:bg-orange-950 rounded-xl p-3 lg:p-4"
+          )}
+        >
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-orange-500 rounded-lg mr-3 lg:mr-4">
+            <AlertTriangle className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
-        </Link>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Total Flagged Students
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(flaggedStudentsTotal)
+              )}
+            </span>
+          </div>
+        </div>
 
         {/* Open Cases */}
-        <Link href="/coach/cases" className="block">
-          <div className={cn(
-            "flex items-center bg-red-50 dark:bg-red-950 rounded-xl p-3 lg:p-4",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-red-600 rounded-lg mr-3 lg:mr-4">
-              <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-muted-foreground">
-                Open Cases
-              </span>
-              <span className="text-base lg:text-lg font-bold text-foreground">
-                {isLoading ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  formatNumber(flaggedStudentsOpen)
-                )}
-              </span>
-            </div>
+        <div
+          className={cn(
+            "flex items-center bg-red-50 dark:bg-red-950 rounded-xl p-3 lg:p-4"
+          )}
+        >
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-red-600 rounded-lg mr-3 lg:mr-4">
+            <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
-        </Link>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Open Cases
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(flaggedStudentsOpen)
+              )}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Flagged Students Breakdown */}
@@ -137,11 +132,11 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:gap-4">
           {/* Open */}
-          <Link href="/coach/cases" className="block">
-            <div className={cn(
-              "bg-red-50 dark:bg-red-950 rounded-xl p-3 lg:p-4 border border-red-200 dark:border-red-800",
-              "cursor-pointer hover:opacity-90 transition-opacity"
-            )}>
+          <div
+            className={cn(
+              "bg-red-50 dark:bg-red-950 rounded-xl p-3 lg:p-4 border border-red-200 dark:border-red-800"
+            )}
+          >
             <div className="flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-red-600 dark:text-red-400" />
               <span className="text-xs lg:text-sm font-medium text-red-700 dark:text-red-300">
@@ -155,15 +150,14 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
                 formatNumber(flaggedStudentsOpen)
               )}
             </span>
-            </div>
-          </Link>
+          </div>
 
           {/* In Progress */}
-          <Link href="/coach/cases" className="block">
-            <div className={cn(
-              "bg-yellow-50 dark:bg-yellow-950 rounded-xl p-3 lg:p-4 border border-yellow-200 dark:border-yellow-800",
-              "cursor-pointer hover:opacity-90 transition-opacity"
-            )}>
+          <div
+            className={cn(
+              "bg-yellow-50 dark:bg-yellow-950 rounded-xl p-3 lg:p-4 border border-yellow-200 dark:border-yellow-800"
+            )}
+          >
             <div className="flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />
               <span className="text-xs lg:text-sm font-medium text-yellow-700 dark:text-yellow-300">
@@ -177,15 +171,14 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
                 formatNumber(flaggedStudentsInProgress)
               )}
             </span>
-            </div>
-          </Link>
+          </div>
 
           {/* Resolved */}
-          <Link href="/coach/cases" className="block">
-            <div className={cn(
-              "bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4 border border-green-200 dark:border-green-800",
-              "cursor-pointer hover:opacity-90 transition-opacity"
-            )}>
+          <div
+            className={cn(
+              "bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4 border border-green-200 dark:border-green-800"
+            )}
+          >
             <div className="flex items-center gap-2 mb-2">
               <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400" />
               <span className="text-xs lg:text-sm font-medium text-green-700 dark:text-green-300">
@@ -199,15 +192,14 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
                 formatNumber(flaggedStudentsResolved)
               )}
             </span>
-            </div>
-          </Link>
+          </div>
 
           {/* Closed */}
-          <Link href="/coach/cases" className="block">
-            <div className={cn(
-              "bg-gray-50 dark:bg-gray-950 rounded-xl p-3 lg:p-4 border border-gray-200 dark:border-gray-800",
-              "cursor-pointer hover:opacity-90 transition-opacity"
-            )}>
+          <div
+            className={cn(
+              "bg-gray-50 dark:bg-gray-950 rounded-xl p-3 lg:p-4 border border-gray-200 dark:border-gray-800"
+            )}
+          >
             <div className="flex items-center gap-2 mb-2">
               <XCircle className="w-4 h-4 text-gray-600 dark:text-gray-400" />
               <span className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -221,8 +213,7 @@ export function CoachOverviewCards({ data, isLoading }: CoachOverviewCardsProps)
                 formatNumber(flaggedStudentsClosed)
               )}
             </span>
-            </div>
-          </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -55,52 +55,50 @@ export function OverviewCards({ data, isLoading }: OverviewCardsProps) {
         </Link>
 
         {/* Total Students Completed */}
-        <Link href="/instructor/users" className="block h-full">
-          <div className={cn(
-            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4 h-full",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
-              <FileCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-muted-foreground">
-                Total Students Completed
-              </span>
-              <span className="text-base lg:text-lg font-bold text-foreground">
-                {isLoading ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  formatNumber(totalStudentsTaught)
-                )}
-              </span>
-            </div>
+        <div
+          className={cn(
+            "flex items-center bg-green-50 dark:bg-green-950 rounded-xl p-3 lg:p-4 h-full"
+          )}
+        >
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-green-600 rounded-lg mr-3 lg:mr-4">
+            <FileCheck className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
-        </Link>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Total Students Completed
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(totalStudentsTaught)
+              )}
+            </span>
+          </div>
+        </div>
 
         {/* Active Learners */}
-        <Link href="/instructor/users" className="block h-full">
-          <div className={cn(
-            "flex items-center bg-purple-50 dark:bg-purple-950 rounded-xl p-3 lg:p-4 h-full",
-            "cursor-pointer hover:opacity-90 transition-opacity"
-          )}>
-            <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-purple-600 rounded-lg mr-3 lg:mr-4">
-              <Users className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs lg:text-sm text-muted-foreground">
-                Active Learners
-              </span>
-              <span className="text-base lg:text-lg font-bold text-foreground">
-                {isLoading ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : (
-                  formatNumber(activeLearners)
-                )}
-              </span>
-            </div>
+        <div
+          className={cn(
+            "flex items-center bg-purple-50 dark:bg-purple-950 rounded-xl p-3 lg:p-4 h-full"
+          )}
+        >
+          <div className="flex items-center justify-center w-8 h-8 lg:w-10 lg:h-10 bg-purple-600 rounded-lg mr-3 lg:mr-4">
+            <Users className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
           </div>
-        </Link>
+          <div className="flex flex-col text-left">
+            <span className="text-xs lg:text-sm text-muted-foreground">
+              Active Learners
+            </span>
+            <span className="text-base lg:text-lg font-bold text-foreground">
+              {isLoading ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                formatNumber(activeLearners)
+              )}
+            </span>
+          </div>
+        </div>
 
         {/* Assigned Events */}
         <Link href="/instructor/events" className="block h-full">

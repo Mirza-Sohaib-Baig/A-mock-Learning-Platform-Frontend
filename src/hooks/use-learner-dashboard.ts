@@ -22,6 +22,7 @@ export function useLearnerDashboard(enabled = true) {
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -35,6 +36,7 @@ export function useResumeCourse(enabled = true) {
     },
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -46,6 +48,7 @@ export function useDashboardOverview(enabled = true) {
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -57,6 +60,7 @@ export function useDashboardMetrics(enabled = true) {
     enabled,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -67,6 +71,7 @@ export function useActivityHours(params: ActivityHoursFilter = {}, enabled = tru
     queryFn: () => learnerDashboardApi.getActivityHours(params),
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -78,6 +83,7 @@ export function useEnrolledCourses(enabled = true) {
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
