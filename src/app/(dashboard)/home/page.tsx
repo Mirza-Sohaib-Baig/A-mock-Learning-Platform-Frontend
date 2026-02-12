@@ -29,8 +29,7 @@ export default function Home() {
   }, [whoamiUser?.firstName, whoamiUser?.lastName, whoamiUser?.username]);
 
   const handleCourseClick = (courseId: string) => {
-    // Navigate to course page
-    router.push(`/courses/${courseId}`);
+    router.push(`/courses/overview/${courseId}`);
   };
 
   const handleResumeCourse = () => {
