@@ -12,6 +12,7 @@ export const useCoachDashboard = () => {
     queryFn: () => coachDashboardApi.getDashboardData(),
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
+    refetchOnMount: "always", // Refetch when Home is clicked so dashboard data is fresh
     retry: 2,
   });
 };
