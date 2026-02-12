@@ -9,7 +9,7 @@ export default function AdminDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AdminDashboardGuard>
+    // <AdminDashboardGuard>
       <AdminRouteGuard>
         <div className="flex h-screen bg-gray-50 overflow-hidden">
           {/* sidebar */}
@@ -20,6 +20,6 @@ export default function AdminDashboardLayout({
           {/* <FloatingChatBot /> */}
         </div>
       </AdminRouteGuard>
-    </AdminDashboardGuard>
+    // </AdminDashboardGuard>
   );
 }

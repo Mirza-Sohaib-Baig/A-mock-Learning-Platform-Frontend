@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -9,6 +9,7 @@ import {
   hasWhoamiPermission,
   getDashboardRouteFromWhoami,
   canViewResources,
+  canViewOwnProfile,
 } from "@/lib/whoami-permissions";
 
 interface WhoamiRouteGuardProps {
@@ -126,9 +127,9 @@ export function CoursesRouteGuard({
 }
 
 /**
- * Learner/Coach Dashboard Guard
- * Allows access for users with either Dashboard.Learner.View or Dashboard.Coach.View
- * Both roles use the same learner dashboard routes (e.g. /home)
+ * Learner Dashboard Guard
+ * Allows access for users with Dashboard.Learner.View permission
+ * Note: Users with Dashboard.Coach.View will be redirected to /coach via getDashboardRouteFromWhoami
  */
 export function LearnerDashboardGuard({
   children,
@@ -142,6 +143,7 @@ export function LearnerDashboardGuard({
   const { whoamiUser, isLoading, isAuthenticated } = useAuth();
   const { selectedRoleId } = useSidebar();
   const router = useRouter();
+  const pathname = usePathname();
   const hasRedirected = useRef(false);
 
   // Calculate permissions before any conditional returns
@@ -151,7 +153,15 @@ export function LearnerDashboardGuard({
   const hasCoachPermission = whoamiUser
     ? hasWhoamiPermission(whoamiUser, "Dashboard", "Coach", "View", selectedRoleId)
     : false;
-  const hasAccess = hasLearnerPermission || hasCoachPermission;
+  // Allow access to /profile for users with Users.Profile.View (e.g. instructors)
+  const isProfilePage = pathname === "/profile";
+  const hasProfilePermission = whoamiUser
+    ? canViewOwnProfile(whoamiUser, selectedRoleId)
+    : false;
+  const hasAccess =
+    hasLearnerPermission ||
+    hasCoachPermission ||
+    (isProfilePage && hasProfilePermission);
 
   // Handle unauthenticated redirect
   useEffect(() => {
@@ -180,7 +190,7 @@ export function LearnerDashboardGuard({
         }
       }
     }
-  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router, selectedRoleId]);
+  }, [isLoading, isAuthenticated, whoamiUser, hasAccess, redirectTo, router, selectedRoleId, pathname]);
 
   if (isLoading) {
     return <LoadingSpinner />;

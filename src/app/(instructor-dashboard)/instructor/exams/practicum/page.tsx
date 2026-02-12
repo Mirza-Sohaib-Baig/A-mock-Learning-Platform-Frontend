@@ -172,45 +172,34 @@ export default function PracticumExamPage() {
   const isLastTab = currentTabIndex === examTabs[type].length - 1;
 
   const handleTabChange = (value: string) => {
-    // Don't allow tab changes if examId doesn't exist
-    if (!examId) {
-      return;
-    }
-
-    const currentTabIndex = examTabs[type].findIndex(
-      (tab) => tab.value === activeTab
-    );
     const targetTabIndex = examTabs[type].findIndex(
       (tab) => tab.value === value
     );
 
-    // Allow going back to previous tabs
+    // Allow going back to previous tabs only
     if (targetTabIndex < currentTabIndex) {
       setActiveTab(value);
       return;
     }
 
-    // For moving forward, validate prerequisites
+    // Block forward navigation when Next would be disabled (enforce same validation as Next button)
+    if (targetTabIndex > currentTabIndex + 1) {
+      toast.error("Complete the current step and use Next before moving to a later step.");
+      return;
+    }
+
     if (targetTabIndex === currentTabIndex + 1) {
-      // Check if we can move to the next tab
-      if (value === "assessment" && !examId) {
-        toast.error("Please complete exam details first");
+      // Moving to next step: require current step to be valid (same as Next button)
+      if (!examId) {
+        toast.error("Please complete exam details first and click Next.");
         return;
       }
-      if (value === "rubrics" && !examId) {
-        toast.error("Please complete exam details first");
-        return;
-      }
-      if (value === "timeslots" && !examId) {
-        toast.error("Please complete exam details first");
-        return;
-      }
-      if (value === "preview-publish" && !examId) {
-        toast.error("Please complete exam details first");
+      if (value === "rubrics" && activeTab === "assessment" && !isAssessmentValid) {
+        toast.error("Total marks must exactly match exam score before proceeding. Complete the Assessment step and click Next.");
         return;
       }
       if (value === "preview-publish" && !hasTimeslots) {
-        toast.error("Please add at least one timeslot before proceeding to preview");
+        toast.error("Please add at least one timeslot before proceeding to preview.");
         return;
       }
       setActiveTab(value);
@@ -456,25 +445,20 @@ export default function PracticumExamPage() {
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="h-10 rounded">
             {examTabs[type].map((tab, index) => {
-              // Determine if tab should be disabled based on validation
+              // Disable tab when user cannot proceed (same logic as Next button disabled state)
               let isDisabled = false;
-              
               if (index > currentTabIndex + 1) {
-                // Can't skip more than one step ahead
                 isDisabled = true;
-              } else if (index === 1 && !examId) {
-                // Assessment tab - need exam ID
-                isDisabled = true;
-              } else if (index === 2 && !examId) {
-                // Rubrics tab - need exam ID (assessment has default content, so allow progression)
-                isDisabled = true;
-              } else if (index === 3 && !examId) {
-                // Time slots tab - need exam ID (rubrics has default content, so allow progression)
-                isDisabled = true;
-              } else if (index === 4 && (!examId || !hasTimeslots)) {
-                // Preview tab - need exam ID and at least one timeslot
-                isDisabled = true;
+              } else if (index === currentTabIndex + 1) {
+                // Next step: only enabled when current step is complete (mirror isSubmitDisabled)
+                if (currentTabIndex === 0 && !examId) isDisabled = true;
+                else if (currentTabIndex === 1 && !isAssessmentValid) isDisabled = true;
+                else if (currentTabIndex === 3 && !hasTimeslots) isDisabled = true;
               }
+              if (index === 1 && !examId) isDisabled = true;
+              if (index === 2 && (!examId || (currentTabIndex === 1 && !isAssessmentValid))) isDisabled = true;
+              if (index === 3 && !examId) isDisabled = true;
+              if (index === 4 && (!examId || !hasTimeslots)) isDisabled = true;
 
               return (
                 <TabsTrigger

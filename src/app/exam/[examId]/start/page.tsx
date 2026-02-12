@@ -17,7 +17,7 @@ import {
 import { AvailableExamsApiService } from "@/services/available-exams-api";
 import { AlertCircle, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useExamTitle } from "../../_components/exam-title-context";
 import { QuestionNavigation } from "../../_components/question-navigation";
 import { QuizCard } from "../../_components/quiz-card";
@@ -67,6 +67,15 @@ export default function StartExamPage({ params }: ExamPageProps) {
   const navigateQuestionMutation = useNavigateQuestion(instanceId);
   const submitExamMutation = useSubmitExam(instanceId);
 
+  // Ensure we only auto-submit once when time expires (prevents repeated submit API calls)
+  const hasTriggeredTimeExpirySubmit = useRef(false);
+  const sessionLoadedAt = useRef<number | null>(null);
+
+  // Stable callback for timer expiry - must be before any early return (Rules of Hooks)
+  const handleTimerExpired = useCallback(() => {
+    submitExamMutation.mutate({ confirmed: true, isForceSubmit: true });
+  }, []);
+
   // Note: We'll use session data for timer instead of separate status call
 
   // Resolve params
@@ -103,15 +112,29 @@ export default function StartExamPage({ params }: ExamPageProps) {
     }
   }, [examSession?.exam?.title, examSession?.exam?.examCategory, examSession?.exam?.examId, setExamTitle]);
 
-  // Auto-submit when time expires - must be called at top level
+  // Track when we first got a session with a question (for grace period on short exams)
   useEffect(() => {
-    if (
-      examSession?.session?.remainingTimeMinutes !== undefined &&
-      examSession.session.remainingTimeMinutes <= 0
-    ) {
-      submitExamMutation.mutate({ confirmed: true, isForceSubmit: true });
+    if (examSession?.session && examSession?.currentQuestion && sessionLoadedAt.current === null) {
+      sessionLoadedAt.current = Date.now();
     }
-  }, [examSession, submitExamMutation]);
+  }, [examSession?.session, examSession?.currentQuestion]);
+
+  // Auto-submit when time expires - only once, after first question has loaded, with grace period
+  // (Fixes: 1-min exams failing to show questions and repeatedly calling submit API)
+  useEffect(() => {
+    if (!examSession?.session || !examSession?.currentQuestion) return;
+    const remaining = examSession.session.remainingTimeMinutes;
+    if (remaining === undefined || remaining > 0) return;
+    if (hasTriggeredTimeExpirySubmit.current) return;
+    // Grace period: don't auto-submit in the first 3s after session load (handles backend returning 0 for very short exams)
+    const loadedAt = sessionLoadedAt.current;
+    if (loadedAt != null && remaining >= 0) {
+      const elapsed = Date.now() - loadedAt;
+      if (elapsed < 3000) return; // Allow at least 3s to show the first question
+    }
+    hasTriggeredTimeExpirySubmit.current = true;
+    submitExamMutation.mutate({ confirmed: true, isForceSubmit: true });
+  }, [examSession?.session?.remainingTimeMinutes, examSession?.currentQuestion, examSession?.session]);
 
   // Reset question start time when question changes
   useEffect(() => {
@@ -697,17 +720,15 @@ export default function StartExamPage({ params }: ExamPageProps) {
                 // so the index passed here is already correct for navigation
                 handleNavigation("goto", index);
               }}
-              timeRemaining={
-                session?.remainingTimeMinutes
-                  ? Math.floor(session.remainingTimeMinutes * 60)
-                  : undefined
-              }
-              onTimeExpired={() =>
-                submitExamMutation.mutate({
-                  confirmed: true,
-                  isForceSubmit: true,
-                })
-              }
+              timeRemaining={(() => {
+                const rawSeconds =
+                  session?.remainingTimeMinutes != null
+                    ? Math.floor(session.remainingTimeMinutes * 60)
+                    : 0;
+                // Ensure 1-min exams show at least 5s so question + timer are visible (avoids 0 on load)
+                return rawSeconds >= 10 ? rawSeconds : Math.max(rawSeconds, 5);
+              })()}
+              onTimeExpired={handleTimerExpired}
               isReviewMode={isReviewMode}
               hideTimer={isAssessment}
             />

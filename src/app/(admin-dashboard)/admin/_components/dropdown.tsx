@@ -12,6 +12,7 @@ export interface DropdownOption {
 interface DropdownProps {
   options: DropdownOption[];
   defaultValue?: string;
+  value?: string; // Controlled value
   onSelect?: (value: string) => void;
   placeholder?: string;
   className?: string;
@@ -20,13 +21,16 @@ interface DropdownProps {
 export function Dropdown({
   options,
   defaultValue,
+  value,
   onSelect,
   placeholder = "Select option",
   className,
 }: DropdownProps) {
-  const [selectedValue, setSelectedValue] = useState(
+  // Use controlled value if provided, otherwise use internal state with defaultValue
+  const [internalValue, setInternalValue] = useState(
     defaultValue || options[0]?.value || "",
   );
+  const selectedValue = value !== undefined ? value : internalValue;
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -49,10 +53,13 @@ export function Dropdown({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleSelect = (value: string) => {
-    setSelectedValue(value);
+  const handleSelect = (selectedValue: string) => {
+    // Only update internal state if not controlled (value prop not provided)
+    if (value === undefined) {
+      setInternalValue(selectedValue);
+    }
     setIsDropdownOpen(false);
-    onSelect?.(value);
+    onSelect?.(selectedValue);
   };
 
   return (

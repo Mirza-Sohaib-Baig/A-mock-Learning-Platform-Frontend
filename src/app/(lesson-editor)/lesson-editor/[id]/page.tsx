@@ -2280,7 +2280,7 @@ export default function CourseContentPage() {
         course={course || null}
         onPublished={() => {
           toast.success("Course published successfully!");
-          router.push("/admin/courses");
+          router.push(isInstructor() ? "/instructor/courses" : "/admin/courses");
         }}
       />
     </div>

@@ -21,10 +21,15 @@ export function hasWhoamiPermission(
     return false;
   }
 
+  let rolesToCheck = user.roles;
+
   // If selectedRoleId is provided, only check that role
-  const rolesToCheck = selectedRoleId
-    ? user.roles.filter(role => role.id === selectedRoleId)
-    : user.roles;
+  if (selectedRoleId) {
+    const validRole = user.roles.find(role => role.id === selectedRoleId);
+    // If selectedRoleId doesn't exist, fall back to all roles
+    // This handles edge cases where selectedRoleId becomes desynchronized
+    rolesToCheck = validRole ? [validRole] : user.roles;
+  }
 
   // Check roles for the permission
   for (const role of rolesToCheck) {
@@ -113,13 +118,13 @@ export function getDashboardRouteFromWhoami(
     return "/instructor";
   }
 
-  // Check Dashboard.Learner.View
-  if (hasWhoamiPermission(user, "Dashboard", "Learner", "View", selectedRoleId)) {
-    return "/home";
-  }
-
   // Check Dashboard.Coach.View
   if (hasWhoamiPermission(user, "Dashboard", "Coach", "View", selectedRoleId)) {
+    return "/coach";
+  }
+
+  // Check Dashboard.Learner.View
+  if (hasWhoamiPermission(user, "Dashboard", "Learner", "View", selectedRoleId)) {
     return "/home";
   }
 
