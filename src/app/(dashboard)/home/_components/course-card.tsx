@@ -5,7 +5,6 @@ import {
   FaCrown,
   FaHeart,
   FaRegHeart,
-  FaStar,
 } from "react-icons/fa";
 
 interface CourseCardProps {
@@ -21,9 +20,9 @@ interface CourseCardProps {
     image?: string;
     level?: string;
     duration?: number;
-    rating?: number;
-    reviews?: number;
     lessons?: number;
+    modules?: number;
+    status?: string;
     category?: string;
   };
   onClick: (courseId: string) => void;
@@ -38,14 +37,13 @@ interface CourseCardProps {
 // Fallback image when course has no image (red/green/blue stacked books)
 const COURSE_IMAGE_FALLBACK = "/images/course-fallback-books.png";
 
-// Fallbacks for missing data
+// Fallbacks for missing data (only for display when API does not send)
 const FALLBACKS = {
   instructor: "John William",
   category: "Development",
-  lessons: 13,
-  duration: 49,
-  rating: 4.5,
-  reviews: 720,
+  lessons: 0,
+  duration: 0,
+  modules: 0,
 };
 
 function isUpgradeRequired(
@@ -99,14 +97,15 @@ export function CourseCard({
     if (onClick) onClick(course.id);
   };
 
-  // Use real data if available, otherwise fallback
+  // Use real data if available (lessons, duration, modules dynamic from API)
   const instructor = course.instructor || FALLBACKS.instructor;
   const category = course.category || FALLBACKS.category;
   const lessons = course.lessons ?? FALLBACKS.lessons;
   const duration = course.duration ?? FALLBACKS.duration;
-  const rating = course.rating ?? FALLBACKS.rating;
-  const reviews = course.reviews ?? FALLBACKS.reviews;
+  const modules = course.modules ?? FALLBACKS.modules;
   const progress = course.progress || 0;
+  const status = course.status?.trim();
+  const statusLabel = status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "";
   const isEnrolled = !!course.progress;
   const courseAccessRank = 0; // Default for now
 
@@ -195,37 +194,38 @@ export function CourseCard({
         {course.name}
       </div>
 
-      {/* Progress bar, percent, and lessons/hours */}
+      {/* Status from API */}
+      {statusLabel && (
+        <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground mb-2">
+          {statusLabel}
+        </span>
+      )}
+
+      {/* Progress bar, percent, and lessons / hours / modules (dynamic from API) */}
       {isEnrolled && showProgress && (
         <div className="flex items-center gap-3 mb-2">
           <GradientProgressBar percent={progress} />
           <span className="text-xs text-gray-500">{progress}%</span>
           <span className="text-xs text-gray-500 ml-2 whitespace-nowrap hidden lg:inline">
-            {lessons} Lessons • {duration} Hours
+            {modules > 0 && `${modules} Module${modules !== 1 ? "s" : ""} • `}
+            {lessons} Lesson{lessons !== 1 ? "s" : ""} • {duration}h
           </span>
         </div>
       )}
 
       {!isEnrolled ? (
-        <div className="flex items-center justify-between mt-auto text-xs text-gray-500">
-          <div className="flex items-center gap-1 text-gray-700">
-            <FaStar className="text-yellow-400" />
-            <span className="font-semibold">{rating}</span>
-            <span className="mx-1">•</span>
-            <span>{reviews} reviews</span>
-          </div>
-          <span className="whitespace-nowrap hidden lg:inline">
-            {lessons} Lessons • {duration} Hours
+        <div className="flex items-end justify-end mt-auto text-xs text-gray-500">
+          <span className="whitespace-nowrap">
+            {modules > 0 && `${modules} Module${modules !== 1 ? "s" : ""} • `}
+            {lessons} Lesson{lessons !== 1 ? "s" : ""} • {duration}h
           </span>
         </div>
       ) : (
         <div className="flex items-center justify-between mt-auto">
-          <div className="flex items-center gap-1 text-xs text-gray-700">
-            <FaStar className="text-yellow-400" />
-            <span className="font-semibold">{rating}</span>
-            <span className="mx-1">•</span>
-            <span className="text-gray-500">{reviews} reviews</span>
-          </div>
+          <span className="text-xs text-gray-500 whitespace-nowrap">
+            {modules > 0 && `${modules} Module${modules !== 1 ? "s" : ""} • `}
+            {lessons} Lesson{lessons !== 1 ? "s" : ""} • {duration}h
+          </span>
           {showProgress ? (
             <button
               className="flex items-center gap-1 text-xs font-semibold group"
@@ -242,8 +242,9 @@ export function CourseCard({
               </span>
             </button>
           ) : (
-            <span className="whitespace-nowrap text-xs text-gray-500 hidden lg:inline">
-              {lessons} Lessons • {duration} Hours
+            <span className="whitespace-nowrap text-xs text-gray-500">
+              {modules > 0 && `${modules} Module${modules !== 1 ? "s" : ""} • `}
+              {lessons} Lesson{lessons !== 1 ? "s" : ""} • {duration}h
             </span>
           )}
         </div>
