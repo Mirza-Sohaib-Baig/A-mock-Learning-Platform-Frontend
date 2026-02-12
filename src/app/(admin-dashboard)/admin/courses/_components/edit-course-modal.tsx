@@ -694,7 +694,7 @@ export function EditCourseModal({
             <div className="grid grid-cols-2 gap-6">
               <div>
                 <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
-                  Duration (hours)
+                  Duration (minutes)
                 </Label>
                 <Controller
                   name="duration"
