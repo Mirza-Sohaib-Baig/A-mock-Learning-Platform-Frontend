@@ -34,20 +34,18 @@ export const learnerCoursesApi = {
       const response = await httpClient.get('/learner/courses', { params });
       console.log("Raw courses API response:", response.data);
       
-      // Handle different response structures
-      let coursesData = response.data;
-      
-      if (response.data?.data) {
-        coursesData = response.data.data;
-        console.log("Using response.data.data structure");
-      } else if (response.data) {
-        coursesData = response.data;
-        console.log("Using direct response.data structure");
-      }
-      
-      console.log("Processed courses data:", coursesData);
-      console.log("Courses array:", coursesData.courses);
-      
+      // API returns { code, status, message, data: { courses, total, page, limit, totalPages, ... } }
+      const raw = response.data?.data ?? response.data;
+      const courses = raw?.courses ?? raw?.items ?? (Array.isArray(raw) ? raw : []);
+      const coursesData: LearnerCoursesResponse = {
+        courses: Array.isArray(courses) ? courses : [],
+        total: raw?.total ?? courses.length,
+        page: raw?.page ?? 1,
+        limit: raw?.limit ?? 12,
+        totalPages: raw?.totalPages ?? 1,
+        hasNextPage: raw?.hasNextPage ?? false,
+        hasPrevPage: raw?.hasPrevPage ?? false,
+      };
       return coursesData;
     } catch (error: any) {
       console.error('Error fetching courses:', error);

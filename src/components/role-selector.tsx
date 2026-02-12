@@ -38,7 +38,7 @@ const saveHasMultipleRolesToStorage = (hasMultiple: boolean) => {
 export function RoleSelector({ whoamiUser: propWhoamiUser }: RoleSelectorProps) {
   const router = useRouter();
   const { selectedRoleId, setSelectedRoleId } = useSidebar();
-  const { whoamiUser: authWhoamiUser, isLoading } = useAuth();
+  const { whoamiUser: authWhoamiUser, isLoading, fetchUser } = useAuth();
   const [isChanging, setIsChanging] = useState(false);
   
   // Use prop whoamiUser if available, otherwise use from auth hook
@@ -64,15 +64,20 @@ export function RoleSelector({ whoamiUser: propWhoamiUser }: RoleSelectorProps) 
     return hasMultiple;
   }, [whoamiUser]);
 
-  // Get selected role - use selectedRoleId if available, otherwise use first role
+  // Get selected role - prefer localStorage, then state, then first role
   const selectedRole = useMemo(() => {
     if (!whoamiUser || !whoamiUser.roles || whoamiUser.roles.length === 0) return null;
-    
-    if (selectedRoleId) {
-      const role = whoamiUser.roles.find(r => r.id === selectedRoleId);
+
+    const storedRoleId = typeof window !== "undefined"
+      ? localStorage.getItem("selectedRoleId")
+      : null;
+    const effectiveRoleId = storedRoleId || selectedRoleId;
+
+    if (effectiveRoleId) {
+      const role = whoamiUser.roles.find((r) => r.id === effectiveRoleId);
       if (role) return role;
     }
-    
+
     // Fallback to first role
     return whoamiUser.roles[0];
   }, [whoamiUser, selectedRoleId]);
@@ -89,17 +94,7 @@ export function RoleSelector({ whoamiUser: propWhoamiUser }: RoleSelectorProps) 
     }
   }, [whoamiUser]);
 
-  // Ensure we have a valid selectedRoleId
-  useEffect(() => {
-    if (whoamiUser && whoamiUser.roles && whoamiUser.roles.length > 1) {
-      // If no selectedRoleId or selectedRoleId is invalid, set to first role
-      if (!selectedRoleId || !whoamiUser.roles.some(r => r.id === selectedRoleId)) {
-        if (whoamiUser.roles.length > 0) {
-          setSelectedRoleId(whoamiUser.roles[0].id);
-        }
-      }
-    }
-  }, [whoamiUser, selectedRoleId, setSelectedRoleId]);
+  // NOTE: selectedRoleId validation is handled in AuthContext
 
   // Only show if user has multiple roles (for ALL roles, not just admin)
   // During loading, if we have the flag in localStorage, keep showing (prevent flicker)
@@ -137,7 +132,7 @@ export function RoleSelector({ whoamiUser: propWhoamiUser }: RoleSelectorProps) 
     return null;
   }
 
-  const handleRoleChange = (newRoleId: string) => {
+  const handleRoleChange = async (newRoleId: string) => {
     if (isChanging || newRoleId === selectedRoleId || !whoamiUser) return;
     
     setIsChanging(true);
@@ -148,23 +143,35 @@ export function RoleSelector({ whoamiUser: propWhoamiUser }: RoleSelectorProps) 
       saveHasMultipleRolesToStorage(true);
     }
     
-    // Update selected role in state and localStorage
-    setSelectedRoleId(newRoleId);
-    
-    // Get dashboard route for the selected role (pass the role ID)
-    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, newRoleId) || "/home";
-    
-    // Force sync localStorage before reload
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('hasMultipleRoles', 'true');
-      localStorage.setItem('selectedRoleId', newRoleId);
+    // Validate that newRoleId exists in current roles before proceeding
+    const roleExists = whoamiUser.roles.some(r => r.id === newRoleId);
+    if (!roleExists) {
+      setIsChanging(false);
+      return; // Role doesn't exist, abort change
     }
     
-    // Reload page and redirect to dashboard
-    // Use setTimeout to ensure state is saved before reload
-    setTimeout(() => {
-      window.location.href = dashboardRoute;
-    }, 50);
+    // Persist selection before fetching whoami
+    if (typeof window !== "undefined") {
+      localStorage.setItem("hasMultipleRoles", "true");
+      localStorage.setItem("selectedRoleId", newRoleId);
+    }
+
+    // Update selected role in state
+    setSelectedRoleId(newRoleId);
+
+    // Refresh whoami so permissions/menus update for the new role
+    try {
+      await fetchUser();
+    } catch (error) {
+      // Keep navigation even if whoami refresh fails
+      console.error("Failed to refresh whoami after role change:", error);
+    }
+
+    // Get dashboard route for the selected role (pass the role ID)
+    const dashboardRoute = getDashboardRouteFromWhoami(whoamiUser, newRoleId) || "/home";
+
+    router.push(dashboardRoute);
+    setIsChanging(false);
   };
 
   return (

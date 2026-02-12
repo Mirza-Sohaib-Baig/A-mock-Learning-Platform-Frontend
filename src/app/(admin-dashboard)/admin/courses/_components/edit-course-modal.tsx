@@ -51,7 +51,7 @@ const formSchema = z.object({
       return !isNaN(num) && num > 0 && Number.isInteger(num);
     }, "Duration must be a positive whole number greater than 0"),
   language: z.string().optional(),
-  instructor: z.string().min(1, "Instructor is required"),
+  instructor: z.string().optional(),
   students: z.array(z.string()).optional(),
   coachIds: z.array(z.string()).optional(),
   level: z.string().optional(),
@@ -65,6 +65,8 @@ interface EditCourseModalProps {
   onOpenChange: (open: boolean) => void;
   course: Course | null;
   onUpdated?: () => void;
+  /** When false (instructor view), Students and Instructor fields are hidden and not sent. Default true. */
+  isAdmin?: boolean;
 }
 
 export function EditCourseModal({
@@ -72,6 +74,7 @@ export function EditCourseModal({
   onOpenChange,
   course,
   onUpdated,
+  isAdmin = true,
 }: EditCourseModalProps) {
   const {
     control,
@@ -98,6 +101,7 @@ export function EditCourseModal({
   // Image upload state
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   // Students dropdown state
   const [studentsOpen, setStudentsOpen] = useState(false);
@@ -149,6 +153,7 @@ export function EditCourseModal({
       reset(undefined, { keepErrors: false });
       setImageFile(null);
       setImagePreview(null);
+      setRemoveImage(false);
       setError(null);
       setStudentsOpen(false);
       setCoachesOpen(false);
@@ -187,8 +192,11 @@ export function EditCourseModal({
       if (fullCourseData.imageUrl) {
         setImagePreview(fullCourseData.imageUrl);
       }
+      setRemoveImage(false);
     }
   }, [fullCourseData, open, reset]);
+
+  const MAX_COURSE_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per API spec
 
   const onSubmit = async (data: FormData) => {
     if (!fullCourseData?.courseId) {
@@ -197,35 +205,34 @@ export function EditCourseModal({
     }
 
     setError(null);
-    const imageUrl: string | undefined = fullCourseData?.imageUrl || undefined;
-    const MAX_VERCEL_FILE_SIZE = 4 * 1024 * 1024; // 4 MB
 
-    // Handle image upload if a new file is selected
-    if (imageFile) {
-      if (imageFile.size && imageFile.size > MAX_VERCEL_FILE_SIZE) {
-        setError(
-          `Image is too large. Please upload a file under ${
-            MAX_VERCEL_FILE_SIZE / (1024 * 1024)
-          } MB.`
-        );
-        return;
-      }
-      // TODO: Implement image upload
-      // For now, keep the existing image URL
+    if (imageFile && imageFile.size > MAX_COURSE_IMAGE_SIZE) {
+      setError(
+        `Image is too large. Please upload a file under ${MAX_COURSE_IMAGE_SIZE / (1024 * 1024)} MB.`
+      );
+      return;
     }
 
-    const courseData = {
+    if (isAdmin && !data.instructor) {
+      setError("Instructor is required");
+      return;
+    }
+
+    const courseData: Record<string, unknown> = {
       title: data.courseTitle.trim(),
       description: data.courseDescription,
       duration: data.duration ? Number(data.duration) : undefined,
       language: data.language,
-      instructorId: data.instructor,
-      students: Array.isArray(data.students) ? data.students : [],
       coachIds: Array.isArray(data.coachIds) ? data.coachIds : [],
       level: data.level,
       deliveryMode: data.deliveryMode,
-      imageUrl: imageUrl,
+      imageFile: imageFile || undefined,
+      ...(removeImage && !imageFile && { imageUrl: null }),
     };
+    if (isAdmin) {
+      courseData.instructorId = data.instructor;
+      courseData.students = Array.isArray(data.students) ? data.students : [];
+    }
 
     setUpdateInitiated(true);
     updateCourse(courseData);
@@ -265,8 +272,8 @@ export function EditCourseModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="py-6 space-y-6">
-            {/* Course Title & Instructor */}
-            <div className="grid grid-cols-2 gap-6">
+            {/* Course Title & Instructor (Instructor field admin-only) */}
+            <div className={isAdmin ? "grid grid-cols-2 gap-6" : ""}>
               <div>
                 <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
                   Course Title
@@ -290,94 +297,97 @@ export function EditCourseModal({
                   </span>
                 )}
               </div>
-              <div>
-                <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
-                  Instructor
-                </Label>
-                <Controller
-                  name="instructor"
-                  control={control}
-                  render={({ field }) => (
-                    <Popover open={instructorOpen} onOpenChange={setInstructorOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={instructorOpen}
-                          className={`w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
-                            errors.instructor ? "border-red-500" : ""
-                          }`}
-                          disabled={instructorsLoading}
+              {isAdmin && (
+                <div>
+                  <Label className="mb-3 block text-sm font-medium text-gray-700 dark:text-foreground">
+                    Instructor
+                  </Label>
+                  <Controller
+                    name="instructor"
+                    control={control}
+                    render={({ field }) => (
+                      <Popover open={instructorOpen} onOpenChange={setInstructorOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={instructorOpen}
+                            className={`w-full justify-between h-12 border-gray-200 hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
+                              errors.instructor ? "border-red-500" : ""
+                            }`}
+                            disabled={instructorsLoading}
+                          >
+                            {field.value
+                              ? instructors.find(
+                                  (instructor) => instructor.userId === field.value
+                                )?.fullName || "Select Instructor"
+                              : instructorsLoading
+                              ? "Loading instructors..."
+                              : "Select Instructor"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-full p-0 shadow-lg border-gray-200"
+                          align="start"
                         >
-                          {field.value
-                            ? instructors.find(
-                                (instructor) => instructor.userId === field.value
-                              )?.fullName || "Select Instructor"
-                            : instructorsLoading
-                            ? "Loading instructors..."
-                            : "Select Instructor"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-full p-0 shadow-lg border-gray-200"
-                        align="start"
-                      >
-                        <Command shouldFilter={true}>
-                          <CommandInput placeholder="Search instructors..." />
-                          <CommandList>
-                            <CommandEmpty>No instructors found.</CommandEmpty>
-                            <CommandGroup>
-                              {instructorsLoading ? (
-                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
-                                  Loading instructors...
-                                </div>
-                              ) : instructors.length === 0 ? (
-                                <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
-                                  No instructors available
-                                </div>
-                              ) : (
-                                instructors
-                                  .filter((instructor) => instructor.userId)
-                                  .map((instructor) => (
-                                    <CommandItem
-                                      key={instructor.userId}
-                                      value={`${instructor.fullName || ""} ${instructor.userId}`.trim()}
-                                      onSelect={() => {
-                                        field.onChange(instructor.userId);
-                                        setInstructorOpen(false);
-                                      }}
-                                      className="flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <div className="flex items-center gap-2 flex-1">
-                                        <div className="flex items-center justify-center w-4 h-4">
-                                          {field.value === instructor.userId ? (
-                                            <Check className="h-4 w-4 text-blue-600" />
-                                          ) : (
-                                            <div className="w-4 h-4 border-2 border-gray-300 rounded" />
-                                          )}
+                          <Command shouldFilter={true}>
+                            <CommandInput placeholder="Search instructors..." />
+                            <CommandList>
+                              <CommandEmpty>No instructors found.</CommandEmpty>
+                              <CommandGroup>
+                                {instructorsLoading ? (
+                                  <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                    Loading instructors...
+                                  </div>
+                                ) : instructors.length === 0 ? (
+                                  <div className="text-center text-gray-500 dark:text-muted-foreground py-4">
+                                    No instructors available
+                                  </div>
+                                ) : (
+                                  instructors
+                                    .filter((instructor) => instructor.userId)
+                                    .map((instructor) => (
+                                      <CommandItem
+                                        key={instructor.userId}
+                                        value={`${instructor.fullName || ""} ${instructor.userId}`.trim()}
+                                        onSelect={() => {
+                                          field.onChange(instructor.userId);
+                                          setInstructorOpen(false);
+                                        }}
+                                        className="flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-2 flex-1">
+                                          <div className="flex items-center justify-center w-4 h-4">
+                                            {field.value === instructor.userId ? (
+                                              <Check className="h-4 w-4 text-blue-600" />
+                                            ) : (
+                                              <div className="w-4 h-4 border-2 border-gray-300 rounded" />
+                                            )}
+                                          </div>
+                                          <span>{instructor.fullName}</span>
                                         </div>
-                                        <span>{instructor.fullName}</span>
-                                      </div>
-                                    </CommandItem>
-                                  ))
-                              )}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                                      </CommandItem>
+                                    ))
+                                )}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  />
+                  {errors.instructor && (
+                    <span className="text-red-500 text-xs">
+                      {errors.instructor.message}
+                    </span>
                   )}
-                />
-                {errors.instructor && (
-                  <span className="text-red-500 text-xs">
-                    {errors.instructor.message}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Students */}
+            {/* Students (admin-only) */}
+            {isAdmin && (
             <div>
               <Label className="mb-3 block text-sm font-medium text-gray-700">
                 Students
@@ -518,6 +528,7 @@ export function EditCourseModal({
                 </span>
               )}
             </div>
+            )}
 
             {/* Coaches */}
             <div>
@@ -804,17 +815,28 @@ export function EditCourseModal({
                     className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md"
                   >
                     Choose File
-                    <input
+                      <input
                       id="course-image-upload-edit"
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
                       onChange={(e) => {
                         const file = e.target.files?.[0] || null;
+                        const MAX_MB = 5;
+                        const maxBytes = MAX_MB * 1024 * 1024;
+                        if (file && file.size > maxBytes) {
+                          setError(`Image must be 5 MB or smaller. Selected file is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
+                          setImageFile(null);
+                          setImagePreview(fullCourseData?.imageUrl || null);
+                          e.target.value = "";
+                          return;
+                        }
+                        setError(null);
                         setImageFile(file);
+                        setRemoveImage(false);
                         if (file) {
                           setImagePreview(URL.createObjectURL(file));
                         } else {
-                          setImagePreview(course?.imageUrl || null);
+                          setImagePreview(fullCourseData?.imageUrl || null);
                         }
                       }}
                       className="hidden"
@@ -824,17 +846,33 @@ export function EditCourseModal({
                     {imageFile ? imageFile.name : "No file chosen"}
                   </span>
                 </div>
-                <div className="w-full">
+                <div className="w-full relative inline-block" style={{ width: 200, margin: "0 auto", display: "block" }}>
                   {imagePreview ? (
-                    <img
-                      src={imagePreview}
-                      alt="Course Preview"
-                      className="border-2 border-gray-200 rounded-lg object-cover mx-auto shadow-sm"
-                      style={{ width: 200, height: 112.5 }}
-                    />
+                    <>
+                      <img
+                        src={imagePreview}
+                        alt="Course Preview"
+                        className="border-2 border-gray-200 rounded-lg object-cover w-full shadow-sm"
+                        style={{ width: 200, height: 112.5 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImageFile(null);
+                          setImagePreview(null);
+                          setRemoveImage(true);
+                          const input = document.getElementById("course-image-upload-edit") as HTMLInputElement;
+                          if (input) input.value = "";
+                        }}
+                        className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors"
+                        aria-label="Remove image"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </>
                   ) : (
                     <div
-                      className="border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 bg-gray-50 mx-auto hover:border-gray-400 transition-colors"
+                      className="border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 bg-gray-50 hover:border-gray-400 transition-colors"
                       style={{ width: 200, height: 112.5 }}
                     >
                       <div className="text-center">
@@ -844,8 +882,8 @@ export function EditCourseModal({
                     </div>
                   )}
                 </div>
-                <span className="text-xs text-gray-500 mt-2">
-                  For best results, use an image with a 16:9 aspect ratio.
+                <span className="text-xs text-gray-500 mt-2 block">
+                  For best results, use an image with a 16:9 aspect ratio. Max supported size: 5 MB.
                 </span>
               </div>
             </div>

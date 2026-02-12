@@ -32,6 +32,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { signinSchema, type SigninFormData } from "./schema";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function SigninPage() {
   const router = useRouter();
@@ -118,7 +119,123 @@ export default function SigninPage() {
     }
   }, [router, setUser, setMenues]);
 
-  const onSubmit = async (data: SigninFormData) => {
+  // const onSubmit = async (data: SigninFormData) => {
+  //   try {
+  //     const res = await httpClient.post<{ data: AuthResponse }>(
+  //       "/auth/login",
+  //       data
+  //     );
+  //     const user = res.data.data;
+  //     const loginMessage =
+  //       (res as any)?.data?.message || (res as any)?.data?.data?.message;
+
+  //     if (!user) {
+  //       toast.error("Invalid username or password");
+  //       return;
+  //     }
+
+  //     // Validate user data structure
+  //     if (!user.userId || !user.roles || !Array.isArray(user.roles)) {
+  //       toast.error("Invalid user data received from server");
+  //       return;
+  //     }
+
+  //     localStorage.setItem("access_token", user.access_token);
+  //     // Set default Authorization header for all future axios requests
+  //     httpClient.defaults.headers.common[
+  //       "Authorization"
+  //     ] = `Bearer ${user.access_token}`;
+
+  //     // After login, fetch whoami to get the full permission structure
+  //     try {
+  //       const whoamiRes = await httpClient.get("/auth/whoami");
+  //       const whoamiData = whoamiRes.data.data;
+
+  //       if (whoamiData) {
+  //         // Determine selected role ID
+  //         let finalSelectedRoleId: string | null = selectedRoleId;
+          
+  //         // Check if stored role ID is still valid
+  //         if (finalSelectedRoleId) {
+  //           const roleExists = whoamiData.roles.some((r: any) => r.id === finalSelectedRoleId);
+  //           if (!roleExists) {
+  //             finalSelectedRoleId = null; // Invalid role, reset
+  //           }
+  //         }
+          
+  //         // If no valid selected role, determine default based on priority
+  //         if (!finalSelectedRoleId && whoamiData.roles && whoamiData.roles.length > 0) {
+  //           const defaultRole = getDefaultRole(whoamiData.roles);
+  //           if (defaultRole) {
+  //             finalSelectedRoleId = defaultRole.id;
+  //             setSelectedRoleId(finalSelectedRoleId);
+  //           }
+  //         }
+
+  //         // Convert whoami structure to AuthUser for setUser (needs image and access_token)
+  //         const authUser = {
+  //           userId: whoamiData.userId,
+  //           email: whoamiData.email,
+  //           username: whoamiData.username,
+  //           image: user.image || "", // Use image from login response
+  //           roles: whoamiData.roles.map((r: any) => r.name),
+  //           // Keep legacy flat permissions populated so existing guards work
+  //           permissions: flattenWhoamiPermissionsToLegacy(whoamiData),
+  //           access_token: user.access_token, // Use access_token from login response
+  //           userOrganizations: whoamiData.userOrganizations,
+  //         };
+
+  //         setUser(authUser);
+  //         toast.success(loginMessage || "Login successful");
+
+  //         // Generate menu based on new whoami permissions with selected role
+  //         const dynamicMenu = generateMenuFromWhoami(whoamiData, finalSelectedRoleId);
+  //         setMenues(dynamicMenu);
+
+  //         // Redirect based on dashboard permissions using new whoami structure
+  //         const dashboardRoute = getDashboardRouteFromWhoami(whoamiData, finalSelectedRoleId);
+  //         if (dashboardRoute) {
+  //           router.push(dashboardRoute);
+  //         } else {
+  //           // No dashboard permission found, redirect to unauthorized
+  //           router.push("/unauthorized");
+  //         }
+  //       } else {
+  //         // Fallback if whoami fails
+  //         setUser(user);
+  //         toast.success(loginMessage || "Login successful");
+  //         router.push("/home");
+  //       }
+  //     } catch (whoamiError) {
+  //       // If whoami fails, fallback to old structure
+  //       console.error("Failed to fetch whoami after login:", whoamiError);
+  //       setUser(user);
+  //       toast.success(loginMessage || "Login successful");
+  //       router.push("/home");
+  //     }
+  //   } catch (error: any) {
+  //     console.error("Login error:", error);
+
+  //     const apiMessage =
+  //       error?.response?.data?.message ||
+  //       error?.response?.data?.error?.message ||
+  //       error?.response?.data?.data?.message;
+
+  //     if (error?.response?.status === 401) {
+  //       toast.error(apiMessage || "Invalid email or password");
+  //     } else if (error?.response?.status === 403) {
+  //       toast.error(apiMessage || "Account is disabled or suspended");
+  //     } else if (error?.response?.status === 429) {
+  //       toast.error(apiMessage || "Too many login attempts. Please try again later.");
+  //     } else {
+  //       toast.error(apiMessage || "Login failed. Please try again.");
+  //     }
+  //   }
+  // };
+
+
+const { setCachedWhoami } = useAuth();
+const onSubmit = async (data: SigninFormData) => {
     try {
       const res = await httpClient.post<{ data: AuthResponse }>(
         "/auth/login",
@@ -139,6 +256,9 @@ export default function SigninPage() {
         return;
       }
 
+      // Clear any stale state before setting new auth
+      setSelectedRoleId(null); // Clear old role selection
+      
       localStorage.setItem("access_token", user.access_token);
       // Set default Authorization header for all future axios requests
       httpClient.defaults.headers.common[
@@ -151,25 +271,18 @@ export default function SigninPage() {
         const whoamiData = whoamiRes.data.data;
 
         if (whoamiData) {
-          // Determine selected role ID
-          let finalSelectedRoleId: string | null = selectedRoleId;
-          
-          // Check if stored role ID is still valid
-          if (finalSelectedRoleId) {
-            const roleExists = whoamiData.roles.some((r: any) => r.id === finalSelectedRoleId);
-            if (!roleExists) {
-              finalSelectedRoleId = null; // Invalid role, reset
-            }
-          }
-          
-          // If no valid selected role, determine default based on priority
-          if (!finalSelectedRoleId && whoamiData.roles && whoamiData.roles.length > 0) {
+          // Determine default role based on priority
+          let finalSelectedRoleId: string | null = null;
+          if (whoamiData.roles && whoamiData.roles.length > 0) {
             const defaultRole = getDefaultRole(whoamiData.roles);
             if (defaultRole) {
               finalSelectedRoleId = defaultRole.id;
               setSelectedRoleId(finalSelectedRoleId);
             }
           }
+
+          // Cache whoami so dashboard doesn't call it again
+          setCachedWhoami(user.access_token, whoamiData, user.image || "");
 
           // Convert whoami structure to AuthUser for setUser (needs image and access_token)
           const authUser = {

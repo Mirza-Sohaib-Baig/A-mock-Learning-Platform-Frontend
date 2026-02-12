@@ -10,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { InstructorCoursesFilters } from "./_components/instructor-courses-filters";
 import { InstructorCoursesPagination } from "./_components/instructor-courses-pagination";
 import { InstructorCoursesTable } from "./_components/instructor-courses-table";
-import { EditCourseModal } from "./_components/edit-course-modal";
+import { EditCourseModal } from "@/app/(admin-dashboard)/admin/courses/_components/edit-course-modal";
 
 export default function InstructorCourses() {
   const searchParams = useSearchParams();
@@ -149,12 +149,13 @@ export default function InstructorCourses() {
         </div>
       </div>
 
-      {/* Edit Course Modal */}
+      {/* Edit Course Modal (shared with admin; Students & Instructor hidden for instructors) */}
       <EditCourseModal
         open={editModalOpen}
         onOpenChange={setEditModalOpen}
         course={editingCourse}
         onUpdated={refetch}
+        isAdmin={false}
       />
     </>
   );
