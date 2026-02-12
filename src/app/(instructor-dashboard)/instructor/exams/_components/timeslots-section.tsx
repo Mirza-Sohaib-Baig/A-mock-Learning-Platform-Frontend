@@ -133,7 +133,17 @@ const generateTimeslotsSchema = z.object({
   startTime: z.string().min(1, "Start time is required"),
   endTime: z.string().min(1, "End time is required"),
   breakTime: z.number().min(0, "Break time cannot be negative").optional(),
-  maxCapacity: z.number().min(1, "Capacity must be at least 1"),
+  maxCapacity: z.preprocess(
+    (val) =>
+      val === "" || val === undefined
+        ? undefined
+        : typeof val === "number"
+          ? val
+          : Number(val),
+    z
+      .number({ required_error: "Please enter max capacity." })
+      .min(1, "Max capacity must be at least 1. Please enter the number you need.")
+  ),
   daysOfWeek: z.array(z.number()).min(1, "Select at least one day"),
 });
 
@@ -262,7 +272,7 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
       startTime: "09:00",
       endTime: "17:00",
       breakTime: 0,
-      maxCapacity: 30,
+      maxCapacity: 0,
       daysOfWeek: [1, 2, 3, 4, 5], // Monday to Friday
     },
   });
@@ -573,10 +583,19 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                         <FormControl>
                           <Input
                             type="number"
+                            min={0}
+                            step={1}
                             {...field}
-                            onChange={(e) =>
-                              field.onChange(parseInt(e.target.value))
-                            }
+                            value={field.value === undefined || field.value === null || field.value === "" ? "" : field.value}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === "") {
+                                field.onChange("" as unknown as number);
+                                return;
+                              }
+                              const n = parseInt(raw, 10);
+                              if (!Number.isNaN(n) && n >= 0) field.onChange(n);
+                            }}
                           />
                         </FormControl>
                         <FormMessage />
@@ -586,7 +605,7 @@ export function TimeslotsSection({ examId, examDuration }: TimeslotsSectionProps
                   <DialogFooter>
                     <Button
                       type="submit"
-                      disabled={generateTimeslotsMutation.isPending || !examDuration}
+                      disabled={generateTimeslotsMutation.isPending || !examDuration || (() => { const v = generateForm.watch("maxCapacity"); return v === "" || v === undefined || v === null || Number(v) < 1; })()}
                     >
                       {generateTimeslotsMutation.isPending
                         ? "Generating..."
