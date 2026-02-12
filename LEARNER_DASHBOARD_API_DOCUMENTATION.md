@@ -67,7 +67,8 @@ This is the **single API** for the metrics you requested:
 - **ActiveEnrolledCourses**
 - **CertificateEarned**
 - **Completed Courses**
-- **Recent Activity (in hrs)** (last 24 hours)
+- **Recent Activity (in hrs)** (last 7 days)
+- **Recent Activity Trend** (daily buckets for bar chart)
 - **Time Spent (in hrs)** (all-time + daily/weekly/monthly breakdowns)
 
 **Endpoint:** `GET /learner/dashboard/metrics`
@@ -88,20 +89,24 @@ Authorization: Bearer <token>
   "certificatesEarned": 3,
   "completedCourses": 3,
   "recentActivityHours": 1.25,
+  "recentActivityTrend": {
+    "range": "last7Days",
+    "data": [
+      { "date": "2026-02-06", "hours": 0 },
+      { "date": "2026-02-07", "hours": 0.25 },
+      { "date": "2026-02-08", "hours": 0 },
+      { "date": "2026-02-09", "hours": 0.5 },
+      { "date": "2026-02-10", "hours": 0 },
+      { "date": "2026-02-11", "hours": 0.25 },
+      { "date": "2026-02-12", "hours": 0 }
+    ],
+    "totalHours": 1.25
+  },
   "timeSpent": {
     "totalHours": 42.75,
-    "daily": [
-      { "bucket": "2026-01-20", "hours": 0.5 },
-      { "bucket": "2026-01-21", "hours": 1.25 }
-    ],
-    "weekly": [
-      { "bucket": "2026-01-13T00:00:00.000Z", "hours": 4.5 },
-      { "bucket": "2026-01-20T00:00:00.000Z", "hours": 6.25 }
-    ],
-    "monthly": [
-      { "bucket": "2026-01-01T00:00:00.000Z", "hours": 18.75 },
-      { "bucket": "2026-02-01T00:00:00.000Z", "hours": 7.0 }
-    ]
+    "daily": 10.5,
+    "weekly": 25.75,
+    "monthly": 80.25
   }
 }
 ```
@@ -120,9 +125,13 @@ Authorization: Bearer <token>
   - **Currently derived as 1 certificate per completed course**
   - Note: there is no dedicated certificate table/entity in the current codebase, so this is the best-available mapping
 - **recentActivityHours**
-  - Sum of `learner_activities.durationMinutes` for the last **24 hours**, converted to hours
+  - Sum of lesson `timeSpent` for lessons accessed in the last **7 days**, converted to hours
+  - This value should match `recentActivityTrend.totalHours`
+- **recentActivityTrend**
+  - Bar-chart ready daily buckets for the **last 7 days** (UTC `YYYY-MM-DD`)
+  - `totalHours` is the sum of the `data[].hours` buckets
 - **timeSpent**
-  - `totalHours`: all-time total (sum of `learner_activities.durationMinutes`), converted to hours
+  - `totalHours`: all-time total (sum of `course_progress_unified.totalTimeSpent` in seconds across courses), converted to hours
   - `daily`: default last **30 days**
   - `weekly`: default last **12 weeks**
   - `monthly`: default last **12 months**
