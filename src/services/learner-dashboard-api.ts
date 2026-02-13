@@ -121,6 +121,8 @@ export interface TimeSpentByCourseItem {
   courseId: string;
   courseTitle: string;
   hours: number;
+  /** Enrollment/course status from API — e.g. "complete" / "completed" */
+  status?: string;
 }
 
 export interface LearnerDashboardMetrics {
