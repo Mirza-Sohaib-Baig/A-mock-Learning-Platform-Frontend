@@ -20,6 +20,14 @@ export interface InstructorDashboardCourse {
   courseId: string;
   title: string | null;
   description: string | null;
+  /** Course cover image URL (from API) */
+  imageUrl?: string | null;
+  /** Duration in hours (from API) */
+  duration?: number;
+  /** Number of lessons (from API) */
+  lessonsCount?: number;
+  /** Number of modules (from API) */
+  modulesCount?: number;
 }
 
 export interface InstructorDashboardData {

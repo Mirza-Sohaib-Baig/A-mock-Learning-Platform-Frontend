@@ -41,12 +41,23 @@ export interface ActivityHoursFilter {
 export interface EnrolledCourse {
   courseId: string;
   title: string;
-  instructor: string;
-  progress: number;
+  instructor?: string;
+  instructorName?: string;
+  progress?: number;
+  progressPercentage?: number;
   imageUrl?: string;
   category?: string;
   enrolledAt: string;
   lastAccessedAt?: string;
+  level?: string;
+  /** Duration in hours (dynamic from API) */
+  duration?: number;
+  /** Number of lessons from API */
+  lessonsCount?: number;
+  /** Number of modules from API */
+  modulesCount?: number;
+  /** Enrollment/learning status from API (e.g. enrolled, completed) */
+  status?: string;
 }
 
 export interface Assignment {
