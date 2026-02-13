@@ -4,10 +4,70 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { InstructorDashboardCourse } from "@/types/instructor-dashboard";
 import { useRouter } from "next/navigation";
+import React from "react";
 
 interface AssignedCoursesSectionProps {
   courses?: InstructorDashboardCourse[];
   isLoading?: boolean;
+}
+
+function AssignedCourseCard({
+  course,
+  onCourseClick,
+}: {
+  course: InstructorDashboardCourse;
+  onCourseClick: (courseId: string) => void;
+}) {
+  const [imageError, setImageError] = React.useState(false);
+  const showImage = course.imageUrl && !imageError;
+
+  return (
+    <Card
+      className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+      onClick={() => onCourseClick(course.courseId)}
+    >
+      <CardContent className="p-0">
+        {/* Course Image from API or placeholder */}
+        <div className="relative h-48 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 flex items-center justify-center overflow-hidden">
+          {showImage ? (
+            <img
+              src={course.imageUrl!}
+              alt={course.title || "Course"}
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <BookOpen className="w-16 h-16 text-blue-500 dark:text-blue-400 opacity-50" />
+          )}
+        </div>
+
+        {/* Course Details */}
+        <div className="p-4">
+          <h4 className="font-semibold text-foreground mb-2 text-sm leading-tight line-clamp-2">
+            {course.title || "Untitled Course"}
+          </h4>
+          {course.description && (
+            <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+              {course.description}
+            </p>
+          )}
+          {(course.modulesCount != null || course.lessonsCount != null || course.duration != null) && (
+            <p className="text-xs text-muted-foreground mb-3">
+              {[
+                course.modulesCount != null && `${course.modulesCount} Module${course.modulesCount !== 1 ? "s" : ""}`,
+                course.lessonsCount != null && `${course.lessonsCount} Lesson${course.lessonsCount !== 1 ? "s" : ""}`,
+                course.duration != null && `${course.duration}h`,
+              ].filter(Boolean).join(" • ")}
+            </p>
+          )}
+          <button className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300">
+            View Course
+            <ArrowRight className="w-3 h-3" />
+          </button>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function AssignedCoursesSection({ courses = [], isLoading }: AssignedCoursesSectionProps) {
@@ -85,39 +145,11 @@ export function AssignedCoursesSection({ courses = [], isLoading }: AssignedCour
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {courses.slice(0, 6).map((course) => (
-          <Card
+          <AssignedCourseCard
             key={course.courseId}
-            className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-            onClick={() => handleCourseClick(course.courseId)}
-          >
-            <CardContent className="p-0">
-              {/* Course Image/Icon Area */}
-              <div className="relative h-48 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 flex items-center justify-center">
-                <div className="w-full h-full flex items-center justify-center">
-                  <BookOpen className="w-16 h-16 text-blue-500 dark:text-blue-400 opacity-50" />
-                </div>
-              </div>
-
-              {/* Course Details */}
-              <div className="p-4">
-                <h4 className="font-semibold text-foreground mb-2 text-sm leading-tight line-clamp-2">
-                  {course.title || "Untitled Course"}
-                </h4>
-                
-                {course.description && (
-                  <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
-                    {course.description}
-                  </p>
-                )}
-
-                {/* View Course Button */}
-                <button className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300">
-                  View Course
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-            </CardContent>
-          </Card>
+            course={course}
+            onCourseClick={handleCourseClick}
+          />
         ))}
       </div>
     </div>
