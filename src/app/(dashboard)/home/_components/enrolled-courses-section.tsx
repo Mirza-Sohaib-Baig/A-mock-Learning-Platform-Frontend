@@ -56,7 +56,7 @@ export function EnrolledCoursesSection({
     pendingComments: 0,
     progress: course.progressPercentage,
     lastAccessed: course.lastAccessedAt ? new Date(course.lastAccessedAt).toLocaleDateString() : undefined,
-    image: course.imageUrl || "/images/course-fallback-books.png",
+    image: course.imageUrl || undefined,
     level: course.level,
     duration: course.duration,
     lessons: course.lessonsCount,
@@ -91,7 +91,7 @@ export function EnrolledCoursesSection({
       
       {!isLoading && (
         <div
-          className={`grid gap-3 lg:gap-4 ${
+          className={`grid gap-2 lg:gap-3 ${
             isLargeScreen ? "grid-cols-3" : "grid-cols-2"
           }`}
         >
