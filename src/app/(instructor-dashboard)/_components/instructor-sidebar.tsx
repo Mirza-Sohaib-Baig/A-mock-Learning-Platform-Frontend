@@ -38,7 +38,6 @@ function MenuItem({ menu }: MenuItemProps) {
 
   const handleClick = () => {
     if (menu.children && menu.children.length > 0) {
-      // For now, navigate to first child
       router.push(menu.children[0].path);
     } else if (menu.path) {
       router.push(menu.path);
@@ -46,7 +45,7 @@ function MenuItem({ menu }: MenuItemProps) {
   };
 
   return (
-    <li>
+    <li className="space-y-0.5">
       <button
         onClick={handleClick}
         className={cn(
@@ -58,11 +57,35 @@ function MenuItem({ menu }: MenuItemProps) {
             "justify-center": isCollapsed,
           }
         )}
-        style={{ cursor: 'pointer' }}
+        style={{ cursor: "pointer" }}
       >
         <div className="flex items-center justify-center">{getIconComponent(menu.icon)}</div>
         <span className={cn({ hidden: isCollapsed })}>{menu.name}</span>
       </button>
+      {/* Child links (e.g. Dashboard, My Learners under Home) */}
+      {!isCollapsed && menu.children && menu.children.length > 0 && (
+        <ul className="space-y-0.5 pl-3 ml-1 border-l border-gray-300 dark:border-gray-600">
+          {menu.children.map((child) => {
+            const isChildActive = pathname === child.path;
+            return (
+              <li key={child.path}>
+                <button
+                  onClick={() => router.push(child.path)}
+                  className={cn(
+                    "w-full flex items-center gap-2 py-1.5 px-2 rounded-md text-left text-sm transition-colors cursor-pointer -ml-px pl-2",
+                    isChildActive
+                      ? "bg-gray-800 dark:bg-gray-700 text-white font-medium"
+                      : "text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                  )}
+                  style={{ cursor: "pointer" }}
+                >
+                  {child.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </li>
   );
 }

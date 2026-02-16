@@ -103,6 +103,13 @@ export function generateMenuFromWhoami(user: WhoamiResponse | null, selectedRole
 
   // Instructor Dashboard Menu Items - Separate from admin for proper paths
   if (isInstructorDashboard) {
+    // My Learners - same level as Courses, Assessments (no permission check yet)
+    menuItems.push({
+      name: "My Learners",
+      icon: "GraduationCap",
+      path: "/instructor/learners",
+    });
+
     // Users - Only show if user has Users.Account.View (for managing students)
     if (hasWhoamiPermission(user, "Users", "Account", "View", finalSelectedRoleId)) {
       const userChildren: MenuItem[] = [];

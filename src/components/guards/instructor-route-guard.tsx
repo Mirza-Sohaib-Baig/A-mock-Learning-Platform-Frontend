@@ -38,6 +38,11 @@ export function InstructorRouteGuard({ children }: { children: ReactNode }) {
       return hasWhoamiPermission(whoamiUser, "Dashboard", "Instructor", "View", selectedRoleId);
     }
 
+    // My Learners - same as instructor dashboard for now (permission can be added later)
+    if (path.startsWith("/instructor/learners")) {
+      return hasWhoamiPermission(whoamiUser, "Dashboard", "Instructor", "View", selectedRoleId);
+    }
+
     // Users routes
     if (path.startsWith("/instructor/users")) {
       // Student Progress requires different permission
