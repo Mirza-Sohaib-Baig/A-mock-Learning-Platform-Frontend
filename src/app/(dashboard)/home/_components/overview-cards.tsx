@@ -85,7 +85,7 @@ export function OverviewCards({ enrolledCoursesCount }: OverviewCardsProps) {
       iconBg: "bg-emerald-600",
     },
     {
-      title: "Recent Activity (hrs, 24h)",
+      title: "Recent Activity",
       value: formatHours(recentActivityHours),
       icon: <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-white" />,
       bg: "bg-sky-50",

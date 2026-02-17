@@ -86,7 +86,7 @@ export function RecentCoursesTable({ courses }: TotalEnrolledCoursesTableProps) 
                     </th>
                   )}
                   <th className="text-right py-4 px-6 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Total Learners
+                    Total Enrolled Learners
                   </th>
                 </tr>
               </thead>
@@ -263,7 +263,7 @@ export function RecentCoursesTable({ courses }: TotalEnrolledCoursesTableProps) 
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-green-600 dark:text-green-400" />
                 <span className="text-xs font-bold text-gray-900 dark:text-gray-100">
-                  {totalLearners.toLocaleString()} total learners
+                  {totalLearners.toLocaleString()} total enrolled learners
                 </span>
               </div>
             </div>

@@ -34,6 +34,7 @@ export interface CoursePopularityVisualizationItem {
   courseId: string;
   courseName: string;
   learnersEnrolled: number;
+  learnersCompleted?: number;
   organizationId: string | null;
   organizationName: string | null;
 }
@@ -41,6 +42,7 @@ export interface CoursePopularityVisualizationItem {
 export interface CoursePopularityVisualization {
   courses: CoursePopularityVisualizationItem[];
   filterPeriod: string;
+  complete?: number;
 }
 
 // Instructor Statistics from Superadmin API
@@ -139,11 +141,13 @@ export interface AdminDashboardResponse {
 export interface CoursePopularityItem {
   courseName: string;
   learnersEnrolled: number;
+  learnersCompleted?: number;
 }
 
 export interface CoursePopularityData {
   courses: CoursePopularityItem[];
   filterPeriod: string;
+  complete?: number;
 }
 
 export interface CoursePopularityResponse {

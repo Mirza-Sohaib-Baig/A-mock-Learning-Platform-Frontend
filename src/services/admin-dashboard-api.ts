@@ -168,12 +168,15 @@ export class AdminDashboardApiService {
         const dashboardData = response.data.data;
         // Transform coursePopularityVisualization to CoursePopularityData format
         if (dashboardData.coursePopularityVisualization) {
+          const viz = dashboardData.coursePopularityVisualization as { courses: Array<{ courseName: string; learnersEnrolled: number; learnersCompleted?: number }>; filterPeriod: string; complete?: number };
           return {
-            courses: dashboardData.coursePopularityVisualization.courses.map(course => ({
+            courses: viz.courses.map(course => ({
               courseName: course.courseName,
-              learnersEnrolled: course.learnersEnrolled
+              learnersEnrolled: course.learnersEnrolled,
+              learnersCompleted: course.learnersCompleted
             })),
-            filterPeriod: dashboardData.coursePopularityVisualization.filterPeriod
+            filterPeriod: viz.filterPeriod,
+            complete: viz.complete
           };
         }
       }
