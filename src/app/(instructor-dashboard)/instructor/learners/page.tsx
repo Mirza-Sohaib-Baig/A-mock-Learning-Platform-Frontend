@@ -49,7 +49,7 @@ export default function InstructorLearnersPage() {
     <>
       <InstructorHeader>
         <div>
-          <h5 className="font-semibold text-base text-black">My Learners</h5>
+          <h5 className="font-semibold text-base text-black">My Learner</h5>
           <p className="text-sm text-gray-600">View and manage your learners</p>
         </div>
       </InstructorHeader>

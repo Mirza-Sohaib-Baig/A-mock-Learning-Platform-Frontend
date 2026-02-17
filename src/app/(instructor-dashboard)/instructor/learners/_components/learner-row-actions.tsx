@@ -21,7 +21,10 @@ import { Button } from "@/components/ui/button";
 import { MoreVertical, Eye, Trash2, AlertTriangle } from "lucide-react";
 import { InstructorLearner } from "@/types/instructor-learners";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { hasWhoamiPermission } from "@/lib/whoami-permissions";
 
 interface LearnerRowActionsProps {
   learner: InstructorLearner;
@@ -36,6 +39,17 @@ export function LearnerRowActions({
 }: LearnerRowActionsProps) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const { whoamiUser } = useAuth();
+  const { selectedRoleId } = useSidebar();
+
+  const canView = useMemo(
+    () => hasWhoamiPermission(whoamiUser, "My Learner", "Learner", "View", selectedRoleId),
+    [whoamiUser, selectedRoleId]
+  );
+  const canDelete = useMemo(
+    () => hasWhoamiPermission(whoamiUser, "My Learner", "Learner", "Delete", selectedRoleId),
+    [whoamiUser, selectedRoleId]
+  );
 
   const handleViewDetail = () => {
     router.push(`/instructor/learners/${learner.userId}`);
@@ -45,6 +59,10 @@ export function LearnerRowActions({
     onDelete(learner.userId);
     setDeleteDialogOpen(false);
   };
+
+  const showMenu = canView || canDelete;
+
+  if (!showMenu) return null;
 
   return (
     <>
@@ -56,10 +74,13 @@ export function LearnerRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={handleViewDetail}>
-            <Eye className="mr-2 h-4 w-4" />
-            View detail
-          </DropdownMenuItem>
+          {canView && (
+            <DropdownMenuItem onClick={handleViewDetail}>
+              <Eye className="mr-2 h-4 w-4" />
+              View detail
+            </DropdownMenuItem>
+          )}
+          {canDelete && (
           <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <AlertDialogTrigger asChild>
               <DropdownMenuItem
@@ -112,6 +133,7 @@ export function LearnerRowActions({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

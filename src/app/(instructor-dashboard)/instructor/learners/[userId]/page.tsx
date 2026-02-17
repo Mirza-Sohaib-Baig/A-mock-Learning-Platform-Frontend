@@ -120,7 +120,7 @@ export default function MyLearnerDetailPage() {
             href="/instructor/learners"
             className="text-sm text-blue-600 hover:underline flex items-center gap-1"
           >
-            <ChevronLeft className="h-4 w-4" /> Back to My Learners
+            <ChevronLeft className="h-4 w-4" /> Back to My Learner
           </Link>
         </div>
       </>
@@ -139,7 +139,7 @@ export default function MyLearnerDetailPage() {
               <ChevronLeft className="h-4 w-4" />
             </Link>
             <div>
-              <h5 className="font-semibold text-base text-black">Learner dashboard</h5>
+              <h5 className="font-semibold text-base text-black">My Learner</h5>
               <p className="text-sm text-gray-600">KPIs for this learner</p>
             </div>
           </div>

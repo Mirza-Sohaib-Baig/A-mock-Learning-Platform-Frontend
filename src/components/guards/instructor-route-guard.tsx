@@ -38,9 +38,9 @@ export function InstructorRouteGuard({ children }: { children: ReactNode }) {
       return hasWhoamiPermission(whoamiUser, "Dashboard", "Instructor", "View", selectedRoleId);
     }
 
-    // My Learners - same as instructor dashboard for now (permission can be added later)
+    // My Learner - requires "My Learner".Learner.View (whoami: "My Learner": { "Learner": { "View": true } })
     if (path.startsWith("/instructor/learners")) {
-      return hasWhoamiPermission(whoamiUser, "Dashboard", "Instructor", "View", selectedRoleId);
+      return hasWhoamiPermission(whoamiUser, "My Learner", "Learner", "View", selectedRoleId);
     }
 
     // Users routes
