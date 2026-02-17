@@ -38,7 +38,7 @@ export function LearnerRowActions({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleViewDetail = () => {
-    router.push(`/instructor/users/${learner.userId}`);
+    router.push(`/instructor/learners/${learner.userId}`);
   };
 
   const handleDeleteConfirm = () => {
