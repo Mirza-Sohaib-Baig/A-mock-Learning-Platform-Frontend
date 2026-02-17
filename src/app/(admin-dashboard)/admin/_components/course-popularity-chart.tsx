@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 import { Loader2, TrendingUp, BookOpen, Users, Award, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { Tooltip as UITooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 interface CoursePopularityChartProps {
@@ -50,6 +51,7 @@ export function CoursePopularityChart({ data: initialData, organizationId, isAdm
     name: course.courseName.length > 25 ? course.courseName.substring(0, 25) + '...' : course.courseName,
     fullName: course.courseName,
     learnersEnrolled: course.learnersEnrolled,
+    learnersCompleted: course.learnersCompleted,
     index: index
   })).sort((a, b) => b.learnersEnrolled - a.learnersEnrolled); // Sort by learners enrolled descending
 
@@ -102,7 +104,7 @@ export function CoursePopularityChart({ data: initialData, organizationId, isAdm
               )}
             </div>
           </div>
-          <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-500"></div>
@@ -112,6 +114,17 @@ export function CoursePopularityChart({ data: initialData, organizationId, isAdm
                 {payload[0].value.toLocaleString()}
               </span>
             </div>
+            {data.learnersCompleted !== undefined && data.learnersCompleted !== null && (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Learners Completed</span>
+                </div>
+                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                  {Number(data.learnersCompleted).toLocaleString()}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       );
@@ -182,9 +195,22 @@ export function CoursePopularityChart({ data: initialData, organizationId, isAdm
                 </div>
               </div>
               <div>
-                <h2 className="text-lg font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-gray-100 dark:to-gray-300 bg-clip-text text-transparent">
-                  Course Popularity & Trends
-                </h2>
+                {dataToUse?.complete !== undefined && dataToUse.complete !== null ? (
+                  <UITooltip>
+                    <TooltipTrigger asChild>
+                      <h2 className="text-lg font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-gray-100 dark:to-gray-300 bg-clip-text text-transparent cursor-help">
+                        Course Popularity & Trends
+                      </h2>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="text-xs">
+                      Complete: {Number(dataToUse.complete).toLocaleString()}
+                    </TooltipContent>
+                  </UITooltip>
+                ) : (
+                  <h2 className="text-lg font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-gray-100 dark:to-gray-300 bg-clip-text text-transparent">
+                    Course Popularity & Trends
+                  </h2>
+                )}
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Real-time enrollment analytics
                 </p>

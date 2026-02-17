@@ -315,9 +315,11 @@ export default function Admin() {
   const coursePopularity = isSuperadmin ? {
     courses: (coursePopularityVisualization.courses || []).map(course => ({
       courseName: course.courseName,
-      learnersEnrolled: course.learnersEnrolled
+      learnersEnrolled: course.learnersEnrolled,
+      learnersCompleted: course.learnersCompleted
     })),
-    filterPeriod: coursePopularityVisualization.filterPeriod
+    filterPeriod: coursePopularityVisualization.filterPeriod,
+    complete: coursePopularityVisualization.complete
   } : isAdmin ? {
     courses: (adminTotalEnrolledCourses.topCourses || []).map(course => ({
       courseName: course.title,
@@ -327,7 +329,8 @@ export default function Admin() {
   } : {
     courses: (oldCoursePopularity?.courses || []).map((course: any) => ({
       courseName: course.courseName || "",
-      learnersEnrolled: course.learnersEnrolled || 0
+      learnersEnrolled: course.learnersEnrolled || 0,
+      learnersCompleted: course.learnersCompleted
     })),
     filterPeriod: oldCoursePopularity?.filterPeriod || "All time"
   };
