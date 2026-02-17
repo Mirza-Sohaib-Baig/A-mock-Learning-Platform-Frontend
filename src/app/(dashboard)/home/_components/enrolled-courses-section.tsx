@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useEnrolledCourses } from "@/hooks/use-learner-dashboard";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CourseCard } from "./course-card";
 
 interface Course {
@@ -71,8 +72,8 @@ export function EnrolledCoursesSection({
     <div>
       <div className="flex items-center justify-between mb-3 lg:mb-4">
         <h3 className="text-lg lg:text-xl font-semibold">Enrolled Courses</h3>
-        <Button variant="ghost" className="text-blue-600 text-sm">
-          View All
+        <Button variant="ghost" className="text-blue-600 text-sm" asChild>
+          <Link href="/courses">View All</Link>
         </Button>
       </div>
       {isLoading && (

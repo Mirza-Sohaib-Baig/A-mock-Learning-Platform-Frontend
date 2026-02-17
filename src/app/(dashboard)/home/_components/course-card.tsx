@@ -77,6 +77,7 @@ export function CourseCard({
   const status = course.status?.trim();
   const statusLabel = status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "";
   const isEnrolled = progress > 0;
+  const isCompleted = status?.toLowerCase() === "completed";
 
   return (
     <Card
@@ -131,16 +132,22 @@ export function CourseCard({
               <span className="text-xs text-muted-foreground">{progress}%</span>
             </div>
           )}
-          <button
-            className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleClick();
-            }}
-          >
-            {isEnrolled ? "Resume Course" : "View Course"}
-            <ArrowRight className="w-3 h-3" />
-          </button>
+          {isCompleted ? (
+            <span className="flex items-center gap-1 text-muted-foreground text-sm font-medium">
+              Completed
+            </span>
+          ) : (
+            <button
+              className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-sm font-medium hover:text-blue-700 dark:hover:text-blue-300"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClick();
+              }}
+            >
+              {isEnrolled ? "Resume Course" : "View Course"}
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
         </div>
       </CardContent>
     </Card>

@@ -9,6 +9,7 @@ import {
   FileText,
   Files,
   FolderOpen, 
+  GraduationCap,
   Home, 
   MessageCircle, 
   Settings, 
@@ -23,6 +24,7 @@ import {
 export const iconMap = {
   Home: Home,
   Users: Users,
+  GraduationCap: GraduationCap,
   Book: Book,
   ClipboardCheck: ClipboardCheck,
   BarChart3: BarChart3,
