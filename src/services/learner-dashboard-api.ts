@@ -41,12 +41,23 @@ export interface ActivityHoursFilter {
 export interface EnrolledCourse {
   courseId: string;
   title: string;
-  instructor: string;
-  progress: number;
+  instructor?: string;
+  instructorName?: string;
+  progress?: number;
+  progressPercentage?: number;
   imageUrl?: string;
   category?: string;
   enrolledAt: string;
   lastAccessedAt?: string;
+  level?: string;
+  /** Duration in hours (dynamic from API) */
+  duration?: number;
+  /** Number of lessons from API */
+  lessonsCount?: number;
+  /** Number of modules from API */
+  modulesCount?: number;
+  /** Enrollment/learning status from API (e.g. enrolled, completed) */
+  status?: string;
 }
 
 export interface Assignment {
@@ -85,6 +96,44 @@ export interface WebinarFilter {
   registered?: boolean;
   startDate?: string;
   endDate?: string;
+}
+
+// Learner Dashboard Metrics (Top Cards) - GET /learner/dashboard/metrics
+export interface TimeSpentBreakdown {
+  totalHours: number;
+  daily: number;
+  weekly: number;
+  monthly: number;
+}
+
+export interface RecentActivityTrendBucket {
+  date: string;
+  hours: number;
+}
+
+export interface RecentActivityTrend {
+  range: string;
+  data: RecentActivityTrendBucket[];
+  totalHours: number;
+}
+
+export interface TimeSpentByCourseItem {
+  courseId: string;
+  courseTitle: string;
+  hours: number;
+  /** Enrollment/course status from API — e.g. "complete" / "completed" */
+  status?: string;
+}
+
+export interface LearnerDashboardMetrics {
+  ongoingEnrolledCourses: number;
+  activeEnrolledCourses: number;
+  certificatesEarned: number;
+  completedCourses: number;
+  recentActivityHours: number;
+  recentActivityTrend?: RecentActivityTrend;
+  timeSpentByCourse?: TimeSpentByCourseItem[];
+  timeSpent: TimeSpentBreakdown;
 }
 
 export interface CompleteDashboard {
@@ -139,6 +188,17 @@ export const learnerDashboardApi = {
       return response.data.data;
     } catch (error: any) {
       console.error('Error fetching dashboard overview:', error);
+      throw error;
+    }
+  },
+
+  // Get learner dashboard metrics (top cards)
+  getMetrics: async (): Promise<LearnerDashboardMetrics> => {
+    try {
+      const response = await httpClient.get<ApiResponse<LearnerDashboardMetrics>>('/learner/dashboard/metrics');
+      return response.data.data;
+    } catch (error: any) {
+      console.error('Error fetching learner dashboard metrics:', error);
       throw error;
     }
   },

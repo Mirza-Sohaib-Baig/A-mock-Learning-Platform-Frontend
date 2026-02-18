@@ -49,14 +49,7 @@ export function ResumeCourseBanner({
   }
 
   if (error || !resumeCourse) {
-    return (
-      <div className="relative h-36 lg:h-48 rounded-2xl shadow-lg w-full bg-gray-100 flex items-center justify-center">
-        <div className="text-center text-gray-500">
-          <p className="text-sm">No course in progress</p>
-          <p className="text-xs mt-1">Start a new course to see it here</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   return (

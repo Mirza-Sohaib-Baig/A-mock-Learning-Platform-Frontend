@@ -127,9 +127,9 @@ export function CoursesRouteGuard({
 }
 
 /**
- * Learner/Coach Dashboard Guard
- * Allows access for users with either Dashboard.Learner.View or Dashboard.Coach.View
- * Both roles use the same learner dashboard routes (e.g. /home)
+ * Learner Dashboard Guard
+ * Allows access for users with Dashboard.Learner.View permission
+ * Note: Users with Dashboard.Coach.View will be redirected to /coach via getDashboardRouteFromWhoami
  */
 export function LearnerDashboardGuard({
   children,

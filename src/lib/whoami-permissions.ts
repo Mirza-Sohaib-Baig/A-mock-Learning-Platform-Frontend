@@ -118,13 +118,13 @@ export function getDashboardRouteFromWhoami(
     return "/instructor";
   }
 
-  // Check Dashboard.Learner.View
-  if (hasWhoamiPermission(user, "Dashboard", "Learner", "View", selectedRoleId)) {
-    return "/home";
-  }
-
   // Check Dashboard.Coach.View
   if (hasWhoamiPermission(user, "Dashboard", "Coach", "View", selectedRoleId)) {
+    return "/coach";
+  }
+
+  // Check Dashboard.Learner.View
+  if (hasWhoamiPermission(user, "Dashboard", "Learner", "View", selectedRoleId)) {
     return "/home";
   }
 

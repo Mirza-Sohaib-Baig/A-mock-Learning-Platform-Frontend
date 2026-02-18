@@ -29,7 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { AIQuestionSuggestion, AIService } from "@/services/ai-service";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Bot, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bot, Link2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -147,8 +147,8 @@ export function CreateQuestionDialog({
   const [isClient, setIsClient] = useState(false);
   const [isAIServiceAvailable, setIsAIServiceAvailable] = useState(false);
 
-  // State for advanced question types
-  const [rankingOptions, setRankingOptions] = useState(["", "", "", ""]);
+  // State for advanced question types (ranking: min 2, user can add more)
+  const [rankingOptions, setRankingOptions] = useState(["", ""]);
   const [ratingLabels, setRatingLabels] = useState({
     min: "",
     mid: "",
@@ -188,7 +188,7 @@ export function CreateQuestionDialog({
       choiceC: "",
       choiceD: "",
       correctAnswer: [],
-      rankingOptions: ["", "", "", ""],
+      rankingOptions: ["", ""],
       ratingLabels: {
         min: "",
         mid: "",
@@ -209,13 +209,14 @@ export function CreateQuestionDialog({
         choiceC: "",
         choiceD: "",
         correctAnswer: [],
-        rankingOptions: ["", "", "", ""],
+        rankingOptions: ["", ""],
         ratingLabels: {
           min: "",
           mid: "",
           max: "",
         },
       });
+      setRankingOptions(["", ""]);
     }
   }, [open, form]);
 
@@ -226,6 +227,7 @@ export function CreateQuestionDialog({
       setOpen(false);
       setIsSubmitting(false);
       form.reset(); // Reset form when API succeeds
+      setRankingOptions(["", ""]);
       if (onSuccess) {
         onSuccess();
       }
@@ -233,6 +235,15 @@ export function CreateQuestionDialog({
   }, [isLoading, isSubmitting, onSuccess, form]);
 
   const questionType = form.watch("questionType");
+
+  // When switching to ranking, ensure at least 2 options
+  useEffect(() => {
+    if (questionType === "ranking" && rankingOptions.length < 2) {
+      const initial = ["", ""];
+      setRankingOptions(initial);
+      form.setValue("rankingOptions", initial);
+    }
+  }, [questionType]);
 
   // Auto-populate True/False options when question type is true_false
   useEffect(() => {
@@ -260,11 +271,13 @@ export function CreateQuestionDialog({
     if (data.questionType === "ranking") {
       const filledOptions =
         data.rankingOptions?.filter((opt) => opt.trim() !== "") || [];
-      options = {
-        items: filledOptions.map((text, index) => ({
-          id: `item${index + 1}`,
-          text,
-        })),
+      const optionKeys = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+      options = Object.fromEntries(
+        filledOptions.map((text, index) => [optionKeys[index], text])
+      );
+      correctAnswer = {
+        answer: optionKeys.slice(0, filledOptions.length),
+        explanation: "",
       };
     } else if (data.questionType === "likert_scale") {
       options = {
@@ -301,8 +314,8 @@ export function CreateQuestionDialog({
               ? data.correctAnswer
               : [data.correctAnswer]
             : Array.isArray(data.correctAnswer)
-            ? data.correctAnswer[0]
-            : data.correctAnswer,
+              ? data.correctAnswer[0]
+              : data.correctAnswer,
         explanation: "",
       };
     }
@@ -353,6 +366,7 @@ export function CreateQuestionDialog({
   const handleCancel = () => {
     setOpen(false);
     form.reset();
+    setRankingOptions(["", ""]);
   };
 
   // Helper function to detect question type based on the backend response
@@ -522,11 +536,17 @@ export function CreateQuestionDialog({
                                 Short Answer
                               </SelectItem>
                             )}
-                            <SelectItem value="likert_scale">
-                              Likert Scale
-                            </SelectItem>
-                            <SelectItem value="ranking">Ranking</SelectItem>
+                            {examCategory !== "practice_assignment" && examCategory !== "proctored" && (
+                              <SelectItem value="likert_scale">
+                                Likert Scale
+                              </SelectItem>
+                            )}
+                            {examCategory !== "practice_assignment" && examCategory !== "proctored" && (
+                              <SelectItem value="ranking">Ranking</SelectItem>
+                            )}
+                             {examCategory !== "practice_assignment" && examCategory !== "proctored" && (
                             <SelectItem value="rating">Rating</SelectItem>
+                             )}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -698,72 +718,110 @@ export function CreateQuestionDialog({
                 {form.watch("questionType") === "ranking" && (
                   <div className="space-y-4">
                     <label className="text-[#333] text-[14px] font-medium">
-                      Ranking Options
+                      Ranking Options (order = correct ranking)
                     </label>
                     <div className="space-y-3">
-                      {rankingOptions.map((option, index) => (
-                        <div key={index} className="flex items-center gap-3">
-                          <div className="relative flex-1">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700">
-                              {index + 1}.
-                            </span>
-                            <Input
-                              value={option}
-                              onChange={(e) => {
-                                const newOptions = [...rankingOptions];
-                                newOptions[index] = e.target.value;
-                                setRankingOptions(newOptions);
-                                form.setValue("rankingOptions", newOptions);
-                              }}
-                              placeholder={`Option ${index + 1}`}
-                              className="pl-8"
-                            />
-                          </div>
-                          <div className="flex gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              disabled={index === 0}
-                              onClick={() => {
-                                if (index > 0) {
+                      {rankingOptions.map((option, index) => {
+                        const optionLabel = String.fromCharCode(65 + index);
+                        return (
+                          <div key={index} className="flex items-center gap-3">
+                            <div className="relative flex-1">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-700 dark:text-foreground">
+                                {optionLabel}.
+                              </span>
+                              <Input
+                                value={option}
+                                onChange={(e) => {
                                   const newOptions = [...rankingOptions];
-                                  [newOptions[index - 1], newOptions[index]] = [
-                                    newOptions[index],
-                                    newOptions[index - 1],
-                                  ];
+                                  newOptions[index] = e.target.value;
                                   setRankingOptions(newOptions);
                                   form.setValue("rankingOptions", newOptions);
-                                }
-                              }}
-                            >
-                              <ArrowUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              disabled={index === rankingOptions.length - 1}
-                              onClick={() => {
-                                if (index < rankingOptions.length - 1) {
-                                  const newOptions = [...rankingOptions];
-                                  [newOptions[index], newOptions[index + 1]] = [
-                                    newOptions[index + 1],
-                                    newOptions[index],
-                                  ];
-                                  setRankingOptions(newOptions);
-                                  form.setValue("rankingOptions", newOptions);
-                                }
-                              }}
-                            >
-                              <ArrowDown className="h-4 w-4" />
-                            </Button>
+                                }}
+                                placeholder={`Option ${optionLabel}`}
+                                className="pl-8"
+                              />
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                disabled={index === 0}
+                                onClick={() => {
+                                  if (index > 0) {
+                                    const newOptions = [...rankingOptions];
+                                    [newOptions[index - 1], newOptions[index]] = [
+                                      newOptions[index],
+                                      newOptions[index - 1],
+                                    ];
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                disabled={index === rankingOptions.length - 1}
+                                onClick={() => {
+                                  if (index < rankingOptions.length - 1) {
+                                    const newOptions = [...rankingOptions];
+                                    [newOptions[index], newOptions[index + 1]] = [
+                                      newOptions[index + 1],
+                                      newOptions[index],
+                                    ];
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-red-500 hover:text-red-700"
+                                disabled={rankingOptions.length <= 2}
+                                onClick={() => {
+                                  if (rankingOptions.length > 2) {
+                                    const newOptions = rankingOptions.filter(
+                                      (_, i) => i !== index
+                                    );
+                                    setRankingOptions(newOptions);
+                                    form.setValue("rankingOptions", newOptions);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      disabled={rankingOptions.length >= 10}
+                      onClick={() => {
+                        if (rankingOptions.length < 10) {
+                          const newOptions = [...rankingOptions, ""];
+                          setRankingOptions(newOptions);
+                          form.setValue("rankingOptions", newOptions);
+                        }
+                      }}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add option
+                    </Button>
                   </div>
                 )}
 
@@ -865,216 +923,216 @@ export function CreateQuestionDialog({
                 {/* Answer Options - Only show for multiple choice and single choice */}
                 {(form.watch("questionType") === "multiple_choice" ||
                   form.watch("questionType") === "single_choice") && (
-                  <div className="space-y-2">
-                    <label className="block text-[#333] text-[14px] font-medium">
-                      Answer Options
-                    </label>
-                    <div className="space-y-3">
-                      {/* Choice A */}
-                      <FormField
-                        control={form.control}
-                        name="choiceA"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="relative flex-1">
-                              <FormControl>
-                                <Input
-                                  placeholder="Choice A"
-                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                            </div>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                    <div className="space-y-2">
+                      <label className="block text-[#333] text-[14px] font-medium">
+                        Answer Options
+                      </label>
+                      <div className="space-y-3">
+                        {/* Choice A */}
+                        <FormField
+                          control={form.control}
+                          name="choiceA"
+                          render={({ field }) => (
+                            <FormItem>
+                              <div className="relative flex-1">
+                                <FormControl>
+                                  <Input
+                                    placeholder="Choice A"
+                                    className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                      {/* Choice B */}
-                      <FormField
-                        control={form.control}
-                        name="choiceB"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="relative flex-1">
-                              <FormControl>
-                                <Input
-                                  placeholder="Choice B"
-                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                            </div>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                        {/* Choice B */}
+                        <FormField
+                          control={form.control}
+                          name="choiceB"
+                          render={({ field }) => (
+                            <FormItem>
+                              <div className="relative flex-1">
+                                <FormControl>
+                                  <Input
+                                    placeholder="Choice B"
+                                    className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                      {/* Choice C */}
-                      <FormField
-                        control={form.control}
-                        name="choiceC"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="relative flex-1">
-                              <FormControl>
-                                <Input
-                                  placeholder="Choice C"
-                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                            </div>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                        {/* Choice C */}
+                        <FormField
+                          control={form.control}
+                          name="choiceC"
+                          render={({ field }) => (
+                            <FormItem>
+                              <div className="relative flex-1">
+                                <FormControl>
+                                  <Input
+                                    placeholder="Choice C"
+                                    className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                      {/* Choice D */}
-                      <FormField
-                        control={form.control}
-                        name="choiceD"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="relative flex-1">
-                              <FormControl>
-                                <Input
-                                  placeholder="Choice D"
-                                  className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
-                            </div>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                        {/* Choice D */}
+                        <FormField
+                          control={form.control}
+                          name="choiceD"
+                          render={({ field }) => (
+                            <FormItem>
+                              <div className="relative flex-1">
+                                <FormControl>
+                                  <Input
+                                    placeholder="Choice D"
+                                    className="w-full h-10 sm:h-[37px] bg-white dark:bg-input border border-[#E4E4E4] dark:border-border rounded-[5.732px] px-4 sm:px-5 py-2 text-[14px] font-medium placeholder:text-[#9F9F9F] dark:placeholder:text-muted-foreground text-foreground focus:ring-0 focus:ring-offset-0"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <Link2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9F9F9F]" />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {/* Correct Answer - Conditional rendering based on question type */}
                 {(form.watch("questionType") === "multiple_choice" ||
                   form.watch("questionType") === "true_false" ||
                   form.watch("questionType") === "single_choice") && (
-                  <FormField
-                    control={form.control}
-                    name="correctAnswer"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[#333] text-[14px] font-medium">
-                          {questionType === "multiple_choice"
-                            ? "Correct Answers"
-                            : "Correct Answer"}
-                        </FormLabel>
-                        {questionType === "multiple_choice" ? (
-                          <div className="space-y-3">
-                            {["A", "B", "C", "D"].map((choice) => (
-                              <div
-                                key={choice}
-                                className="flex items-center space-x-2"
-                              >
-                                <Checkbox
-                                  id={`correct-${choice}`}
-                                  checked={
-                                    Array.isArray(field.value)
-                                      ? field.value.includes(choice)
-                                      : false
-                                  }
-                                  onCheckedChange={(checked) => {
-                                    const currentValues = Array.isArray(
-                                      field.value
-                                    )
-                                      ? field.value
-                                      : [];
-                                    if (checked) {
-                                      field.onChange([
-                                        ...currentValues,
-                                        choice,
-                                      ]);
-                                    } else {
-                                      field.onChange(
-                                        currentValues.filter(
-                                          (v) => v !== choice
-                                        )
-                                      );
-                                    }
-                                  }}
-                                />
-                                <label
-                                  htmlFor={`correct-${choice}`}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    <FormField
+                      control={form.control}
+                      name="correctAnswer"
+                      render={({ field }) => (
+                        <FormItem className="space-y-2">
+                          <FormLabel className="text-[#333] text-[14px] font-medium">
+                            {questionType === "multiple_choice"
+                              ? "Correct Answers"
+                              : "Correct Answer"}
+                          </FormLabel>
+                          {questionType === "multiple_choice" ? (
+                            <div className="space-y-3">
+                              {["A", "B", "C", "D"].map((choice) => (
+                                <div
+                                  key={choice}
+                                  className="flex items-center space-x-2"
                                 >
-                                  {choice}
+                                  <Checkbox
+                                    id={`correct-${choice}`}
+                                    checked={
+                                      Array.isArray(field.value)
+                                        ? field.value.includes(choice)
+                                        : false
+                                    }
+                                    onCheckedChange={(checked) => {
+                                      const currentValues = Array.isArray(
+                                        field.value
+                                      )
+                                        ? field.value
+                                        : [];
+                                      if (checked) {
+                                        field.onChange([
+                                          ...currentValues,
+                                          choice,
+                                        ]);
+                                      } else {
+                                        field.onChange(
+                                          currentValues.filter(
+                                            (v) => v !== choice
+                                          )
+                                        );
+                                      }
+                                    }}
+                                  />
+                                  <label
+                                    htmlFor={`correct-${choice}`}
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                  >
+                                    {choice}
+                                  </label>
+                                </div>
+                              ))}
+                            </div>
+                          ) : questionType === "true_false" ? (
+                            <RadioGroup
+                              onValueChange={(value) => {
+                                // Map True/False to A/B for backend compatibility
+                                field.onChange(value === "True" ? "A" : "B");
+                              }}
+                              value={
+                                field.value === "A" || field.value === "True"
+                                  ? "True"
+                                  : field.value === "B" || field.value === "False"
+                                    ? "False"
+                                    : ""
+                              }
+                              className="space-y-3"
+                            >
+                              <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
+                                <RadioGroupItem value="True" id="correct-true" />
+                                <label
+                                  htmlFor="correct-true"
+                                  className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
+                                >
+                                  True
                                 </label>
                               </div>
-                            ))}
-                          </div>
-                        ) : questionType === "true_false" ? (
-                          <RadioGroup
-                            onValueChange={(value) => {
-                              // Map True/False to A/B for backend compatibility
-                              field.onChange(value === "True" ? "A" : "B");
-                            }}
-                            value={
-                              field.value === "A" || field.value === "True"
-                                ? "True"
-                                : field.value === "B" || field.value === "False"
-                                ? "False"
-                                : ""
-                            }
-                            className="space-y-3"
-                          >
-                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
-                              <RadioGroupItem value="True" id="correct-true" />
-                              <label
-                                htmlFor="correct-true"
-                                className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
-                              >
-                                True
-                              </label>
-                            </div>
-                            <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
-                              <RadioGroupItem value="False" id="correct-false" />
-                              <label
-                                htmlFor="correct-false"
-                                className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
-                              >
-                                False
-                              </label>
-                            </div>
-                          </RadioGroup>
-                        ) : (
-                          <Select
-                            onValueChange={(value) => field.onChange(value)}
-                            value={
-                              Array.isArray(field.value)
-                                ? field.value[0] || ""
-                                : field.value
-                            }
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select Correct Answer" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="A">A</SelectItem>
-                              <SelectItem value="B">B</SelectItem>
-                              <SelectItem value="C">C</SelectItem>
-                              <SelectItem value="D">D</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
+                              <div className="flex items-center space-x-3 p-4 border border-[#E4E4E4] dark:border-border rounded-[5.732px] bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-muted transition-colors">
+                                <RadioGroupItem value="False" id="correct-false" />
+                                <label
+                                  htmlFor="correct-false"
+                                  className="text-[14px] font-medium text-[#333] cursor-pointer flex-1"
+                                >
+                                  False
+                                </label>
+                              </div>
+                            </RadioGroup>
+                          ) : (
+                            <Select
+                              onValueChange={(value) => field.onChange(value)}
+                              value={
+                                Array.isArray(field.value)
+                                  ? field.value[0] || ""
+                                  : field.value
+                              }
+                            >
+                              <FormControl>
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Select Correct Answer" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="A">A</SelectItem>
+                                <SelectItem value="B">B</SelectItem>
+                                <SelectItem value="C">C</SelectItem>
+                                <SelectItem value="D">D</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
               </form>
             </Form>
           </div>

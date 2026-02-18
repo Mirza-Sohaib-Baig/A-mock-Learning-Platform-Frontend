@@ -1,4 +1,4 @@
-import { learnerDashboardApi, type ActivityHoursFilter, type ActivityHoursResponse, type AssignmentFilter, type WebinarFilter } from "@/services/learner-dashboard-api";
+import { learnerDashboardApi, type ActivityHoursFilter, type ActivityHoursResponse, type AssignmentFilter, type WebinarFilter, type LearnerDashboardMetrics } from "@/services/learner-dashboard-api";
 import { useQuery } from "@tanstack/react-query";
 
 // Query keys for React Query
@@ -7,6 +7,7 @@ export const learnerDashboardQueryKeys = {
   dashboard: () => [...learnerDashboardQueryKeys.all, "complete"] as const,
   resumeCourse: () => [...learnerDashboardQueryKeys.all, "resume-course"] as const,
   overview: () => [...learnerDashboardQueryKeys.all, "overview"] as const,
+  metrics: () => [...learnerDashboardQueryKeys.all, "metrics"] as const,
   activityHours: (params: ActivityHoursFilter) => [...learnerDashboardQueryKeys.all, "activity-hours", params] as const,
   enrolledCourses: () => [...learnerDashboardQueryKeys.all, "enrolled-courses"] as const,
   assignments: (params: AssignmentFilter) => [...learnerDashboardQueryKeys.all, "assignments", params] as const,
@@ -21,6 +22,7 @@ export function useLearnerDashboard(enabled = true) {
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -34,6 +36,7 @@ export function useResumeCourse(enabled = true) {
     },
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -45,6 +48,19 @@ export function useDashboardOverview(enabled = true) {
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
+  });
+}
+
+// Dashboard Metrics (Top Cards) Hook
+export function useDashboardMetrics(enabled = true) {
+  return useQuery<LearnerDashboardMetrics>({
+    queryKey: learnerDashboardQueryKeys.metrics(),
+    queryFn: learnerDashboardApi.getMetrics,
+    enabled,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -55,6 +71,7 @@ export function useActivityHours(params: ActivityHoursFilter = {}, enabled = tru
     queryFn: () => learnerDashboardApi.getActivityHours(params),
     enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 
@@ -66,6 +83,7 @@ export function useEnrolledCourses(enabled = true) {
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: true,
+    refetchOnMount: "always", // Refetch when Home is opened so data is fresh
   });
 }
 

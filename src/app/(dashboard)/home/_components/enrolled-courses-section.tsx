@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useEnrolledCourses } from "@/hooks/use-learner-dashboard";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CourseCard } from "./course-card";
 
 interface Course {
@@ -16,6 +17,9 @@ interface Course {
   image?: string;
   level?: string;
   duration?: number;
+  lessons?: number;
+  modules?: number;
+  status?: string;
 }
 
 interface EnrolledCoursesSectionProps {
@@ -43,19 +47,22 @@ export function EnrolledCoursesSection({
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
-  // Transform API data to component format
+  // Transform API data to component format (lessons, duration, modules dynamic from API)
   const transformedCourses: Course[] = apiCourses?.map((course) => ({
     id: course.courseId,
     name: course.title,
     description: `Progress: ${course.progressPercentage}%`,
     instructor: course.instructorName || 'Instructor',
-    enrolledUsers: 0, // Not provided by API
-    pendingComments: 0, // Not provided by API
+    enrolledUsers: 0,
+    pendingComments: 0,
     progress: course.progressPercentage,
     lastAccessed: course.lastAccessedAt ? new Date(course.lastAccessedAt).toLocaleDateString() : undefined,
-    image: course.imageUrl || "/images/course-fallback-books.png",
+    image: course.imageUrl || undefined,
     level: course.level,
     duration: course.duration,
+    lessons: course.lessonsCount,
+    modules: course.modulesCount,
+    status: course.status,
   })) || [];
 
   // Use API data if available, otherwise use prop data only when API hasn't loaded yet
@@ -65,8 +72,8 @@ export function EnrolledCoursesSection({
     <div>
       <div className="flex items-center justify-between mb-3 lg:mb-4">
         <h3 className="text-lg lg:text-xl font-semibold">Enrolled Courses</h3>
-        <Button variant="ghost" className="text-blue-600 text-sm">
-          View All
+        <Button variant="ghost" className="text-blue-600 text-sm" asChild>
+          <Link href="/courses">View All</Link>
         </Button>
       </div>
       {isLoading && (
@@ -85,7 +92,7 @@ export function EnrolledCoursesSection({
       
       {!isLoading && (
         <div
-          className={`grid gap-3 lg:gap-4 ${
+          className={`grid gap-2 lg:gap-3 ${
             isLargeScreen ? "grid-cols-3" : "grid-cols-2"
           }`}
         >

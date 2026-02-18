@@ -48,6 +48,9 @@ export function CoursesTable({
             <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium w-[96px] h-12">
               Instructor
             </TableHead>
+            <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium w-[120px] h-12">
+              Organization
+            </TableHead>
             <TableHead className="text-[#989898] dark:text-muted-foreground text-xs font-medium w-[88px] h-12">
               Enrolled Users
             </TableHead>
@@ -63,7 +66,7 @@ export function CoursesTable({
         <TableBody>
           {courses.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="text-center py-8 text-gray-500 dark:text-muted-foreground">
+              <TableCell colSpan={9} className="text-center py-8 text-gray-500 dark:text-muted-foreground">
                 No courses found
               </TableCell>
             </TableRow>
@@ -90,6 +93,11 @@ export function CoursesTable({
                     {course.instructor
                       ? `${course.instructor.firstName} ${course.instructor.lastName}`
                       : ""}
+                  </div>
+                </TableCell>
+                <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[120px] h-12 py-0">
+                  <div className="truncate">
+                    {course.organizationName || "N/A"}
                   </div>
                 </TableCell>
                 <TableCell className="text-[#333] dark:text-foreground text-xs font-medium w-[88px] h-12 py-0">
