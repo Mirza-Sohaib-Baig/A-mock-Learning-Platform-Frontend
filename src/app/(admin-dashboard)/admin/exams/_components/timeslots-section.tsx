@@ -1,6 +1,11 @@
 "use client";
 
 import {
+    Alert,
+    AlertDescription,
+    AlertTitle,
+} from "@/components/ui/alert";
+import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -64,6 +69,7 @@ import {
     AlertTriangle,
     Calendar,
     Edit,
+    Info,
     Plus,
     RefreshCw,
     Trash2,
@@ -205,6 +211,18 @@ const getMinDate = (examDate?: string): string => {
   const examDateStr = formatDateForInput(examDate);
   // Return the later of the two dates
   return examDateStr >= today ? examDateStr : today;
+};
+
+// Format exam date for display (e.g. "Feb 17, 2026")
+const formatDateForDisplay = (date: string): string => {
+  const ymd = formatDateForInput(date);
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  return dateObj.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 };
 
 export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSectionProps) {
@@ -517,6 +535,15 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
 
   return (
     <div className="space-y-6">
+      {!examDate && (
+        <Alert variant="default" className="border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30">
+          <Info className="h-4 w-4" />
+          <AlertTitle>Set exam start date first</AlertTitle>
+          <AlertDescription>
+            Set the exam start date in the Exam Details tab so timeslots default to the correct date. For practicum exams, timeslot dates must match the exam start date.
+          </AlertDescription>
+        </Alert>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -544,17 +571,26 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                 Generate Timeslots
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>Generate Timeslots</DialogTitle>
                 <DialogDescription>
                   Automatically generate timeslots for a date range
                 </DialogDescription>
               </DialogHeader>
+              {examDate ? (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Exam start date: <span className="font-medium text-foreground">{formatDateForDisplay(examDate)}</span>.
+                </p>
+              ) : (
+                <p className="text-sm text-amber-600 dark:text-amber-500 mt-1">
+                  Set the exam start date in the Exam Details tab first.
+                </p>
+              )}
               <Form {...generateForm}>
                 <form
                   onSubmit={generateForm.handleSubmit(handleGenerateTimeslots)}
-                  className="space-y-4"
+                  className="space-y-5 mt-5"
                 >
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
@@ -625,7 +661,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                       }}
                     />
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-muted-foreground">
+                  <p className="text-xs text-muted-foreground -mt-1">
                     Weekends (Saturday & Sunday) are not allowed
                   </p>
                   <div className="grid grid-cols-2 gap-4">
@@ -636,7 +672,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                         <FormItem>
                           <FormLabel>Start Time</FormLabel>
                           <FormControl>
-                            <Input type="time" {...field} />
+                            <Input type="time" {...field} className="min-w-0" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -649,24 +685,24 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                         <FormItem>
                           <FormLabel>End Time</FormLabel>
                           <FormControl>
-                            <Input type="time" {...field} />
+                            <Input type="time" {...field} className="min-w-0" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4 items-start">
                     <div className="space-y-2">
-                      <FormLabel>Slot Duration (min)</FormLabel>
-                      <div className="flex items-center space-x-2">
+                      <FormLabel className="text-sm font-medium">Slot Duration (min)</FormLabel>
+                      <div className="flex items-center gap-3 flex-nowrap">
                         <Input
                           type="number"
                           value={examDuration || 0}
                           disabled
-                          className="bg-gray-50"
+                          className="h-9 w-20 shrink-0 bg-muted dark:bg-muted"
                         />
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-muted-foreground shrink-0">
                           {examDuration ? "(from exam details)" : "(set in exam details tab)"}
                         </span>
                       </div>
@@ -754,19 +790,29 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                 Add Timeslot
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>Create New Timeslot</DialogTitle>
                 <DialogDescription>
                   Add a new timeslot for this exam
                 </DialogDescription>
               </DialogHeader>
+              {examDate ? (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Exam start date:{" "}
+                  <span className="font-medium text-foreground">{formatDateForDisplay(examDate)}</span>
+                </p>
+              ) : (
+                <p className="text-sm text-amber-600 dark:text-amber-500 mt-1">
+                  Set the exam start date in the Exam Details tab before creating timeslots. Timeslot date will default to tomorrow until then.
+                </p>
+              )}
               <Form {...createForm}>
                 <form
                   onSubmit={createForm.handleSubmit(handleCreateTimeslot)}
-                  className="space-y-4"
+                  className="space-y-4 mt-5"
                 >
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-[1fr_1fr_1.15fr] gap-4 items-start">
                     <FormField
                       control={createForm.control}
                       name="date"
@@ -807,22 +853,22 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                         <FormItem>
                           <FormLabel>Start Time</FormLabel>
                           <FormControl>
-                            <Input type="time" {...field} />
+                            <Input type="time" {...field} className="min-w-0" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0">
                       <FormLabel>End Time</FormLabel>
-                      <div className="flex items-center space-x-2">
-                        <Input
-                          type="time"
-                          value={calculateEndTime(createForm.watch("startTime"))}
-                          disabled
-                          className="bg-gray-50"
-                        />
-                        <span className="text-sm text-gray-500">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div
+                          className="flex h-9 w-full min-w-[5.5rem] max-w-[6.5rem] items-center rounded-md border border-input bg-muted px-3 py-1 text-sm"
+                          aria-readonly
+                        >
+                          {calculateEndTime(createForm.watch("startTime")) || "—"}
+                        </div>
+                        <span className="text-sm text-muted-foreground shrink-0">
                           (calculated)
                         </span>
                       </div>
@@ -833,7 +879,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                       )}
                     </div>
                   </div>
-                    <FormField
+                  <FormField
                     control={createForm.control}
                     name="maxCapacity"
                     render={({ field }) => (
@@ -1264,7 +1310,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
         open={!!editingTimeslot}
         onOpenChange={() => setEditingTimeslot(null)}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit Timeslot</DialogTitle>
             <DialogDescription>
@@ -1276,7 +1322,7 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
               onSubmit={editForm.handleSubmit(handleUpdateTimeslot)}
               className="space-y-4"
             >
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-[1fr_1fr_1.15fr] gap-4 items-start">
                 <FormField
                   control={editForm.control}
                   name="date"
@@ -1317,22 +1363,22 @@ export function TimeslotsSection({ examId, examDuration, examDate }: TimeslotsSe
                     <FormItem>
                       <FormLabel>Start Time</FormLabel>
                       <FormControl>
-                        <Input type="time" {...field} />
+                        <Input type="time" {...field} className="min-w-0" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   <FormLabel>End Time</FormLabel>
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type="time"
-                      value={calculateEndTime(editForm.watch("startTime"))}
-                      disabled
-                      className="bg-gray-50"
-                    />
-                    <span className="text-sm text-gray-500">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div
+                      className="flex h-9 w-full min-w-[5.5rem] max-w-[6.5rem] items-center rounded-md border border-input bg-muted px-3 py-1 text-sm"
+                      aria-readonly
+                    >
+                      {calculateEndTime(editForm.watch("startTime")) || "—"}
+                    </div>
+                    <span className="text-sm text-muted-foreground shrink-0">
                       (calculated)
                     </span>
                   </div>
