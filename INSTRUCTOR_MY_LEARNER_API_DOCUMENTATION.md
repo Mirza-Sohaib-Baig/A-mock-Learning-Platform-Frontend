@@ -75,6 +75,9 @@ Authorization: Bearer <token>
     "end": "2026-02-28"
   },
   "courseIdFilter": null,
+  "assignmentsPending": 3,
+  "assignmentsSubmitted": 2,
+  "assignmentsGraded": 5,
   "attendanceRate": {
     "totalScheduledSessions": 0,
     "attendedSessions": 0,

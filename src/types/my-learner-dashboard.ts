@@ -59,6 +59,10 @@ export interface MyLearnerDashboardResponse {
     end: string;
   };
   courseIdFilter: string | null;
+  /** Assignment counts from API */
+  assignmentsPending?: number;
+  assignmentsSubmitted?: number;
+  assignmentsGraded?: number;
   attendanceRate: {
     totalScheduledSessions: number;
     attendedSessions: number;

@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClipboardCheck, TrendingUp, BarChart3, BookOpen, FileQuestion, FileText } from "lucide-react";
+import { ClipboardCheck, TrendingUp, BarChart3, BookOpen, FileQuestion, FileText, Clock, Send, CheckCircle2 } from "lucide-react";
 import { EnrolledCourseCard } from "./_components/enrolled-course-card";
 
 export default function MyLearnerDetailPage() {
@@ -240,6 +240,48 @@ export default function MyLearnerDetailPage() {
                 Period: {dashboardData.dateRange.start} to {dashboardData.dateRange.end}
                 {dashboardData.courseIdFilter && " (filtered by course)"}
               </p>
+            )}
+
+            {/* Assignment counts - Pending, Submitted, Graded */}
+            {(typeof dashboardData.assignmentsPending === "number" || typeof dashboardData.assignmentsSubmitted === "number" || typeof dashboardData.assignmentsGraded === "number") && (
+              <div>
+                <h3 className="text-xl font-bold mb-3 lg:mb-4 text-foreground">Assignments</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+                  <div className="flex items-center bg-amber-50 dark:bg-amber-950 rounded-xl p-3 lg:p-4 h-full border border-amber-100 dark:border-amber-900">
+                    <div className="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 bg-amber-600 rounded-lg mr-3 lg:mr-4 flex-shrink-0">
+                      <Clock className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+                    </div>
+                    <div className="flex flex-col text-left min-w-0">
+                      <span className="text-xs lg:text-sm text-muted-foreground">Pending</span>
+                      <span className="text-base lg:text-lg font-bold text-foreground">
+                        {typeof dashboardData.assignmentsPending === "number" ? dashboardData.assignmentsPending : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center bg-blue-50 dark:bg-blue-950 rounded-xl p-3 lg:p-4 h-full border border-blue-100 dark:border-blue-900">
+                    <div className="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 bg-blue-600 rounded-lg mr-3 lg:mr-4 flex-shrink-0">
+                      <Send className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+                    </div>
+                    <div className="flex flex-col text-left min-w-0">
+                      <span className="text-xs lg:text-sm text-muted-foreground">Submitted</span>
+                      <span className="text-base lg:text-lg font-bold text-foreground">
+                        {typeof dashboardData.assignmentsSubmitted === "number" ? dashboardData.assignmentsSubmitted : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center bg-emerald-50 dark:bg-emerald-950 rounded-xl p-3 lg:p-4 h-full border border-emerald-100 dark:border-emerald-900">
+                    <div className="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 bg-emerald-600 rounded-lg mr-3 lg:mr-4 flex-shrink-0">
+                      <CheckCircle2 className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+                    </div>
+                    <div className="flex flex-col text-left min-w-0">
+                      <span className="text-xs lg:text-sm text-muted-foreground">Graded</span>
+                      <span className="text-base lg:text-lg font-bold text-foreground">
+                        {typeof dashboardData.assignmentsGraded === "number" ? dashboardData.assignmentsGraded : "—"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Metrics - same style as instructor dashboard overview cards */}
