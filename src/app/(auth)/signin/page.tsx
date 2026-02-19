@@ -439,24 +439,24 @@ const onSubmit = async (data: SigninFormData) => {
       </Form>
 
       {/* Register Link */}
-      <p className="text-[12px] leading-[19px]">
+      {/* <p className="text-[12px] leading-[19px]">
         <span className="text-[#666] dark:text-muted-foreground font-normal">
           Don&apos;t have account?{" "}
         </span>
         <Link href="/signup" className="text-[#0C5FED] dark:text-primary font-bold">
           Register Now
         </Link>
-      </p>
+      </p> */}
 
       {/* Divider */}
-      <div className="flex items-center space-x-4">
+      {/* <div className="flex items-center space-x-4">
         <div className="flex-1 h-px bg-[#E4E4E4] dark:bg-border"></div>
         <span className="text-[14px] text-[#666] dark:text-muted-foreground font-medium">Or</span>
         <div className="flex-1 h-px bg-[#E4E4E4] dark:bg-border"></div>
-      </div>
+      </div> */}
 
       {/* Google Sign-in */}
-      <Tooltip delayDuration={300}>
+      {/* <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <Button
             type="button"
@@ -476,7 +476,7 @@ const onSubmit = async (data: SigninFormData) => {
         >
           <p>This feature is coming soon!</p>
         </TooltipContent>
-      </Tooltip>
+      </Tooltip> */}
 
       {/* Powered by */}
       <div className="flex items-center justify-center space-x-2 pt-8">
