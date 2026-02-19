@@ -14,6 +14,8 @@ interface MetricCardWithBreakdownProps {
   formatNumber: (num: number) => string;
   activeLabel?: string;
   inactiveLabel?: string;
+  /** When true, only total and active are shown; inactive is hidden */
+  hideInactive?: boolean;
   href?: string;
 }
 
@@ -29,6 +31,7 @@ export function MetricCardWithBreakdown({
   formatNumber,
   activeLabel = "Active",
   inactiveLabel = "Inactive",
+  hideInactive = false,
   href,
 }: MetricCardWithBreakdownProps) {
   const content = (
@@ -56,10 +59,14 @@ export function MetricCardWithBreakdown({
             <span className="text-green-600 dark:text-green-400 font-medium">
               {activeLabel}: {formatNumber(active)}
             </span>
-            <span className="text-gray-400 dark:text-gray-500">•</span>
-            <span className="text-gray-500 dark:text-gray-400 font-medium">
-              {inactiveLabel}: {formatNumber(inactive)}
-            </span>
+            {!hideInactive && (
+              <>
+                <span className="text-gray-400 dark:text-gray-500">•</span>
+                <span className="text-gray-500 dark:text-gray-400 font-medium">
+                  {inactiveLabel}: {formatNumber(inactive)}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -427,6 +427,7 @@ export default function Admin() {
                       backgroundColor="#E9EFF3"
                       iconBackgroundColor="#1A59C5"
                       formatNumber={formatNumber}
+                      hideInactive
                       href="/admin/organizations"
                     />
                     <MetricCardWithBreakdown
